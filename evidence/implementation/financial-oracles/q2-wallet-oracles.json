@@ -1,0 +1,32 @@
+{
+  "gate": "Q2",
+  "status": "IN_PROGRESS",
+  "command": "node --experimental-strip-types --test tests/wallet/financial-oracles.test.mjs",
+  "host": "macOS; Node v26.13.0; synthetic deterministic fixtures",
+  "artifact": "evidence/logs/p4-q2-financial-oracles.log",
+  "cases": [
+    {
+      "oracle": "Independent integer ledger categorization",
+      "input": "2,000 deterministically seeded events across realized gain, fees, principal, credits, estimates, currencies, and posting states",
+      "assertion": "Independently summed realized gain, cash flow, refunds, credits, and estimates equal the domain output exactly in minor units."
+    },
+    {
+      "oracle": "Benefit period and evidence classification",
+      "input": "Posted use, posted reversal, pending use, unknown/stale use, mismatched period, prior year, and different benefit",
+      "assertion": "Confirmed, pending, unresolved, remaining and overage amounts match a separately computed reference."
+    },
+    {
+      "oracle": "Rolling issuer velocity window",
+      "input": "Inclusive 24-month boundary, recent approvals, joint applicant, excluded status/role/member, prior and future applications",
+      "assertion": "Counted applications and slots match an independently filtered set."
+    },
+    {
+      "oracle": "Realized cents per point rounding",
+      "input": "500 deterministic generated cash-avoided, incremental-fee and point totals",
+      "assertion": "Rounded decimal value matches integer rational arithmetic; stale evidence returns unknown."
+    }
+  ],
+  "observed": "4/4 focused tests passed with zero skips; the integrated root suite passed 191/191 tests with zero skips.",
+  "combined_run_log": "evidence/logs/p4-q2-integrated-unit.log",
+  "scope_limit": "Synthetic wallet coverage only. Independent refund reconciliation, trip optimization versus exhaustive search, portfolio optimization, broad property tests, and exact-release test evidence remain open. This does not qualify issuer data or live account rules."
+}

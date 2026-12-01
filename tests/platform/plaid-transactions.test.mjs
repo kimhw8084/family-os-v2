@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createKeyResolver, createPayloadCryptor, destroyKeyResolver } from '../../packages/platform/crypto/index.mjs';
 import {
   collectPlaidSyncPages,
+  classifyPlaidReviewSignal,
   createPlaidTransactionsClient,
   createPlaidTransactionsService,
   normalizePlaidTransaction,
@@ -19,6 +20,30 @@ const CLIENT_CONFIG = Object.freeze({
   redirectUri: 'https://family.example.test/api/connectors/plaid/oauth-return',
 });
 const COMPLETION = '2026-11-26T16:00:00.000Z';
+
+test('PLAID-RENEWAL-CANDIDATE-01: only explicit posted credit-account annual-fee debits produce an unverified review signal', () => {
+  const expected = {
+    kind: 'possible_annual_fee',
+    matchBasis: 'explicit_annual_fee_transaction_description',
+    status: 'unverified',
+    reviewRequired: true,
+    canonicalLedgerEffect: false,
+  };
+  for (const description of ['ANNUAL FEE', 'Annual Membership Fee', 'Annual card fee']) {
+    assert.deepEqual(classifyPlaidReviewSignal({ accountType: 'credit', amountMinor: 9_500,
+      transactionName: description, pending: false, state: 'active' }), expected);
+  }
+  for (const rejected of [
+    { accountType: 'depository', amountMinor: 9_500, transactionName: 'ANNUAL FEE', pending: false, state: 'active' },
+    { accountType: 'credit', amountMinor: -9_500, transactionName: 'ANNUAL FEE', pending: false, state: 'active' },
+    { accountType: 'credit', amountMinor: 9_500, transactionName: 'ANNUAL FEE CREDIT', pending: false, state: 'active' },
+    { accountType: 'credit', amountMinor: 9_500, transactionName: 'ANNUAL FEE REVERSAL', pending: false, state: 'active' },
+    { accountType: 'credit', amountMinor: 9_500, transactionName: 'ANNUAL FEE', pending: true, state: 'active' },
+    { accountType: 'credit', amountMinor: 9_500, transactionName: 'ANNUAL FEE', pending: false, state: 'removed' },
+    { accountType: 'credit', amountMinor: 9_500, transactionName: 'Synthetic bank fee', pending: false, state: 'active' },
+    { accountType: 'credit', amountMinor: null, transactionName: 'ANNUAL FEE', pending: false, state: 'active' },
+  ]) assert.equal(classifyPlaidReviewSignal(rejected), null);
+});
 
 function createCryptor() {
   const key = Buffer.alloc(32, 0x3c);
@@ -164,7 +189,10 @@ test('PLAID-LINK-SYNC-01: synthetic Hosted Link persists encrypted issuer observ
   const { cryptor, close: closeCrypto } = createCryptor();
   const pages = [
     { accounts: [{ account_id: 'account_synthetic_01', name: 'Synthetic Rewards', official_name: 'Synthetic Rewards Visa', mask: '1234', type: 'credit', subtype: 'credit card' }],
-      added: [{ transaction_id: 'txn_pending_01', account_id: 'account_synthetic_01', amount: 19.99, iso_currency_code: 'USD', name: 'Synthetic retailer order', merchant_name: 'Synthetic Market', date: '2026-11-24', authorized_date: '2026-11-23', pending: true }],
+      added: [
+        { transaction_id: 'txn_pending_01', account_id: 'account_synthetic_01', amount: 19.99, iso_currency_code: 'USD', name: 'Synthetic retailer order', merchant_name: 'Synthetic Market', date: '2026-11-24', authorized_date: '2026-11-23', pending: true },
+        { transaction_id: 'txn_annual_fee_01', account_id: 'account_synthetic_01', amount: 95.00, iso_currency_code: 'USD', name: 'ANNUAL MEMBERSHIP FEE', merchant_name: 'Synthetic Bank', date: '2026-11-12', authorized_date: '2026-11-11', pending: false },
+      ],
       modified: [], removed: [], has_more: true, next_cursor: 'synthetic-cursor-1' },
     { accounts: [],
       added: [{ transaction_id: 'txn_posted_01', account_id: 'account_synthetic_01', amount: 20.49, iso_currency_code: 'USD', name: 'Synthetic retailer order posted', merchant_name: 'Synthetic Market', date: '2026-11-25', authorized_date: '2026-11-23', pending: false, pending_transaction_id: 'txn_pending_01' }],
@@ -173,6 +201,7 @@ test('PLAID-LINK-SYNC-01: synthetic Hosted Link persists encrypted issuer observ
   const { client, calls } = plaidStub({ pages });
   try {
     const owner = principal();
+    const member = principal('user_member_001');
     const service = serviceFor(db, cryptor, client);
     assert.equal(service.isConfigured(), true);
     assert.equal(PLAID_DISCLOSURE_TEXT.some((line) => line.toLowerCase().includes('ten')), true);
@@ -211,15 +240,29 @@ test('PLAID-LINK-SYNC-01: synthetic Hosted Link persists encrypted issuer observ
     let firstPoll;
     try { firstPoll = await service.syncOneConnectedAccount({ workerId: 'synthetic-worker-01', now: '2026-11-26T12:06:00.000Z' }); }
     catch (error) { console.error(error.cause); throw error; }
-    assert.deepEqual(firstPoll, { processed: true, added: 2, modified: 0, removed: 1, coverage: 'unknown' });
+    assert.deepEqual(firstPoll, { processed: true, added: 3, modified: 0, removed: 1, coverage: 'unknown' });
     assert.deepEqual(calls.filter((call) => call.path === 'transactionsSync').map((call) => call.input.cursor ?? null), [null, 'synthetic-cursor-1']);
     const observed = db.prepare(`SELECT provider_transaction_id AS id, amount_minor AS amountMinor, currency, pending, state,
         pending_transaction_id AS pendingTransactionId, transaction_date AS transactionDate
       FROM plaid_transaction_observations WHERE household_id = ? AND owner_id = ? ORDER BY id`).all(owner.householdId, owner.userId);
     assert.deepEqual(observed, [
+      { id: 'txn_annual_fee_01', amountMinor: 9500, currency: 'USD', pending: 0, state: 'active', pendingTransactionId: null, transactionDate: '2026-11-12' },
       { id: 'txn_pending_01', amountMinor: 1999, currency: 'USD', pending: 1, state: 'removed', pendingTransactionId: null, transactionDate: '2026-11-24' },
       { id: 'txn_posted_01', amountMinor: 2049, currency: 'USD', pending: 0, state: 'active', pendingTransactionId: 'txn_pending_01', transactionDate: '2026-11-25' },
     ]);
+    const annualFee = service.listTransactions(owner, { limit: 10 }).items.find((item) => item.sourceTransactionId === 'txn_annual_fee_01');
+    assert.ok(annualFee);
+    assert.deepEqual({ accountType: annualFee.accountType, amountMinor: annualFee.amountMinor, name: annualFee.name, pending: annualFee.pending, state: annualFee.state },
+      { accountType: 'credit', amountMinor: 9500, name: 'ANNUAL MEMBERSHIP FEE', pending: false, state: 'active' });
+    assert.equal(annualFee.reviewSignal.kind, 'possible_annual_fee');
+    assert.equal(annualFee.reviewSignal.status, 'unverified');
+    assert.equal(annualFee.canonicalLedgerEffect, false);
+    const exactObservation = service.listTransactions(owner, { limit: 1, observationRef: annualFee.observationRef });
+    assert.deepEqual(exactObservation.items.map((item) => item.observationRef), [annualFee.observationRef], 'exact observation reads support owner-only review handoffs');
+    assert.equal(exactObservation.nextCursor, null);
+    assert.equal(service.listTransactions(member, { observationRef: annualFee.observationRef }).items.length, 0, 'another household member cannot resolve an owner-private observation reference');
+    assert.throws(() => service.listTransactions(owner, { observationRef: 'not-a-uuid' }), { code: 'plaid_observation_ref_invalid' });
+    assert.throws(() => service.listTransactions(owner, { observationRef: annualFee.observationRef, cursor: 'eyJkYXRlIjoiIiwicmVmIjoidHhuXzAxIn0' }), { code: 'plaid_query_invalid' });
     const displayed = service.listTransactions(owner, { limit: 1 });
     assert.equal(displayed.items.length, 1);
     assert.equal(displayed.items[0].sourceTrust, 'provider_observation_unverified');
@@ -227,6 +270,16 @@ test('PLAID-LINK-SYNC-01: synthetic Hosted Link persists encrypted issuer observ
     assert.ok(displayed.nextCursor);
     assert.equal(service.listTransactions(owner, { limit: 1, cursor: displayed.nextCursor }).items[0].state, 'removed');
     assert.equal(db.prepare('SELECT COUNT(*) AS count FROM ledger_entries').get().count, 0, 'issuer observations never become canonical ledger effects');
+
+    pages.push({ accounts: [], added: [{ transaction_id: 'txn_annual_fee_02', account_id: 'account_synthetic_01', amount: 250, iso_currency_code: 'USD',
+      name: 'ANNUAL FEE', merchant_name: 'Synthetic Bank', date: '2026-11-01', authorized_date: '2026-10-31', pending: false }],
+      modified: [], removed: [], has_more: false, next_cursor: 'synthetic-cursor-3' });
+    const incrementalPoll = await service.syncOneConnectedAccount({ workerId: 'synthetic-worker-01', now: '2026-11-26T12:06:30.000Z' });
+    assert.deepEqual(incrementalPoll, { processed: true, added: 1, modified: 0, removed: 0, coverage: 'unknown' });
+    const incrementalFee = service.listTransactions(owner, { limit: 10 }).items.find((item) => item.sourceTransactionId === 'txn_annual_fee_02');
+    assert.equal(incrementalFee.accountType, 'credit', 'incremental pages retain the previously observed account type');
+    assert.equal(incrementalFee.accountMask, '1234', 'only the provider-masked account suffix is retained');
+    assert.equal(incrementalFee.reviewSignal.kind, 'possible_annual_fee');
 
     const disconnected = service.revokeConnector(owner, connected.connection.connectorId, { confirmed: true, now: '2026-11-26T12:07:00.000Z' });
     assert.equal(disconnected.pollingStopped, true);
@@ -237,10 +290,9 @@ test('PLAID-LINK-SYNC-01: synthetic Hosted Link persists encrypted issuer observ
     assert.equal(calls.some((call) => call.path === 'removeItem'), true);
     assert.deepEqual(db.prepare('SELECT status, encrypted_token_bundle_json AS encrypted FROM plaid_connector_credentials WHERE connector_id = ?')
       .get(connected.connection.connectorId), { status: 'revoked', encrypted: null });
-    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM plaid_transaction_observations WHERE state = ?').get('active').count, 1,
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM plaid_transaction_observations WHERE state = ?').get('active').count, 3,
       'existing owner-private source observations remain visible as historical evidence after disconnect');
 
-    const member = principal('user_member_001');
     assert.equal(service.listTransactions(member).items.length, 0);
     assert.throws(() => service.revokeConnector(member, connected.connection.connectorId, { confirmed: true, now: NOW }), { name: 'NotFoundError' });
   } finally {

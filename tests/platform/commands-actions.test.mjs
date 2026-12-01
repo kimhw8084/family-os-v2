@@ -44,7 +44,7 @@ test('PL009, PL018, PL019, PL020, PL021, PL022: shared action metadata does not 
     registerEntity(db, owner, { entityRef: 'purchase-private-source-01', moduleId: 'purchases', entityType: 'purchase', now: NOW });
     registerEntity(db, owner, { entityRef: 'wallet-receipt-evidence-01', moduleId: 'wallet', entityType: 'receipt', now: NOW });
     const created = createAction(db, owner, {
-      subjectRef: 'purchase-private-source-01', obligationKey: 'obl-test-1', kind: 'purchases.return_decision',
+      subjectRef: 'purchase-private-source-01', obligationKey: 'test-obl', kind: 'purchases.return_decision',
       assigneeUserId: member.userId, label: 'Review return options', priority: 2, sourceRef: 'purchase-private-source-01', confirmedShareTask: true, now: NOW,
     });
     const memberView = getAction(db, member, created.actionId);

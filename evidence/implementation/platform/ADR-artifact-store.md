@@ -1,0 +1,11 @@
+# ADR: encrypted source artifact storage
+
+- Status: accepted for local engineering; deployment qualification is not complete.
+- Date: 2026-11-26.
+- Decision: persist imported source bytes as versioned AES-256-GCM envelopes in a dedicated owner-only filesystem directory. Store only SHA-256, MIME/size/timestamps, scan/retention state, and an opaque `blob:<uuid>` reference in SQLite. Bind cryptographic AAD to household ID, owner ID, artifact ID, purpose, and schema version.
+- Authorization: creation requires the active authenticated principal to own the source account or import batch and keep it private. Reads require current membership, exact ownership, private visibility, active retention, and malware scan status `clean`. The returned plaintext buffer belongs to the caller and must be zeroed after serving.
+- File safety: create with `O_EXCL | O_NOFOLLOW`, enforce owner UID, 0700 storage directory and 0600 single-link files, fsync contents before metadata commit, reject path symlinks, and verify decrypted length and SHA-256 against SQLite metadata.
+- Idempotency: each owner-scoped import carries an opaque idempotency key; the same key with the same digest/MIME/size returns the existing record. Reuse with different content is rejected.
+- Scanner boundary: the store does not scan or mark files clean. Supported artifacts start `pending`; unsupported types start `unsupported`. A separate isolated scanner must produce attributable evidence before another authorized service changes scan state.
+- Consequences: no mandatory service or paid dependency is added, and no source plaintext is persisted by this package. SQLite page/WAL encryption, encrypted backup/restore, crash reconciliation for orphan ciphertext, retention deletion workflow, malware scanner, and HTTP routes are still required before household data use. Filesystem ciphertext is not whole-disk or SQLite encryption.
+- Evidence: `tests/platform/artifacts.test.mjs` covers actual AES-GCM persistence, no-plaintext checks, owner boundary, clean-scan gating, idempotency, tampering, path symlinks, and 25 MiB limit behavior. These tests use synthetic inputs and manually set the fixture scan state; they do not qualify a scanner or live source.

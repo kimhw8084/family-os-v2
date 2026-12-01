@@ -21,7 +21,7 @@ Plaid's Transactions product accepts credit-card accounts and can return up to 7
 
 ## Open qualification
 
-- No adapter is implemented yet. The actual owner may be ineligible for the new Trial plan or have an existing account that cannot use it.
+- A fixed-origin, read-only Plaid Transactions adapter is implemented with encrypted owner-scoped Items, an explicit free-Trial/no-upgrade consent boundary, bounded idempotent sync, and unknown source coverage. Synthetic tests do not establish the owner's Trial eligibility, institution support, connected accounts, usable history, or household completeness.
 - No issuer account, Plaid Item, supported-institution list, source period, transaction status, statements or household completeness has been tested.
 - The ten-Item ceiling may not cover a high-volume family. Removing an Item does not return a slot, and upgrading would introduce a paid subscription; both are blocked in Family OS.
 - Plaid Transactions is an issuer feed only. Amazon buyer history, transaction-to-order matching, card applications, welcome bonuses, benefits, closure obligations, carrier acceptance, merchant return eligibility and refund attribution remain separate sources/rules.

@@ -1,0 +1,326 @@
+{
+  "feature": "PL035 source register; PL054 / PR025 owner-private expected-inventory reconciliation",
+  "qualification": "engineering only; all records, transports and providers in tests are synthetic or routed fixtures",
+  "summary": {
+    "unit": {
+      "passed": 319,
+      "skipped": 0
+    },
+    "purchase_domain": {
+      "passed": 10,
+      "skipped": 0
+    },
+    "gmail_integration": {
+      "passed": 32,
+      "skipped": 0
+    },
+    "browser_cases": {
+      "passed": 8,
+      "skipped": 0,
+      "journeys": [
+        "T-PL054-COVERAGE-02",
+        "T-PL035-SOURCE-REGISTER-02"
+      ],
+      "profiles": [
+        "chromium-desktop",
+        "webkit-desktop",
+        "chromium-mobile",
+        "webkit-mobile"
+      ]
+    },
+    "typecheck": "passed",
+    "production_build": "passed",
+    "bundle_check": "passed",
+    "npm_audit": "0 vulnerabilities"
+  },
+  "artifacts": [
+    {
+      "path": "apps/web/components/gmail-connector.tsx",
+      "sha256": "053c1f4f87515dd4e23ecd23caf1d285b4914e5d27cfaa5233d2089d6473a33c"
+    },
+    {
+      "path": "apps/web/components/source-coverage.tsx",
+      "sha256": "c9c08525f52ef051803044acfa209eaf6c08741c5f7418044e84a1da707ed59b"
+    },
+    {
+      "path": "design/IMPLEMENTATION-PATTERNS.md",
+      "sha256": "7abd85b76bc4845041eedd392d6c45e4bd820ad65eb738c53a96c6e8c4904c00"
+    },
+    {
+      "path": "evidence/implementation/coverage-reconciliation/README.md",
+      "sha256": "c435e50287b5fad780b37849540dd77a092081ea937331842a85e8b6f821bed2"
+    },
+    {
+      "path": "evidence/implementation/coverage-reconciliation/browser-matrix-update.log",
+      "sha256": "4bb5525d5e5bf48894b21d80324eb64f31e7ed6ee765f144811f652c652314d9"
+    },
+    {
+      "path": "evidence/implementation/coverage-reconciliation/browser-matrix.log",
+      "sha256": "90440976d5cfc789f4c5a86fb7e9145843f6da534fc63612863730d15ded1623"
+    },
+    {
+      "path": "evidence/implementation/coverage-reconciliation/build.log",
+      "sha256": "0717259d6693bd7ed204c72ab9ed228ecea6d25f476629b20c06dcd99c5b079d"
+    },
+    {
+      "path": "evidence/implementation/coverage-reconciliation/bundle-check.log",
+      "sha256": "487212cee87df9342f1e658a1ffc5c49f617b83f0691766b8574b9ee6b5414a5"
+    },
+    {
+      "path": "evidence/implementation/coverage-reconciliation/design-review.md",
+      "sha256": "cd544f13ac489f304725be535f33e451b077750e5e610064cd60ca096d65d7ab"
+    },
+    {
+      "path": "evidence/implementation/coverage-reconciliation/diff-check.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "evidence/implementation/coverage-reconciliation/focused-tests.log",
+      "sha256": "ceb316652790e07455f7fb350b30ebe3b3a9ea73e4758cea9a2862f06321b9a5"
+    },
+    {
+      "path": "evidence/implementation/coverage-reconciliation/full-unit.log",
+      "sha256": "e05afe34316d07c04eff8cfb2961c23a56c8677351fc43b2fd996a0a92fd0ab7"
+    },
+    {
+      "path": "evidence/implementation/coverage-reconciliation/gmail-oauth-integration.log",
+      "sha256": "5a908ece5ca5246847569049d5799dfb990fcd2e14d06528f8b0de0b12195d37"
+    },
+    {
+      "path": "evidence/implementation/coverage-reconciliation/npm-audit.log",
+      "sha256": "6d8c5c8f3d7684adb070417bd608d01ae90aa3dc26a65af03ffda4955f38d9a3"
+    },
+    {
+      "path": "evidence/implementation/coverage-reconciliation/source-coverage-e2e.log",
+      "sha256": "c85839a232504446a02888d37da3b06a736a55954998a66356d23444af75cd02"
+    },
+    {
+      "path": "evidence/implementation/coverage-reconciliation/source-register.md",
+      "sha256": "6f2dcf7d3ba6b98edca24cc5b20ed7f3bf025148f6ac6826e8d87e84bd96601a"
+    },
+    {
+      "path": "evidence/implementation/coverage-reconciliation/typecheck.log",
+      "sha256": "eeb39a93ffbf40ba068a5a40bfda5043ba6707935e9c6852ae05eace33f3230d"
+    },
+    {
+      "path": "evidence/implementation/microsoft-graph-outlook/qualification-event-capture.md",
+      "sha256": "698aeb9fdca6cbed432432600bbad10124cca9dc609b316ceebc09ab3728c667"
+    },
+    {
+      "path": "evidence/logs/current-bundle-check-after-outlook-coverage.log",
+      "sha256": "487212cee87df9342f1e658a1ffc5c49f617b83f0691766b8574b9ee6b5414a5"
+    },
+    {
+      "path": "evidence/logs/current-evidence-ledger-after-outlook-coverage.log",
+      "sha256": "7813408d67639ea786d66077621bd4f1704d14f6216da1263d9b9c36d80b2605"
+    },
+    {
+      "path": "evidence/logs/current-exact-release-audit-after-outlook-coverage.log",
+      "sha256": "f2f7cf3789e6cf462e15c3af159716dfb4e04c3b17851d11f72c345f19dbd2b7"
+    },
+    {
+      "path": "evidence/logs/current-full-unit-after-outlook-consent-fix.log",
+      "sha256": "c108a171e69aefa237c1317d2ff850afe8f1370c52ef2d57e229be10a3f9db92"
+    },
+    {
+      "path": "evidence/logs/current-production-build-after-outlook-coverage.log",
+      "sha256": "e97327f2f161894f4a9bf55b87dd5f9269848578d17ac05f8dd7876d7eafaa6f"
+    },
+    {
+      "path": "evidence/logs/current-production-dependency-audit-after-outlook.log",
+      "sha256": "6d8c5c8f3d7684adb070417bd608d01ae90aa3dc26a65af03ffda4955f38d9a3"
+    },
+    {
+      "path": "evidence/logs/current-typecheck-after-outlook-coverage.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "evidence/logs/outlook-consent-four-profile-e2e.log",
+      "sha256": "7b454280d1bf1f5589c04eb36c08d4295cb96690fafdef4f36fd727722981f45"
+    },
+    {
+      "path": "evidence/logs/outlook-coverage-production-baselines.log",
+      "sha256": "37461c07b53398592ad9b03b2585937ee6c087a166eee407532ff36513fcf05f"
+    },
+    {
+      "path": "evidence/logs/outlook-coverage-production-e2e.log",
+      "sha256": "05ac69bcd952a7d5fb6710eb685db56bbe5641e6fcb1e49576892f0514617c75"
+    },
+    {
+      "path": "evidence/logs/outlook-event-independent-unit.log",
+      "sha256": "a8aa7cb7e5ea27b5df394d3ab3eb6280b2f2d7fc16f2bc91e58b1e55741600e8"
+    },
+    {
+      "path": "evidence/logs/outlook-worker-independent.log",
+      "sha256": "6ac0ebc19de41298afbad3f2f66c0cdbc04c397eedd35620a35210df6dd8e37d"
+    },
+    {
+      "path": "evidence/screens/gmail-source-register-chromium-desktop.png",
+      "sha256": "36558fc8b2f4babee0f238bf401f8229704700cc7bbba652349cb229f35d0df0"
+    },
+    {
+      "path": "evidence/screens/gmail-source-register-chromium-mobile.png",
+      "sha256": "c4f1ca4688ceee4310c8bdc5a74facc82c63587ee4eb0018e9f45b84a39e0492"
+    },
+    {
+      "path": "evidence/screens/gmail-source-register-webkit-desktop.png",
+      "sha256": "ed1038c6f4597201ea19f60c5204f48fdb51b6e37f9bba1fa7e329eda06bdff5"
+    },
+    {
+      "path": "evidence/screens/gmail-source-register-webkit-mobile.png",
+      "sha256": "ea50a889c9b0fc776f402ec6292c1405b69f9e2a04f949ce890f385c9a5cc928"
+    },
+    {
+      "path": "evidence/screens/purchase-source-coverage-chromium-desktop.png",
+      "sha256": "c6973d3fb45212251f4b61482991ae9f0f11e44c0b92590f24158cc3a9ba50a8"
+    },
+    {
+      "path": "evidence/screens/purchase-source-coverage-chromium-mobile.png",
+      "sha256": "2ae34de3acf84b8d206aba6ebc5c810e1a5bbb344273b92f0f47ad3401545587"
+    },
+    {
+      "path": "evidence/screens/purchase-source-coverage-differences-chromium-desktop.png",
+      "sha256": "c6973d3fb45212251f4b61482991ae9f0f11e44c0b92590f24158cc3a9ba50a8"
+    },
+    {
+      "path": "evidence/screens/purchase-source-coverage-differences-chromium-mobile.png",
+      "sha256": "2ae34de3acf84b8d206aba6ebc5c810e1a5bbb344273b92f0f47ad3401545587"
+    },
+    {
+      "path": "evidence/screens/purchase-source-coverage-differences-webkit-desktop.png",
+      "sha256": "98e6b98b8ffbc5b20e04b6ce1631da4302791ab9d20e8f648d7e8ef4ea175dfb"
+    },
+    {
+      "path": "evidence/screens/purchase-source-coverage-differences-webkit-mobile.png",
+      "sha256": "689f04cc0c9a45895bc513a0badb806b299ab78c29ef3326feaa66f985234f56"
+    },
+    {
+      "path": "evidence/screens/purchase-source-coverage-webkit-desktop.png",
+      "sha256": "d6842651fd740b5022c8dc246a340ca78848d2ffc3dd819bb080dc1d3ddbc483"
+    },
+    {
+      "path": "evidence/screens/purchase-source-coverage-webkit-mobile.png",
+      "sha256": "689f04cc0c9a45895bc513a0badb806b299ab78c29ef3326feaa66f985234f56"
+    },
+    {
+      "path": "evidence/screens/source-coverage-providers-chromium-desktop.png",
+      "sha256": "956ecf938d667fe7946d941f9055fc38710509f33d6f7909530f73ff6bbdc7d3"
+    },
+    {
+      "path": "evidence/screens/source-coverage-providers-chromium-mobile.png",
+      "sha256": "437ce998fe711a1833f4f31d00ea8750386eddedefc65ab686b3c94ff0944c59"
+    },
+    {
+      "path": "evidence/screens/source-coverage-providers-webkit-desktop.png",
+      "sha256": "66c8dd4d06e4330d6b1bef790ce338d18fed2d1ff1cd02d55b819d5800f82282"
+    },
+    {
+      "path": "evidence/screens/source-coverage-providers-webkit-mobile.png",
+      "sha256": "9464e0cc1072ceb33a9b8fe8437ba2c454a0698ed7c40b71a0f1bda3f455d7e4"
+    },
+    {
+      "path": "evidence/screens/source-coverage-unconfigured-chromium-desktop.png",
+      "sha256": "08d384ebbad6857c9105298f39116ea996b3ebf654cb868559f43c7baec52aaa"
+    },
+    {
+      "path": "evidence/screens/source-coverage-unconfigured-chromium-mobile.png",
+      "sha256": "8c655a4873e5e0081e50edc47e121e8498dd8b188712a1812931b3bf9939fbaf"
+    },
+    {
+      "path": "evidence/screens/source-coverage-unconfigured-webkit-desktop.png",
+      "sha256": "c5d27ebddc346e835cf402bf5934e2208d7a530825e921e36138150638ddffd3"
+    },
+    {
+      "path": "evidence/screens/source-coverage-unconfigured-webkit-mobile.png",
+      "sha256": "de31e0fe38604a79767b60923b34fdc37749839df3bb8cf6694885b07ab686e0"
+    },
+    {
+      "path": "evidence/source-register.csv",
+      "sha256": "b44f0bd4b86f515f7b5741f70fce2d1389a3335427b940ff1e5fbbdb94f2325f"
+    },
+    {
+      "path": "packages/modules/purchases/repository.mjs",
+      "sha256": "643b8c58cb812c35c4f48a6b0e5a65704eaae30d3992ba700dd51d0bdea4413d"
+    },
+    {
+      "path": "packages/platform/connectors/gmail-oauth.mjs",
+      "sha256": "ecebb48beef0e45eaf7f76a191eb6b76a2100b3cba91e96be2c98cf7490d097e"
+    },
+    {
+      "path": "packages/platform/db/migrations/0030_purchase_source_coverage_reconciliations.sql",
+      "sha256": "14054333420508c0a259b706e1fa9185326343643ed221484fb420869a7f13f7"
+    },
+    {
+      "path": "tests/e2e/gmail-import-review.spec.mjs",
+      "sha256": "948b3d0c5c23c1485a7b59f9bc3c622f79fd75992832401e9507e44cca4dbef5"
+    },
+    {
+      "path": "tests/e2e/gmail-import-review.spec.mjs-snapshots/purchase-source-coverage-report-chromium-desktop-darwin.png",
+      "sha256": "14ea47f048707a073a6e31d134c10898586674d0b0bdff759591499a54adecab"
+    },
+    {
+      "path": "tests/e2e/gmail-import-review.spec.mjs-snapshots/purchase-source-coverage-report-chromium-mobile-darwin.png",
+      "sha256": "facc9f2c8cb16fa4dd2161d9f86eff16ef21a80fc6f5a274373c3c1a56d14fa8"
+    },
+    {
+      "path": "tests/e2e/gmail-import-review.spec.mjs-snapshots/purchase-source-coverage-report-webkit-desktop-darwin.png",
+      "sha256": "e80915b2550fe7c984cdbc995c096e6bb49e9d36ff6eaaffd7d5ae1ab2ef71fb"
+    },
+    {
+      "path": "tests/e2e/gmail-import-review.spec.mjs-snapshots/purchase-source-coverage-report-webkit-mobile-darwin.png",
+      "sha256": "30ac4acf1398bd8c24a1b775c14d9a83d49d84de4ec6e0cff97261ec596ea081"
+    },
+    {
+      "path": "tests/platform/gmail-oauth.test.mjs",
+      "sha256": "6c372e9fa9b5bf3ae1def08467b989e5e673844081de064b0cb01fec99475327"
+    },
+    {
+      "path": "tests/purchases/money-ingestion.test.mjs",
+      "sha256": "1d353711e4b332ae5691e0a809b1a2420fd85917c139ebaf9e144dea410c04ab"
+    }
+  ],
+  "latest_revalidation": {
+    "date": "2026-12-01",
+    "full_unit": {
+      "passed": 374,
+      "failed": 0,
+      "skipped": 0
+    },
+    "source_coverage_sqlite": {
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    "outlook_service": {
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0
+    },
+    "outlook_worker": {
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0
+    },
+    "development_browser_profiles": {
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    },
+    "production_browser_cases": {
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "profiles": [
+        "chromium-desktop",
+        "webkit-desktop",
+        "chromium-mobile",
+        "webkit-mobile"
+      ]
+    },
+    "typecheck": "passed",
+    "production_build": "passed",
+    "production_dependency_audit": "0 vulnerabilities",
+    "engineering_qualification_only": true,
+    "live_household_qualification": "not started"
+  }
+}

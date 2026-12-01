@@ -15,7 +15,7 @@ import { insertOutboxEvent } from '../../platform/events/index.mjs';
 import { addCalendarDays, internalActionDate, isDateOnly } from './deadlines.ts';
 import { confirmRefundAllocation, proposeRefundMatches, reconcileRefunds } from './refunds.ts';
 import { planReturnTrip } from './trips.ts';
-import { reconcileCoverage } from './ingestion.ts';
+import { matchDeliveryItemReference, reconcileCoverage } from './ingestion.ts';
 import { summarizeOrderPaymentReconciliation, validatePurchasePaymentAllocation, validateWalletPurchasePayment } from './payment-allocations.ts';
 
 const SCHEMA_VERSION = 1;
@@ -1428,7 +1428,7 @@ export async function listPurchaseOrders(db, session, crypto, reviewRef) {
   }));
 }
 
-async function listMatchedMailboxLifecycleObservations(db, principal, crypto, orderRef, orderObservation) {
+async function listMatchedMailboxLifecycleObservations(db, principal, crypto, orderRef, orderObservation, { includeItemMatches = false } = {}) {
   const orderReference = orderObservation?.sourceOrderId?.value;
   if (typeof orderReference !== 'string' || !AMAZON_ORDER_REFERENCE.test(orderReference)) return [];
   const rows = db.prepare(`WITH mailbox_events AS (
@@ -1539,6 +1539,22 @@ async function listMatchedMailboxLifecycleObservations(db, principal, crypto, or
   ORDER BY COALESCE(mailbox_events.provider_timestamp, mailbox_events.imported_at), mailbox_events.import_batch_id`)
     .all({ orderRef, householdId: principal.householdId, ownerId: principal.userId });
 
+  const orderItems = includeItemMatches ? await Promise.all(db.prepare(`SELECT i.item_ref, i.encrypted_observation_json
+    FROM purchase_order_items i JOIN entity_registry e ON e.entity_ref = i.item_ref
+    WHERE i.order_ref = ? AND i.household_id = ? AND i.owner_id = ? AND e.deleted_at IS NULL
+      AND e.household_id = ? AND e.owner_id = ? AND e.share_scope = 'private'
+    ORDER BY i.ordinal, i.item_ref`).all(orderRef, principal.householdId, principal.userId, principal.householdId, principal.userId)
+    .map(async (item) => {
+      const observation = await openPayloadJson(crypto, item.encrypted_observation_json, principal, item.item_ref, 'purchase_item_observation');
+      return {
+        itemRef: item.item_ref,
+        asin: {
+          value: typeof observation?.asin?.value === 'string' ? observation.asin.value : null,
+          status: typeof observation?.asin?.status === 'string' ? observation.asin.status : 'unknown',
+        },
+      };
+    })) : [];
+
   const observations = [];
   for (const row of rows) {
     const purpose = row.source === 'gmail' ? 'gmail.import.preview' : 'outlook.import.preview';
@@ -1549,7 +1565,10 @@ async function listMatchedMailboxLifecycleObservations(db, principal, crypto, or
         candidate.orderReference?.value !== orderReference) continue;
     const receipt = candidate.kind === 'carrier_return_receipt_candidate';
     if (!receipt && candidate.kind !== 'amazon_message_event_candidate') continue;
-    observations.push({
+    const itemReference = candidate.itemReference && candidate.itemReference.kind === 'asin' ? {
+      kind: 'asin', value: candidate.itemReference.value ?? null, status: candidate.itemReference.status ?? 'unknown',
+    } : null;
+    const event = {
       state: 'matched_unverified',
       source: row.source,
       adapterVersion: candidate.adapterVersion,
@@ -1564,6 +1583,8 @@ async function listMatchedMailboxLifecycleObservations(db, principal, crypto, or
         value: typeof candidate.receiptTimestamp?.value === 'string' ? candidate.receiptTimestamp.value.slice(0, 10) : null,
         status: candidate.receiptTimestamp?.status ?? 'unknown',
       },
+      returnAuthorizedOn: candidate.returnAuthorizedOn ?? { value: null, status: 'unknown', reason: 'return_authorized_on_not_extracted' },
+      returnCompletionDeadline: candidate.returnCompletionDeadline ?? { value: null, status: 'unknown', reason: 'return_completion_deadline_not_extracted' },
       refundAmount: candidate.refundAmount ?? { value: null, status: 'unknown' },
       carrier: candidate.carrier ?? { value: null, status: 'unknown' },
       trackingIdentifier: candidate.trackingIdentifier ?? { value: null, status: 'unknown' },
@@ -1571,7 +1592,12 @@ async function listMatchedMailboxLifecycleObservations(db, principal, crypto, or
       eligibleReturnMethods: candidate.eligibleReturnMethods ?? { value: null, status: 'unknown' },
       ...(receipt ? { receiptTimestamp: candidate.receiptTimestamp, receiptLocation: candidate.receiptLocation } : {}),
       canonicalEffects: false,
-    });
+      ...(itemReference ? { itemReference } : {}),
+    };
+    if (includeItemMatches && event.eventType?.value === 'delivery') {
+      event.itemMatch = matchDeliveryItemReference(itemReference, orderItems);
+    }
+    observations.push(event);
   }
   return observations;
 }
@@ -1931,7 +1957,7 @@ export async function listPurchaseItemPage(db, session, crypto, reviewRef, order
   const principal = principalFor(db, session);
   requireOwnedEntity(db, principal, reviewRef);
   requireOwnedEntity(db, principal, orderRef);
-  const order = db.prepare('SELECT review_ref FROM purchase_orders WHERE order_ref = ? AND household_id = ? AND owner_id = ?').get(orderRef, principal.householdId, principal.userId);
+  const order = db.prepare('SELECT review_ref, encrypted_observation_json FROM purchase_orders WHERE order_ref = ? AND household_id = ? AND owner_id = ?').get(orderRef, principal.householdId, principal.userId);
   if (!order || order.review_ref !== reviewRef) throw new NotFoundError();
   const checkedLimit = pageLimit(limit);
   const checkedCursor = validatePurchaseCursor(cursor, 'item');
@@ -1962,8 +1988,18 @@ export async function listPurchaseItemPage(db, session, crypto, reviewRef, order
     decidedAt: row.decided_at,
     observation: await openPayloadJson(crypto, row.encrypted_observation_json, principal, row.item_ref, 'purchase_item_observation'),
   })));
+  const orderObservation = await openPayloadJson(crypto, order.encrypted_observation_json, principal, orderRef, 'purchase_order_observation');
+  const lifecycle = await listMatchedMailboxLifecycleObservations(db, principal, crypto, orderRef, orderObservation, { includeItemMatches: true });
   const deadlines = await currentPurchaseItemDeadlines(db, principal, crypto, rows.map((row) => row.item_ref));
-  const itemsWithDeadlines = items.map((item) => ({ ...item, deadlineClaims: deadlines.get(item.itemRef) || [] }));
+  const itemsWithDeadlines = items.map((item) => {
+    const deliveryCandidates = lifecycle.filter((event) => event.eventType?.value === 'delivery' &&
+      event.itemMatch?.state === 'matched_unverified' && event.itemMatch.itemRef === item.itemRef);
+    return {
+      ...item,
+      deadlineClaims: deadlines.get(item.itemRef) || [],
+      ...(deliveryCandidates.length ? { deliveryCandidates } : {}),
+    };
+  });
   const last = rows.at(-1);
   return { items: itemsWithDeadlines, hasMore, nextCursor: hasMore && last ? { ordinal: last.ordinal, itemRef: last.item_ref } : null };
 }
@@ -2221,6 +2257,15 @@ export function listPurchaseReturnIntents(db, session, itemRef) {
 export async function listPurchaseReturnWorkspace(db, session, crypto) {
   assertCrypto(crypto);
   const principal = principalFor(db, session);
+  const evidenceArtifacts = db.prepare(`SELECT a.artifact_id AS artifactId, a.content_sha256 AS contentSha256,
+      a.mime_type AS mimeType, a.malware_scan_status AS scanStatus, a.retention_state AS retentionState, a.captured_at AS capturedAt
+    FROM source_artifacts a JOIN entity_registry e ON e.entity_ref = a.entity_ref
+    WHERE e.household_id = ? AND e.owner_id = ? AND e.share_scope = 'private' AND e.deleted_at IS NULL
+      AND a.retention_state = 'active'
+    ORDER BY a.captured_at DESC, a.artifact_id DESC LIMIT 100`).all(principal.householdId, principal.userId);
+  const selectableEvidenceRefs = new Set(evidenceArtifacts
+    .filter((artifact) => artifact.scanStatus === 'clean')
+    .map((artifact) => artifact.artifactId));
   const intentRows = db.prepare(`SELECT i.intent_ref, i.item_ref, i.decision_ref, i.desired_outcome, i.created_at,
       e.version AS item_version, i.state AS intent_state
     FROM purchase_return_intents i JOIN entity_registry e ON e.entity_ref = i.item_ref
@@ -2230,8 +2275,32 @@ export async function listPurchaseReturnWorkspace(db, session, crypto) {
   const intents = [];
   for (const row of intentRows) {
     requireOwnedEntity(db, principal, row.item_ref);
-    const item = db.prepare('SELECT encrypted_observation_json FROM purchase_order_items WHERE item_ref = ? AND household_id = ?').get(row.item_ref, principal.householdId);
+    const item = db.prepare(`SELECT i.order_ref, i.encrypted_observation_json,
+        o.encrypted_observation_json AS order_observation_json
+      FROM purchase_order_items i JOIN purchase_orders o ON o.order_ref = i.order_ref
+      WHERE i.item_ref = ? AND i.household_id = ? AND o.household_id = ? AND o.owner_id = ?`)
+      .get(row.item_ref, principal.householdId, principal.householdId, principal.userId);
     const itemObservation = await openPayloadJson(crypto, item.encrypted_observation_json, principal, row.item_ref, 'purchase_item_observation');
+    const orderObservation = await openPayloadJson(crypto, item.order_observation_json, principal, item.order_ref, 'purchase_order_observation');
+    const mailboxLifecycle = await listMatchedMailboxLifecycleObservations(db, principal, crypto, item.order_ref, orderObservation);
+    const returnDateCandidates = mailboxLifecycle
+      .filter((candidate) => candidate.eventType?.value === 'return' && candidate.canonicalEffects === false)
+      .flatMap((candidate) => [
+        { kind: 'authorization', fact: candidate.returnAuthorizedOn },
+        { kind: 'completion_deadline', fact: candidate.returnCompletionDeadline },
+      ].filter(({ fact }) => typeof fact?.value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fact.value) && fact.status === 'unverified')
+        .map(({ kind, fact }) => ({
+          kind,
+          date: fact.value,
+          source: candidate.source,
+          accountLabel: candidate.accountLabel,
+          evidenceArtifactRef: candidate.artifactId,
+          capturedAt: candidate.capturedAt,
+          status: 'unverified',
+          sourceCoverage: 'unknown',
+          matchScope: 'exact_order_reference_item_unmatched',
+        })))
+      .filter((candidate) => selectableEvidenceRefs.has(candidate.evidenceArtifactRef));
     const caseRow = db.prepare(`SELECT c.case_ref, c.state, c.source_evidence_ref, e.version, c.encrypted_details_json
       FROM purchase_return_cases c JOIN entity_registry e ON e.entity_ref = c.case_ref
       WHERE c.intent_ref = ? AND c.household_id = ? AND e.deleted_at IS NULL`).get(row.intent_ref, principal.householdId);
@@ -2272,22 +2341,19 @@ export async function listPurchaseReturnWorkspace(db, session, crypto) {
       intentState: row.intent_state,
       createdAt: row.created_at,
       itemObservation,
+      returnDateCandidates,
       returnCase,
       externalActionSubmitted: false,
       sourceCoverage: 'unknown',
     });
   }
-  const evidenceArtifacts = db.prepare(`SELECT a.artifact_id AS artifactId, a.content_sha256 AS contentSha256,
-      a.mime_type AS mimeType, a.malware_scan_status AS scanStatus, a.retention_state AS retentionState, a.captured_at AS capturedAt
-    FROM source_artifacts a JOIN entity_registry e ON e.entity_ref = a.entity_ref
-    WHERE e.household_id = ? AND e.owner_id = ? AND e.share_scope = 'private' AND e.deleted_at IS NULL
-      AND a.retention_state IN ('active', 'retained')
-    ORDER BY a.captured_at DESC, a.artifact_id DESC LIMIT 100`).all(principal.householdId, principal.userId);
   return { intents, evidenceArtifacts, sourceCoverage: 'unknown', externalActionsSubmitted: false };
 }
 
 export async function createPurchaseReturnCase(db, session, crypto, {
   intentRef, expectedItemVersion, clientActionId, methods, sourceEvidenceRef = null, merchantReturnId = null,
+  returnAuthorizedOn = null, returnAuthorizedEvidenceRef = null,
+  returnCompletionDeadline = null, returnCompletionEvidenceRef = null, returnDatesReviewed = false,
   now = new Date().toISOString(),
 }) {
   assertCrypto(crypto);
@@ -2295,6 +2361,23 @@ export async function createPurchaseReturnCase(db, session, crypto, {
   if (!SAFE_CLIENT_ACTION.test(clientActionId ?? '')) throw new TypeError('Stable clientActionId is required');
   if (merchantReturnId !== null && (typeof merchantReturnId !== 'string' || !merchantReturnId.trim() || merchantReturnId.length > 120 || /[\u0000-\u001f]/.test(merchantReturnId))) throw new TypeError('Merchant return reference is invalid');
   const principal = principalFor(db, session);
+  for (const [label, date] of [['Return authorization date', returnAuthorizedOn], ['Return completion deadline', returnCompletionDeadline]]) {
+    if (date !== null && (typeof date !== 'string' || !isDateOnly(date))) throw new TypeError(`${label} must be a valid exact date`);
+  }
+  for (const [label, date, evidenceRef] of [
+    ['Return authorization date', returnAuthorizedOn, returnAuthorizedEvidenceRef],
+    ['Return completion deadline', returnCompletionDeadline, returnCompletionEvidenceRef],
+  ]) {
+    if (date !== null && evidenceRef === null) throw new TypeError(`${label} requires its own clean evidence artifact`);
+    if (date === null && evidenceRef !== null) throw new TypeError(`${label} evidence cannot be stored without its date`);
+    if (evidenceRef !== null) ownedCleanEvidenceArtifact(db, principal, evidenceRef);
+  }
+  if ((returnAuthorizedOn !== null || returnCompletionDeadline !== null) && returnDatesReviewed !== true) {
+    throw new TypeError('Owner must review the extracted return dates before saving them');
+  }
+  if (returnAuthorizedOn !== null && returnCompletionDeadline !== null && returnCompletionDeadline < returnAuthorizedOn) {
+    throw new RangeError('Return completion deadline cannot precede authorization date');
+  }
   const existing = db.prepare('SELECT case_ref FROM purchase_return_cases WHERE intent_ref = ? AND household_id = ? AND owner_id = ?').get(intentRef, principal.householdId, principal.userId);
   if (existing) {
     const entity = requireOwnedEntity(db, principal, existing.case_ref);
@@ -2312,6 +2395,26 @@ export async function createPurchaseReturnCase(db, session, crypto, {
   const caseRef = randomUUID();
   const details = {
     merchantReturnId: merchantReturnId?.trim() ?? null,
+    returnDates: {
+      authorizedOn: returnAuthorizedOn === null ? null : {
+        date: returnAuthorizedOn,
+        evidenceArtifactRef: returnAuthorizedEvidenceRef,
+        evidenceStatus: 'owner_asserted',
+        sourceFactStatus: 'unverified',
+        datePrecision: 'date_only',
+        timezone: null,
+        ownerReviewedAt: now,
+      },
+      completionDeadline: returnCompletionDeadline === null ? null : {
+        date: returnCompletionDeadline,
+        evidenceArtifactRef: returnCompletionEvidenceRef,
+        evidenceStatus: 'owner_asserted',
+        sourceFactStatus: 'unverified',
+        datePrecision: 'date_only',
+        timezone: null,
+        ownerReviewedAt: now,
+      },
+    },
     methods: checkedMethods,
     selectedMethodId: null,
     selection: null,
@@ -2321,10 +2424,17 @@ export async function createPurchaseReturnCase(db, session, crypto, {
   };
   const encryptedDetails = await sealPayloadJson(crypto, details, principal, caseRef, 'purchase_return_case');
   const eventRef = randomUUID();
-  const encryptedEvent = await sealPayloadJson(crypto, { kind: 'owner_reported', sourceEvidenceRef, evidenceStatus: 'owner_asserted', recordedAt: now }, principal, eventRef, 'purchase_return_case_event');
+  const encryptedEvent = await sealPayloadJson(crypto, {
+    kind: 'owner_reported', sourceEvidenceRef, evidenceStatus: 'owner_asserted', recordedAt: now,
+    returnDates: details.returnDates,
+  }, principal, eventRef, 'purchase_return_case_event');
   const create = db.transaction(() => {
     const prior = db.prepare('SELECT case_ref FROM purchase_return_cases WHERE intent_ref = ? AND household_id = ? AND owner_id = ?').get(intentRef, principal.householdId, principal.userId);
     if (prior) return { caseRef: prior.case_ref, duplicate: true };
+    const currentIntent = currentReturnIntent(db, principal, intentRef);
+    if (currentIntent.item_ref !== intent.item_ref || currentIntent.item_version !== expectedItemVersion) {
+      throw new ConflictError(currentIntent.item_version);
+    }
     registerEntity(db, principal, { entityRef: caseRef, moduleId: 'purchases', entityType: 'purchase_return_case', now });
     db.prepare(`INSERT INTO purchase_return_cases
       (case_ref, household_id, owner_id, intent_ref, state, encrypted_details_json, source_evidence_ref, created_at, updated_at)

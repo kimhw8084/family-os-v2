@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildVelocityAssessment, validateOwnerApplication } from '../../packages/modules/wallet/src/eligibility-workflow.ts';
-import { buildRenewalReview } from '../../packages/modules/wallet/src/renewal-workflow.ts';
+import { buildRenewalReview, matchesPrivateIssuerFeeReview } from '../../packages/modules/wallet/src/renewal-workflow.ts';
 
 const owner = '73333333-3333-4333-8333-333333333333';
 const appId = '74444444-4444-4444-8444-444444444444';
@@ -129,6 +129,43 @@ test('renewal evidence degrades to estimated, stale, or unknown and blocks false
   const differentCurrency = buildRenewalReview(baseRenewal({ realizedValue: { ...completeAnnualValue(14_738, 'Other currency'), currency: 'CAD' } }));
   assert.equal(differentCurrency.annualNetValue.status, 'unknown');
   assert.match(differentCurrency.annualNetValue.reason, /Currency must match/);
+});
+
+test('issuer fee candidates retain a private owner-scoped reference and cannot confirm without an owner assertion', () => {
+  const observationRef = '85555555-5555-4555-8555-555555555555';
+  const sourceObservation = {
+    observationRef, reviewSignal: { kind: 'possible_annual_fee' }, state: 'active', pending: false, currency: 'USD',
+    minorUnitExponent: 2, amountMinor: 9_500, observedAt: '2026-11-27T12:00:00.000Z', sourceLabel: 'Plaid · Synthetic Bank',
+  };
+  const confirmedIssuerFee = { status: 'confirmed', minor: 9_500, currency: 'USD', sourceLabel: 'Plaid observation · Plaid · Synthetic Bank',
+    sourceEvidenceRef: `familyos://issuer-observation/${observationRef}`, asOf: '2026-11-27', ownerConfirmed: true };
+  assert.equal(matchesPrivateIssuerFeeReview(confirmedIssuerFee, sourceObservation), true);
+  assert.equal(matchesPrivateIssuerFeeReview({ ...confirmedIssuerFee, minor: 9_501 }, sourceObservation), false);
+  assert.equal(matchesPrivateIssuerFeeReview({ ...confirmedIssuerFee, asOf: '2026-11-26' }, sourceObservation), false);
+  assert.equal(matchesPrivateIssuerFeeReview({ ...confirmedIssuerFee, sourceLabel: 'Plaid observation · Another Bank' }, sourceObservation), false);
+  assert.equal(matchesPrivateIssuerFeeReview(confirmedIssuerFee, { ...sourceObservation, pending: true }), false);
+  assert.equal(matchesPrivateIssuerFeeReview(confirmedIssuerFee, { ...sourceObservation, state: 'removed' }), false);
+  assert.equal(matchesPrivateIssuerFeeReview(confirmedIssuerFee, { ...sourceObservation, reviewSignal: null }), false);
+  assert.equal(matchesPrivateIssuerFeeReview(confirmedIssuerFee, null), false);
+  const candidate = buildRenewalReview(baseRenewal({ annualFee: {
+    status: 'estimated', minor: 9_500, currency: 'USD', sourceLabel: 'Plaid observation · Synthetic Bank',
+    sourceEvidenceRef: `familyos://issuer-observation/${observationRef}`, asOf: '2026-11-27', ownerConfirmed: false,
+  } }));
+  assert.equal(candidate.annualFee.status, 'estimated');
+  assert.equal(candidate.annualFee.value.minor, 9_500);
+  assert.equal(candidate.annualFee.provenance.evidenceRef, `familyos://issuer-observation/${observationRef}`);
+  assert.equal(candidate.annualFee.provenance.sourceId, 'plaid-issuer-observation');
+  assert.equal(candidate.annualNetValue.status, 'estimated');
+  assert.equal(candidate.reviewState, 'incomplete');
+  assert.throws(() => buildRenewalReview(baseRenewal({ renewalDate: {
+    status: 'confirmed', value: '2026-12-15', sourceLabel: 'Issuer observation',
+    sourceEvidenceRef: `familyos://issuer-observation/${observationRef}`, asOf: '2026-11-27', ownerConfirmed: true,
+  } })), /Invalid renewal date source reference/);
+  const ownerConfirmed = buildRenewalReview(baseRenewal({ annualFee: {
+    status: 'confirmed', minor: 9_500, currency: 'USD', sourceLabel: 'Plaid observation · Synthetic Bank',
+    sourceEvidenceRef: `familyos://issuer-observation/${observationRef}`, asOf: '2026-11-27', ownerConfirmed: true,
+  } }));
+  assert.equal(ownerConfirmed.annualFee.status, 'confirmed', 'the server validation layer must verify the exact private source and the selected card match before trusting this assertion');
 });
 
 test('renewal readiness requires the manual obligations review and exact date', () => {

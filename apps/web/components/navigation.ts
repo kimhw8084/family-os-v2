@@ -1,7 +1,7 @@
 export type NavItem = { label: string; href: string; mark: string };
 export type NavGroup = { label: string; items: NavItem[] };
 
-export const navGroups: NavGroup[] = [
+export const allNavGroups: NavGroup[] = [
   {
     label: "Workspace",
     items: [
@@ -69,10 +69,33 @@ export const navGroups: NavGroup[] = [
   },
 ];
 
+const R1_NAVIGATION: Array<{ label: string; paths: string[] }> = [
+  { label: "Workspace", paths: ["/", "/actions", "/calendar", "/inbox"] },
+  { label: "Wallet", paths: [
+    "/wallet", "/wallet/bonuses", "/wallet/benefits", "/wallet/eligibility", "/wallet/renewals",
+    "/wallet/rewards", "/wallet/payments", "/wallet/transactions", "/wallet/roadmap", "/wallet/analytics",
+    "/wallet/today", "/wallet/expirations", "/wallet/closure", "/wallet/losses",
+  ] },
+  { label: "Purchases", paths: ["/orders", "/decisions", "/returns", "/returns/trips", "/refunds", "/exceptions"] },
+  { label: "Household", paths: ["/integrations", "/household", "/settings"] },
+];
+
+const allItemsByPath = new Map(allNavGroups.flatMap((group) => group.items.map((item) => [item.href, item] as const)));
+
+// R2/R3 surfaces stay in the full screen registry and route contracts, but are
+// removed from the family navigation until their own release is qualified.
+export const navGroups: NavGroup[] = R1_NAVIGATION.map((group) => ({
+  label: group.label,
+  items: group.paths.flatMap((href) => {
+    const item = allItemsByPath.get(href);
+    return item ? [item] : [];
+  }),
+}));
+
 export function navItemForPath(path: string): NavItem | undefined {
-  const exact = navGroups.flatMap((group) => group.items).find((item) => item.href === path);
+  const exact = allNavGroups.flatMap((group) => group.items).find((item) => item.href === path);
   if (exact) return exact;
-  return navGroups.flatMap((group) => group.items)
+  return allNavGroups.flatMap((group) => group.items)
     .filter((item) => item.href !== "/" && path.startsWith(`${item.href}/`))
     .sort((left, right) => right.href.length - left.href.length)[0];
 }

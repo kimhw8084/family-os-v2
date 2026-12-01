@@ -645,6 +645,11 @@ test('PR067, PR069, PR109, PR110, PR111, PR113: owner completes a synthetic retu
   await expect(item).toContainText('item deadline: Unknown');
   await expect(item).toContainText('eligibility: Unknown');
   await item.getByLabel('Merchant return ID, if shown').fill('SYN-RMA-OWNER-001');
+  await item.getByLabel('Return authorization date').fill('2026-11-25');
+  await item.getByLabel('Evidence for authorization date').selectOption(fixture.evidenceArtifactId);
+  await item.getByLabel('Return completion deadline').fill('2026-12-10');
+  await item.getByLabel('Evidence for completion deadline').selectOption(fixture.evidenceArtifactId);
+  await item.getByRole('checkbox', { name: /reviewed each date against its evidence and confirmed it applies to this item/i }).check();
   await item.getByLabel('Method name').fill('Synthetic owner-presented mail return');
   await item.getByLabel('Method type').selectOption('mail');
   await item.getByLabel('Package required').selectOption('yes');
@@ -655,6 +660,8 @@ test('PR067, PR069, PR109, PR110, PR111, PR113: owner completes a synthetic retu
   const saveBody = await saveResponse.json();
   expect(saveResponse.status(), JSON.stringify({ request: saveResponse.request().postDataJSON(), response: saveBody })).toBe(200);
   await expect(page.getByRole('status')).toContainText('No merchant action was submitted');
+  await expect(item).toContainText('Authorization date: 2026-11-25 · owner_asserted');
+  await expect(item).toContainText('Completion deadline: 2026-12-10 · owner_asserted');
   await activate(item.getByRole('button', { name: 'I selected this method' }), testInfo.project.name);
   const evidenceSelector = item.getByLabel('Imported clean label/QR artifact');
   await evidenceSelector.selectOption(fixture.evidenceArtifactId);

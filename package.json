@@ -23,6 +23,11 @@
     "typecheck": "tsc --noEmit -p apps/web/tsconfig.json",
     "audit": "npm audit",
     "audit:prod": "npm audit --omit=dev",
+    "release:scope:check": "python3 tools/generate-release-scope.py --check",
+    "verify:release:scoped": "node tools/verify-scoped-release.mjs",
+    "verify:release:r1": "node tools/verify-scoped-release.mjs --release R1",
+    "verify:release:r2": "node tools/verify-scoped-release.mjs --release R2",
+    "verify:release:r3": "node tools/verify-scoped-release.mjs --release R3",
     "auth:schema:update": "node tools/generate_auth_migration.mjs --write",
     "auth:schema": "node tools/generate_auth_migration.mjs --check",
     "verify:release": "node tools/verify-release.mjs"

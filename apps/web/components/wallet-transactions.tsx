@@ -68,6 +68,7 @@ type PlaidObservation = {
   coverage: string;
   sourceTrust: string;
   canonicalLedgerEffect: boolean;
+  reviewSignal?: { kind: "possible_annual_fee"; matchBasis: string; status: "unverified"; reviewRequired: true; canonicalLedgerEffect: false } | null;
 };
 
 const KIND_LABELS: Record<string, string> = {
@@ -157,6 +158,7 @@ export function WalletTransactions() {
   const [plaidFeedback, setPlaidFeedback] = useState("");
   const [trialVerified, setTrialVerified] = useState(false);
   const [noUpgradeConfirmed, setNoUpgradeConfirmed] = useState(false);
+  const [targetObservationRef, setTargetObservationRef] = useState<string | null>(null);
   const completionHandled = useRef(false);
 
   async function refresh() {
@@ -185,7 +187,11 @@ export function WalletTransactions() {
       const nextStatus = body as PlaidStatus;
       setPlaidStatus(nextStatus);
       if (Array.isArray(nextStatus.connectors) && nextStatus.connectors.length > 0) {
-        const transactions = await fetch("/api/v1/wallet/issuer-transactions?limit=50", { credentials: "same-origin", cache: "no-store" });
+        const target = new URLSearchParams(window.location.search).get("observation");
+        const exactTarget = target && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(target) ? target : null;
+        const transactions = await fetch(exactTarget
+          ? `/api/v1/wallet/issuer-transactions?observationRef=${encodeURIComponent(exactTarget)}`
+          : "/api/v1/wallet/issuer-transactions?limit=50", { credentials: "same-origin", cache: "no-store" });
         const observations = await transactions.json().catch(() => null);
         if (!transactions.ok || !observations || typeof observations !== "object") {
           setPlaidError("Issuer observations could not be refreshed. Last loaded observations remain shown.");
@@ -249,6 +255,20 @@ export function WalletTransactions() {
   }
 
   useEffect(() => { void refresh(); void refreshPlaid(); }, []);
+
+  useEffect(() => {
+    const target = new URLSearchParams(window.location.search).get("observation");
+    if (target && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(target)) setTargetObservationRef(target);
+  }, []);
+
+  useEffect(() => {
+    if (!targetObservationRef || plaidLoading) return;
+    const target = document.getElementById(`issuer-observation-${targetObservationRef}`);
+    if (target) {
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [targetObservationRef, plaidLoading, plaidObservations]);
 
   useEffect(() => {
     if (completionHandled.current) return;
@@ -397,18 +417,23 @@ export function WalletTransactions() {
 
       <div className="issuer-observations" aria-labelledby="issuer-observations-title">
         <div className="issuer-observations-heading"><h3 id="issuer-observations-title">Imported observations</h3><span>{plaidObservations.length} loaded · not ledger entries</span></div>
-        {plaidObservations.length === 0 ? <p className="issuer-observations-empty">
+        {targetObservationRef && !plaidLoading && plaidObservations.length === 0 && <p className="issuer-observations-empty" role="status">This private observation is not available from a currently connected source. No account or fee was inferred.</p>}
+        {plaidObservations.length === 0 && !targetObservationRef ? <p className="issuer-observations-empty">
           {connectedIssuerCount > 0 ? "No transactions have been observed yet. The background worker syncs authorized accounts; an empty list does not establish complete history." : "Issuer observations appear after an owner-authorized connection and worker sync. No transaction facts are inferred."}
-        </p> : <ol className="issuer-observation-list">
-          {plaidObservations.map((item) => <li className={`issuer-observation-row${item.state === "removed" ? " is-removed" : ""}`} key={item.observationRef}>
+        </p> : plaidObservations.length > 0 ? <ol className="issuer-observation-list">
+          {plaidObservations.map((item) => <li id={`issuer-observation-${item.observationRef}`} tabIndex={targetObservationRef === item.observationRef ? -1 : undefined} className={`issuer-observation-row${item.state === "removed" ? " is-removed" : ""}${targetObservationRef === item.observationRef ? " is-target" : ""}`} key={item.observationRef}>
             <div className="issuer-observation-topline">
               <div><strong>{item.merchantName || item.name || "Transaction description unavailable"}</strong><time>{dateLabel(item.transactionDate ?? item.authorizedDate)}</time></div>
               <strong className="issuer-observation-amount">{issuerAmount(item)}</strong>
             </div>
             <p>{item.accountName || "Issuer account"}{item.accountMask ? ` · ••${item.accountMask}` : " · account not identified"}{item.pending === true ? " · Pending" : item.pending === false ? " · Posted" : " · Posting state unknown"}{item.state === "removed" ? " · Removed by source" : ""}</p>
             <small>Provider observation · unverified · coverage unknown · no confirmed-ledger effect</small>
+            {item.reviewSignal?.kind === "possible_annual_fee" && <div className="issuer-observation-hint" data-testid={`issuer-annual-fee-${item.observationRef}`}>
+              <span>Possible annual fee · explicit issuer description · review required</span>
+              <Link href={`/wallet/renewals?issuerObservation=${encodeURIComponent(item.observationRef)}`}>Review renewal</Link>
+            </div>}
           </li>)}
-        </ol>}
+        </ol> : null}
       </div>
     </section>
 

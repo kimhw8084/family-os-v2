@@ -105,11 +105,12 @@ export async function listPlaidTransactions(runtime: Runtime, request: Request) 
     const url = new URL(request.url);
     const limits = url.searchParams.getAll("limit");
     const cursors = url.searchParams.getAll("cursor");
+    const observationRefs = url.searchParams.getAll("observationRef");
     const limit = limits.length ? Number(limits[0]) : 50;
-    if (limits.length > 1 || cursors.length > 1 || !Number.isInteger(limit) || limit < 1 || limit > 100 || (cursors[0]?.length ?? 0) > 2048) {
+    if (limits.length > 1 || cursors.length > 1 || observationRefs.length > 1 || !Number.isInteger(limit) || limit < 1 || limit > 100 || (cursors[0]?.length ?? 0) > 2048) {
       return response(400, { error: "invalid_query" });
     }
-    const page = runtime.plaidTransactionsService.listTransactions(principal, { limit, cursor: cursors[0] ?? null });
+    const page = runtime.plaidTransactionsService.listTransactions(principal, { limit, cursor: cursors[0] ?? null, observationRef: observationRefs[0] ?? null });
     return response(200, page);
   } catch (error) { return failure(error); }
 }

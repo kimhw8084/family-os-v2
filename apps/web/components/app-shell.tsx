@@ -2,32 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { navGroups, navItemForPath, pathTitle } from "./navigation";
 import { MoreIcon, NavigationIcon } from "./navigation-icon";
-
-function SearchForm() {
-  const [value, setValue] = useState("");
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const query = value.trim();
-    if (query) window.location.assign(`/search?q=${encodeURIComponent(query)}`);
-  }
-  return (
-    <form className="search-form" role="search" onSubmit={submit}>
-      <span className="search-icon" aria-hidden="true">⌕</span>
-      <label className="sr-only" htmlFor="global-search">Search Family OS</label>
-      <input
-        id="global-search"
-        className="search-input"
-        type="search"
-        placeholder="Search household"
-        value={value}
-        onChange={(event) => setValue(event.target.value)}
-      />
-    </form>
-  );
-}
 
 function ThemeButton() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
@@ -174,7 +151,6 @@ export function AppShell({ children, householdName, memberName }: Readonly<{ chi
         {!returnModeOpen && <header className="topbar">
           <div className="crumb"><span>Family OS</span><span aria-hidden="true">/</span><strong>{pathname === "/" ? "Overview" : pathTitle(pathname)}</strong></div>
           <div className="topbar-tools">
-            <SearchForm />
             <span className="member-chip" role="group" aria-label={`Signed in as ${memberName} · ${householdName}`}><span className="member-dot" aria-hidden="true" /> <span>{householdName}</span></span>
             <ThemeButton />
             <SignOutButton />

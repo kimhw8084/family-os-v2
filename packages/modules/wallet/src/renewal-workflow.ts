@@ -76,6 +76,25 @@ function dateOrNull(value: unknown, field: string): DateOnly | null {
   return value;
 }
 
+const PRIVATE_ISSUER_OBSERVATION = /^familyos:\/\/issuer-observation\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i;
+
+export function matchesPrivateIssuerFeeReview(input: Record<string, unknown>, observation: Record<string, unknown> | null | undefined): boolean {
+  const reference = typeof input.sourceEvidenceRef === "string" ? PRIVATE_ISSUER_OBSERVATION.exec(input.sourceEvidenceRef) : null;
+  if (!reference || !observation || typeof observation.reviewSignal !== "object" || observation.reviewSignal === null) return false;
+  const signal = observation.reviewSignal as Record<string, unknown>;
+  return reference[1].toLowerCase() === observation.observationRef && signal.kind === "possible_annual_fee" &&
+    observation.state === "active" && observation.pending === false && observation.currency === "USD" && observation.minorUnitExponent === 2 &&
+    Number.isSafeInteger(observation.amountMinor) && Number(observation.amountMinor) > 0 && observation.amountMinor === input.minor &&
+    input.currency === observation.currency && typeof observation.observedAt === "string" && input.asOf === observation.observedAt.slice(0, 10) &&
+    input.sourceLabel === `Plaid observation · ${String(observation.sourceLabel ?? "")}` &&
+    (input.ownerConfirmed !== true || input.status === "confirmed");
+}
+
+function safeRenewalSourceReference(value: unknown, field: string): value is string {
+  if (safeWalletSourceReference(value)) return true;
+  return field === "annual fee" && typeof value === "string" && PRIVATE_ISSUER_OBSERVATION.test(value);
+}
+
 function sourceProvenance(input: { sourceLabel: string | null; sourceEvidenceRef: string | null; asOf: DateOnly | null; ownerConfirmed: boolean }, sourceId: string, now: string): Provenance | null {
   if (!input.sourceLabel || !input.sourceEvidenceRef || !input.asOf) return null;
   return {
@@ -102,7 +121,7 @@ function normalizeAmount(value: unknown, field: string, sourceId: string, now: s
   const sourceLabel = optionalLabel(input.sourceLabel);
   const sourceEvidenceRef = input.sourceEvidenceRef === null || input.sourceEvidenceRef === undefined || input.sourceEvidenceRef === ""
     ? null
-    : safeWalletSourceReference(input.sourceEvidenceRef) ? input.sourceEvidenceRef : (() => { throw new TypeError(`Invalid ${field} source reference`); })();
+    : safeRenewalSourceReference(input.sourceEvidenceRef, field) ? input.sourceEvidenceRef : (() => { throw new TypeError(`Invalid ${field} source reference`); })();
   const asOf = dateOrNull(input.asOf, `${field} source date`);
   const periodStart = dateOrNull(input.periodStart, `${field} period start`);
   const periodEnd = dateOrNull(input.periodEnd, `${field} period end`);
@@ -112,7 +131,8 @@ function normalizeAmount(value: unknown, field: string, sourceId: string, now: s
   if (field === "realized value" && typeof input.ownerConfirmedAnnualPeriod !== "boolean") throw new TypeError("Annual realized-value period must be explicitly reviewed");
   const ownerConfirmedAnnualPeriod = field === "realized value" && input.ownerConfirmedAnnualPeriod === true;
   const hasAnnualPeriod = field !== "realized value" || Boolean(periodStart && periodEnd && ownerConfirmedAnnualPeriod);
-  const provenance = sourceProvenance({ sourceLabel, sourceEvidenceRef, asOf, ownerConfirmed: input.ownerConfirmed }, sourceId, now);
+  const provenance = sourceProvenance({ sourceLabel, sourceEvidenceRef, asOf, ownerConfirmed: input.ownerConfirmed },
+    sourceEvidenceRef && PRIVATE_ISSUER_OBSERVATION.test(sourceEvidenceRef) ? "plaid-issuer-observation" : sourceId, now);
   if (provenance && reviewAsOf && compareDates(provenance.asOf, reviewAsOf) > 0) {
     return { status: "unknown", value: null, sourceLabel, periodStart, periodEnd, ownerConfirmedAnnualPeriod, provenance, ownerAsserted: false };
   }

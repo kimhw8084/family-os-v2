@@ -133,6 +133,27 @@ export function normalizePlaidTransaction(raw, accountById = new Map()) {
   });
 }
 
+/**
+ * Return a review-only annual-fee signal for an explicitly described, posted
+ * card debit. Plaid Transactions uses positive amounts for money leaving the
+ * account; the signal does not confirm a card mapping or create ledger state.
+ * https://plaid.com/docs/api/products/transactions/
+ */
+export function classifyPlaidReviewSignal({ accountType, amountMinor, transactionName, pending, state } = {}) {
+  if (accountType !== 'credit' || !Number.isSafeInteger(amountMinor) || amountMinor <= 0 ||
+      pending !== false || state !== 'active' || typeof transactionName !== 'string') return null;
+  const description = transactionName.replace(/\s+/g, ' ').trim().toUpperCase();
+  if (!/(?:^|[^A-Z0-9])ANNUAL(?:\s+(?:CARD|MEMBERSHIP))?\s+FEE(?:$|[^A-Z0-9])/.test(description) ||
+      /(?:^|[^A-Z0-9])(?:CREDIT|REFUND|REVERSAL|REVERSED|WAIVED|ADJUSTMENT)(?:$|[^A-Z0-9])/.test(description)) return null;
+  return Object.freeze({
+    kind: 'possible_annual_fee',
+    matchBasis: 'explicit_annual_fee_transaction_description',
+    status: 'unverified',
+    reviewRequired: true,
+    canonicalLedgerEffect: false,
+  });
+}
+
 async function readJsonBounded(response) {
   const length = Number(response.headers?.get?.('content-length'));
   if (Number.isFinite(length) && length > MAX_RESPONSE_BYTES) throw new PlaidTransactionsError('plaid_response_too_large', { status: 502 });
@@ -370,7 +391,14 @@ function validAmountOrNull(raw) {
 }
 
 function insertOrUpdateObservation(db, source, tx, now) {
-  const normalized = normalizePlaidTransaction(tx, source.accounts);
+  const accountById = new Map(source.accounts ?? []);
+  if (!accountById.has(tx.account_id)) {
+    const previous = db.prepare(`SELECT account_name AS name, account_mask AS mask, account_type AS type, account_subtype AS subtype
+      FROM plaid_transaction_observations WHERE source_account_id = ? AND provider_account_id = ?
+      ORDER BY observed_at DESC, observation_ref DESC LIMIT 1`).get(source.source_account_id, tx.account_id);
+    if (previous) accountById.set(tx.account_id, previous);
+  }
+  const normalized = normalizePlaidTransaction(tx, accountById);
   db.prepare(`INSERT INTO plaid_transaction_observations (
       observation_ref, source_account_id, household_id, owner_id, provider_transaction_id, provider_account_id,
       account_name, account_mask, account_type, account_subtype, amount_minor, amount_source_decimal,
@@ -653,10 +681,14 @@ export function createPlaidTransactionsService(db, {
       itemLimit: 10, usedOrReservedSlots: usedSlots, remainingSlots: Math.max(0, 10 - usedSlots), coverage: 'unknown', links, connectors });
   }
 
-  function listTransactions(principalInput, { limit = 50, cursor = null } = {}) {
+  function listTransactions(principalInput, { limit = 50, cursor = null, observationRef = null } = {}) {
     const principal = resolveOwner(db, principalInput);
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new PlaidTransactionsError('plaid_page_limit_invalid', { status: 400 });
     if (cursor !== null && (typeof cursor !== 'string' || !/^[A-Za-z0-9_-]{1,2048}$/.test(cursor))) throw new PlaidTransactionsError('plaid_cursor_invalid', { status: 400 });
+    if (observationRef !== null && (typeof observationRef !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(observationRef))) {
+      throw new PlaidTransactionsError('plaid_observation_ref_invalid', { status: 400 });
+    }
+    if (observationRef !== null && cursor !== null) throw new PlaidTransactionsError('plaid_query_invalid', { status: 400 });
     let after = null;
     if (cursor) {
       try {
@@ -666,30 +698,31 @@ export function createPlaidTransactionsService(db, {
         after = { date, ref };
       } catch { throw new PlaidTransactionsError('plaid_cursor_invalid', { status: 400 }); }
     }
-    const rows = after
-      ? db.prepare(`SELECT t.observation_ref AS observationRef, t.provider_transaction_id AS sourceTransactionId,
+    const selectColumns = `SELECT t.observation_ref AS observationRef, t.provider_transaction_id AS sourceTransactionId,
           t.account_name AS accountName, t.account_mask AS accountMask, t.account_type AS accountType,
           t.account_subtype AS accountSubtype, t.amount_minor AS amountMinor, t.amount_source_decimal AS amountSourceDecimal,
           t.minor_unit_exponent AS minorUnitExponent, t.currency, t.transaction_name AS name, t.merchant_name AS merchantName,
           t.transaction_date AS transactionDate, t.authorized_date AS authorizedDate, t.pending, t.pending_transaction_id AS pendingTransactionId,
           t.state, t.observed_at AS observedAt, a.display_hint AS sourceLabel
-        FROM plaid_transaction_observations t JOIN source_accounts a ON a.source_account_id = t.source_account_id
+        FROM plaid_transaction_observations t JOIN source_accounts a ON a.source_account_id = t.source_account_id`;
+    const rows = observationRef !== null
+      ? db.prepare(`${selectColumns}
+        WHERE t.household_id = ? AND t.owner_id = ? AND t.observation_ref = ? LIMIT 1`)
+        .all(principal.householdId, principal.userId, observationRef)
+      : after
+      ? db.prepare(`${selectColumns}
         WHERE t.household_id = ? AND t.owner_id = ? AND (COALESCE(t.transaction_date, '') < ? OR (COALESCE(t.transaction_date, '') = ? AND t.observation_ref < ?))
         ORDER BY COALESCE(t.transaction_date, '') DESC, t.observation_ref DESC LIMIT ?`)
         .all(principal.householdId, principal.userId, after.date, after.date, after.ref, limit + 1)
-      : db.prepare(`SELECT t.observation_ref AS observationRef, t.provider_transaction_id AS sourceTransactionId,
-          t.account_name AS accountName, t.account_mask AS accountMask, t.account_type AS accountType,
-          t.account_subtype AS accountSubtype, t.amount_minor AS amountMinor, t.amount_source_decimal AS amountSourceDecimal,
-          t.minor_unit_exponent AS minorUnitExponent, t.currency, t.transaction_name AS name, t.merchant_name AS merchantName,
-          t.transaction_date AS transactionDate, t.authorized_date AS authorizedDate, t.pending, t.pending_transaction_id AS pendingTransactionId,
-          t.state, t.observed_at AS observedAt, a.display_hint AS sourceLabel
-        FROM plaid_transaction_observations t JOIN source_accounts a ON a.source_account_id = t.source_account_id
+      : db.prepare(`${selectColumns}
         WHERE t.household_id = ? AND t.owner_id = ? ORDER BY COALESCE(t.transaction_date, '') DESC, t.observation_ref DESC LIMIT ?`)
         .all(principal.householdId, principal.userId, limit + 1);
     const hasMore = rows.length > limit;
     const items = rows.slice(0, limit).map((row) => ({
       ...row,
       pending: row.pending === null ? null : row.pending === 1,
+      reviewSignal: classifyPlaidReviewSignal({ accountType: row.accountType, amountMinor: row.amountMinor,
+        transactionName: row.name, pending: row.pending === null ? null : row.pending === 1, state: row.state }),
       sourceTrust: 'provider_observation_unverified',
       coverage: 'unknown',
       cardMapping: 'unknown',
@@ -697,7 +730,7 @@ export function createPlaidTransactionsService(db, {
     }));
     const last = items.at(-1);
     const nextCursor = hasMore && last ? Buffer.from(JSON.stringify({ date: last.transactionDate ?? '', ref: last.observationRef })).toString('base64url') : null;
-    return Object.freeze({ items, nextCursor, coverage: 'unknown', sourceTrust: 'unverified' });
+    return Object.freeze({ items, nextCursor: observationRef !== null ? null : nextCursor, coverage: 'unknown', sourceTrust: 'unverified' });
   }
 
   function revokeConnector(principalInput, connectorId, { confirmed = false, now = clock() } = {}) {
@@ -789,7 +822,7 @@ export function createPlaidTransactionsService(db, {
           .get(credential.row.connector_id, claimed.leaseId);
         if (!current) throw new PlaidTransactionsError('plaid_source_authorization_changed', { status: 403 });
         assertCurrentAuthorization(db, current, now);
-        const source = { ...current };
+        const source = { ...current, accounts };
         for (const tx of added) insertOrUpdateObservation(db, source, { ...tx, iso_currency_code: tx.iso_currency_code }, now);
         for (const tx of modified) insertOrUpdateObservation(db, source, { ...tx, iso_currency_code: tx.iso_currency_code }, now);
         for (const tx of removed) markRemovedObservation(db, source, tx, now);

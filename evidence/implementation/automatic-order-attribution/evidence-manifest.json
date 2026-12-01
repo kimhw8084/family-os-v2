@@ -1,0 +1,126 @@
+{
+  "feature": "PR007, PR008, PR009 automatic order attribution and item identity",
+  "qualification": "engineering implementation evidence only; providers, messages, scans, users and browser APIs are synthetic or routed fixtures",
+  "summary": {
+    "gmail_capture": {
+      "passed": 1,
+      "skipped": 0
+    },
+    "full_unit_integration": {
+      "passed": 319,
+      "skipped": 0
+    },
+    "browser_cases": {
+      "passed": 4,
+      "skipped": 0,
+      "journeys": [
+        "T-PR007/PR008/PR009-UI-01"
+      ],
+      "profiles": [
+        "chromium-desktop",
+        "webkit-desktop",
+        "chromium-mobile",
+        "webkit-mobile"
+      ]
+    },
+    "typecheck": "passed",
+    "production_build": "passed",
+    "bundle_check": "passed",
+    "diff_check": "passed"
+  },
+  "source_boundary": "gmail OAuth unset; Amazon archive is a one-time optional cross-check; no household mailbox, retailer credential, issuer feed, merchant action or financial action used",
+  "artifacts": [
+    {
+      "path": "evidence/implementation/automatic-order-attribution/README.md",
+      "sha256": "7588a14c890b462fbd4198a7ea16497610ba88e767874b1c34b69e4bf03bd478"
+    },
+    {
+      "path": "evidence/implementation/automatic-order-attribution/design-review.md",
+      "sha256": "14f790ed1553434a0029f7f674613003052ceb716904eb3f75700d5469868894"
+    },
+    {
+      "path": "evidence/implementation/automatic-order-attribution/gmail-order-attribution.log",
+      "sha256": "7732370c9897f441757fb6200bde143023e8970c4cf937c8f78050ece505ef0d"
+    },
+    {
+      "path": "evidence/implementation/automatic-order-attribution/browser-matrix.log",
+      "sha256": "e22352fe1d5653d6ed80f29b8c1cc9c4df02962cd85a8cd31a625cb2e330732b"
+    },
+    {
+      "path": "evidence/implementation/automatic-order-attribution/full-unit.log",
+      "sha256": "4b8712e9623cf6265801d269a6621ca6f280257c391ba74bb7ef5619a200d3b5"
+    },
+    {
+      "path": "evidence/implementation/automatic-order-attribution/typecheck.log",
+      "sha256": "eeb39a93ffbf40ba068a5a40bfda5043ba6707935e9c6852ae05eace33f3230d"
+    },
+    {
+      "path": "evidence/implementation/automatic-order-attribution/build.log",
+      "sha256": "0ddda788d9f3b646a6b89ee68af04f60009c2de54796918b4f2dac319624dc70"
+    },
+    {
+      "path": "evidence/implementation/automatic-order-attribution/bundle-check.log",
+      "sha256": "487212cee87df9342f1e658a1ffc5c49f617b83f0691766b8574b9ee6b5414a5"
+    },
+    {
+      "path": "evidence/implementation/automatic-order-attribution/diff-check.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "packages/platform/importers/index.mjs",
+      "sha256": "89ce4434c82cf6ab9dfa430fec83c26aaf75beb35ee3c8832d3c914428e2cab4"
+    },
+    {
+      "path": "apps/web/components/purchase-orders.tsx",
+      "sha256": "1780483b2a812a8871d947b17da3238ae1123ea8774c42eee39b413574c38f36"
+    },
+    {
+      "path": "apps/web/app/globals.css",
+      "sha256": "d338eae2e8db1d98f75dfa5051e7c3747061b984df0f7aa9af35be171c9f3d6c"
+    },
+    {
+      "path": "tests/platform/gmail-oauth.test.mjs",
+      "sha256": "1f3801aa4fca8f00cc37e6cb0d4a2186e40744b8d54481104574e4c4a7e94b6e"
+    },
+    {
+      "path": "tests/e2e/purchase-returns.spec.mjs",
+      "sha256": "fa10c77ed19c7aaa3adf4aa860a70c79e5f84d5bf000322af5a310ff03b0c5cc"
+    },
+    {
+      "path": "design/IMPLEMENTATION-PATTERNS.md",
+      "sha256": "b69ae781b09bec760c6099fcf7d8775bf3f8b41180d2043c811fdf08338bdb9c"
+    },
+    {
+      "path": "evidence/screens/purchase-order-attribution-chromium-desktop.png",
+      "sha256": "11163f8e8183b1b4d47c18532663417df6662b47023e5e9ae4bcc05656991562"
+    },
+    {
+      "path": "evidence/screens/purchase-order-attribution-chromium-mobile.png",
+      "sha256": "9483e8eafb7767d2755f2fe7e18636d54f8ab3425befb96f8ebe7f890318c9f1"
+    },
+    {
+      "path": "evidence/screens/purchase-order-attribution-webkit-desktop.png",
+      "sha256": "775d2b9220fa4e2251f0c364658acadbed5d3813f674f939d3fb0354458cdb5f"
+    },
+    {
+      "path": "evidence/screens/purchase-order-attribution-webkit-mobile.png",
+      "sha256": "d062c5414824db7a0b27ea3b7ad056d3980dd9fbffa0f4583eaea597521396f1"
+    },
+    {
+      "path": "evidence/screens/purchase-item-identifiers-chromium-desktop.png",
+      "sha256": "b6fab40bab492d7223fbafec228cc124403ce2c9308d27f8b2cee7ef3823337b"
+    },
+    {
+      "path": "evidence/screens/purchase-item-identifiers-chromium-mobile.png",
+      "sha256": "e32e55d0992757fdbd06441f6994c5b99615f92ec6eadee23e4c7e3a14e2da54"
+    },
+    {
+      "path": "evidence/screens/purchase-item-identifiers-webkit-desktop.png",
+      "sha256": "f3abc1f81c919804113a307b027ca57f2caad0059a9d13e123e706d46a48702a"
+    },
+    {
+      "path": "evidence/screens/purchase-item-identifiers-webkit-mobile.png",
+      "sha256": "145c1bc28f9a473340a776f0b6592321062f81743036e27c9b3e4ea2a4b440fc"
+    }
+  ]
+}

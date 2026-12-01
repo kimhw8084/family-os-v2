@@ -1,4 +1,4 @@
-import { buildRenewalReview } from "@wallet/src/renewal-workflow.ts";
+import { buildRenewalReview, matchesPrivateIssuerFeeReview } from "@wallet/src/renewal-workflow.ts";
 import {
   errorResponse, exactKeys, listOwnerRecords, ownerContext, readBoundedObject, requireActionIds, requireSameOriginAndJson,
   response, type Runtime, type StoredWalletRecord,
@@ -45,6 +45,16 @@ export async function createRenewalReview(runtime: Runtime, request: Request) {
     }
     const cards = listOwnerRecords(runtime, principal, "card_account").filter((card) => card.status === "active");
     if (!cards.some((card) => card.recordRef === input.accountRef)) return response(404, { error: "not_found" });
+    const annualFee = input.annualFee as Record<string, unknown>;
+    const issuerReference = typeof annualFee.sourceEvidenceRef === "string"
+      ? /^familyos:\/\/issuer-observation\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(annualFee.sourceEvidenceRef)
+      : null;
+    if (issuerReference) {
+      const observation = runtime.plaidTransactionsService?.listTransactions(principal, { limit: 1, observationRef: issuerReference[1] }).items[0];
+      if (!matchesPrivateIssuerFeeReview(annualFee, observation ?? null)) return response(422, { error: "issuer_observation_does_not_match_fee_review" });
+    } else if (typeof annualFee.sourceEvidenceRef === "string" && annualFee.sourceEvidenceRef.startsWith("familyos://issuer-observation/")) {
+      return response(400, { error: "invalid_issuer_observation_reference" });
+    }
     const now = new Date().toISOString();
     const review = buildRenewalReview({
       recordRef: input.recordRef as string,

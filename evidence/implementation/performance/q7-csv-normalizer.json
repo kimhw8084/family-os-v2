@@ -1,0 +1,22 @@
+{
+  "gate": "Q7",
+  "status": "IN_PROGRESS",
+  "command": "node --experimental-strip-types --test tests/purchases/csv-import.test.mjs",
+  "host": "macOS, Node v26.13.0, synthetic in-memory normalizer fixture",
+  "test": "Q7 / PR022: owner order CSV admits the complete 10k-order and 50k-item qualification load",
+  "observed_test_case_duration_ms": 348.295166,
+  "fixture": {
+    "order_rows": 10000,
+    "unique_orders": 10000,
+    "item_units": 50000,
+    "input_encoding": "synthetic CSV; no owner or retailer data",
+    "source_coverage": "unknown"
+  },
+  "assertions": [
+    "10,000 rows and orders and 50,000 item units normalize without truncation.",
+    "1.00 USD splits to five exact 0.20 USD units.",
+    "10,001 rows are rejected with csv_row_limit_exceeded.",
+    "The normalizer test asserts its processing step remains below 30 seconds."
+  ],
+  "scope_limit": "This measures CSV parsing and normalization only. It does not include encrypted persistence, UI preview/review, database size, dashboard/search latency, 100k transactions, route optimization, or 5k return cases. Current repository import/order caps must be raised and the full end-to-end import benchmark must pass before Q7 can pass."
+}

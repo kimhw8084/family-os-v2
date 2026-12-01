@@ -1,0 +1,9 @@
+# Platform implementation decisions
+
+- **One schema authority:** all shared data uses `packages/platform/db/migrations/0001_core.sql`. Domain packages reference the canonical `entity_registry`; they do not add a second shared schema.
+- **SQLite connection:** use the native `better-sqlite3` driver. The code was exercised with `better-sqlite3@13.2.0` on Node `v26.13.0`. The root package manifest and lockfile are intentionally owned by the integrating root task and must pin this dependency before clean deployment.
+- **Concurrency:** `BEGIN IMMEDIATE` transactions, optimistic entity versions, client action receipts, and an append-only transactional outbox prevent lost updates and partial command commits.
+- **Authorization:** active membership is reloaded for each service operation. Record and module grants require owner consent and are rechecked against active membership and revoked consent. Web handlers must derive identity from a verified server session before building the internal principal; request payloads are never identity sources.
+- **Worker effects:** persistent jobs are restricted in schema to `internal`; worker handlers must be synchronous DB work so authorization can be rechecked in the same transaction that commits their changes. Network, merchant, and financial actions are not runnable jobs.
+- **Artifact boundary:** SQLite stores metadata, hashes, provenance and opaque encrypted-blob references. A scanner must promote an artifact to `clean` before the service releases its reference. Blob encryption/key management and the malware-scanning adapter remain deployment integration work.
+- **At-rest protection:** database and parent-directory permissions, symlink rejection and hard-link rejection are enforced. SQLite encryption is not built into this slice; deployment must provide OS or volume encryption and encrypted backups.

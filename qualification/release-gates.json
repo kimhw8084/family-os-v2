@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "releases": {
+    "R1": {
+      "dependsOn": [],
+      "engineeringGates": [
+        { "id": "R1-Q1", "name": "Money and date correctness" },
+        { "id": "R1-Q2", "name": "Identity and privacy" },
+        { "id": "R1-Q3", "name": "Automatic source operations" },
+        { "id": "R1-Q4", "name": "Daily household journeys" },
+        { "id": "R1-Q5", "name": "Recovery and isolation" },
+        { "id": "R1-Q6", "name": "Private operation" }
+      ],
+      "liveGate": { "id": "R1-LIVE", "name": "Real household sources, devices, alerts, recovery and seven-day observation" }
+    },
+    "R2": {
+      "dependsOn": ["R1"],
+      "engineeringGates": [
+        { "id": "R2-Q1", "name": "Source completeness and reconciliation" },
+        { "id": "R2-Q2", "name": "Independent optimization oracles" },
+        { "id": "R2-Q3", "name": "Authorized automation and exception-only review" },
+        { "id": "R2-Q4", "name": "Worker scale, recovery and performance" },
+        { "id": "R2-Q5", "name": "Cross-provider privacy and mobile workflows" }
+      ],
+      "liveGate": { "id": "R2-LIVE", "name": "Household source reconciliation and observed automated operation" }
+    },
+    "R3": {
+      "dependsOn": ["R1", "R2"],
+      "engineeringGates": [
+        { "id": "R3-Q0-Q8", "name": "Original non-compensatory engineering gates Q0–Q8" }
+      ],
+      "liveGate": { "id": "Q9", "name": "Original full live qualification gate Q9" }
+    }
+  }
+}

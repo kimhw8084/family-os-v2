@@ -286,10 +286,16 @@ export async function listPurchaseReturns(runtime: Runtime, request: Request) {
 }
 
 export async function createPurchaseReturn(runtime: Runtime, request: Request) {
-  return returnMutation(runtime, request, ["intentRef", "expectedItemVersion", "clientActionId", "methods", "sourceEvidenceRef", "merchantReturnId"], (principal, input) => {
+  return returnMutation(runtime, request, ["intentRef", "expectedItemVersion", "clientActionId", "methods", "sourceEvidenceRef", "merchantReturnId",
+    "returnAuthorizedOn", "returnAuthorizedEvidenceRef", "returnCompletionDeadline", "returnCompletionEvidenceRef", "returnDatesReviewed"], (principal, input) => {
     if (typeof input.intentRef !== "string" || !Number.isInteger(input.expectedItemVersion) || typeof input.clientActionId !== "string" ||
         !Array.isArray(input.methods) || input.methods.length > 12 || (input.sourceEvidenceRef !== undefined && input.sourceEvidenceRef !== null && typeof input.sourceEvidenceRef !== "string") ||
-        (input.merchantReturnId !== undefined && input.merchantReturnId !== null && typeof input.merchantReturnId !== "string")) throw new TypeError("Invalid return report");
+        (input.merchantReturnId !== undefined && input.merchantReturnId !== null && typeof input.merchantReturnId !== "string") ||
+        (input.returnAuthorizedOn !== undefined && input.returnAuthorizedOn !== null && typeof input.returnAuthorizedOn !== "string") ||
+        (input.returnAuthorizedEvidenceRef !== undefined && input.returnAuthorizedEvidenceRef !== null && typeof input.returnAuthorizedEvidenceRef !== "string") ||
+        (input.returnCompletionDeadline !== undefined && input.returnCompletionDeadline !== null && typeof input.returnCompletionDeadline !== "string") ||
+        (input.returnCompletionEvidenceRef !== undefined && input.returnCompletionEvidenceRef !== null && typeof input.returnCompletionEvidenceRef !== "string") ||
+        (input.returnDatesReviewed !== undefined && typeof input.returnDatesReviewed !== "boolean")) throw new TypeError("Invalid return report");
     for (const method of input.methods) {
       if (!method || typeof method !== "object" || Array.isArray(method) || !keysOnly(method as Record<string, unknown>, [...RETURN_METHOD_KEYS])) throw new TypeError("Invalid owner-reported method");
     }

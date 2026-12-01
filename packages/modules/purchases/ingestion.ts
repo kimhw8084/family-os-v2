@@ -137,6 +137,45 @@ export function unitIdsForLine(orderId: string, merchantLineId: string, quantity
   return Array.from({ length: quantity }, (_, index) => `${orderId}:${merchantLineId}:${index + 1}`);
 }
 
+export interface DeliveryItemReference {
+  kind: "asin";
+  value: string | null;
+  status: string;
+}
+
+export interface DeliveryItemIdentity {
+  itemRef: string;
+  asin: { value: string | null; status: string };
+}
+
+export type DeliveryItemMatch =
+  | { state: "matched_unverified"; itemRef: string; matchBasis: "explicit_asin"; sourceCoverage: "unknown"; reason: string }
+  | { state: "ambiguous"; itemRef: null; matchBasis: null; sourceCoverage: "unknown"; reason: string }
+  | { state: "unmatched"; itemRef: null; matchBasis: null; sourceCoverage: "unknown"; reason: string };
+
+/** Suggests an item link only when one order unit shares the source's explicit ASIN. */
+export function matchDeliveryItemReference(reference: DeliveryItemReference | null | undefined, items: DeliveryItemIdentity[]): DeliveryItemMatch {
+  if (!Array.isArray(items) || items.length > 50_000 || items.some((item) => !item || typeof item.itemRef !== "string" || !item.itemRef)) {
+    throw new TypeError("Order item identities must be a bounded list of identified units");
+  }
+  if (reference?.kind !== "asin" || reference.status !== "unverified" ||
+      typeof reference.value !== "string" || !/^[A-Z0-9]{10}$/.test(reference.value)) {
+    return { state: "unmatched", itemRef: null, matchBasis: null, sourceCoverage: "unknown", reason: "explicit_item_asin_unavailable" };
+  }
+  const matches = items.filter((item) => item.asin?.value === reference.value &&
+    ["unverified", "owner_asserted", "verified"].includes(item.asin.status));
+  if (matches.length === 1) {
+    return {
+      state: "matched_unverified", itemRef: matches[0].itemRef, matchBasis: "explicit_asin", sourceCoverage: "unknown",
+      reason: "One order unit has the same explicit ASIN; delivery date and source remain unverified.",
+    };
+  }
+  if (matches.length > 1) {
+    return { state: "ambiguous", itemRef: null, matchBasis: null, sourceCoverage: "unknown", reason: "multiple_order_units_share_asin" };
+  }
+  return { state: "unmatched", itemRef: null, matchBasis: null, sourceCoverage: "unknown", reason: "asin_not_present_on_order_items" };
+}
+
 export interface CoverageRange {
   sourceAccountId: string;
   startDate: string | null;

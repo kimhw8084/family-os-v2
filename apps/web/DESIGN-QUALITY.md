@@ -13,6 +13,8 @@ Use the supplied Nova monochrome tokens and compact, content-first composition a
 ## Responsive interaction and visual regression
 
 - Preserve a single strong page title, clear task order, quiet separators, and direct inline status. Use cards only when they define a distinct task or information group.
+- Present source facts at the narrowest scope the evidence establishes. An order-reference match does not imply an item match; keep dates on the order timeline until the source identifies a unique item. Show event-specific fields only for event types that can support them.
+- State safety and source boundaries once at the relevant workflow level. Do not repeat the same no-action or unknown-coverage caveat in every row when one persistent section label makes the boundary clear.
 - Keep mobile controls at least 44 CSS pixels high, avoid horizontal overflow, and ensure sticky headers/bottom navigation do not obscure the focused control or the task's next step.
 - Wait for all above-the-fold and upstream async states before scrolling to a target or capturing a visual baseline. Assert focus, viewport bounds, and control state in addition to screenshots.
 - Keep screenshot comparisons strict. If dev and production rendering differ only in font rasterization, maintain separate baselines by build mode; do not hide structural drift with a broad diff tolerance.

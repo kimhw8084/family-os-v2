@@ -15,10 +15,30 @@ type ReviewData = Record<string, unknown> & {
   automatedAction?: string;
 };
 type EvidenceProvenance = { evidenceRef?: string; asOf?: string };
+type IssuerFeeCandidate = {
+  observationRef: string;
+  name: string | null;
+  merchantName: string | null;
+  accountName: string | null;
+  accountMask: string | null;
+  amountMinor: number | null;
+  currency: string | null;
+  minorUnitExponent: number | null;
+  transactionDate: string | null;
+  observedAt: string;
+  pending: boolean | null;
+  state: string;
+  sourceLabel: string;
+  reviewSignal?: { kind: "possible_annual_fee"; status: "unverified"; reviewRequired: true; canonicalLedgerEffect: false } | null;
+};
+type FeeDraft = IssuerFeeCandidate;
 
 function evidenceLine(sourceLabel?: string | null, provenance?: EvidenceProvenance | null) {
   const source = provenance?.evidenceRef;
-  return <div className="muted-small">Source: {sourceLabel ?? "unknown"} · as of {provenance?.asOf ?? "unknown"}{source ? <> · <a href={source} target="_blank" rel="noreferrer">Open cited source</a></> : " · citation unknown"}</div>;
+  const privateObservation = source ? /^familyos:\/\/issuer-observation\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(source) : null;
+  return <div className="muted-small">Source: {sourceLabel ?? "unknown"} · as of {provenance?.asOf ?? "unknown"}{privateObservation
+    ? <> · <a href={`/wallet/transactions?observation=${encodeURIComponent(privateObservation[1])}#issuer-observations-title`}>Open private issuer observation</a></>
+    : source ? <> · <a href={source} target="_blank" rel="noreferrer">Open cited source</a></> : " · citation unknown"}</div>;
 }
 
 function majorToMinor(value: string): number | null {
@@ -42,6 +62,12 @@ function cardName(card: PrivateRecord) {
   return `${issuer} · ${product}`;
 }
 
+function formatCandidateAmount(candidate: IssuerFeeCandidate) {
+  if (!Number.isSafeInteger(candidate.amountMinor) || candidate.minorUnitExponent !== 2 || candidate.amountMinor! <= 0) return null;
+  const value = BigInt(candidate.amountMinor!);
+  return `${value / 100n}.${(value % 100n).toString().padStart(2, "0")}`;
+}
+
 export function WalletRenewals() {
   const [cards, setCards] = useState<PrivateRecord[]>([]);
   const [reviews, setReviews] = useState<Array<PrivateRecord & { data: ReviewData }>>([]);
@@ -49,6 +75,10 @@ export function WalletRenewals() {
   const [loadError, setLoadError] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [feeCandidate, setFeeCandidate] = useState<IssuerFeeCandidate | null>(null);
+  const [feeCandidateLoading, setFeeCandidateLoading] = useState(false);
+  const [feeCandidateError, setFeeCandidateError] = useState("");
+  const [feeDraft, setFeeDraft] = useState<FeeDraft | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -63,6 +93,38 @@ export function WalletRenewals() {
   }, []);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  useEffect(() => {
+    if (!feeDraft || loading) return;
+    window.requestAnimationFrame(() => document.getElementById("annual-fee-review-fields")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }, [feeDraft, loading]);
+
+  useEffect(() => {
+    const observationRef = new URLSearchParams(window.location.search).get("issuerObservation");
+    if (!observationRef) return;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(observationRef)) {
+      setFeeCandidateError("This private issuer observation reference is invalid.");
+      return;
+    }
+    let cancelled = false;
+    setFeeCandidateLoading(true);
+    setFeeCandidateError("");
+    void (async () => {
+      try {
+        const response = await fetch(`/api/v1/wallet/issuer-transactions?observationRef=${encodeURIComponent(observationRef)}`, { credentials: "same-origin", cache: "no-store" });
+        const body = await response.json().catch(() => null);
+        if (!response.ok || !body || typeof body !== "object") throw new Error("unavailable");
+        const candidate = Array.isArray(body.items) ? body.items.find((item: IssuerFeeCandidate) => item.observationRef === observationRef) as IssuerFeeCandidate | undefined : undefined;
+        if (!candidate || candidate.reviewSignal?.kind !== "possible_annual_fee") throw new Error("not_found");
+        if (!cancelled) setFeeCandidate(candidate);
+      } catch (error) {
+        if (!cancelled) setFeeCandidateError(error instanceof Error && error.message === "not_found"
+          ? "This issuer observation is unavailable, changed, or no longer matches a posted annual-fee candidate. Nothing was added."
+          : "The private issuer observation could not be loaded. No fee or account facts were added.");
+      } finally { if (!cancelled) setFeeCandidateLoading(false); }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   async function createReview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -133,20 +195,42 @@ export function WalletRenewals() {
 
   const cardByRef = new Map(cards.map((card) => [card.recordRef, card]));
   return <div className="grid inbox-layout">
-    <section className="card section-card">
-      <h2>Review an account renewal</h2>
-      <p>Enter only an exact fee, date, realized household value, and manually reviewed account obligations. Dates and terms stay unknown without an owner-confirmed source. The arithmetic does not decide whether to retain, downgrade, or close.</p>
-      {loading ? <p role="status">Loading private card accounts…</p> : loadError ? <div className="empty-box wallet-prerequisite" role="alert"><h3 className="empty-title">Card accounts could not be loaded</h3><p className="empty-copy">Your renewal form is paused until its private account choices are available.</p><button className="button" type="button" onClick={() => void refresh()}>Try again</button></div> : cards.length === 0 ? <div className="empty-box wallet-prerequisite"><h3 className="empty-title">Add a card account first</h3><p className="empty-copy">Renewal reviews need a private card account to attach fees, dates, and evidence.</p><a className="button button-primary" href="/wallet">Open cards</a></div> : <form className="wallet-form" onSubmit={createReview}>
-        <label>Card account<select name="accountRef" required defaultValue=""><option value="" disabled>Choose a private account</option>{cards.map((card) => <option key={card.recordRef} value={card.recordRef}>{cardName(card)}</option>)}</select></label>
+    <section className="card section-card" id="annual-fee-review-form">
+      <h2>{feeCandidate ? "Verify the detected fee" : "Add renewal details"}</h2>
+      <p>{feeCandidate ? "Match the posted charge to your card and confirm its exact amount. The imported value stays an estimate until you review it." : "Enter sourced fees, dates, realized value and obligations. Missing evidence stays unknown."}</p>
+      {(feeCandidateLoading || feeCandidateError || feeCandidate) && <aside className="issuer-renewal-candidate" aria-live="polite">
+        {feeCandidateLoading ? <p role="status">Loading the private issuer observation…</p> : feeCandidateError ? <p role="alert">{feeCandidateError}</p> : feeCandidate ? <>
+          <div><strong>Possible annual fee</strong><span>{feeCandidate.merchantName || feeCandidate.name || "Issuer description unavailable"} · {feeCandidate.transactionDate ?? "transaction date unknown"} · {feeCandidate.accountName || "Issuer account"}{feeCandidate.accountMask ? ` · ••${feeCandidate.accountMask}` : ""}</span></div>
+          <p>{feeCandidate.pending === false && feeCandidate.state === "active" ? "Posted issuer observation" : "Posting or source status needs review"} · {feeCandidate.sourceLabel} · source amount is unverified and this account is not mapped to a household card.</p>
+          <div className="issuer-renewal-candidate-actions">
+            <strong>{formatCandidateAmount(feeCandidate) && feeCandidate.currency === "USD" ? `USD ${formatCandidateAmount(feeCandidate)}` : "Amount cannot be safely prefilled"}</strong>
+            <button className="text-button" type="button" disabled={!formatCandidateAmount(feeCandidate) || feeCandidate.currency !== "USD" || feeCandidate.pending !== false || feeCandidate.state !== "active"} onClick={() => {
+              setFeeDraft(feeCandidate);
+              setMessage("Imported amount is an estimate. Select the matching card, verify the exact posted charge, then confirm it before saving.");
+            }}>Use amount for review</button>
+            {feeDraft && <button className="text-button" type="button" onClick={() => { setFeeDraft(null); setMessage("Imported fee candidate cleared."); }}>Clear imported amount</button>}
+          </div>
+        </> : null}
+      </aside>}
+      {loading ? <p role="status">Loading private card accounts…</p> : loadError ? <div className="empty-box wallet-prerequisite" role="alert"><h3 className="empty-title">Card accounts could not be loaded</h3><p className="empty-copy">Your renewal form is paused until its private account choices are available.</p><button className="button" type="button" onClick={() => void refresh()}>Try again</button></div> : cards.length === 0 ? <div className="empty-box wallet-prerequisite"><h3 className="empty-title">Add a card account first</h3><p className="empty-copy">Renewal reviews need a private card account to attach fees, dates, and evidence.</p><a className="button button-primary" href="/wallet">Open cards</a></div> : <form key={feeDraft?.observationRef ?? "manual"} className="wallet-form" onSubmit={createReview}>
+        <label id="annual-fee-review-fields">Card account<select name="accountRef" required defaultValue=""><option value="" disabled>Choose a private account</option>{cards.map((card) => <option key={card.recordRef} value={card.recordRef}>{cardName(card)}</option>)}</select></label>
         <label>Review as of<input name="reviewAsOf" type="date" required /></label>
-        <label>Currency code for both amounts<input name="currency" defaultValue="USD" maxLength={3} pattern="[A-Z]{3}" required /></label>
+        <label>{feeDraft ? "Currency" : "Currency code for both amounts"}<input name="currency" defaultValue={feeDraft?.currency ?? "USD"} maxLength={3} pattern="[A-Z]{3}" required readOnly={Boolean(feeDraft)} /></label>
         <fieldset className="method-option"><legend>Annual fee</legend>
-          <label>Fee status<select name="feeStatus"><option value="unknown">Unknown</option><option value="confirmed">Owner-confirmed source</option><option value="estimated">Estimate</option><option value="stale">Stale source</option></select></label>
-          <label>Exact fee<input name="annualFee" inputMode="decimal" placeholder="95.00" /></label>
-          <label>Source label<input name="feeSourceLabel" autoComplete="off" /></label>
-          <label>Source URL<input name="feeSourceEvidenceRef" type="url" autoComplete="off" /></label>
-          <label>Source as of<input name="feeAsOf" type="date" /></label>
-          <label className="bonus-confirmation"><input name="feeOwnerConfirmed" type="checkbox" /> I reviewed this fee source and entered the exact account fee</label>
+          <label>Fee status<select name="feeStatus" defaultValue={feeDraft ? "estimated" : "unknown"}><option value="unknown">Unknown</option><option value="confirmed">Owner-confirmed source</option><option value="estimated">Estimate</option><option value="stale">Stale source</option></select></label>
+          <label>{feeDraft ? "Observed amount" : "Exact fee"}<input name="annualFee" inputMode="decimal" placeholder="95.00" defaultValue={feeDraft ? formatCandidateAmount(feeDraft) ?? "" : ""} readOnly={Boolean(feeDraft)} /></label>
+          {feeDraft ? <>
+            <input type="hidden" name="feeSourceLabel" value={`Plaid observation · ${feeDraft.sourceLabel}`} />
+            <input type="hidden" name="feeSourceEvidenceRef" value={`familyos://issuer-observation/${feeDraft.observationRef}`} />
+            <input type="hidden" name="feeAsOf" value={feeDraft.observedAt.slice(0, 10)} />
+            <div className="issuer-renewal-source-ref"><span>Issuer observation · {feeDraft.observedAt.slice(0, 10)}</span><a href={`/wallet/transactions?observation=${encodeURIComponent(feeDraft.observationRef)}#issuer-observations-title`}>Open private source</a></div>
+          </> : <>
+            <label>Source label<input name="feeSourceLabel" autoComplete="off" /></label>
+            <label>Source URL<input name="feeSourceEvidenceRef" type="url" autoComplete="off" /></label>
+            <label>Source as of<input name="feeAsOf" type="date" /></label>
+          </>}
+          <label className="bonus-confirmation"><input name="feeOwnerConfirmed" type="checkbox" /> {feeDraft ? "I matched this posted issuer observation to the selected card and confirmed its exact annual fee" : "I reviewed this fee source and entered the exact account fee"}</label>
+          {feeDraft && <p className="muted-small">The imported transaction is only a candidate. It has no effect on the ledger until you save a separately reviewed record; this flow never chooses the card for you.</p>}
         </fieldset>
         <fieldset className="method-option"><legend>Renewal date</legend>
           <label>Date status<select name="dateStatus"><option value="unknown">Unknown</option><option value="confirmed">Owner-confirmed source</option><option value="estimated">Estimate</option><option value="stale">Stale source</option></select></label>

@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "releases": {
+    "R1": {
+      "releaseCommit": null,
+      "engineeringGates": [
+        { "id": "R1-Q1", "engineering_status": "NOT_STARTED", "evidence": "R1 independent money/date/reconciliation oracle suite is not yet assembled for exact release scope." },
+        { "id": "R1-Q2", "engineering_status": "NOT_STARTED", "evidence": "R1 cross-surface privacy, authorization and revocation qualification is not yet complete." },
+        { "id": "R1-Q3", "engineering_status": "NOT_STARTED", "evidence": "Live provider setup remains absent and the complete R1 automatic source/worker matrix is not qualified." },
+        { "id": "R1-Q4", "engineering_status": "NOT_STARTED", "evidence": "R1 scoped Chromium/WebKit desktop/phone workflow qualification is not complete." },
+        { "id": "R1-Q5", "engineering_status": "NOT_STARTED", "evidence": "Clean-install encrypted backup/restore and tested deployment rollback are not qualified." },
+        { "id": "R1-Q6", "engineering_status": "NOT_STARTED", "evidence": "A private HTTPS release candidate, install/update package, full SBOM/security audit and artifact are not qualified." }
+      ],
+      "liveGate": {
+        "id": "R1-LIVE",
+        "live_status": "BLOCKED",
+        "evidence": "Owner sources, physical devices, private deployment, delivered alerts, witnessed recovery and seven-day household observation remain outstanding."
+      }
+    },
+    "R2": {
+      "releaseCommit": null,
+      "engineeringGates": [
+        { "id": "R2-Q1", "engineering_status": "NOT_STARTED", "evidence": "R2 is deferred until the R1 release is qualified." },
+        { "id": "R2-Q2", "engineering_status": "NOT_STARTED", "evidence": "Independent R2 optimization and reconciliation qualification is not started." },
+        { "id": "R2-Q3", "engineering_status": "NOT_STARTED", "evidence": "R2 automated workflows and owner exception boundaries are not qualified." },
+        { "id": "R2-Q4", "engineering_status": "NOT_STARTED", "evidence": "R2 worker scale, recovery and performance qualification is not started." },
+        { "id": "R2-Q5", "engineering_status": "NOT_STARTED", "evidence": "R2 cross-provider privacy and mobile qualification is not started." }
+      ],
+      "liveGate": {
+        "id": "R2-LIVE",
+        "live_status": "BLOCKED",
+        "evidence": "R2 household automation observation depends on an R1 live deployment and reconciled sources."
+      }
+    },
+    "R3": {
+      "releaseCommit": null,
+      "engineeringGates": [
+        { "id": "R3-Q0-Q8", "engineering_status": "NOT_STARTED", "evidence": "The original full-release verifier and Q0–Q8 remain incomplete." }
+      ],
+      "liveGate": {
+        "id": "Q9",
+        "live_status": "BLOCKED",
+        "evidence": "The original full Q9 live qualification remains blocked by owner sources, devices, deployment and seven-day observation."
+      }
+    }
+  }
+}
