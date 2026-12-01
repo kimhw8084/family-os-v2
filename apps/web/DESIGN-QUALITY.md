@@ -18,9 +18,21 @@ Use the supplied Nova monochrome tokens and compact, content-first composition a
 - Keep screenshot comparisons strict. If dev and production rendering differ only in font rasterization, maintain separate baselines by build mode; do not hide structural drift with a broad diff tolerance.
 - Every new source or sensitive workflow needs rendered default, edited, disabled, stale/error, and permission-denied evidence at desktop and phone sizes. Include keyboard and touch interaction assertions.
 
+## Read-only issuer activity
+
+- Keep imported issuer observations in a clearly separate source section; they never become confirmed ledger entries by being fetched or displayed.
+- Distinguish `checking`, `available`, `not configured`, and `status unavailable`. A failed request must not be rendered as disconnected or unconfigured; last-loaded details must be labeled as possibly stale.
+- Keep the owner disclosure progressive and direct. Connection stays unavailable until configuration exists and the account holder confirms the free Trial status and no-upgrade condition. Explain the Item limit and that removal does not restore a slot before leaving Family OS.
+- Preserve exact source amounts and explicit currency/precision uncertainty. Keep provider observations labeled unverified and coverage unknown until a separately qualified reconciliation proves otherwise.
+- Provide a clear revocation control whose confirmation states that local polling stops immediately and provider removal/token erasure are queued; show pending removal as a distinct state.
+- At phone widths, retain 44px touch rows and a scrollable consent flow. Test default unchecked controls, keyboard activation, unavailable status, unauthorized access, and the source-to-ledger boundary in Chromium and WebKit.
+
 ## Current implementation references
 
 - `apps/web/components/microsoft-graph-connector.tsx`
 - `tests/e2e/outlook-connector.spec.mjs`
 - `evidence/implementation/microsoft-graph/qualification.md`
 - `evidence/screens/outlook-connector-default-*` and `outlook-connector-edited-*`
+- `apps/web/components/wallet-transactions.tsx`
+- `tests/e2e/wallet-transactions.spec.mjs`
+- `evidence/implementation/plaid-ui/README.md`

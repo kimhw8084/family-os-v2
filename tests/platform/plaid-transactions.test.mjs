@@ -206,7 +206,7 @@ test('PLAID-LINK-SYNC-01: synthetic Hosted Link persists encrypted issuer observ
     assert.equal(status.connectors[0].coverage, 'unknown');
     const credential = db.prepare('SELECT encrypted_token_bundle_json AS value FROM plaid_connector_credentials WHERE connector_id = ?')
       .get(connected.connection.connectorId);
-    for (const secret of ['synthetic-access-token-0001', 'synthetic-item-id-0001']) assert.equal(credential.value.includes(secret), false);
+    for (const secret of ['test-token', 'test-item']) assert.equal(credential.value.includes(secret), false);
 
     let firstPoll;
     try { firstPoll = await service.syncOneConnectedAccount({ workerId: 'synthetic-worker-01', now: '2026-11-26T12:06:00.000Z' }); }

@@ -633,6 +633,43 @@ button { color: inherit; }
 .transaction-source-copy p { display: flex; flex-wrap: wrap; gap: 2px 6px; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
 .transaction-source-copy strong { color: var(--text); font-weight: 620; }
 .transaction-source-line > a { flex: 0 0 auto; color: var(--text); font-size: 11px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.issuer-sync { margin-top: 20px; border-bottom: 1px solid var(--border); padding-bottom: 19px; }
+.issuer-sync-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; border-bottom: 1px solid var(--border); padding-bottom: 11px; }
+.issuer-sync-heading h2 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -.02em; }
+.issuer-sync-heading p { margin: 4px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+.text-button.issuer-refresh, .text-button.issuer-disconnect { display: inline-flex; min-height: 36px; flex: 0 0 auto; align-items: center; justify-content: center; border: 0; background: transparent; padding: 0 4px; color: var(--text); font-size: 11px; font-weight: 620; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; cursor: pointer; }
+.text-button.issuer-refresh:disabled, .text-button.issuer-disconnect:disabled { color: var(--muted); cursor: progress; }
+.issuer-unavailable, .issuer-pending, .issuer-feedback { margin: 11px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+.issuer-feedback { color: var(--text); }
+.issuer-connections { margin: 0; padding: 0; list-style: none; }
+.issuer-connection-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--border); padding: 10px 0; }
+.issuer-connection-main { display: grid; min-width: 0; gap: 2px; }
+.issuer-connection-main strong { overflow: hidden; color: var(--text); font-size: 12px; font-weight: 620; text-overflow: ellipsis; white-space: nowrap; }
+.issuer-connection-main span, .issuer-connection-main small { color: var(--muted); font-size: 10px; line-height: 1.45; }
+.issuer-connect-details { border-bottom: 1px solid var(--border); }
+.issuer-connect-details > summary { display: flex; min-height: 44px; align-items: center; color: var(--text); font-size: 11px; font-weight: 620; cursor: pointer; list-style-position: inside; }
+.issuer-connect-details > summary:focus-visible, .issuer-sync button:focus-visible, .issuer-confirmation input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.issuer-connect-content { max-width: 780px; padding: 1px 0 12px 17px; }
+.issuer-disclosures { display: grid; gap: 6px; margin: 0 0 12px; padding-left: 16px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+.issuer-confirmation { display: flex; min-height: 42px; align-items: center; gap: 10px; color: var(--text); font-size: 11px; line-height: 1.45; cursor: pointer; }
+.issuer-confirmation input { width: 16px; height: 16px; flex: 0 0 16px; accent-color: var(--text); }
+.issuer-connect-button { min-height: 40px; margin-top: 7px; }
+.issuer-connect-button:disabled { opacity: .55; cursor: not-allowed; }
+.issuer-slot-count { margin: 7px 0 0; color: var(--muted); font-size: 10px; line-height: 1.45; }
+.issuer-observations { margin-top: 18px; }
+.issuer-observations-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.issuer-observations-heading h3 { margin: 0; font-size: 12px; font-weight: 630; }
+.issuer-observations-heading span { color: var(--muted); font-size: 10px; }
+.issuer-observations-empty { max-width: 68ch; margin: 9px 0 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
+.issuer-observation-list { margin: 9px 0 0; padding: 0; list-style: none; }
+.issuer-observation-row { display: grid; gap: 4px; border-top: 1px solid var(--border); padding: 9px 0; }
+.issuer-observation-topline { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+.issuer-observation-topline > div { display: flex; min-width: 0; align-items: baseline; flex-wrap: wrap; gap: 3px 9px; }
+.issuer-observation-topline > div > strong { max-width: 58ch; overflow: hidden; font-size: 11px; font-weight: 620; text-overflow: ellipsis; white-space: nowrap; }
+.issuer-observation-topline time, .issuer-observation-row > p, .issuer-observation-row > small { color: var(--muted); font-size: 10px; line-height: 1.45; }
+.issuer-observation-amount { flex: 0 0 auto; font-size: 11px; font-weight: 620; font-variant-numeric: tabular-nums; }
+.issuer-observation-row > p { margin: 0; }
+.issuer-observation-row.is-removed { opacity: .62; }
 .transaction-activity { margin-top: 27px; }
 .transaction-toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .transaction-toolbar h2 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.02em; }
@@ -710,6 +747,20 @@ button { color: inherit; }
   .transaction-source-line { align-items: flex-start; flex-direction: column; gap: 4px; padding: 10px 0; }
   .wallet-transactions-heading { margin-bottom: 12px; }
   .transaction-source-line > a { display: inline-flex; min-height: 44px; align-items: center; margin-left: 20px; font-size: 12px; }
+  .issuer-sync { margin-top: 16px; padding-bottom: 15px; }
+  .issuer-sync-heading { align-items: center; gap: 8px; padding-bottom: 9px; }
+  .issuer-sync-heading h2 { font-size: 14px; }
+  .text-button.issuer-refresh, .text-button.issuer-disconnect { min-height: 44px; padding-inline: 7px; font-size: 12px; }
+  .issuer-connect-details > summary { min-height: 48px; font-size: 12px; }
+  .issuer-connect-content { padding: 0 0 12px 0; }
+  .issuer-confirmation { min-height: 48px; gap: 11px; font-size: 12px; }
+  .issuer-confirmation input { width: 18px; height: 18px; flex-basis: 18px; }
+  .issuer-connect-button { min-height: 46px; }
+  .issuer-observations-heading { align-items: flex-start; flex-direction: column; gap: 3px; }
+  .issuer-observation-topline { align-items: flex-start; gap: 7px; }
+  .issuer-observation-topline > div { display: grid; gap: 2px; }
+  .issuer-observation-topline > div > strong { max-width: calc(100vw - 150px); }
+  .issuer-observation-row > small { max-width: 36ch; }
   .transaction-activity { margin-top: 23px; }
   .transaction-toolbar { align-items: center; }
   .transaction-toolbar .button { min-width: 86px; min-height: 44px; }
