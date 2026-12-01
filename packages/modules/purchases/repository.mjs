@@ -1564,6 +1564,8 @@ async function listMatchedMailboxLifecycleObservations(db, principal, crypto, or
         value: typeof candidate.receiptTimestamp?.value === 'string' ? candidate.receiptTimestamp.value.slice(0, 10) : null,
         status: candidate.receiptTimestamp?.status ?? 'unknown',
       },
+      returnAuthorizedOn: candidate.returnAuthorizedOn ?? { value: null, status: 'unknown', reason: 'return_authorized_on_not_extracted' },
+      returnCompletionDeadline: candidate.returnCompletionDeadline ?? { value: null, status: 'unknown', reason: 'return_completion_deadline_not_extracted' },
       refundAmount: candidate.refundAmount ?? { value: null, status: 'unknown' },
       carrier: candidate.carrier ?? { value: null, status: 'unknown' },
       trackingIdentifier: candidate.trackingIdentifier ?? { value: null, status: 'unknown' },

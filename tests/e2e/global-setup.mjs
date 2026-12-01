@@ -46,7 +46,11 @@ export default async function globalSetup() {
       householdName: 'Synthetic Home',
     }),
   });
-  if (!bootstrapResponse.ok) throw new Error(`Synthetic first-owner bootstrap failed with ${bootstrapResponse.status}`);
+  if (!bootstrapResponse.ok) {
+    const failure = await bootstrapResponse.clone().json().catch(() => null);
+    const safeCode = typeof failure?.error === 'string' ? ` (${failure.error})` : '';
+    throw new Error(`Synthetic first-owner bootstrap failed with ${bootstrapResponse.status}${safeCode}`);
+  }
   const cookieHeaders = bootstrapResponse.headers.getSetCookie();
   const cookie = cookieHeaders.map((value) => value.split(';', 1)[0]).join('; ');
   const payloadCrypto = createPayloadCryptoFromEnvironment();

@@ -839,6 +839,25 @@ function amazonEventCandidate(context, subject, body) {
   const orderReference = reference.value
     ? value("order_reference", reference.value, "amazon_email_order_reference")
     : unknown("order_reference", reference.ambiguous ? "multiple_order_references" : "explicit_order_reference_not_found");
+  const labeledReturnDate = (field, pattern, extraction) => {
+    if (!classifiedTypes.includes("return")) return unknown(field, "not_a_return_event", { field, template: "amazon-return-date-v1" });
+    const matches = [...visibleText.matchAll(pattern)];
+    if (matches.length !== 1) {
+      return unknown(field, matches.length > 1 ? `multiple_${field}_labels` : `explicit_${field}_label_not_found`,
+        { field, template: "amazon-return-date-v1", observedCount: matches.length });
+    }
+    const raw = matches[0][1];
+    const parsed = dateOnly(raw, /^\d{4}-/.test(raw) ? "ISO_DATE" : "US_MDY");
+    return parsed
+      ? value(field, parsed, extraction, { field, template: "amazon-return-date-v1" })
+      : unknown(field, `${field}_invalid`, { field, template: "amazon-return-date-v1" });
+  };
+  const returnAuthorizedOn = labeledReturnDate("return_authorized_on",
+    /\b(?:return\s+authorization(?:\s+date)?|return\s+authorized\s+on|return\s+approved\s+on)\s*[:：]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\b/gi,
+    "amazon_email_explicit_return_authorization_date");
+  const returnCompletionDeadline = labeledReturnDate("return_completion_deadline",
+    /\b(?:return\s+(?:completion\s+)?deadline|return\s+by|deadline\s+to\s+return|return\s+must\s+be\s+completed\s+by|must\s+return\s+by|items?\s+must\s+be\s+returned\s+by)\s*[:：]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\b/gi,
+    "amazon_email_explicit_return_completion_deadline");
 
   const dateLabelsByType = {
     order_confirmation: /\b(?:order\s+date|ordered\s+on)\s*[:：]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\b/gi,
@@ -894,6 +913,8 @@ function amazonEventCandidate(context, subject, body) {
     matchedEventTypes: matchedTypes,
     orderReference,
     eventDate,
+    returnAuthorizedOn,
+    returnCompletionDeadline,
     refundAmount,
     carrier,
     trackingIdentifier,

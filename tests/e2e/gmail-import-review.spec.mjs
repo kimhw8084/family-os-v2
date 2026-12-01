@@ -18,6 +18,7 @@ test.describe.configure({ mode: "serial" });
 const dataDirectory = process.env.FAMILY_OS_E2E_DATA_DIR;
 const messageId = "synthetic-family-os-order-message-003";
 const carrierMessageId = "synthetic-family-os-carrier-receipt-message-004";
+const returnAuthorizationMessageId = "synthetic-family-os-return-authorization-message-005";
 const now = "2026-11-27T12:00:00.000Z";
 let carrierReceiptImportBatchId = null;
 const syntheticOutlookConnectorIds = [];
@@ -43,7 +44,9 @@ async function seedOwnerPrivatePreview() {
     if (existingBaseImport) {
       carrierReceiptImportBatchId = db.prepare(`SELECT import_batch_id AS importBatchId FROM gmail_message_imports
         WHERE household_id = ? AND owner_id = ? AND source_message_id = ?`).get(principal.householdId, principal.userId, carrierMessageId)?.importBatchId ?? null;
-      if (!carrierReceiptImportBatchId) throw new Error("The synthetic carrier receipt is missing from the deterministic Gmail baseline");
+      const returnAuthorizationImport = db.prepare(`SELECT import_batch_id FROM gmail_message_imports
+        WHERE household_id = ? AND owner_id = ? AND source_message_id = ?`).get(principal.householdId, principal.userId, returnAuthorizationMessageId);
+      if (!carrierReceiptImportBatchId || !returnAuthorizationImport) throw new Error("A synthetic lifecycle message is missing from the deterministic Gmail baseline");
       return existingBaseImport.importBatchId;
     }
     if (db.prepare("SELECT 1 AS found FROM gmail_message_imports WHERE household_id = ? AND owner_id = ? LIMIT 1").get(principal.householdId, principal.userId)) {
@@ -89,6 +92,12 @@ async function seedOwnerPrivatePreview() {
       "Drop-off location: UPS Store #412", "Carrier: UPS", "Tracking number: 1Z999AA10123456784",
       "Order # 123-1234567-1234567",
     ].join("\r\n"), "utf8").toString("base64url");
+    const returnAuthorizationRaw = Buffer.from([
+      "From: returns@amazon.com", "To: household@example.test", "Message-ID: <synthetic-amazon-return-authorization-005@amazon.example>",
+      "Subject: Amazon.com return authorized", "Date: Sat, 28 Nov 2026 10:00:00 -0600",
+      "MIME-Version: 1.0", "Content-Type: text/plain; charset=utf-8", "", "Amazon.com Return authorized",
+      "Return authorization date: 2026-11-28", "Return by: 2026-12-08", "Order # 123-1234567-1234567",
+    ].join("\r\n"), "utf8").toString("base64url");
     const fetchImpl = async (input, init = {}) => {
       const url = new URL(input instanceof Request ? input.url : input.toString());
       const method = init.method ?? "GET";
@@ -108,13 +117,17 @@ async function seedOwnerPrivatePreview() {
         return Response.json({ messages: [
           { id: messageId, threadId: "synthetic-thread-001" },
           { id: carrierMessageId, threadId: "synthetic-thread-004" },
-        ], resultSizeEstimate: 2 });
+          { id: returnAuthorizationMessageId, threadId: "synthetic-thread-005" },
+        ], resultSizeEstimate: 3 });
       }
       if (url.origin === "https://gmail.googleapis.com" && url.pathname.endsWith(`/messages/${messageId}`) && method === "GET") {
         return Response.json({ id: messageId, threadId: "synthetic-thread-001", internalDate: "1795622400000", sizeEstimate: Buffer.from(raw, "base64url").byteLength, raw });
       }
       if (url.origin === "https://gmail.googleapis.com" && url.pathname.endsWith(`/messages/${carrierMessageId}`) && method === "GET") {
         return Response.json({ id: carrierMessageId, threadId: "synthetic-thread-004", internalDate: "1795536000000", sizeEstimate: Buffer.from(carrierRaw, "base64url").byteLength, raw: carrierRaw });
+      }
+      if (url.origin === "https://gmail.googleapis.com" && url.pathname.endsWith(`/messages/${returnAuthorizationMessageId}`) && method === "GET") {
+        return Response.json({ id: returnAuthorizationMessageId, threadId: "synthetic-thread-005", internalDate: "1795888800000", sizeEstimate: Buffer.from(returnAuthorizationRaw, "base64url").byteLength, raw: returnAuthorizationRaw });
       }
       throw new Error(`Unexpected synthetic Gmail request: ${method} ${url.origin}${url.pathname}`);
     };
@@ -152,15 +165,17 @@ async function seedOwnerPrivatePreview() {
       code: "synthetic-authorization-code-0001",
       now,
     });
-    const poll = await service.pollOneConnectedAccount({ workerId: `gmail-e2e:${randomUUID()}`, maxMessages: 2, now });
-    if (poll.state !== "completed" || poll.processed !== 2 || poll.coverage !== "unknown") {
-      throw new Error("Synthetic Gmail poll did not create both unknown-coverage order and return receipt previews");
+    const poll = await service.pollOneConnectedAccount({ workerId: `gmail-e2e:${randomUUID()}`, maxMessages: 3, now });
+    if (poll.state !== "completed" || poll.processed !== 3 || poll.coverage !== "unknown") {
+      throw new Error("Synthetic Gmail poll did not create unknown-coverage order, return receipt, and authorization previews");
     }
     const seeded = baseImport();
     if (!seeded) throw new Error("The deterministic synthetic Gmail baseline import was not persisted");
     carrierReceiptImportBatchId = db.prepare(`SELECT import_batch_id AS importBatchId FROM gmail_message_imports
       WHERE household_id = ? AND owner_id = ? AND source_message_id = ?`).get(principal.householdId, principal.userId, carrierMessageId)?.importBatchId ?? null;
-    if (!carrierReceiptImportBatchId) throw new Error("The synthetic carrier return receipt was not persisted");
+    const returnAuthorizationImport = db.prepare(`SELECT import_batch_id FROM gmail_message_imports
+      WHERE household_id = ? AND owner_id = ? AND source_message_id = ?`).get(principal.householdId, principal.userId, returnAuthorizationMessageId);
+    if (!carrierReceiptImportBatchId || !returnAuthorizationImport) throw new Error("Synthetic return evidence was not persisted");
     return seeded.importBatchId;
   } finally {
     db.close();
@@ -203,6 +218,8 @@ async function seedAutomaticEventOrderMatch() {
       orders: normalized.orders,
       now,
     });
+    const order = db.prepare('SELECT order_ref AS orderRef FROM purchase_orders WHERE review_ref = ? ORDER BY ordinal LIMIT 1').get(review.reviewRef);
+    if (!order) throw new Error("The synthetic order review did not create its expected exact-reference order");
 
     const raw = Buffer.from([
       "From: orders@amazon.com", "To: household@example.test",
@@ -214,13 +231,26 @@ async function seedAutomaticEventOrderMatch() {
       "Quantity: 1", "Line total: USD 11.78", "Arriving by: 2026-11-30",
     ].join("\r\n"), "utf8");
     const encoded = raw.toString("base64url");
+    const returnAuthorizationRaw = Buffer.from([
+      "From: returns@amazon.com", "To: household@example.test", "Message-ID: <synthetic-amazon-return-authorization-005@amazon.example>",
+      "Subject: Amazon.com return authorized", "Date: Sat, 28 Nov 2026 10:00:00 -0600",
+      "MIME-Version: 1.0", "Content-Type: text/plain; charset=utf-8", "", "Amazon.com Return authorized",
+      "Return authorization date: 2026-11-28", "Return by: 2026-12-08", "Order # 123-1234567-1234567",
+    ].join("\r\n"), "utf8");
+    const returnAuthorizationEncoded = returnAuthorizationRaw.toString("base64url");
     const fetchImpl = async (input, init = {}) => {
       const url = new URL(input instanceof Request ? input.url : input.toString());
       if (url.origin === "https://gmail.googleapis.com" && url.pathname === "/gmail/v1/users/me/messages" && (init.method ?? "GET") === "GET") {
-        return Response.json({ messages: [{ id: source.source_message_id, threadId: "synthetic-thread-001" }], resultSizeEstimate: 1 });
+        return Response.json({ messages: [
+          { id: source.source_message_id, threadId: "synthetic-thread-001" },
+          { id: returnAuthorizationMessageId, threadId: "synthetic-thread-005" },
+        ], resultSizeEstimate: 2 });
       }
       if (url.origin === "https://gmail.googleapis.com" && url.pathname.endsWith(`/messages/${source.source_message_id}`) && (init.method ?? "GET") === "GET") {
         return Response.json({ id: source.source_message_id, threadId: "synthetic-thread-001", internalDate: "1795622400000", sizeEstimate: raw.byteLength, raw: encoded });
+      }
+      if (url.origin === "https://gmail.googleapis.com" && url.pathname.endsWith(`/messages/${returnAuthorizationMessageId}`) && (init.method ?? "GET") === "GET") {
+        return Response.json({ id: returnAuthorizationMessageId, threadId: "synthetic-thread-005", internalDate: "1795888800000", sizeEstimate: returnAuthorizationRaw.byteLength, raw: returnAuthorizationEncoded });
       }
       throw new Error(`Unexpected synthetic Gmail correlation request: ${init.method ?? "GET"} ${url.origin}${url.pathname}`);
     };
@@ -245,6 +275,21 @@ async function seedAutomaticEventOrderMatch() {
       .get(source.import_batch_id, principal.householdId, principal.userId);
     if (poll.state !== "completed" || observation.correlation_state !== "matched_unverified" || observation.review_ref !== review.reviewRef) {
       throw new Error("Persistent Gmail worker did not link the exact source order reference");
+    }
+    const returnImport = db.prepare(`SELECT i.import_batch_id AS importBatchId, e.correlation_state AS correlationState,
+        e.matched_order_ref AS matchedOrderRef
+      FROM gmail_message_imports i JOIN gmail_automatic_event_observations e ON e.import_batch_id = i.import_batch_id
+      WHERE i.household_id = ? AND i.owner_id = ? AND i.source_message_id = ?`)
+      .get(principal.householdId, principal.userId, returnAuthorizationMessageId);
+    if (returnImport?.correlationState !== "matched_unverified" || returnImport.matchedOrderRef !== order.orderRef) {
+      throw new Error("Return authorization event did not correlate to the exact owner-labeled order");
+    }
+    const linkedOrder = (await purchaseRepository.listOrders(principal, review.reviewRef))[0];
+    const authorizationObservation = linkedOrder.lifecycleObservations.find((event) => event.eventType.value === "return");
+    if (authorizationObservation?.returnAuthorizedOn?.value !== "2026-11-28" ||
+        authorizationObservation?.returnCompletionDeadline?.value !== "2026-12-08" || authorizationObservation.canonicalEffects !== false ||
+        db.prepare('SELECT COUNT(*) AS count FROM purchase_return_cases').get().count !== 0) {
+      throw new Error("The order timeline did not preserve the separately labeled unverified return dates");
     }
     return { reviewRef: review.reviewRef, importBatchId: source.import_batch_id, sourceMessageId: source.source_message_id };
   } finally {
@@ -658,24 +703,32 @@ test("T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR
   await page.screenshot({ path: `evidence/screens/gmail-item-details-missing-${testInfo.project.name}.png` });
   const lifecycleTimeline = page.getByRole("region", { name: "Automatically matched mailbox updates" });
   await expect(lifecycleTimeline).toBeVisible();
-  await expect(lifecycleTimeline).toContainText("Exact order reference · sender and claims unverified");
+  await expect(lifecycleTimeline).toContainText("Exact order reference · item match unavailable · sender unverified");
+  await expect(lifecycleTimeline.locator(".purchase-lifecycle-scope")).toHaveText("Email evidence only · no order, return, refund, card or Wallet changes");
   await expect(lifecycleTimeline).toContainText("Delivery update");
   await expect(lifecycleTimeline).toContainText("Drop-off receipt");
+  await expect(lifecycleTimeline).toContainText("Return update");
+  await expect(lifecycleTimeline).toContainText("Authorization date: Nov 28, 2026");
+  await expect(lifecycleTimeline).toContainText("Return by: Dec 8, 2026");
   await expect(lifecycleTimeline).toContainText("UPS Store #412");
   await expect(lifecycleTimeline).toContainText("Nov 26, 2026");
+  const returnAuthorization = lifecycleTimeline.locator("li").filter({ hasText: "Authorization date: Nov 28, 2026" });
+  await expect(returnAuthorization).toHaveCount(1);
+  await activateControl(page, returnAuthorization.locator("summary"), testInfo.project.name);
+  await expect(returnAuthorization).toContainText(/Return authorization date: 2026-11-28 · unverified/);
+  await expect(returnAuthorization).toContainText(/return completion deadline: 2026-12-08 · unverified/);
   const matchingReceipt = lifecycleTimeline.getByTestId("purchase-lifecycle-matching-observations");
   await expect(matchingReceipt).toHaveCount(1);
   await expect(matchingReceipt).toContainText("2 matching messages · Gmail + Outlook");
   await expect(matchingReceipt.locator(".purchase-lifecycle-event-title strong")).toHaveCount(1);
   await activateControl(page, matchingReceipt.getByText("Review 2 separate source records"), testInfo.project.name);
   await expect(matchingReceipt.locator("[data-testid^='purchase-lifecycle-observation-']")).toHaveCount(2);
-  await expect(matchingReceipt).toContainText("Matching facts: return eligibility Unknown · eligible methods Unknown. Coverage remains unknown.");
-  await expect(matchingReceipt).toContainText("These messages have not changed the order, item decision, return, refund, card, or Wallet.");
+  await expect(matchingReceipt).not.toContainText("Return authorization date");
+  await expect(matchingReceipt).not.toContainText("return deadline");
   const outlookReceipt = matchingReceipt.locator("[data-testid^='purchase-lifecycle-observation-']").filter({ hasText: "Owner-labeled Outlook mailbox: Household Amazon" });
   await expect(outlookReceipt).toHaveCount(1);
   await expect(outlookReceipt).toContainText(/evidence [a-f0-9]{8} · captured/);
   await expect(lifecycleTimeline).toContainText("Owner-labeled Outlook mailbox: Household Amazon");
-  await expect(lifecycleTimeline).toContainText("Coverage unknown. This message has not changed the order, item decision, return, refund, card, or Wallet.");
   await page.screenshot({ path: `evidence/screens/gmail-event-lifecycle-details-${testInfo.project.name}.png`, fullPage: false });
   const confirmOrder = page.getByRole("button", { name: "Confirm imported order" });
   await expect(confirmOrder).toBeVisible();

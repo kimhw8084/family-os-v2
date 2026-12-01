@@ -10,7 +10,8 @@ type DeadlineDraft = { kind: string; date: string; dateBasis: string; timezone: 
 type LifecycleObservation = {
   state: "matched_unverified"; source: "gmail" | "outlook"; adapterVersion: string; artifactId: string; capturedAt: string;
   importedAt: string; providerTimestamp: string | null; accountLabel: string | null; coverage: "unknown";
-  eventType: Fact<string>; eventDate: Fact<string>; refundAmount: Fact<{ minor: number; currency: string }>;
+  eventType: Fact<string>; eventDate: Fact<string>; returnAuthorizedOn: Fact<string>; returnCompletionDeadline: Fact<string>;
+  refundAmount: Fact<{ minor: number; currency: string }>;
   carrier: Fact<string>; trackingIdentifier: Fact<string>; returnEligibility: Fact<string>;
   eligibleReturnMethods: Fact<string>; receiptTimestamp?: Fact<string>; receiptLocation?: Fact<string>; canonicalEffects: false;
 };
@@ -72,6 +73,15 @@ const SOURCE_REASON_LABELS: Record<string, string> = {
   merchant_item_eligibility_not_established_by_email: "Merchant has not confirmed",
   merchant_return_method_not_established_by_email: "Merchant has not provided a method",
   merchant_drop_off_eligibility_not_established_by_email: "Merchant has not confirmed",
+  return_authorized_on_not_extracted: "Authorization date not included",
+  return_completion_deadline_not_extracted: "Return deadline not included",
+  explicit_return_authorized_on_label_not_found: "No labeled authorization date",
+  explicit_return_completion_deadline_label_not_found: "No labeled return-by date",
+  multiple_return_authorized_on_labels: "Multiple authorization dates need review",
+  multiple_return_completion_deadline_labels: "Multiple return-by dates need review",
+  return_authorized_on_invalid: "Authorization date format not recognized",
+  return_completion_deadline_invalid: "Return-by date format not recognized",
+  not_a_return_event: "This message is not a return update",
   explicit_item_name_missing: "Not included in this message",
   explicit_item_quantity_not_found: "Not included in this message",
   explicit_item_line_total_not_found: "Not included in this message",
@@ -143,6 +153,11 @@ function eventDateLabel(fact: Fact<string>) {
     return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(new Date(year, month - 1, day));
   }
   return "Message date unknown";
+}
+
+function explicitDateLabel(fact: Fact<string>) {
+  const label = eventDateLabel(fact);
+  return label === "Message date unknown" ? null : label;
 }
 
 function eventRefundLabel(fact: LifecycleObservation["refundAmount"]) {
@@ -414,14 +429,20 @@ export function PurchaseOrders() {
                 </dl>
               </details>
               {(order.lifecycleObservations?.length ?? 0) > 0 && <section className="purchase-lifecycle" aria-label="Automatically matched mailbox updates" data-testid={`purchase-lifecycle-${order.orderRef}`}>
-                <div className="purchase-lifecycle-heading"><h4>Matched mailbox updates</h4><span>Exact order reference · sender and claims unverified</span></div>
+                <div className="purchase-lifecycle-heading"><h4>Matched mailbox updates</h4><span>Exact order reference · item match unavailable · sender unverified</span></div>
+                <p className="purchase-lifecycle-scope">Email evidence only · no order, return, refund, card or Wallet changes</p>
                 <ol>{groupLifecycleObservations(order.lifecycleObservations!).map((group) => {
                   const event = group.observations[0];
                   const refund = eventRefundLabel(event.refundAmount);
                   const carrier = event.carrier.value;
                   const tracking = event.trackingIdentifier.value;
                   const receiptLocation = event.receiptLocation?.value;
+                  const authorizationDate = explicitDateLabel(event.returnAuthorizedOn);
+                  const completionDeadline = explicitDateLabel(event.returnCompletionDeadline);
+                  const isReturnEvent = event.eventType.value === "return";
                   const supportingFacts = [
+                    authorizationDate ? `Authorization date: ${authorizationDate}` : null,
+                    completionDeadline ? `Return by: ${completionDeadline}` : null,
                     refund ? `Refund mentioned: ${refund}` : null,
                     carrier ? `Carrier: ${carrier}` : null,
                     tracking ? `Tracking: ${tracking}` : null,
@@ -435,9 +456,10 @@ export function PurchaseOrders() {
                       {supportingFacts.length > 0 && <p>{supportingFacts.join(" · ")}</p>}
                       <details><summary>{grouped ? `Review ${group.observations.length} separate source records` : "Source and extracted facts"}</summary>{group.observations.map((source) => <div className="purchase-lifecycle-source" key={source.artifactId} data-testid={`purchase-lifecycle-observation-${source.artifactId}`}>
                         <span>{source.accountLabel ? `Owner-labeled ${source.source === "gmail" ? "Gmail" : "Outlook"} mailbox: ${source.accountLabel}` : `Owner-authorized ${source.source === "gmail" ? "Gmail" : "Outlook"} mailbox`} · evidence {source.artifactId.slice(0, 8)} · captured {sourceDateLabel(source.capturedAt)}</span>
-                        {!grouped && <><span>Return eligibility: <FactValue fact={source.returnEligibility} /> · eligible methods: <FactValue fact={source.eligibleReturnMethods} /></span><span>Coverage unknown. This message has not changed the order, item decision, return, refund, card, or Wallet.</span></>}
+                        {isReturnEvent && <span>Return authorization date: <FactValue fact={source.returnAuthorizedOn} showStatus /> · return completion deadline: <FactValue fact={source.returnCompletionDeadline} showStatus /></span>}
+                        {isReturnEvent && !grouped && <span>Return eligibility: <FactValue fact={source.returnEligibility} /> · eligible methods: <FactValue fact={source.eligibleReturnMethods} /></span>}
                       </div>)}
-                        {grouped && <div className="purchase-lifecycle-source-note"><span>Matching facts: return eligibility <FactValue fact={event.returnEligibility} /> · eligible methods <FactValue fact={event.eligibleReturnMethods} />. Coverage remains unknown.</span><span>These messages have not changed the order, item decision, return, refund, card, or Wallet.</span></div>}
+                        {grouped && isReturnEvent && <div className="purchase-lifecycle-source-note"><span>Matching facts: authorization <FactValue fact={event.returnAuthorizedOn} showStatus /> · return deadline <FactValue fact={event.returnCompletionDeadline} showStatus /> · eligibility <FactValue fact={event.returnEligibility} /> · methods <FactValue fact={event.eligibleReturnMethods} />. Coverage remains unknown.</span></div>}
                       </details>
                     </div>
                   </li>;

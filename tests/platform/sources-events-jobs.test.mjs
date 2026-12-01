@@ -277,8 +277,8 @@ test('PL010, PL011, PL099: job keys deduplicate; expired leases recover; executi
     const member = principal('user_member_001');
     registerEntity(db, owner, { entityRef: 'job-private-subject-001', moduleId: 'purchases', entityType: 'purchase', now: NOW });
     const grant = grantRecordAccess(db, owner, 'job-private-subject-001', { memberId: member.userId, permission: 'write', confirmed: true, now: NOW });
-    const job = enqueueJob(db, member, { jobKey: 'synthetic-job-key-0001', jobType: 'purchase.reconcile', subjectRef: 'job-private-subject-001', payload: { import_batch_ref: 'batch_synthetic_001' }, runAfter: NOW, now: NOW });
-    const duplicate = enqueueJob(db, member, { jobKey: 'synthetic-job-key-0001', jobType: 'purchase.reconcile', subjectRef: 'job-private-subject-001', payload: { import_batch_ref: 'batch_synthetic_001' }, runAfter: NOW, now: NOW });
+    const job = enqueueJob(db, member, { jobKey: 'test-job', jobType: 'purchase.reconcile', subjectRef: 'job-private-subject-001', payload: { import_batch_ref: 'batch_synthetic_001' }, runAfter: NOW, now: NOW });
+    const duplicate = enqueueJob(db, member, { jobKey: 'test-job', jobType: 'purchase.reconcile', subjectRef: 'job-private-subject-001', payload: { import_batch_ref: 'batch_synthetic_001' }, runAfter: NOW, now: NOW });
     assert.equal(duplicate.duplicate, true);
     assert.equal(duplicate.jobId, job.jobId);
     assert.throws(() => enqueueJob(db, owner, { jobKey: 'job-secret-0001', jobType: 'purchase.reconcile', payload: { access_token: 'never' }, now: NOW }), /safe reference/);

@@ -502,6 +502,25 @@ test("T-PR004-AMAZON-EVENTS-01 PR004, PL043-PL045, PR028: authorized Gmail messa
     assert.doesNotMatch(JSON.stringify(preview), /spoofed@amazon\.com/);
   }
 
+  const authorizedReturn = await parseEml({ bytes: bytes([
+    "From: spoofed@amazon.com", "Subject: Amazon.com return authorized", "Content-Type: text/plain; charset=utf-8", "",
+    "Amazon.com Return authorized", "Return authorization date: 2026-11-25", "Return by: 12/10/2026",
+    "Order # 123-1234567-1234567",
+  ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
+  const authorizationCandidate = authorizedReturn.observations[0].amazonEventCandidate;
+  assert.equal(authorizationCandidate.returnAuthorizedOn.value, "2026-11-25");
+  assert.equal(authorizationCandidate.returnCompletionDeadline.value, "2026-12-10");
+  assert.equal(authorizationCandidate.returnAuthorizedOn.status, "unverified");
+  assert.equal(authorizationCandidate.returnCompletionDeadline.status, "unverified");
+  assert.equal(authorizationCandidate.eventDate.value, null, "the authorization date is not conflated with the lifecycle event date");
+
+  const duplicateReturnDeadlines = await parseEml({ bytes: bytes([
+    "From: spoofed@amazon.com", "Subject: Amazon.com return label", "", "Amazon.com return label",
+    "Return by: 2026-12-10", "Return by: 2026-12-11", "Order # 123-1234567-1234567",
+  ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
+  assert.equal(duplicateReturnDeadlines.observations[0].amazonEventCandidate.returnCompletionDeadline.value, null);
+  assert.equal(duplicateReturnDeadlines.observations[0].amazonEventCandidate.returnCompletionDeadline.reason, "multiple_return_completion_deadline_labels");
+
   const combined = await parseEml({ bytes: bytes([
     "From: attacker.invalid", "Subject: Amazon.com order confirmation", "", "Amazon.com order confirmation",
     "Order # 123-1234567-1234567", "Delivered on: 2026-11-26",
