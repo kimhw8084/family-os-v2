@@ -1,0 +1,6 @@
+# Design bundle validation (not implementation qualification)
+- Original wallet files verified against original SHA256SUMS manifest; all 638 original requirement texts and IDs preserved. Root test IDs namespace wallet tests.
+- Root JSON/CSV match, 971 unique requirement IDs and test IDs, traceability rows present, 45 screen contracts (27 preserved + 18 new). All statuses unimplemented. Acceptance templates are not completed tests.
+- Chromium design preview: 14 routes at 7 widths (360, 390, 430, 768, 1024, 1440, 1920), no horizontal overflow, tested keep decision, search, member filtering, details dialog, refund amount, bonus shortfall, package checklist, next item, theme toggle and mobile nav. Synthetic data only. Used system Chromium and HTML set_content because file navigation restricted in test environment; relative wallet link not browser-tested here. Initial launch/file-navigation test failures were environment issues, followed by successful final test. WebKit, real devices, live providers, production security, actual implementation and deployment remain Codex responsibilities.
+- GOAL.txt 3188 characters excluding newline; <4000.
+- Root manifest and final ZIP extraction verified separately. No claim of actual application implementation.

@@ -1,0 +1,236 @@
+.mailboxRegister {
+  margin: 0 0 26px;
+  padding: 0 0 21px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mailboxHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.mailboxHeader h3 {
+  margin: 3px 0 0;
+  font-size: 15px;
+  font-weight: 640;
+  letter-spacing: -.02em;
+}
+
+.coverageUnknown {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mailboxIntro {
+  max-width: 720px;
+  margin: 5px 0 14px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.mailboxLoading,
+.privateNotice {
+  margin: 0;
+  padding: 12px 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.providerList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.provider {
+  min-width: 0;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+
+.providerHeading {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.providerHeading > strong {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.providerScope {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.providerState {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sourceList {
+  display: grid;
+  margin-top: 8px;
+}
+
+.sourceRow {
+  min-width: 0;
+  border-top: 1px solid var(--border);
+  padding: 9px 0 8px;
+}
+
+.sourceIdentity {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sourceIdentity > strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  font-weight: 620;
+}
+
+.sourceState {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: right;
+}
+
+.state_error,
+.state_reauthorization_required,
+.state_revoked,
+.state_consent_revoked,
+.state_stale {
+  color: var(--risk);
+}
+
+.sourceFacts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px 12px;
+  margin-top: 7px;
+}
+
+.sourceFacts > span {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.sourceFacts b {
+  display: block;
+  margin-bottom: 1px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 580;
+  letter-spacing: .025em;
+}
+
+.sourceAction,
+.coverageNote {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.noSource {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--border);
+  margin-top: 8px;
+  padding: 8px 0 4px;
+}
+
+.noSource p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.noSource a {
+  display: inline-flex;
+  min-height: 44px;
+  flex: 0 0 auto;
+  align-items: center;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 620;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+}
+
+.unsupported {
+  border-top: 1px solid var(--border);
+  margin-top: 15px;
+  padding-top: 10px;
+}
+
+.unsupported h4 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 640;
+}
+
+.unsupported ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 18px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.unsupported li {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.unsupported li strong {
+  color: var(--text);
+  font-weight: 620;
+}
+
+@media (max-width: 760px) {
+  .providerList { grid-template-columns: minmax(0, 1fr); gap: 15px; }
+  .unsupported ul { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}
+
+@media (max-width: 480px) {
+  .mailboxRegister { margin-bottom: 20px; padding-bottom: 18px; }
+  .mailboxHeader { align-items: flex-start; }
+  .mailboxHeader h3 { font-size: 13px; }
+  .mailboxIntro { margin-bottom: 11px; }
+  .providerHeading { grid-template-columns: minmax(0, 1fr) max-content; gap: 4px 8px; }
+  .providerScope { grid-column: 1 / -1; grid-row: 2; }
+  .providerState { grid-column: 2; grid-row: 1; text-align: right; }
+  .sourceFacts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 12px; }
+  .noSource { align-items: flex-start; flex-direction: column; gap: 3px; }
+  .noSource a { width: 100%; }
+}

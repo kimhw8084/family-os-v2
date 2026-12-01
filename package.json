@@ -1,0 +1,62 @@
+{
+  "name": "family-os-v2",
+  "version": "2.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=26.13.0"
+  },
+  "scripts": {
+    "dev": "NEXT_TELEMETRY_DISABLED=1 next dev apps/web",
+    "build": "NEXT_TELEMETRY_DISABLED=1 next build apps/web",
+    "start": "bash scripts/start-private.sh",
+    "install:private": "bash scripts/install-private.sh",
+    "start:private": "bash scripts/start-private.sh",
+    "backup": "bash scripts/backup-private.sh",
+    "restore": "bash scripts/restore-private.sh",
+    "worker": "node apps/worker/index.mjs",
+    "keys:create": "node tools/create-key.mjs",
+    "test:unit": "node --experimental-strip-types --test",
+    "test:e2e": "node tools/run-e2e.mjs",
+    "test:scanner:local": "node tools/run-e2e.mjs --config=playwright.local-scanner.config.ts",
+    "test:chromium": "node tools/run-e2e.mjs --project=chromium-desktop --project=chromium-mobile",
+    "test:webkit": "node tools/run-e2e.mjs --project=webkit-desktop --project=webkit-mobile",
+    "typecheck": "tsc --noEmit -p apps/web/tsconfig.json",
+    "audit": "npm audit",
+    "audit:prod": "npm audit --omit=dev",
+    "auth:schema:update": "node tools/generate_auth_migration.mjs --write",
+    "auth:schema": "node tools/generate_auth_migration.mjs --check",
+    "verify:release": "node tools/verify-release.mjs"
+  },
+  "dependencies": {
+    "@better-auth/passkey": "1.7.28",
+    "better-auth": "1.7.28",
+    "better-sqlite3-multiple-ciphers": "13.2.0",
+    "csv-parse": "7.0.3",
+    "next": "16.4.6",
+    "ofx-js": "1.1.2",
+    "pdfjs-dist": "6.5.438",
+    "postal-mime": "4.2.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "web-push": "4.0.0",
+    "yauzl": "3.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.1",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "26.6.6",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@types/web-push": "3.6.4",
+    "jsqr": "1.4.0",
+    "pngjs": "7.0.0",
+    "qrcode": "1.5.4",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3"
+  },
+  "allowScripts": {
+    "better-sqlite3-multiple-ciphers@13.2.0": true
+  }
+}

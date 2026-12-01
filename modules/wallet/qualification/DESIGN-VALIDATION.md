@@ -1,0 +1,5 @@
+# Handoff validation — 2026-11-26
+- `python3 tools/check_design.py`: PASS, 638 distinct requirement and test IDs, CSV/JSON parity, 27 screen contracts, expected files.
+- `node --check` extracted preview JS: PASS.
+- Chromium / Playwright: PASS, eight preview routes, member filtering, search, detail modal, purchase calculator, theme, mobile navigation, closure checklist, no document overflow on Today at 360/390/430/768/1024/1440 widths and no JS errors. Browser sandbox blocked file navigation, so self-contained HTML tested with `page.set_content`; no network was needed. Screenshots in design/screenshots. Reproduce with `python3 tools/test_preview.py` if Playwright and Chromium installed, set CHROMIUM_PATH as needed.
+- These checks validate the design package and static preview only. All actual application requirements remain NOT_STARTED, including live connectors, production security, physical iOS/Android, and actual deployment. The register's per-ID test descriptions are acceptance intentions, with concrete group-level oracle scenarios; Codex must implement and independently verify individual assertions.

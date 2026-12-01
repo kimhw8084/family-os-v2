@@ -1,0 +1,101 @@
+# Private owner runbook
+
+This runbook covers local installation, service start/stop, key setup, and encrypted offline backup recovery. It does not authorize mailbox or merchant access. Use synthetic data until the owner completes a separate onboarding and authorization step.
+
+**Current qualification: not ready for family records or routine household use.** Gmail and Microsoft Graph OAuth are unconfigured; no mailbox, Amazon account, issuer feed, or source inventory has been reconciled. Synthetic tests exercise email ingestion only and do not establish provider access or household coverage. The local ClamAV installation described below was exercised only with synthetic archives on the development workstation. Do not treat this runbook's ability to start the app as live-source, device, alert, restore, or seven-day qualification. The intended use is automated ingestion; archive/CSV upload is only a free fallback, not an acceptable substitute for the unfinished automatic source coverage.
+
+Optional email source settings are `FAMILY_OS_GOOGLE_OAUTH_CLIENT_ID`, `FAMILY_OS_GOOGLE_OAUTH_CLIENT_SECRET`, `FAMILY_OS_GOOGLE_OAUTH_REDIRECT_URI`, `FAMILY_OS_MICROSOFT_OAUTH_CLIENT_ID`, `FAMILY_OS_MICROSOFT_OAUTH_CLIENT_SECRET`, and `FAMILY_OS_MICROSOFT_OAUTH_REDIRECT_URI`. Leave them unset until the household's private origin, provider app registrations, required provider policy reviews, and owner consent flow are ready. Gmail uses `/api/connectors/google-gmail/callback`; Outlook uses `/api/connectors/microsoft-graph/callback`. Mailbox integrations read only after explicit account-holder authorization and remain separate from Amazon and card issuer feeds. They do not establish complete history, eligibility, return method, or refund coverage.
+
+## Private paths and environment
+
+Choose paths on an owner-controlled encrypted volume. Keep them outside the checkout. Create an environment file with mode `0600`, a data directory with mode `0700`, and a distinct key directory with mode `0700`. The environment file is sourced as a shell file and must contain only owner-authored assignments; do not put it in Git.
+
+Required environment assignments:
+
+```sh
+FAMILY_OS_DATA_DIR=/absolute/private/path/data
+FAMILY_OS_KEY_DIRECTORY=/absolute/private/path/keyring
+FAMILY_OS_ACTIVE_KEY_ID=payload-v1
+FAMILY_OS_DATABASE_KEY_ID=database-v1
+FAMILY_OS_KEY_IDS=payload-v1,database-v1
+FAMILY_OS_AUTH_SECRET=owner_generated_stable_secret
+FAMILY_OS_ORIGIN=https://private-hostname.example
+FAMILY_OS_BACKUP_PASSPHRASE_FILE=/absolute/private/path/backup-passphrase.txt
+FAMILY_OS_BIND_HOST=127.0.0.1
+FAMILY_OS_PORT=3000
+```
+
+Set `FAMILY_OS_ORIGIN` to the exact private HTTPS origin used by household devices. The start script accepts loopback, private IPv4, and private IPv6 addresses; it rejects wildcard and public addresses. The default bind is loopback. Do not expose the app on a public interface. If phones need access, bind to an owner-controlled private VPN or LAN address and provide trusted HTTPS at that private origin.
+
+The backup passphrase file must contain one random passphrase of at least 32 bytes and have mode `0600`. Keep it separately from the backup files and the data directory. The stable auth secret and any future OAuth client settings are not embedded in the backup; retain the environment file separately in a private secret manager or encrypted offline copy.
+
+Create the private directories and files before first run. Then source the environment file only in the current shell when explicitly creating keys:
+
+```sh
+umask 077
+install -d -m 700 /absolute/private/path
+install -m 600 /dev/null /absolute/private/path/family-os.env
+install -m 600 /dev/null /absolute/private/path/backup-passphrase.txt
+```
+
+Edit those files with an owner-controlled editor. Generate the passphrase into the file without printing it to terminal history or logs.
+
+## Install and provision
+
+Run from the checkout:
+
+```sh
+FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run install:private
+set -a
+. /absolute/private/path/family-os.env
+set +a
+FAMILY_OS_KEY_ID="$FAMILY_OS_ACTIVE_KEY_ID" npm run keys:create
+FAMILY_OS_KEY_ID="$FAMILY_OS_DATABASE_KEY_ID" npm run keys:create
+```
+
+`install:private` checks the Node version, installs the pinned lockfile, checks the auth migration and TypeScript, then builds the app. `keys:create` creates the two random owner-only keys; it refuses to overwrite existing key files. If key creation fails, stop and inspect the path permissions without copying keys into the checkout.
+
+## Start and stop
+
+Start both the web application and persistent worker with:
+
+```sh
+FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run start
+```
+
+The launcher creates a private lock, starts both processes, and stops both on `Ctrl+C` or a termination signal. If a process is killed forcibly, check that both processes are stopped before removing a stale `.family-os-running.lock` directory. The web runtime and worker fail closed without the launcher lock. Do not run the worker or Next production server directly.
+
+ClamAV is an optional free local system dependency. Without a recent official signature database, uploads remain encrypted and blocked; there is no fallback that treats an unavailable scan as clean. Set `FAMILY_OS_CLAMSCAN_PATH` only to an owner-installed ClamAV executable. Signature refresh and operating-system package maintenance belong to the owner host.
+
+## Source file retention
+
+In **Inbox → Private import history**, expand **Source file and retention** to mark an original retained or return it to active retention. **Remove source file** is a separate confirmed action. Family OS blocks reads as soon as removal is recorded; the worker removes the encrypted file from active storage and retries if the local volume is unavailable. The immutable checksum and provenance remain for audit. Earlier backups still contain an encrypted copy and can restore the source to an earlier state. Delete those backup copies separately, or reapply the removal after restoring an older backup.
+
+## Encrypted offline backup
+
+Stop Family OS with `Ctrl+C`. Backups are refused while the launcher lock exists. Create a backup in an owner-only destination outside the checkout and application data directory:
+
+```sh
+install -d -m 700 /absolute/private/path/backups
+FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run backup -- /absolute/private/path/backups/family-os-YYYY-MM-DD.fosb
+```
+
+The backup command checkpoints SQLite, checks its integrity and artifact inventory, snapshots the encrypted database, copies encrypted artifact envelopes and the configured key files, then protects the complete stream with AES-256-GCM using a scrypt-derived key. The backup file is created atomically with mode `0600`; existing files are never overwritten. Store at least one copy on a separate owner-controlled encrypted device. The passphrase file is not copied into the backup.
+
+The offline format and scrypt parameters are versioned in `packages/platform/backup/index.mjs`. Treat both the backup and its passphrase as recovery-critical. Keep the OS encrypted-volume backup as an independent recovery layer.
+
+## Restore drill
+
+Restore only to a new, empty private directory. The command authenticates the whole backup before use, verifies every file checksum, validates the keyring, opens the encrypted database, runs SQLite and foreign-key checks, and compares the database artifact inventory with the restored encrypted files.
+
+```sh
+FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run restore -- \
+  /absolute/private/path/backups/family-os-YYYY-MM-DD.fosb \
+  /absolute/private/path/restored-data
+```
+
+After a successful restore, change the environment file so `FAMILY_OS_DATA_DIR` names the restored directory, `FAMILY_OS_KEY_DIRECTORY` names its `keyring` subdirectory, and `FAMILY_OS_KEY_IDS` / active key IDs match the restore output. Confirm the auth secret and origin are correct. Run installation checks, start privately, sign in, and confirm imported records and artifacts through owner review. Keep the original backup unchanged until that exercise succeeds.
+
+## Qualification boundary
+
+Browser and WebKit emulation does not qualify real iPhones, Android devices, TLS trust, push delivery, always-on host behavior, live Amazon or bank data, or actual source completeness. Archive/CSV uploads are one-time owner-selected fallbacks, not continuous household ingestion; Gmail polling remains disabled until an owner configures and authorizes it. Do not infer item-specific return windows, eligibility, drop-off methods, or source coverage. Do not submit retailer or financial actions. The runbook must be updated after owner-host, device, source, alert, and seven-day operational qualification.

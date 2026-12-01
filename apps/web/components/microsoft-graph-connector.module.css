@@ -1,0 +1,65 @@
+.workspace { min-width: 0; border-top: 1px solid var(--border-strong); margin-top: 28px; padding-top: 18px; }
+.header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.kicker { margin: 0 0 6px; color: var(--muted); font-size: 10px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; }
+.header h2 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -.025em; }
+.intro { max-width: 64ch; margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.liveState { display: inline-flex; align-items: center; gap: 7px; padding-top: 4px; color: var(--muted); font-size: 11px; white-space: nowrap; }
+.liveState i, .connectedMark { width: 7px; height: 7px; border-radius: 50%; background: var(--safe); }
+.notice, .error { margin: 13px 0 0; border-left: 2px solid var(--border-strong); padding: 5px 0 5px 11px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.error { border-left-color: var(--risk); color: var(--risk); }
+.setup { display: grid; max-width: 760px; gap: 8px; margin-top: 16px; }
+.permission { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 12px; border-bottom: 1px solid var(--border); padding: 0 0 12px; }
+.scope { border: 1px solid var(--border-strong); border-radius: 4px; padding: 4px 7px; color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
+.permission p { max-width: 68ch; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+.fieldLabel { margin-top: 5px; font-size: 11px; font-weight: 620; }
+.ruleEditor { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.ruleEditor input { min-width: 0; min-height: 44px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); padding: 0 10px; color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+.ruleEditor input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ruleEditor .button { min-width: 58px; min-height: 44px; }
+.ruleList { display: flex; flex-wrap: wrap; gap: 6px; margin: 1px 0 2px; padding: 0; list-style: none; }
+.ruleChip { display: inline-flex; min-height: 34px; align-items: center; gap: 4px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface); padding: 0 2px 0 9px; color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
+.ruleChip button { display: grid; min-width: 30px; min-height: 30px; place-items: center; border: 0; border-radius: 3px; background: transparent; color: var(--muted); font-size: 17px; line-height: 1; cursor: pointer; }
+.ruleChip button:hover { background: var(--surface-muted); color: var(--text); }
+.ruleChip button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.hint { margin: -3px 0 2px; color: var(--muted); font-size: 10px; line-height: 1.45; }
+.consent { display: flex; align-items: flex-start; gap: 10px; border-top: 1px solid var(--border); padding: 11px 0 5px; cursor: pointer; }
+.consent input { flex: 0 0 auto; width: 16px; height: 16px; margin: 1px 0 0; accent-color: var(--text); }
+.consent span { display: grid; gap: 3px; }
+.consent strong { font-size: 11px; font-weight: 620; }
+.consent small { color: var(--muted); font-size: 10px; line-height: 1.45; }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
+.actions > span { color: var(--muted); font-size: 10px; }
+.actions button { min-height: 44px; }
+.actions button:disabled { cursor: not-allowed; border-color: var(--border-strong); background: var(--surface-muted); color: var(--muted); opacity: 1; }
+.boundary { max-width: 74ch; border-left: 2px solid var(--border); margin: 4px 0 0; padding-left: 10px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+.connected { display: flex; align-items: center; justify-content: space-between; gap: 18px; border-top: 1px solid var(--border); margin-top: 15px; padding: 12px 0; }
+.connectedMain { display: flex; min-width: 0; align-items: flex-start; gap: 10px; }
+.connectedMark { flex: 0 0 auto; margin-top: 5px; }
+.connectedMain strong { font-size: 12px; font-weight: 620; }
+.connectedMain p { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+.connectedMeta { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 10px; white-space: nowrap; }
+.connectedMeta .button { min-height: 44px; }
+.eventSection { border-top: 1px solid var(--border); padding: 12px 0 2px; }
+.eventHeading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: var(--text); font-size: 11px; }
+.eventHeading span { color: var(--muted); font-size: 10px; }
+.eventDisclosure { max-width: 76ch; margin: 5px 0 10px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+.mapping { display: grid; gap: 6px; border-top: 1px solid var(--border); padding: 10px 0; }
+.mapping > label { font-size: 10px; font-weight: 620; }
+.mapping small { color: var(--muted); font-size: 10px; line-height: 1.4; }
+.eventList { margin: 3px 0 0; padding: 0; border-top: 1px solid var(--border); list-style: none; }
+.eventList li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; border-bottom: 1px solid var(--border); padding: 9px 0; }
+.eventList li > span { display: grid; gap: 3px; min-width: 0; }
+.eventList strong { overflow: hidden; color: var(--text); font-size: 10px; font-weight: 600; text-overflow: ellipsis; }
+.eventList small { color: var(--muted); font-size: 9px; line-height: 1.4; }
+.eventEmpty { margin: 7px 0 0; color: var(--muted); font-size: 10px; }
+.footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; border-top: 1px solid var(--border); margin-top: 16px; padding-top: 9px; color: var(--muted); font-size: 10px; line-height: 1.45; }
+@media (max-width: 640px) {
+  .workspace { margin-top: 22px; padding-top: 15px; }
+  .header { gap: 10px; }
+  .connected { align-items: flex-start; }
+  .connectedMeta { flex-direction: column; align-items: flex-end; gap: 7px; }
+  .eventList li { grid-template-columns: 1fr; gap: 7px; }
+  .ruleChip { min-height: 44px; }
+  .ruleChip button { min-width: 44px; min-height: 44px; }
+  .footer { display: grid; }
+}

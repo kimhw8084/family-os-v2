@@ -1,0 +1,350 @@
+[PL|Identity, household and sharing|P1]
+Create private household with explicit owner setup; reject unsolicited enrollment.
+Invite members using expiring single-use tokens bound to the intended account.
+Give each member independent authentication and revoke sessions on removal.
+Support passkeys or MFA with documented local recovery and emergency revocation.
+Use individual timezone and locale preferences, household default America/Chicago.
+Distinguish owner, household administrator, member and read-only collaborator.
+Grant module- and record-level sharing scopes; default raw imports to private owner.
+Require explicit consent before sharing sensitive account or purchase details.
+Allow sharing task metadata without sharing underlying financial records or attachments.
+Apply authorization to every query, mutation, search, attachment, export and event stream.
+Re-evaluate permissions on every job execution and notification delivery.
+Prohibit household admin role from silently granting access to another member's private source.
+Provide access audit, session inventory, device signout and integration revocation.
+Support owner-authorized transfer of shared task ownership on member removal.
+Delete or retain records according to owner choices and lawful retention; propagate tombstones.
+[PL|Shared workflow and synchronization|P1]
+Use stable entity IDs and namespaced module identifiers across records.
+Expose a unified action center derived from unresolved obligations across modules.
+Represent each action with owner, assignee, source, deadline, priority, status and evidence.
+Support one-tap acknowledge, accept, delegate, defer with reason, and complete.
+Distinguish human assertion of completion from externally verified completion.
+Prevent a claimed task from being simultaneously assigned to another person without reassignment.
+Track assignment history and acknowledged handoffs.
+Support contextual comments and attachments attached to a shared record.
+Surface conflicts when multiple members make incompatible keep/return decisions.
+Use optimistic version checks and return explicit conflict responses, not last-write-wins for material decisions.
+Synchronize authorized changes across devices using scoped events and catch-up cursor.
+Make repeated submissions idempotent using client action IDs.
+Queue safe offline internal edits with visible pending state and explicit conflict handling.
+Do not queue external mutations offline or cache private data by default.
+Support deep links to actionable records from alerts and search.
+Implement unified calendar with deadlines, event type, source and owner filters.
+Detect conflicting deadlines and schedule constraints without silently rescheduling.
+Support calendar subscription/export with opt-in private metadata redaction.
+Support optional authorized calendar integration without duplicate event creation.
+[PL|Evidence, ingestion and inbox|P2]
+Register each source with owner, consent, capabilities, cost, last success and coverage.
+Accept authorized email, EML, PDF, CSV, JSON and images through one import inbox.
+Provide mobile upload and documented iOS Shortcut/share workflow; do not require native app installation.
+Offer scoped Gmail integration and selective forwarding/import fallback.
+Process per-owner source cursors, backfills and incremental changes independently.
+Preserve source message and attachment hash plus origin and received timestamp.
+Use immutable source snapshots with retention controls and provenance pointers.
+Deduplicate source records and forwarded copies without conflating separate transactions.
+Classify inputs into order, shipping, return, refund, statement, offer, receipt or unknown.
+Keep unclassified and ambiguous records in a review queue without inventing fields.
+Extract structured values with type, units, confidence, field provenance and verification status.
+Sanitize HTML and attachments; never execute remote content, scripts or embedded instructions.
+Isolate document parsing in resource-bounded processes with allowed MIME types and size caps.
+Keep private originals out of logs, AI prompts, public catalog and source control.
+Support rule-based parsing and optional locally executed extraction models.
+Detect unsupported formats and preserve the original for assisted extraction.
+Provide side-by-side evidence and extracted values with owner correction.
+Record corrections and replay affected projections deterministically.
+Track source gaps and display last successful read independently of last attempted sync.
+Provide explicit source coverage start/end and expected inventory reconciliation.
+[PL|Deadline, alert and recovery|P2]
+Use a single deadline engine with obligation type, due instant or local-date semantics, policy version and owner.
+Represent unknown deadlines without manufacturing a date; create verification actions.
+Distinguish verified dates from estimates and derived dates; preserve originals.
+Support separate action-by, post-by, receive-by and refund-follow-up dates.
+Recompute deadlines on policy/evidence changes while retaining audit history.
+Generate early and urgent alerts with configurable lead times and scheduling buffers.
+Support quiet hours with explicitly opted-in urgent overrides.
+Deduplicate reminders by obligation, recipient, rule and deadline revision.
+Stop obsolete reminders on verified closure and reopen on reversal or changed evidence.
+Escalate unresolved shared tasks according to permissions and family preferences.
+Show value at risk, deadline basis and recommended next action in each reminder.
+Detect disabled push permissions and delivery failures; fall back to in-app/authorized email.
+Record attempted, delivered where known, acknowledged and resolved states separately.
+Recover overdue work after sleep, reboot, outage or worker restart.
+Monitor missed runs and present a single integration health action rather than notification storms.
+Allow calendar view of overdue and future obligations with timezone-correct ordering.
+[PL|Platform architecture and extensibility|P1]
+Use one private application shell, one authentication authority and one logical household datastore.
+Keep domain modules independently testable behind explicit APIs and event contracts.
+Use a modular monolith initially; require ADR and evidence for adding separate services.
+Register module routes, nav, permissions, events, jobs and health checks through a module manifest.
+Use shared deadline, action, source, document, notification and financial ledger services instead of duplicate engines.
+Publish versioned domain events using transactional outbox and idempotent consumers.
+Reject unknown breaking event versions safely and support replay/migration.
+Prevent cross-module coupling through direct writes into another module's private tables.
+Use migrations with forward/backward compatibility or tested rollback/restore.
+Provide module feature flags and disabled states without data loss.
+Provide connector capability contracts for sources with different data availability.
+Support global search with permission-scoped indexes and result provenance.
+Allow extension for calendar, home, meals and other future modules without rewriting the core.
+Do not implement unrelated future modules as empty nav entries or scope padding.
+[PL|Security, privacy and operations|P1]
+Use private network access with HTTPS and explicit owner consent before exposing any endpoint.
+Protect database, secrets, attachments and backups with encryption and appropriate OS permissions.
+Separate public research fetchers from private data ingestion and AI access.
+Constrain outbound network destinations and prevent SSRF via imported links.
+Use CSRF protection, secure cookies, strict origin checks and content security policy.
+Redact financial identifiers, QR codes, addresses and credentials from telemetry and screenshots.
+Authorize attachment access through short-lived session-scoped requests; no public object URLs.
+Never retain bank or retailer passwords, OTPs, full card numbers or CVVs.
+Use least privilege OAuth scopes and encrypted token storage with revocation and expiry handling.
+Prevent untrusted emails/web pages from triggering privileged AI or workflow actions.
+Run approved low-risk local actions automatically; require explicit approval for external commitments.
+Use dependency pinning, license audit, vulnerability scans and reproducible build evidence.
+Provide encrypted backup scheduling, retention, restore and disaster recovery drills.
+Keep synthetic demo and production data physically or logically isolated with tested boundaries.
+Support restart-safe jobs with bounded retry, backoff, timeouts and dead-letter queue.
+Expose queue backlog, connector status, last success and storage capacity to administrators.
+Provide service installation and launch-on-boot for macOS/Linux with host sleep warning.
+Record exact host, deployment version, source coverage and health before declaring live ready.
+Provide one consolidated onboarding checklist and avoid repeated setup prompts.
+Support export in documented portable formats and complete migration to replacement hardware.
+[PL|Experience and measured value|P3]
+Use consistent Nova monochrome desktop and mobile layouts and semantic risk colors only when meaningful.
+Provide responsive navigation, keyboard command search, member switch and one-tap action capture.
+Ensure all metrics drill down to authorized evidence with as-of date and coverage.
+Show clear loading, empty, stale, offline, denied and failed states on every route.
+Provide touch targets at least 44 CSS px on mobile and accessible labels for icon controls.
+Support light/dark mode, reduced motion, zoom and screen reader navigation.
+Use meaningful charts with table alternatives, not decorative dashboards.
+Measure observed handling time, number of manual steps and resolved obligations by workflow.
+Report estimated time savings separately from observed time and cash.
+Count avoided losses only with defensible counterfactual evidence; report normal refunds as recovered cash, not incremental savings.
+Provide per-module automation levels and open coverage gaps without hiding failed tasks.
+Provide configurable digest and household action prioritization without artificial urgency.
+[PR|Order ingestion and history|P2]
+Discover orders for every authorized retailer account and household member.
+Support Amazon US first; provide retailer-neutral import schema for other merchants.
+Import historical order exports with explicit date-range and completeness reporting.
+Parse order confirmations, shipping, delivery, cancellations, returns and refund messages independently.
+Accept owner-selected Amazon account export files and authorized manually saved order pages.
+Support EML and forwarded confirmations with original message identifiers where available.
+Associate each order with source account, purchaser, merchant and seller.
+Distinguish merchant order ID from payment reference and carrier tracking ID.
+Identify each line item with stable ID, variant, SKU/ASIN where supplied and quantity.
+Represent multiple units as allocations so one of several identical items can be returned.
+Retain item title, image reference, condition, seller and fulfillment method where available.
+Capture item price, discounts, shipping, taxes, fees and total paid in minor currency units.
+Allocate order-level discounts and taxes to line items with deterministic rounding and preserved totals.
+Track gift receipts, gifts sent to other people and recipient privacy.
+Track split shipments and split payment methods.
+Track gift card, store credit, promotional credit and cash/card payment components separately.
+Link payment events to wallet accounts via evidence; never guess last four digits.
+Handle orders placed by authorized users or using shared accounts without duplicate attribution.
+Identify subscriptions and recurring shipments as orders without assuming they are returnable.
+Handle digital products, services, preorders, backorders and canceled orders distinctly.
+Import corrections and item-level order changes as versioned facts.
+Prevent duplicate imports from email, export and user capture.
+Detect conflicting totals or missing line items and route to exception queue.
+Show source freshness and date-range coverage for each retailer account.
+Provide explicit backfill reconciliation against account order inventory when available.
+Provide searchable visual order history grouped by delivery, purchaser and item status.
+[PR|Delivery and purchase decision|P3]
+Represent order placed, shipped, partially delivered, delivered, canceled and delivery exception states.
+Track carrier and shipment identifiers without treating a shipping email as delivery confirmation.
+Track item-specific delivery timestamps and partial shipments.
+Detect delayed, missing, damaged or misdelivered goods from evidence or owner report.
+Generate follow-up action with merchant deadline when delivery issue reported.
+Track replacements sent for damaged/missing items independently of original return obligation.
+Create item-level keep/return/exchange/undecided decisions for delivered eligible items.
+Allow family members to mark one unit of a multi-quantity item for return.
+Record who decided and when, with reason optional unless required for merchant workflow.
+Support batch keep/return decisions with confirmation for ambiguous selections.
+Remind undecided purchases near return deadline without requiring routine entry.
+Suppress unnecessary reminders for explicitly kept items while retaining history.
+Allow keep decision to be changed before deadline; never infer merchant acceptance.
+Surface unopened, untested or high-value items as user-configurable review categories.
+Avoid automatically initiating returns or treating every purchase as unwanted.
+Track delivery confirmation quality and require evidence when return clock is uncertain.
+[PR|Return policy and deadline intelligence|P3]
+Store policy scope by retailer, seller, product category, condition and effective date.
+Prefer item-specific merchant eligibility/deadline over generic public policy.
+Store policy snapshots with source URL, observed date and effective date.
+Track explicit returnability, nonreturnability, exception and unknown states.
+Determine whether return window begins at purchase, delivery or other verified event.
+Represent return-request-by deadline separately from ship/drop-off-by and receive-by deadlines.
+Support holiday extensions, seller-specific exceptions and product category restrictions.
+Support final-sale, consumables, opened items, hazardous goods and other restricted categories without assuming eligibility.
+Track restocking fees and return shipping charges where known.
+Track condition, accessory, serial number and original packaging requirements.
+Track exchange eligibility independently of refund eligibility.
+Distinguish return-to-store from mail return where retailer permits.
+Handle delivery date corrections and changed policy without overwriting source evidence.
+Show date basis and confidence alongside every return countdown.
+Create verification tasks for unknown or contradictory deadlines; never default to 30 days.
+Compute early action dates with configurable travel and packaging buffer.
+Handle local-date deadlines and merchant timezone ambiguity conservatively.
+Track extensions obtained from customer service with case reference and evidence.
+Preserve expired return windows and any available alternative remedies without promising approval.
+Alert on high-value undecided items and deadlines across all owners.
+[PR|Return initiation and authorization|P3]
+Create a return intent without changing retailer account state.
+Capture exact item, units, reason and desired resolution for each intent.
+Offer authenticated retailer deep link or approved user-assisted workflow.
+Never submit or alter a merchant return without explicit owner authorization and qualified integration.
+Import accepted return authorization, merchant return ID and associated item allocations.
+Represent requested, accepted, denied, canceled and awaiting seller approval independently.
+Capture all merchant-presented eligible methods with fees and terms.
+Capture selected method only from evidence or explicit user confirmation.
+Store authorization date and separate return completion deadline.
+Support return cancellation or method change as versioned merchant events.
+Detect revoked, expired or superseded authorization and invalidate associated code.
+Represent replacement/exchange obligation and expected new shipment separately.
+Handle multiple items authorized under one return or one item split across returns.
+Track customer service promises and case references without treating them as confirmed refund.
+Support merchant instructions for bundled items, accessories and item condition.
+Provide return summary with exact expected refund components and unknown deductions.
+Require verification of selected method before declaring trip ready.
+Never generate fake merchant QR codes or carrier labels.
+[PR|Return logistics optimizer|P4]
+Compare only methods explicitly offered for the relevant authorization.
+Represent selected drop-off network and eligible locations separately.
+Support UPS, Kohl's, Whole Foods, Staples, FedEx, USPS and other evidenced networks without assumed compatibility.
+Support box-free, label-free, label-required, packaged, pickup and store-counter return types.
+Track required packaging, printer access, tape and accessory checklist per item.
+Determine whether multiple items may share a package using merchant instructions; default separate.
+Track code-to-item/package relationships and prevent duplicate or wrong-code use.
+Store verified return fee, packaging expense and pickup expense.
+Use verified location, opening hours and holiday exceptions with as-of date.
+Avoid using business proximity as proof of return eligibility.
+Compare travel distance/time from explicit origin or user-approved route data.
+Support free manual destination/route fallback when free routing is unavailable.
+Optimize grouping by eligible location, method, deadline and package constraints.
+Optimize trips around user-provided errands and availability, not continuous location tracking.
+Compare incremental trip time, fees, expected refund and user time preference.
+Offer Pareto alternatives for fastest, cheapest and lowest preparation effort.
+Exclude methods that cannot meet a verified deadline under conservative travel assumptions.
+Show uncertainty and avoid guaranteeing future store availability or transit duration.
+Support pickup appointment window and handoff responsibility where offered.
+Recompute plan when one item changes location, method or deadline.
+Assign return batch to one authorized family member with handoff acknowledgment.
+Generate itemized trip checklist including product image, quantity and packaging.
+Provide mobile Return Mode ordered by actual trip stop and package.
+Show genuine authorized QR/label artifact from evidence with a large scan-friendly view.
+Require unlock/re-auth for sensitive code display when configured.
+Never send raw QR/label through notification previews or public links.
+Support secure short-lived offline return packet only with explicit owner opt-in, device risk warning and expiry.
+Provide printable labels or original PDFs with scale and orientation preserved.
+Allow user to record packed, loaded, handed over and receipt captured per package.
+Distinguish user-completed checklist from carrier verified receipt.
+[PR|Carrier and return completion|P4]
+Track return package ID and carrier tracking number independently of order shipments.
+Import drop-off confirmation emails, carrier receipts and tracking exports.
+Allow receipt photo capture linked to one or more return packages.
+Extract receipt timestamp, location, tracking identifiers and acceptance evidence.
+Detect receipt-to-package mismatch and request resolution.
+Track dropped off, in transit, exception, delivered to merchant and merchant received as separate states.
+Use authorized carrier status integration only when available and qualified.
+Track first scan delay and overdue shipment follow-up without assuming loss.
+Flag missed drop-off deadline even if advance refund already posted.
+Track unresolved pickup and missed pickup window.
+Track package lost, damaged or returned to sender and prepare support evidence.
+Retain original tracking history with timestamp and source.
+Prevent marking all items complete when only one of multiple packages was accepted.
+Support corrected tracking numbers without erasing old identifiers.
+Allow reauthorization or alternate method if merchant explicitly permits after failure.
+[PR|Refund accounting and exception recovery|P4]
+Represent expected refund per item allocation and original payment component.
+Include verified tax, shipping, return fee and restocking deductions in refund expectation.
+Distinguish expected, merchant issued, pending, posted, reversed and disputed refund states.
+Track refund destination including card, gift balance, store credit and split tender.
+Reconcile actual bank credits and retailer balances to expected refunds using evidence.
+Support one refund for several items and several refunds for one item.
+Support advance refund before physical return; keep return obligation open.
+Detect reversed advance refund and unexpected rebill.
+Detect partial, excess, duplicate or missing refund relative to confirmed expectation.
+Distinguish merchant refund confirmation from actual funds receipt.
+Track merchant processing window separately from bank posting window.
+Start follow-up timers from evidenced relevant event and applicable policy.
+Avoid treating merchant generic processing estimate as promised exact date.
+Flag unresolved refunds to closed cards and track issuer follow-up.
+Track refund to replacement card or alternate account only from evidence.
+Track store credit or gift balance as distinct asset, not cash.
+Record foreign exchange refund differences where applicable.
+Track refunds of canceled orders, price adjustments and goodwill credits separately from returns.
+Generate dispute/support packet with item IDs, original amount, receipts, timeline and remaining discrepancy.
+Prepare customer service draft and deep link; do not submit without authorization.
+Track support case status, response, commitment dates and follow-up.
+Detect duplicate support claims or chargeback/reimbursement overlap.
+Allow approved manual reconciliation with original evidence and audit reason.
+Reopen completed refund on reversal or new discrepancy.
+Never mark completed until all item, package, replacement and refund obligations are resolved or explicitly accepted with reason.
+Show gross refunded cash, noncash credits, unresolved balance and fees separately.
+Distinguish ordinary returned principal from incremental avoided loss and savings.
+[PR|Price adjustment, warranty and alternative recovery|P5]
+Capture purchase price and comparable product identity for authorized price monitoring.
+Monitor qualifying retailer price-adjustment policies and evidence-based deadlines.
+Show equivalent seller, condition, shipping and tax in price comparisons.
+Do not assume a merchant offers price matching or return/rebuy eligibility.
+Compare legitimate price adjustment, keep, return/rebuy and no action including effort, fees and bonus effects.
+Never recommend unnecessary churn of physical goods or violate retailer restrictions.
+Track return protection, manufacturer warranty and card purchase protection eligibility with wallet module.
+Generate alternative recovery review after expired return only if evidenced applicable coverage.
+Track claim documentation and deadlines; avoid duplicate reimbursement.
+Link warranty documents and serial numbers with restricted access.
+[PR|Visual purchase and returns experience|P3]
+Provide household order overview with owner/date/merchant/status filters and search.
+Provide order detail with item allocations, shipments, tenders, decisions and linked evidence.
+Provide decision inbox ranked by deadline and money at risk, with batch keep/return and conflict checks.
+Provide returns board showing intent, authorized, prepared, dropped, in transit, received and unresolved states.
+Provide return detail with distinct item, package, deadline and refund sections.
+Provide logistics planner with feasible drop-off groups and cost/time/effort alternatives.
+Provide mobile scan-friendly Return Mode with package checklist and genuine artifacts.
+Provide refund dashboard with expected/posted/unresolved totals and aging buckets.
+Provide exception center for unknown deadlines, ambiguous match and incomplete source coverage.
+Provide historical completed/expired returns with reasons, loss classification and evidence.
+Provide purchase analytics by retailer, member, category, return rate and observed handling time.
+Provide integration setup, import preview, coverage and health screens.
+Support all purchase screen actions with real persisted state and authorized access.
+Provide product image fallback when artwork unavailable or unlicensed.
+Provide mobile one-tap decision and receipt capture with safe retry after offline.
+[CX|Wallet and purchase cross-module workflows|P5]
+Link orders to one or more posted payment allocations without counting order and bank totals twice.
+Link payment allocation to wallet account and authorized cardholder only with evidence.
+Use one shared economic ledger with source identity and cross-module deduplication keys.
+Treat payment, refund, cashback, reward redemption and avoided loss as different ledger types.
+Reconcile refund to original transaction and invalidate affected bonus-spend projection according to issuer terms.
+Recalculate bonus forecast when return intent exists; distinguish hypothetical from posted refund.
+Alert on projected shortfall before return and suggest only already-planned legitimate spending alternatives.
+Never block a legitimate return solely to preserve welcome bonus progress.
+Recompute rewards earning after reversed purchase or refund when terms support it.
+Recompute statement credit allowance and status when merchant purchase refunded or issuer credit reversed.
+Track annual-fee closure safety gate against pending return/refund/dispute obligations.
+Show unresolved refund impact during closure review; never imply closed-card refund necessarily forfeited.
+Reconcile refunded amounts on closed or changed account without reopening account status.
+Track order receipt as purchase protection or warranty evidence in wallet module.
+Detect overlapping insurance/merchant reimbursement and prevent duplicate value recognition.
+Share purchase and card deadlines in one action center and calendar.
+Merge same underlying obligation into one task with multiple module references.
+Coordinate return trip with legitimate nearby expiring benefit or existing errand without inducing spending.
+Provide purchase optimizer with confirmed merchant acceptance, card reward, offers and bonus progress.
+Use prepaid gift balance only when eligible for merchant and record remaining liability/asset accurately.
+Account for expected refund restrictions when comparing purchase routes.
+Show return cost and card reward effects in net expected recovery calculation.
+Provide family member ownership and permissions across linked orders and wallet records.
+Hide restricted card data from shared order view while showing allowed payment summary.
+Protect evidence access for both source records when navigating cross-module links.
+Use transaction outbox to publish purchase/refund events only after commit.
+Deduplicate replays and out-of-order events across wallet and purchase modules.
+Rebuild projections and compare with known fixture ledger invariants.
+Rollback conflicting reconciliation without corrupting either module.
+Recalculate reports on correction and retain original history.
+Show household realized reward gains separately from refunds of principal and avoided loss estimates.
+Avoid counting welcome bonus value at both acquisition and redemption.
+Measure return-related time savings and churning-related savings independently and avoid overlap.
+Generate daily consolidated household action digest with prioritized deadlines and source gaps.
+Support cross-module global search, filtering and evidence drawer.
+Provide AI read-only scoped queries across both modules with deterministic calculations.
+Require approval for external return request, account closure, application, transfer or purchase; no unattended execution.
+Qualify complete purchase-to-refund-to-bonus-adjustment flow on desktop and mobile.
+Qualify multiple family members acting concurrently on same purchase with no duplicate return.
+Qualify refund reversal reopening both payment and return actions and restoring projections.
