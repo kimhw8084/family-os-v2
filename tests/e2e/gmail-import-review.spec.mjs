@@ -22,6 +22,7 @@ const returnAuthorizationMessageId = "synthetic-family-os-return-authorization-m
 const deliveryOrderMessageId = "synthetic-family-os-delivery-order-message-006";
 const lampDeliveryMessageId = "synthetic-family-os-lamp-delivery-message-007";
 const cableDeliveryMessageId = "synthetic-family-os-cable-delivery-message-008";
+const deliveryExceptionMessageId = "synthetic-family-os-delivery-exception-message-009";
 const now = "2026-11-27T12:00:00.000Z";
 let carrierReceiptImportBatchId = null;
 const syntheticOutlookConnectorIds = [];
@@ -50,9 +51,9 @@ async function seedOwnerPrivatePreview() {
       const returnAuthorizationImport = db.prepare(`SELECT import_batch_id FROM gmail_message_imports
         WHERE household_id = ? AND owner_id = ? AND source_message_id = ?`).get(principal.householdId, principal.userId, returnAuthorizationMessageId);
       const deliveryMessageCount = db.prepare(`SELECT COUNT(*) AS count FROM gmail_message_imports
-        WHERE household_id = ? AND owner_id = ? AND source_message_id IN (?, ?, ?)`)
-        .get(principal.householdId, principal.userId, deliveryOrderMessageId, lampDeliveryMessageId, cableDeliveryMessageId).count;
-      if (!carrierReceiptImportBatchId || !returnAuthorizationImport || deliveryMessageCount !== 3) throw new Error("A synthetic lifecycle message is missing from the deterministic Gmail baseline");
+        WHERE household_id = ? AND owner_id = ? AND source_message_id IN (?, ?, ?, ?)`)
+        .get(principal.householdId, principal.userId, deliveryOrderMessageId, lampDeliveryMessageId, cableDeliveryMessageId, deliveryExceptionMessageId).count;
+      if (!carrierReceiptImportBatchId || !returnAuthorizationImport || deliveryMessageCount !== 4) throw new Error("A synthetic lifecycle message is missing from the deterministic Gmail baseline");
       return existingBaseImport.importBatchId;
     }
     if (db.prepare("SELECT 1 AS found FROM gmail_message_imports WHERE household_id = ? AND owner_id = ? LIMIT 1").get(principal.householdId, principal.userId)) {
@@ -125,6 +126,13 @@ async function seedOwnerPrivatePreview() {
       "MIME-Version: 1.0", "Content-Type: text/plain; charset=utf-8", "", "Amazon.com",
       "Delivered on: 2026-11-27", "Order # 456-1234567-1234567", "ASIN: B087654321",
     ].join("\r\n"), "utf8").toString("base64url");
+    const deliveryExceptionRaw = Buffer.from([
+      "From: updates@amazon.com", "To: household@example.test", "Message-ID: <synthetic-amazon-delivery-exception-009@amazon.example>",
+      "Subject: Amazon.com delivery exception 456-1234567-1234567", "Date: Sat, 28 Nov 2026 11:00:00 -0600",
+      "MIME-Version: 1.0", "Content-Type: text/plain; charset=utf-8", "", "Amazon.com",
+      "Delivery exception date: 2026-11-28", "Carrier: UPS", "Tracking number: 1Z-SYNTHETIC-0009",
+      "Order # 456-1234567-1234567",
+    ].join("\r\n"), "utf8").toString("base64url");
     const fetchImpl = async (input, init = {}) => {
       const url = new URL(input instanceof Request ? input.url : input.toString());
       const method = init.method ?? "GET";
@@ -148,7 +156,8 @@ async function seedOwnerPrivatePreview() {
           { id: deliveryOrderMessageId, threadId: "synthetic-thread-006" },
           { id: lampDeliveryMessageId, threadId: "synthetic-thread-007" },
           { id: cableDeliveryMessageId, threadId: "synthetic-thread-008" },
-        ], resultSizeEstimate: 6 });
+          { id: deliveryExceptionMessageId, threadId: "synthetic-thread-009" },
+        ], resultSizeEstimate: 7 });
       }
       if (url.origin === "https://gmail.googleapis.com" && url.pathname.endsWith(`/messages/${messageId}`) && method === "GET") {
         return Response.json({ id: messageId, threadId: "synthetic-thread-001", internalDate: "1795622400000", sizeEstimate: Buffer.from(raw, "base64url").byteLength, raw });
@@ -167,6 +176,9 @@ async function seedOwnerPrivatePreview() {
       }
       if (url.origin === "https://gmail.googleapis.com" && url.pathname.endsWith(`/messages/${cableDeliveryMessageId}`) && method === "GET") {
         return Response.json({ id: cableDeliveryMessageId, threadId: "synthetic-thread-008", internalDate: "1795798800000", sizeEstimate: Buffer.from(cableDeliveryRaw, "base64url").byteLength, raw: cableDeliveryRaw });
+      }
+      if (url.origin === "https://gmail.googleapis.com" && url.pathname.endsWith(`/messages/${deliveryExceptionMessageId}`) && method === "GET") {
+        return Response.json({ id: deliveryExceptionMessageId, threadId: "synthetic-thread-009", internalDate: "1795885200000", sizeEstimate: Buffer.from(deliveryExceptionRaw, "base64url").byteLength, raw: deliveryExceptionRaw });
       }
       throw new Error(`Unexpected synthetic Gmail request: ${method} ${url.origin}${url.pathname}`);
     };
@@ -204,8 +216,8 @@ async function seedOwnerPrivatePreview() {
       code: "synthetic-authorization-code-0001",
       now,
     });
-    const poll = await service.pollOneConnectedAccount({ workerId: `gmail-e2e:${randomUUID()}`, maxMessages: 6, now });
-    if (poll.state !== "completed" || poll.processed !== 6 || poll.coverage !== "unknown") {
+    const poll = await service.pollOneConnectedAccount({ workerId: `gmail-e2e:${randomUUID()}`, maxMessages: 7, now });
+    if (poll.state !== "completed" || poll.processed !== 7 || poll.coverage !== "unknown") {
       throw new Error("Synthetic Gmail poll did not create unknown-coverage order, return, and item delivery previews");
     }
     const seeded = baseImport();
@@ -299,6 +311,13 @@ async function seedAutomaticEventOrderMatch(sourceMessageId = messageId) {
       "MIME-Version: 1.0", "Content-Type: text/plain; charset=utf-8", "", "Amazon.com",
       "Delivered on: 2026-11-27", "Order # 456-1234567-1234567", "ASIN: B087654321",
     ].join("\r\n"), "utf8").toString("base64url");
+    const deliveryExceptionRaw = Buffer.from([
+      "From: updates@amazon.com", "To: household@example.test", "Message-ID: <synthetic-amazon-delivery-exception-009@amazon.example>",
+      "Subject: Amazon.com delivery exception 456-1234567-1234567", "Date: Sat, 28 Nov 2026 11:00:00 -0600",
+      "MIME-Version: 1.0", "Content-Type: text/plain; charset=utf-8", "", "Amazon.com",
+      "Delivery exception date: 2026-11-28", "Carrier: UPS", "Tracking number: 1Z-SYNTHETIC-0009",
+      "Order # 456-1234567-1234567",
+    ].join("\r\n"), "utf8").toString("base64url");
     const fetchImpl = async (input, init = {}) => {
       const url = new URL(input instanceof Request ? input.url : input.toString());
       if (url.origin === "https://gmail.googleapis.com" && url.pathname === "/gmail/v1/users/me/messages" && (init.method ?? "GET") === "GET") {
@@ -306,6 +325,7 @@ async function seedAutomaticEventOrderMatch(sourceMessageId = messageId) {
           { id: source.source_message_id, threadId: "synthetic-thread-006" },
           { id: lampDeliveryMessageId, threadId: "synthetic-thread-007" },
           { id: cableDeliveryMessageId, threadId: "synthetic-thread-008" },
+          { id: deliveryExceptionMessageId, threadId: "synthetic-thread-009" },
         ] : [
           { id: source.source_message_id, threadId: "synthetic-thread-001" },
           { id: returnAuthorizationMessageId, threadId: "synthetic-thread-005" },
@@ -324,6 +344,9 @@ async function seedAutomaticEventOrderMatch(sourceMessageId = messageId) {
       if (url.origin === "https://gmail.googleapis.com" && url.pathname.endsWith(`/messages/${cableDeliveryMessageId}`) && (init.method ?? "GET") === "GET") {
         return Response.json({ id: cableDeliveryMessageId, threadId: "synthetic-thread-008", internalDate: "1795798800000", sizeEstimate: Buffer.from(cableDeliveryRaw, "base64url").byteLength, raw: cableDeliveryRaw });
       }
+      if (url.origin === "https://gmail.googleapis.com" && url.pathname.endsWith(`/messages/${deliveryExceptionMessageId}`) && (init.method ?? "GET") === "GET") {
+        return Response.json({ id: deliveryExceptionMessageId, threadId: "synthetic-thread-009", internalDate: "1795885200000", sizeEstimate: Buffer.from(deliveryExceptionRaw, "base64url").byteLength, raw: deliveryExceptionRaw });
+      }
       throw new Error(`Unexpected synthetic Gmail correlation request: ${init.method ?? "GET"} ${url.origin}${url.pathname}`);
     };
     const artifactStore = createEncryptedArtifactStore(db, { directory: join(dataDirectory, "artifacts"), cryptor: payloadCrypto.cryptor });
@@ -339,7 +362,7 @@ async function seedAutomaticEventOrderMatch(sourceMessageId = messageId) {
       purchaseRepository,
       expectedOrigin: origin,
     });
-    const poll = await worker.pollOneConnectedAccount({ workerId: `gmail-match:${randomUUID()}`, maxMessages: deliveryOrder ? 3 : 2, now });
+    const poll = await worker.pollOneConnectedAccount({ workerId: `gmail-match:${randomUUID()}`, maxMessages: deliveryOrder ? 4 : 2, now });
     const observation = db.prepare(`SELECT e.correlation_state, e.matched_order_ref, o.review_ref
       FROM gmail_automatic_event_observations e
       LEFT JOIN purchase_orders o ON o.order_ref = e.matched_order_ref
@@ -866,7 +889,7 @@ test("T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR
   await page.screenshot({ path: `evidence/screens/gmail-return-receipt-action-${testInfo.project.name}.png` });
   await activateControl(page, reviewReturn, testInfo.project.name);
   await expect(page).toHaveURL(/\/returns$/);
-  await expect(page.getByRole("heading", { name: "Owner-assisted return journey" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Open return decisions" })).toBeVisible();
   await expect(page.getByText("Owner-reported UPS", { exact: true })).toBeVisible();
   await page.screenshot({ path: `evidence/screens/gmail-return-receipt-package-${testInfo.project.name}.png` });
   await page.goto(`/orders?reviewRef=${match.reviewRef}`);
@@ -939,7 +962,21 @@ test("T-PR029-DELIVERY-01: unique mailbox item matches show separate unverified 
   await expect(charger).toContainText("delivered: Unknown");
   await expect(charger).toContainText("Return-by date: Unknown");
   await expect(charger.locator("[data-testid^='item-delivery-candidate-']")).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Automatically matched mailbox updates" })).toContainText("2 item date suggestions");
+  const lifecycleRegion = page.getByRole("region", { name: "Automatically matched mailbox updates" });
+  await expect(lifecycleRegion).toContainText("2 of 3 item units have delivery messages · coverage unknown");
+  await expect(lifecycleRegion).toContainText("Delivery issue reported");
+  await expect(lifecycleRegion).toContainText("Nov 28, 2026");
+  await lifecycleRegion.evaluate((element) => {
+    const topbar = document.querySelector(".topbar");
+    const clearTop = (topbar?.getBoundingClientRect().height ?? 0) + 12;
+    window.scrollTo({ top: Math.max(0, window.scrollY + element.getBoundingClientRect().top - clearTop), behavior: "instant" });
+  });
+  await expect(lifecycleRegion).toBeInViewport();
+  expect(await lifecycleRegion.evaluate((element) => {
+    const topbar = document.querySelector(".topbar");
+    return element.getBoundingClientRect().top >= (topbar?.getBoundingClientRect().height ?? 0) + 8;
+  })).toBe(true);
+  await page.screenshot({ path: `evidence/screens/pr027-delivery-exception-${testInfo.project.name}.png` });
   await expect(page.getByRole("button", { name: "Confirm imported order" })).toBeVisible();
   await lampCandidate.evaluate((element) => {
     const topbar = document.querySelector(".topbar");
@@ -968,6 +1005,15 @@ test("T-PR029-DELIVERY-01: unique mailbox item matches show separate unverified 
     window.scrollTo({ top: Math.max(0, window.scrollY + element.getBoundingClientRect().top - targetTop), behavior: "instant" });
   });
   await page.screenshot({ path: `evidence/screens/pr029-delivery-item-return-decision-${testInfo.project.name}.png` });
+
+  await page.goto("/returns");
+  const returnItem = page.locator(".import-card").filter({ hasText: "Synthetic desk lamp" });
+  await expect(returnItem).toContainText("no delivery date for this item");
+  await expect(returnItem).toContainText("no item return deadline found");
+  await expect(returnItem).toContainText("email does not confirm item eligibility");
+  await expect(returnItem).not.toContainText("item_specific_delivered_date_not_found");
+  await returnItem.getByText(/Delivered: Unknown/).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `evidence/screens/pr029-return-unknown-reasons-${testInfo.project.name}.png`, fullPage: false });
 });
 
 test("T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry", async ({ page }, testInfo) => {

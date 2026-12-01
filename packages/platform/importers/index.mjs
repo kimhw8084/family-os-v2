@@ -819,13 +819,19 @@ function amazonEventCandidate(context, subject, body, bodyLines) {
   const signals = [
     ["order_confirmation", /\b(?:order\s+confirmation|confirmation\s+of\s+your\s+order|thanks\s+for\s+your\s+order|order\s+confirmed)\b/i],
     ["cancellation", /\b(?:order\s+cancell?ation|cancell?ed\s+(?:your\s+)?order|your\s+order\s+was\s+cancell?ed)\b/i],
+    ["delivery_exception", /\b(?:delivery\s+exception|delivery\s+attempt(?:ed)?|unable\s+to\s+deliver|could\s+not\s+be\s+delivered|recipient\s+unavailable|carrier\s+exception)\b/i],
     ["delivery", /\b(?:delivered\s+on|delivery\s+confirmed|was\s+delivered|has\s+been\s+delivered|package\s+delivered|left\s+(?:at|with)\s+(?:your|the)|handed\s+to\s+(?:resident|customer))\b/i],
     ["shipment", /\b(?:shipped|on\s+its\s+way|on\s+the\s+way|out\s+for\s+delivery|tracking\s+(?:number|#|id))\b/i],
     ["return", /\b(?:return\s+(?:started|requested|authorized|authorization|label|received|shipped)|item\s+returned|we\s+received\s+your\s+return)\b/i],
     ["refund", /\b(?:refund\s+(?:issued|processed|completed|sent|credited)|refunded\s+to|credit\s+issued|your\s+refund)\b/i],
   ];
   const eventTypesIn = (text) => signals.filter(([, pattern]) => pattern.test(text)).map(([type]) => type);
-  const matchedTypes = eventTypesIn(visibleText);
+  const rawMatchedTypes = eventTypesIn(visibleText);
+  // Tracking IDs are often included in a delivery-exception notice. Their
+  // generic shipment signal must not make that specific event ambiguous.
+  const matchedTypes = rawMatchedTypes.includes("delivery_exception")
+    ? rawMatchedTypes.filter((type) => type !== "shipment")
+    : rawMatchedTypes;
   if (matchedTypes.length === 0) return null;
   // A single message can include its original order confirmation plus a later
   // lifecycle update. Preserve every match, but classify the more specific
@@ -892,6 +898,7 @@ function amazonEventCandidate(context, subject, body, bodyLines) {
     order_confirmation: /\b(?:order\s+date|ordered\s+on)\s*[:：]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\b/gi,
     shipment: /\b(?:shipped\s+on|shipment\s+date)\s*[:：]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\b/gi,
     delivery: /\b(?:delivered\s+on|delivery\s+date)\s*[:：]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\b/gi,
+    delivery_exception: /\b(?:delivery\s+exception(?:\s+date)?|delivery\s+attempt(?:\s+date)?|exception\s+recorded\s+on)\s*[:：]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\b/gi,
     cancellation: /\b(?:cancell?ed\s+on|cancell?ation\s+date)\s*[:：]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\b/gi,
     return: /\breturn\s+(?:started|requested|received|shipped)\s+on\s*[:：]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\b/gi,
     refund: /\b(?:refund\s+(?:issued|processed|date)(?:\s+on)?|processed\s+on)\s*[:：]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\b/gi,

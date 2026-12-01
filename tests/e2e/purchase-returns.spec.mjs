@@ -638,7 +638,7 @@ test('T-PR011-ITEM-DETAILS-UI-01 / T-PR007/PR008/PR009 plus PR033, PR034, PR035,
   await page.screenshot({ path: `evidence/screens/purchase-deadline-review-target-${testInfo.project.name}.png`, fullPage: !testInfo.project.name.endsWith("mobile") });
 });
 
-test('PR067, PR069, PR109, PR110, PR111, PR113: owner completes a synthetic return package checklist without fabricated eligibility', async ({ page }, testInfo) => {
+test('PR067, PR069, PR071, PR109, PR110, PR111, PR113: owner completes a synthetic return package checklist without fabricated eligibility', async ({ page }, testInfo) => {
   const fixture = await seedReturnJourney(testInfo.project.name);
   await page.goto('/returns');
   const item = page.locator('.import-card').filter({ hasText: fixture.itemName });
@@ -662,6 +662,7 @@ test('PR067, PR069, PR109, PR110, PR111, PR113: owner completes a synthetic retu
   await expect(page.getByRole('status')).toContainText('No merchant action was submitted');
   await expect(item).toContainText('Authorization date: 2026-11-25 · owner_asserted');
   await expect(item).toContainText('Completion deadline: 2026-12-10 · owner_asserted');
+
   await activate(item.getByRole('button', { name: 'I selected this method' }), testInfo.project.name);
   const evidenceSelector = item.getByLabel('Imported clean label/QR artifact');
   await evidenceSelector.selectOption(fixture.evidenceArtifactId);
@@ -676,6 +677,44 @@ test('PR067, PR069, PR109, PR110, PR111, PR113: owner completes a synthetic retu
   await expect(item).toContainText('receipt attached');
   await expect(item).toContainText('Carrier acceptance: unknown');
   await expect(page.getByText(/External merchant and carrier actions submitted:\s*no/i)).toBeVisible();
+});
+
+test('PR071: a stale return form reports conflicting dates as unapplied and shows the saved dates', async ({ page }, testInfo) => {
+  const fixture = await seedReturnJourney(testInfo.project.name);
+  const stalePage = await page.context().newPage();
+  try {
+    await page.goto('/returns');
+    await stalePage.goto('/returns');
+    const savedItem = page.locator('.import-card').filter({ hasText: fixture.itemName });
+    const staleItem = stalePage.locator('.import-card').filter({ hasText: fixture.itemName });
+
+    await savedItem.getByLabel('Return authorization date').fill('2026-11-25');
+    await savedItem.getByLabel('Evidence for authorization date').selectOption(fixture.evidenceArtifactId);
+    await savedItem.getByRole('checkbox', { name: /reviewed each date against its evidence and confirmed it applies to this item/i }).check();
+    await savedItem.getByLabel('Method name').fill('Synthetic owner-presented mail return');
+    const firstSave = page.waitForResponse((response) => response.url().endsWith('/api/v1/purchases/returns') && response.request().method() === 'POST');
+    await activate(savedItem.getByRole('button', { name: 'Save owner-reported options' }), testInfo.project.name);
+    expect((await (await firstSave).json()).result.duplicate).toBe(false);
+    await expect(savedItem).toContainText('Authorization date: 2026-11-25 · owner_asserted');
+
+    await staleItem.getByLabel('Return authorization date').fill('2026-11-26');
+    await staleItem.getByLabel('Evidence for authorization date').selectOption(fixture.evidenceArtifactId);
+    await staleItem.getByRole('checkbox', { name: /reviewed each date against its evidence and confirmed it applies to this item/i }).check();
+    await staleItem.getByLabel('Method name').fill('Synthetic owner-presented mail return');
+    const duplicateResponse = stalePage.waitForResponse((response) => response.url().endsWith('/api/v1/purchases/returns') && response.request().method() === 'POST');
+    await activate(staleItem.getByRole('button', { name: 'Save owner-reported options' }), testInfo.project.name);
+    const duplicateBody = await (await duplicateResponse).json();
+    expect(duplicateBody.result).toMatchObject({ duplicate: true, outcome: 'conflict', datesApplied: false });
+    await expect(stalePage.getByRole('status')).toContainText('Your requested dates or evidence were not applied');
+    await expect(staleItem).toContainText('Authorization date: 2026-11-25 · owner_asserted');
+    await expect(staleItem).not.toContainText('2026-11-26 · owner_asserted');
+    await stalePage.evaluate(() => window.scrollTo(0, 0));
+    await stalePage.screenshot({ path: `evidence/screens/pr071-stale-return-form-${testInfo.project.name}.png`, fullPage: false });
+    await staleItem.getByText(/Authorization date: 2026-11-25/).scrollIntoViewIfNeeded();
+    await stalePage.screenshot({ path: `evidence/screens/pr071-saved-return-date-${testInfo.project.name}.png`, fullPage: false });
+  } finally {
+    await stalePage.close();
+  }
 });
 
 test('PR098 / PR101 / PR103: a private trip plan keeps unknown route eligibility visible and opens one package in Return Mode', async ({ page }, testInfo) => {

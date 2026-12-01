@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import styles from "./purchase-returns.module.css";
 
 type Evidence = { artifactId: string; mimeType: string; scanStatus: string; retentionState: string };
 type ReturnDateCandidate = { kind: "authorization" | "completion_deadline"; date: string; source: string; accountLabel: string | null; evidenceArtifactRef: string; capturedAt: string; status: "unverified"; sourceCoverage: "unknown"; matchScope: "exact_order_reference_item_unmatched" };
@@ -18,7 +19,14 @@ function fact(record: Record<string, unknown>, key: string) {
   const entry = record[key];
   if (!entry || typeof entry !== "object" || !("status" in entry)) return "Unknown";
   const field = entry as { value?: unknown; status: string; reason?: string };
-  if (field.value === null || field.value === undefined || field.value === "") return `Unknown${field.reason ? ` · ${field.reason}` : ""}`;
+  if (field.value === null || field.value === undefined || field.value === "") {
+    const reason = ({
+      item_specific_delivered_date_not_found: "no delivery date for this item",
+      item_specific_return_by_date_not_found: "no item return deadline found",
+      merchant_item_eligibility_not_established_by_email: "email does not confirm item eligibility",
+    } as Record<string, string>)[field.reason ?? ""];
+    return `Unknown${reason ? ` · ${reason}` : ""}`;
+  }
   return String(field.value);
 }
 
@@ -70,7 +78,11 @@ export function PurchaseReturns() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error === "version_conflict" ? "A newer update exists. Refresh and review the current version." : "This owner-reported step could not be saved.");
       setMessage(data.result?.duplicate === true
-        ? "A return case already exists. New date values were not applied; review the saved case below."
+        ? data.result?.outcome === "conflict"
+          ? "A return case already exists with different dates or evidence. Your requested dates or evidence were not applied; review the saved values below."
+          : data.result?.outcome === "unchanged"
+            ? "This return case already exists with those dates. No changes were applied; review the saved details below."
+            : "A return case already exists. No changes were applied; review the saved details below."
         : success);
       await refresh();
     } catch (error) { setMessage(error instanceof Error ? error.message : "This owner-reported step could not be saved."); }
@@ -99,10 +111,12 @@ export function PurchaseReturns() {
   const cleanEvidence = workspace.evidenceArtifacts.filter((item) => item.scanStatus === "clean" && item.retentionState === "active");
 
   return <div className="grid inbox-layout">
-    <section className="card section-card">
-      <h2>Owner-assisted return journey</h2>
-      <p>Only current owner decisions appear here. Confirm options in the merchant account yourself, then record what the merchant reported. Family OS does not submit returns or create labels.</p>
-      <div className="callout"><span aria-hidden="true">i</span><span><strong>Unknown stays unknown.</strong> Policy coverage, exact deadlines, package eligibility, location eligibility, carrier acceptance, refund timing, and refund settlement are not inferred. Method and status entries below are owner assertions unless an imported artifact is attached.</span></div>
+    <section className={styles.workspace}>
+      <header className={styles.intro}>
+        <h2>Open return decisions</h2>
+        <p>Confirm the retailer’s options, then record them here. Family OS never submits a return or creates a label.</p>
+      </header>
+      <p className={styles.safety}><span aria-hidden="true" /><span><strong>Unknown by default.</strong> Policy, deadlines, eligibility, carrier acceptance, and refund timing stay unknown. Methods and statuses are owner-reported until evidence is attached.</span></p>
       {message && <p className="form-message" role="status" aria-live="polite">{message}</p>}
       {loading ? <p role="status">Loading owner return records…</p> : workspace.intents.length === 0 ? <div className="empty-box"><h3 className="empty-title">No current return decisions</h3><p className="empty-copy">Mark an imported item return or exchange in Orders. That creates an internal intent only.</p><a className="button" href="/orders">Review orders</a></div> :
         <div className="import-list">{workspace.intents.map((intent) => {

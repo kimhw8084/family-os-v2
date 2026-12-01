@@ -27,6 +27,15 @@ function markArtifactOwnerDeleted(db, principal, artifactId) {
     .run(randomUUID(), NOW, artifactId, principal.householdId, principal.userId);
 }
 
+function markArtifactRetained(db, principal, artifactId) {
+  db.prepare(`INSERT INTO artifact_retention_events
+    (retention_event_id, artifact_id, household_id, owner_id, sequence, from_state, to_state, occurred_at)
+    SELECT ?, a.artifact_id, e.household_id, e.owner_id, a.retention_version + 1, a.retention_state, 'retained', ?
+    FROM source_artifacts a JOIN entity_registry e ON e.entity_ref = a.entity_ref
+    WHERE a.artifact_id = ? AND e.household_id = ? AND e.owner_id = ?`)
+    .run(randomUUID(), NOW, artifactId, principal.householdId, principal.userId);
+}
+
 function testOnlyPayloadCryptor() {
   const contexts = [];
   let sealCount = 0;
@@ -828,7 +837,7 @@ test('PR035 — order rejection reason is encrypted and child item decisions sta
   }
 });
 
-test('PR067 / PR069 / PR070 — persist owner-reported merchant options and versioned explicit method selection', async () => {
+test('PR067 / PR069 / PR070 / PR071 — persist owner-reported merchant options, reviewed dates, and versioned explicit method selection', async () => {
   const f = fixture();
   try {
     const owner = f.principal(OWNER.userId);
@@ -848,7 +857,17 @@ test('PR067 / PR069 / PR070 — persist owner-reported merchant options and vers
       { methodId: 'ups-dropoff', name: 'UPS Drop-off', terms: 'Synthetic condition recorded by owner', kind: 'drop_off', network: 'UPS', feeMinor: null, feeCurrency: 'USD', packageRequired: true, labelRequired: true },
       { methodId: 'store-counter', name: 'Retail counter', kind: 'store_counter', network: 'Synthetic Network', feeMinor: 0, feeCurrency: 'USD', packageRequired: true, labelRequired: false },
     ];
-    const authorizationEvidence = cleanSyntheticEvidence(f.db, owner, 'message/rfc822');
+    const retainedEvidence = cleanSyntheticEvidence(f.db, owner, 'application/pdf');
+    const beforeRetention = await repository.returnWorkspace(owner);
+    assert.equal(beforeRetention.evidenceArtifacts.some((artifact) => artifact.artifactId === retainedEvidence.artifactId), true,
+      'the owner can select a clean active artifact before its retention state changes');
+    markArtifactRetained(f.db, owner, retainedEvidence.artifactId);
+    assert.equal(f.db.prepare('SELECT retention_state AS state FROM source_artifacts WHERE artifact_id = ?').get(retainedEvidence.artifactId).state, 'retained');
+    const retainedWorkspace = await repository.returnWorkspace(owner);
+    assert.equal(retainedWorkspace.evidenceArtifacts.some((artifact) => artifact.artifactId === retainedEvidence.artifactId), false,
+      'retained artifacts stay out of the generic active evidence picker');
+    const authorizationEvidence = retainedEvidence;
+    assert.equal(f.db.prepare('SELECT retention_state FROM source_artifacts WHERE artifact_id = ?').get(authorizationEvidence.artifactId).retention_state, 'retained');
     const deadlineEvidence = cleanSyntheticEvidence(f.db, owner, 'application/pdf');
     await assert.rejects(repository.createReturnCase(owner, {
       intentRef: intent.intentRef, expectedItemVersion: item.version + 1, clientActionId: 'return-case-date-unreviewed',
@@ -878,17 +897,49 @@ test('PR067 / PR069 / PR070 — persist owner-reported merchant options and vers
     assert.equal(reported.evidenceStatus, 'owner_asserted');
     assert.equal(reported.externalActionSubmitted, false);
     assert.equal(reported.version, 2);
+    const savedCaseEventCount = f.db.prepare('SELECT count(*) AS n FROM purchase_return_case_events WHERE case_ref = ?').get(reported.caseRef).n;
     const duplicate = await repository.createReturnCase(owner, {
       intentRef: intent.intentRef, expectedItemVersion: item.version + 1, clientActionId: 'return-case-0002',
-      merchantReturnId: 'RMA-SYNTHETIC-001', methods: options, now: NOW,
+      merchantReturnId: 'RMA-SYNTHETIC-CHANGED', methods: options,
+      returnAuthorizedOn: '2026-11-26', returnAuthorizedEvidenceRef: authorizationEvidence.artifactId,
+      returnCompletionDeadline: '2026-12-11', returnCompletionEvidenceRef: deadlineEvidence.artifactId,
+      returnDatesReviewed: true, now: NOW,
     });
     assert.equal(duplicate.duplicate, true);
     assert.equal(duplicate.caseRef, reported.caseRef);
+    assert.equal(duplicate.outcome, 'conflict', 'changed dates are explicitly reported as not applied');
+    assert.equal(duplicate.datesApplied, false);
+    const unchangedDuplicate = await repository.createReturnCase(owner, {
+      intentRef: intent.intentRef, expectedItemVersion: item.version + 1, clientActionId: 'return-case-0003',
+      merchantReturnId: 'RMA-SYNTHETIC-001', methods: options,
+      returnAuthorizedOn: '2026-11-25', returnAuthorizedEvidenceRef: authorizationEvidence.artifactId,
+      returnCompletionDeadline: '2026-12-10', returnCompletionEvidenceRef: deadlineEvidence.artifactId,
+      returnDatesReviewed: true, now: NOW,
+    });
+    assert.equal(unchangedDuplicate.duplicate, true);
+    assert.equal(unchangedDuplicate.outcome, 'unchanged', 'an identical date replay is distinguished from conflicting dates');
+    assert.equal(unchangedDuplicate.datesApplied, false);
+    assert.equal(f.db.prepare('SELECT count(*) AS n FROM purchase_return_case_events WHERE case_ref = ?').get(reported.caseRef).n, savedCaseEventCount,
+      'duplicate attempts append no case events and cannot silently revise saved dates');
+    const changedIdempotentReplay = await repository.createReturnCase(owner, {
+      intentRef: intent.intentRef, expectedItemVersion: item.version + 1, clientActionId: 'return-case-0001',
+      merchantReturnId: 'RMA-SYNTHETIC-001', methods: options,
+      returnAuthorizedOn: '2026-11-26', returnAuthorizedEvidenceRef: authorizationEvidence.artifactId,
+      returnCompletionDeadline: '2026-12-10', returnCompletionEvidenceRef: deadlineEvidence.artifactId,
+      returnDatesReviewed: true, now: NOW,
+    });
+    assert.equal(changedIdempotentReplay.outcome, 'conflict', 'reusing an idempotency key with changed dates cannot masquerade as the original saved payload');
+    assert.equal(changedIdempotentReplay.datesApplied, false);
+    assert.equal(changedIdempotentReplay.replayed, true);
     const replayedCase = await repository.createReturnCase(owner, {
       intentRef: intent.intentRef, expectedItemVersion: item.version + 1, clientActionId: 'return-case-0001',
-      merchantReturnId: 'RMA-SYNTHETIC-001', methods: options, now: NOW,
+      merchantReturnId: 'RMA-SYNTHETIC-001', methods: options,
+      returnAuthorizedOn: '2026-11-25', returnAuthorizedEvidenceRef: authorizationEvidence.artifactId,
+      returnCompletionDeadline: '2026-12-10', returnCompletionEvidenceRef: deadlineEvidence.artifactId,
+      returnDatesReviewed: true, now: NOW,
     });
     assert.equal(replayedCase.replayed, true);
+    assert.equal(replayedCase.outcome, 'unchanged');
     assert.equal(replayedCase.version, reported.version);
 
     await assert.rejects(repository.selectReturnMethod(owner, {
@@ -1059,6 +1110,8 @@ test('PR071 — return case creation rechecks the current item decision after as
     resumeCaseEncryption();
     await assert.rejects(pendingCase, (error) => error instanceof NotFoundError || error instanceof ConflictError);
     assert.equal(f.db.prepare('SELECT COUNT(*) AS count FROM purchase_return_cases WHERE intent_ref = ?').get(intent.intentRef).count, 0);
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS count FROM purchase_return_case_events').get().count, 0,
+      'a stale create after item intent changes persists neither case nor event');
   } finally { f.close(); }
 });
 

@@ -625,13 +625,14 @@ function insertPurchaseOrderSourceRef(db, principal, { orderRef, artifactId, sou
     .run(randomUUID(), principal.householdId, principal.userId, orderRef, artifactId, sourceReferenceHash, matchState, now);
 }
 
-function ownedCleanEvidenceArtifact(db, principal, artifactRef, acceptedMimeTypes = null) {
+function ownedCleanEvidenceArtifact(db, principal, artifactRef, acceptedMimeTypes = null, { allowRetained = false } = {}) {
   if (!UUID.test(artifactRef ?? '')) throw new TypeError('Evidence reference must be an artifact ID');
   const artifact = db.prepare(`SELECT a.artifact_id, a.entity_ref, a.malware_scan_status, a.retention_state, a.content_sha256, a.mime_type
     FROM source_artifacts a WHERE a.artifact_id = ?`).get(artifactRef);
   if (!artifact) throw new NotFoundError();
   const entity = requireOwnedEntity(db, principal, artifact.entity_ref);
-  if (entity.share_scope !== 'private' || artifact.malware_scan_status !== 'clean' || artifact.retention_state !== 'active') throw new NotFoundError();
+  const retentionAllowed = artifact.retention_state === 'active' || (allowRetained && artifact.retention_state === 'retained');
+  if (entity.share_scope !== 'private' || artifact.malware_scan_status !== 'clean' || !retentionAllowed) throw new NotFoundError();
   if (acceptedMimeTypes && !acceptedMimeTypes.includes(artifact.mime_type)) throw new TypeError('Evidence artifact must be an imported PDF, PNG, or JPEG');
   const blob = db.prepare(`SELECT storage_state FROM encrypted_artifact_blobs WHERE artifact_id = ? AND household_id = ? AND owner_id = ?`).get(artifactRef, principal.householdId, principal.userId);
   if (!blob || blob.storage_state !== 'present') throw new NotFoundError();
@@ -2370,7 +2371,7 @@ export async function createPurchaseReturnCase(db, session, crypto, {
   ]) {
     if (date !== null && evidenceRef === null) throw new TypeError(`${label} requires its own clean evidence artifact`);
     if (date === null && evidenceRef !== null) throw new TypeError(`${label} evidence cannot be stored without its date`);
-    if (evidenceRef !== null) ownedCleanEvidenceArtifact(db, principal, evidenceRef);
+    if (evidenceRef !== null) ownedCleanEvidenceArtifact(db, principal, evidenceRef, null, { allowRetained: true });
   }
   if ((returnAuthorizedOn !== null || returnCompletionDeadline !== null) && returnDatesReviewed !== true) {
     throw new TypeError('Owner must review the extracted return dates before saving them');
@@ -2378,12 +2379,29 @@ export async function createPurchaseReturnCase(db, session, crypto, {
   if (returnAuthorizedOn !== null && returnCompletionDeadline !== null && returnCompletionDeadline < returnAuthorizedOn) {
     throw new RangeError('Return completion deadline cannot precede authorization date');
   }
-  const existing = db.prepare('SELECT case_ref FROM purchase_return_cases WHERE intent_ref = ? AND household_id = ? AND owner_id = ?').get(intentRef, principal.householdId, principal.userId);
+  const duplicateResult = async (caseRow) => {
+    const entity = requireOwnedEntity(db, principal, caseRow.case_ref);
+    const prior = priorOwnedCommand(db, principal, caseRow.case_ref, clientActionId);
+    const saved = await openPayloadJson(crypto, caseRow.encrypted_details_json, principal, caseRow.case_ref, 'purchase_return_case');
+    const savedDates = saved.returnDates ?? {};
+    const sameDate = (savedDate, requestedDate, requestedEvidenceRef) =>
+      (savedDate?.date ?? null) === requestedDate && (savedDate?.evidenceArtifactRef ?? null) === requestedEvidenceRef;
+    const datesUnchanged = sameDate(savedDates.authorizedOn, returnAuthorizedOn, returnAuthorizedEvidenceRef)
+      && sameDate(savedDates.completionDeadline, returnCompletionDeadline, returnCompletionEvidenceRef);
+    return {
+      caseRef: caseRow.case_ref,
+      version: prior?.version ?? entity.version,
+      duplicate: true,
+      outcome: datesUnchanged ? 'unchanged' : 'conflict',
+      datesApplied: false,
+      evidenceStatus: 'owner_asserted',
+      state: 'owner_reported',
+      ...(prior ? { replayed: true, eventId: prior.eventId } : {}),
+    };
+  };
+  const existing = db.prepare('SELECT case_ref, encrypted_details_json FROM purchase_return_cases WHERE intent_ref = ? AND household_id = ? AND owner_id = ?').get(intentRef, principal.householdId, principal.userId);
   if (existing) {
-    const entity = requireOwnedEntity(db, principal, existing.case_ref);
-    const prior = priorOwnedCommand(db, principal, existing.case_ref, clientActionId);
-    if (prior) return prior;
-    return { caseRef: existing.case_ref, version: entity.version, duplicate: true, evidenceStatus: 'owner_asserted', state: 'owner_reported' };
+    return duplicateResult(existing);
   }
   const intent = currentReturnIntent(db, principal, intentRef);
   if (intent.item_version !== expectedItemVersion) throw new ConflictError(intent.item_version);
@@ -2435,6 +2453,9 @@ export async function createPurchaseReturnCase(db, session, crypto, {
     if (currentIntent.item_ref !== intent.item_ref || currentIntent.item_version !== expectedItemVersion) {
       throw new ConflictError(currentIntent.item_version);
     }
+    if (sourceEvidenceRef !== null) ownedCleanEvidenceArtifact(db, principal, sourceEvidenceRef);
+    if (returnAuthorizedEvidenceRef !== null) ownedCleanEvidenceArtifact(db, principal, returnAuthorizedEvidenceRef, null, { allowRetained: true });
+    if (returnCompletionEvidenceRef !== null) ownedCleanEvidenceArtifact(db, principal, returnCompletionEvidenceRef, null, { allowRetained: true });
     registerEntity(db, principal, { entityRef: caseRef, moduleId: 'purchases', entityType: 'purchase_return_case', now });
     db.prepare(`INSERT INTO purchase_return_cases
       (case_ref, household_id, owner_id, intent_ref, state, encrypted_details_json, source_evidence_ref, created_at, updated_at)
@@ -2453,16 +2474,17 @@ export async function createPurchaseReturnCase(db, session, crypto, {
   try {
     const result = create.immediate();
     if (result.duplicate) {
-      const entity = requireOwnedEntity(db, principal, result.caseRef);
-      return { caseRef: result.caseRef, version: entity.version, duplicate: true, evidenceStatus: 'owner_asserted', state: 'owner_reported' };
+      const caseRow = db.prepare('SELECT case_ref, encrypted_details_json FROM purchase_return_cases WHERE case_ref = ? AND household_id = ? AND owner_id = ?')
+        .get(result.caseRef, principal.householdId, principal.userId);
+      if (!caseRow) throw new NotFoundError();
+      return duplicateResult(caseRow);
     }
     return { ...result, duplicate: false };
   } catch (error) {
     if (!String(error?.code ?? '').includes('CONSTRAINT_UNIQUE')) throw error;
-    const duplicate = db.prepare('SELECT case_ref FROM purchase_return_cases WHERE intent_ref = ? AND household_id = ? AND owner_id = ?').get(intentRef, principal.householdId, principal.userId);
+    const duplicate = db.prepare('SELECT case_ref, encrypted_details_json FROM purchase_return_cases WHERE intent_ref = ? AND household_id = ? AND owner_id = ?').get(intentRef, principal.householdId, principal.userId);
     if (!duplicate) throw error;
-    const entity = requireOwnedEntity(db, principal, duplicate.case_ref);
-    return { caseRef: duplicate.case_ref, version: entity.version, duplicate: true, evidenceStatus: 'owner_asserted', state: 'owner_reported' };
+    return duplicateResult(duplicate);
   }
 }
 

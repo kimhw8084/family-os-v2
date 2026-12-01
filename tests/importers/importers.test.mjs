@@ -522,10 +522,11 @@ test("PR029: delivery item references require one explicit, valid ASIN and remai
     "ASIN-like URL text is never an item reference");
 });
 
-test("T-PR004-AMAZON-EVENTS-01 PR004, PL043-PL045, PR028: authorized Gmail message events remain independently typed, sourced and unverified", async () => {
+test("T-PR027 / T-PR004-AMAZON-EVENTS-01: authorized order, shipment, exception, delivery and cancellation observations remain sourced and unverified", async () => {
   const fixtures = [
     ["order_confirmation", "Amazon.com order confirmation", "Amazon.com order confirmation\r\nOrder # 123-1234567-1234567", null],
     ["shipment", "Amazon.com your order has shipped", "Amazon.com\r\nYour order shipped on: 2026-11-25\r\nTracking number: TBA123456789\r\nCarrier: UPS\r\nOrder # 123-1234567-1234567", "2026-11-25"],
+    ["delivery_exception", "Amazon.com delivery exception", "Amazon.com\r\nDelivery exception date: 2026-11-26\r\nCarrier: UPS\r\nOrder # 123-1234567-1234567", "2026-11-26"],
     ["delivery", "Amazon.com delivered", "Amazon.com\r\nDelivered on: 2026-11-26\r\nOrder # 123-1234567-1234567", "2026-11-26"],
     ["cancellation", "Amazon.com order cancellation", "Amazon.com\r\nYour order was canceled on: 2026-11-27\r\nOrder # 123-1234567-1234567", "2026-11-27"],
     ["return", "Amazon.com return started", "Amazon.com\r\nReturn started on: 2026-11-28\r\nOrder # 123-1234567-1234567", "2026-11-28"],
@@ -542,6 +543,7 @@ test("T-PR004-AMAZON-EVENTS-01 PR004, PL043-PL045, PR028: authorized Gmail messa
     assert.equal(event.sourceTrust, "unverified", "sender header never authenticates the message");
     assert.equal(event.coverageStatus, "unknown");
     assert.equal(event.eventType.value, expectedType);
+    if (expectedType === "delivery_exception") assert.deepEqual(event.matchedEventTypes, ["delivery_exception"]);
     assert.equal(event.eventType.status, "unverified");
     assert.equal(event.eventDate.value, expectedDate, `${expectedType} uses only its own explicit date label`);
     assert.equal(event.eventType.provenance.sourceId, source.sourceId);

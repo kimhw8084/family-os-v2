@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { chmodSync, mkdirSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, resolve, sep } from 'node:path';
+import { basename, delimiter, dirname, join, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createKeyFile } from '../packages/platform/crypto/index.mjs';
 
@@ -61,6 +61,10 @@ for (const [index, project] of projects.entries()) {
 
   const environment = {
     ...process.env,
+    // Playwright's webServer starts Next through npm. Make sure npm's
+    // `/usr/bin/env node` resolves to the same supported runtime that runs
+    // this runner, even when the invoking shell PATH begins with an older Node.
+    PATH: [dirname(process.execPath), process.env.PATH].filter(Boolean).join(delimiter),
     FAMILY_OS_TEST_PORT: String(testPort),
     FAMILY_OS_DATA_DIR: dataDirectory,
     FAMILY_OS_E2E_DATA_DIR: dataDirectory,

@@ -1,0 +1,58 @@
+.workspace {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+
+.intro {
+  display: grid;
+  gap: 4px;
+}
+
+.intro h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -.015em;
+}
+
+.intro p {
+  max-width: 68ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.safety {
+  display: grid;
+  grid-template-columns: 2px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 10px;
+  border-block: 1px solid var(--border);
+  margin: 0;
+  padding: 9px 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.safety > span:first-child {
+  background: var(--border-strong);
+}
+
+.safety strong {
+  color: var(--text);
+  font-weight: 650;
+}
+
+@media (max-width: 680px) {
+  .workspace {
+    gap: 12px;
+  }
+
+  .safety {
+    gap: 8px;
+    padding-block: 8px;
+  }
+}

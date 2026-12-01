@@ -141,6 +141,7 @@ function lifecycleTypeLabel(fact: Fact<string>) {
   if (fact.value === "drop_off_receipt") return "Drop-off receipt";
   if (fact.value === "order_confirmation") return "Order confirmation";
   if (fact.value === "shipment") return "Shipment update";
+  if (fact.value === "delivery_exception") return "Delivery issue reported";
   if (fact.value === "delivery") return "Delivery update";
   if (fact.value === "return") return "Return update";
   if (fact.value === "refund") return "Refund update";
@@ -406,10 +407,11 @@ export function PurchaseOrders() {
           <div className="import-card-header"><div><strong>{review.orderCount} {review.orderCount === 1 ? "order" : "orders"} · {review.itemCount} item {review.itemCount === 1 ? "unit" : "units"}</strong><div className="muted-small">{review.reviewState.replaceAll("_", " ")} · {review.unknownFactCount} unknown facts · {review.staleFactCount} stale facts</div></div><button className="button" type="button" disabled={busy === review.reviewRef} onClick={() => void openReview(review.reviewRef)}>{busy === review.reviewRef ? "Loading…" : details[review.reviewRef] ? "Close review" : "Review items"}</button></div>
           {details[review.reviewRef] && <div className="order-list">{details[review.reviewRef].orders.map((order) => {
             const orderId = value<string>(order.observation, "merchantOrderId") ?? value<string>(order.observation, "sourceOrderId");
-            const matchedDeliveryCount = new Set(order.items.flatMap((item) => item.deliveryCandidates?.map((event) => event.artifactId) ?? [])).size;
-            const itemMatchSummary = !order.itemLoaded ? "item links not checked"
-              : matchedDeliveryCount > 0 ? `${matchedDeliveryCount} item date suggestions`
-                : "no unique item links";
+            const matchedDeliveryItemCount = order.items.filter((item) => (item.deliveryCandidates?.length ?? 0) > 0).length;
+            const itemMatchSummary = !order.itemLoaded ? "item matching not checked"
+              : matchedDeliveryItemCount > 0
+                ? `${matchedDeliveryItemCount} of ${order.items.length} item units have delivery messages · coverage unknown`
+                : "no item-level delivery match";
             return <article className="order-card" key={order.orderRef}>
               <div className="order-card-heading">
                 <div className="order-card-title"><h3>Merchant order <FactValue fact={orderId} /></h3><div className="muted-small">{order.reviewState.replaceAll("_", " ")} · <FactValue fact={value<string>(order.observation, "orderDate")} /></div></div>
