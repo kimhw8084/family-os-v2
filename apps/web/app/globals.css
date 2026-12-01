@@ -67,6 +67,8 @@ button { color: inherit; }
 .topbar { position: sticky; top: 0; z-index: 10; display: flex; height: 64px; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--border); background: var(--page); padding: 0 32px; }
 .crumb { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .crumb strong { color: var(--text); font-weight: 650; }
+.mobile-brand { display: none; color: var(--text); font-weight: 650; text-decoration: none; }
+.mobile-brand:focus-visible { border-radius: 3px; outline: 2px solid var(--focus); outline-offset: 2px; }
 .topbar-tools { display: flex; align-items: center; gap: 9px; }
 .search-form { position: relative; }
 .search-input { width: min(28vw, 320px); height: 36px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--text); padding: 0 12px 0 34px; }
@@ -780,6 +782,8 @@ button { color: inherit; }
   .crumb strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .topbar-tools { flex: 0 0 auto; }
   .crumb span:first-child, .crumb span:first-child + span { display: none; }
+  .crumb strong { display: none; }
+  .crumb .mobile-brand { display: inline-flex; min-height: 44px; align-items: center; font-size: 13px; }
   .search-input { width: 44px; min-width: 44px; min-height: 44px; border-color: transparent; background: transparent; padding: 0; color: transparent; }
   .search-input:focus { position: fixed; top: 10px; right: 104px; z-index: 30; width: calc(100vw - 160px); border-color: var(--border); background: var(--surface); padding: 0 10px 0 32px; color: var(--text); }
   .search-input::placeholder { color: transparent; }

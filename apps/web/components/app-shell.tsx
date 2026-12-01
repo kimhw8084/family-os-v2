@@ -149,7 +149,7 @@ export function AppShell({ children, householdName, memberName }: Readonly<{ chi
       </aside>}
       <div className="main-column">
         {!returnModeOpen && <header className="topbar">
-          <div className="crumb"><span>Family OS</span><span aria-hidden="true">/</span><strong>{pathname === "/" ? "Overview" : pathTitle(pathname)}</strong></div>
+          <div className="crumb"><span>Family OS</span><span aria-hidden="true">/</span><strong>{pathname === "/" ? "Overview" : pathTitle(pathname)}</strong><Link className="mobile-brand" href="/">Family OS</Link></div>
           <div className="topbar-tools">
             <span className="member-chip" role="group" aria-label={`Signed in as ${memberName} · ${householdName}`}><span className="member-dot" aria-hidden="true" /> <span>{householdName}</span></span>
             <ThemeButton />
