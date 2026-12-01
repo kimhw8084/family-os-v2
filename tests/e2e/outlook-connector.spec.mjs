@@ -63,6 +63,20 @@ test('T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled unt
   await mkdir('evidence/screens', { recursive: true });
   const isMobile = testInfo.project.name.endsWith('mobile');
   const defaultCapture = path.resolve('evidence/screens', `outlook-connector-default-${testInfo.project.name}.png`);
+  const captureDesktopSetup = async (name) => {
+    await setup.evaluate((element) => {
+      const top = Math.round(element.getBoundingClientRect().top + window.scrollY - 96);
+      window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
+    });
+    const bounds = await setup.boundingBox();
+    expect(bounds).not.toBeNull();
+    const x = Math.max(0, Math.floor(bounds.x));
+    const width = Math.min(page.viewportSize().width - x, Math.ceil(bounds.x + bounds.width) - x);
+    await expect(page).toHaveScreenshot(name, {
+      animations: 'disabled', caret: 'hide', scale: 'css', maxDiffPixels: 3700,
+      clip: { x, y: 96, width, height: 480 },
+    });
+  };
   if (isMobile) {
     const heading = connector.getByRole('heading', { name: 'Outlook Inbox' });
     await heading.evaluate((element) => element.scrollIntoView({ block: 'start', behavior: 'instant' }));
@@ -72,11 +86,7 @@ test('T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled unt
     await expect(setup).toHaveScreenshot(`outlook-connector-default-${renderingMode}.png`, { animations: 'disabled', caret: 'hide', scale: 'css', maxDiffPixels: 3700 });
     await page.screenshot({ path: defaultCapture, fullPage: false, animations: 'disabled' });
   } else {
-    // The clipped 760px form is 413px high in the baseline and 414px in the
-    // current render because its final CSS-pixel edge rounds differently.
-    // Cap tolerance at the observed 3,670-pixel raster delta; viewport captures
-    // and semantic/geometry assertions below remain exact.
-    await expect(setup).toHaveScreenshot(`outlook-connector-default-${renderingMode}.png`, { animations: 'disabled', caret: 'hide', scale: 'css', maxDiffPixels: 3700 });
+    await captureDesktopSetup(`outlook-connector-default-${renderingMode}.png`);
     await connector.screenshot({ path: defaultCapture, animations: 'disabled' });
   }
   const senderRule = connector.getByLabel('Allowed sender domains or email addresses');
@@ -123,7 +133,7 @@ test('T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled unt
     const mobileNav = await page.locator('.mobile-nav').boundingBox();
     expect(consentBox?.y).toBeGreaterThanOrEqual((topbar?.y ?? 0) + (topbar?.height ?? 0));
     expect((consentBox?.y ?? 0) + (consentBox?.height ?? 0)).toBeLessThanOrEqual(mobileNav?.y ?? Number.POSITIVE_INFINITY);
-    await expect(setup).toHaveScreenshot(`outlook-connector-edited-${renderingMode}.png`, { animations: 'disabled', caret: 'hide', scale: 'css', maxDiffPixels: 3700 });
+    await captureDesktopSetup(`outlook-connector-edited-${renderingMode}.png`);
     await page.screenshot({ path: capture, fullPage: false, animations: 'disabled' });
   } else {
     await expect(setup).toHaveScreenshot(`outlook-connector-edited-${renderingMode}.png`, { animations: 'disabled', caret: 'hide', scale: 'css', maxDiffPixels: 3700 });

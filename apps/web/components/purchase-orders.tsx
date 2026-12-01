@@ -209,6 +209,7 @@ export function PurchaseOrders() {
       setReviews((current) => append ? [...current, ...(body.reviews ?? [])] : body.reviews ?? []);
       setReviewPage({ hasMore: Boolean(body.hasMore), nextCursor: body.nextCursor ?? null });
       setLoadError(false);
+      setMessage((current) => current === "Could not load purchase reviews." ? "" : current);
     } catch (error) {
       setLoadError(true);
       setMessage(error instanceof Error ? error.message : "Could not load purchase reviews.");

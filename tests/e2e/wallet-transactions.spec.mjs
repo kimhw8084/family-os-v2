@@ -116,7 +116,10 @@ test("issuer status failures are visible and never presented as an unconfigured 
   await expect(page.getByText("Connect an issuer account")).toHaveCount(0);
 });
 
-test("issuer observations stay separate from the confirmed ledger and Trial disclosure is keyboard-operable", async ({ page }, testInfo) => {
+test("issuer observations stay separate from the confirmed ledger and Trial disclosure is keyboard-operable", async ({ page, request }, testInfo) => {
+  const ledgerBeforeResponse = await request.get("/api/v1/wallet/ledger?limit=100");
+  expect(ledgerBeforeResponse.status()).toBe(200);
+  const ledgerRecordRefsBefore = (await ledgerBeforeResponse.json()).entries.map((entry) => entry.recordRef).sort();
   const syntheticStatus = {
     configured: true,
     disclosureVersion: "plaid-transactions-trial-v1",
@@ -191,7 +194,11 @@ test("issuer observations stay separate from the confirmed ledger and Trial disc
   const feeReviewBounds = await reviewRenewal.boundingBox();
   expect(feeReviewBounds?.height ?? 0).toBeGreaterThanOrEqual(testInfo.project.name.endsWith("mobile") ? 44 : 36);
   await expect(feeSignal.locator("..") ).toContainText("no confirmed-ledger effect");
-  await expect(page.locator(".transaction-row")).toHaveCount(0);
+  const ledgerAfterResponse = await request.get("/api/v1/wallet/ledger?limit=100");
+  expect(ledgerAfterResponse.status()).toBe(200);
+  const ledgerRecordRefsAfter = (await ledgerAfterResponse.json()).entries.map((entry) => entry.recordRef).sort();
+  expect(ledgerRecordRefsAfter).toEqual(ledgerRecordRefsBefore);
+  await expect(page.locator(".transaction-row")).toHaveCount(ledgerRecordRefsBefore.length);
 
   const disclosure = page.getByText("Connect an issuer account", { exact: true });
   await disclosure.focus();

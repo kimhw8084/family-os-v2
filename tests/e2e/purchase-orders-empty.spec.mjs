@@ -42,11 +42,10 @@ test('T-PR002-ORDERS-EMPTY: lead an empty order workspace with automatic intake 
 });
 
 test('T-PR002-ORDERS-ERROR: an unavailable order store is an error state until retry succeeds', async ({ page }, testInfo) => {
-  let failOnce = true;
+  let allowRetry = false;
   await page.route('**/api/v1/purchases/reviews**', async (route) => {
     const url = new URL(route.request().url());
-    if (failOnce && url.pathname === '/api/v1/purchases/reviews') {
-      failOnce = false;
+    if (!allowRetry && url.pathname === '/api/v1/purchases/reviews') {
       await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'synthetic_store_unavailable' }) });
       return;
     }
@@ -61,7 +60,9 @@ test('T-PR002-ORDERS-ERROR: an unavailable order store is an error state until r
   await mkdir(path.dirname(capture), { recursive: true });
   await page.screenshot({ path: capture, fullPage: true });
 
+  allowRetry = true;
   await activateControl(page, page.getByRole('button', { name: 'Try again' }), testInfo.project.name);
   await expect(loadError).toHaveCount(0);
   await expect(page.getByTestId('purchase-orders-empty')).toBeVisible();
+  await expect(page.getByText('Could not load purchase reviews.', { exact: true })).toHaveCount(0);
 });

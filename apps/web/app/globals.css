@@ -990,22 +990,22 @@ button { color: inherit; }
 .source-coverage-report-heading > span:first-child { color: var(--text); font-size: 12px; font-weight: 630; }
 .source-coverage-report { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 10px 20px; border-bottom: 1px solid var(--border); padding: 13px 0; }
 .source-coverage-report-main { display: grid; grid-template-columns: minmax(110px, max-content) minmax(180px, max-content) 1fr; align-items: baseline; gap: 8px 16px; }
-.coverage-state { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 620; white-space: nowrap; }
+.coverage-state { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 620; line-height: 16px; white-space: nowrap; }
 .coverage-state-matched > span { background: var(--safe); }
 .coverage-state-gaps > span { background: var(--risk); }
 .coverage-state-unverified > span { background: #888; }
-.source-coverage-report-period, .source-coverage-report-actions time { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
-.source-coverage-report-counts { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+.source-coverage-report-period, .source-coverage-report-actions time { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; line-height: 16px; }
+.source-coverage-report-counts { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; line-height: 14px; }
 .source-coverage-report-counts strong { color: var(--text); font-size: 11px; font-weight: 650; }
 .source-coverage-report-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
 .coverage-detail-button { min-height: 36px; border: 0; background: transparent; color: var(--text); padding: 0 3px; font-size: 11px; font-weight: 620; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; cursor: pointer; }
 .coverage-detail-button:hover { text-decoration-color: currentColor; }
 .source-coverage-differences { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; border-top: 1px solid var(--border); margin-top: 3px; padding-top: 12px; }
 .source-coverage-differences section { min-width: 0; }
-.source-coverage-differences h3 { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 7px; font-size: 10px; font-weight: 620; }
+.source-coverage-differences h3 { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 7px; font-size: 10px; font-weight: 620; line-height: 14px; }
 .source-coverage-differences h3 span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
-.source-coverage-differences pre { max-height: 200px; overflow: auto; border: 1px solid var(--border); background: var(--surface-muted); margin: 0; padding: 8px; color: var(--text); font: 11px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace; }
-.source-coverage-differences p { margin: 0; color: var(--muted); font-size: 11px; }
+.source-coverage-differences pre { max-height: 200px; overflow: auto; border: 1px solid var(--border); background: var(--surface-muted); margin: 0; padding: 8px; color: var(--text); font: 11px/18px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.source-coverage-differences p { margin: 0; color: var(--muted); font-size: 11px; line-height: 16px; }
 .source-coverage-first-run { margin-top: 18px; color: var(--muted); font-size: 11px; }
 .source-coverage-footnote { max-width: 850px; border-left: 1px solid var(--border-strong); margin: 15px 0 0; padding-left: 10px; color: var(--muted); font-size: 10px; line-height: 1.55; }
 .source-coverage-submit { grid-column: 3; grid-row: 2; }
@@ -1032,7 +1032,7 @@ button { color: inherit; }
   .source-coverage-empty { margin-top: 12px; }
   .source-coverage-report-heading { align-items: flex-start; flex-direction: column; gap: 4px; }
   .source-coverage-report { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 13px 0; }
-  .source-coverage-report-main { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .source-coverage-report-main { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 5px; }
   .source-coverage-report-counts { grid-column: 1; gap: 4px 12px; }
   .source-coverage-report-actions { justify-content: space-between; }
   .coverage-detail-button { min-height: 44px; padding-inline: 5px; }

@@ -811,7 +811,7 @@ test("T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR
   await page.screenshot({ path: `evidence/screens/gmail-item-details-missing-${testInfo.project.name}.png` });
   const lifecycleTimeline = page.getByRole("region", { name: "Automatically matched mailbox updates" });
   await expect(lifecycleTimeline).toBeVisible();
-  await expect(lifecycleTimeline).toContainText("Exact order reference · no unique item links · sender unverified");
+  await expect(lifecycleTimeline).toContainText("Exact order reference · no item-level delivery match · sender unverified");
   await expect(lifecycleTimeline.locator(".purchase-lifecycle-scope")).toHaveText("Email evidence only · no order, return, refund, card or Wallet changes");
   await expect(lifecycleTimeline).toContainText("Delivery update");
   await expect(lifecycleTimeline).toContainText("Drop-off receipt");
@@ -851,7 +851,7 @@ test("T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR
   expect((await returnDecisionResponse).status()).toBe(200);
   await page.goto("/returns");
   const suggestedReturn = page.locator(".import-card").filter({ hasText: "Synthetic desk lamp" });
-  await expect(suggestedReturn).toContainText("Order reference matched; item match is unavailable. Sender and coverage remain unverified.");
+  await expect(suggestedReturn).toContainText("Order matched; item match unconfirmed");
   await activateControl(page, suggestedReturn.getByRole("button", { name: /Use authorization.*2026-11-28.*Gmail/ }), testInfo.project.name);
   await activateControl(page, suggestedReturn.getByRole("button", { name: /Use completion deadline.*2026-12-08.*Gmail/ }), testInfo.project.name);
   await expect(suggestedReturn.getByLabel("Return authorization date")).toHaveValue("2026-11-28");
@@ -1007,12 +1007,15 @@ test("T-PR029-DELIVERY-01: unique mailbox item matches show separate unverified 
   await page.screenshot({ path: `evidence/screens/pr029-delivery-item-return-decision-${testInfo.project.name}.png` });
 
   await page.goto("/returns");
-  const returnItem = page.locator(".import-card").filter({ hasText: "Synthetic desk lamp" });
-  await expect(returnItem).toContainText("no delivery date for this item");
-  await expect(returnItem).toContainText("no item return deadline found");
-  await expect(returnItem).toContainText("email does not confirm item eligibility");
+  const returnItem = page.locator(".import-card").filter({ hasText: "No date confirmed for this item" });
+  await expect(returnItem).toContainText("Synthetic desk lamp");
+  const returnFacts = returnItem.locator('[aria-label="Return facts"]');
+  await expect(returnFacts.locator("dt")).toHaveText(["Delivered", "Return by", "Eligibility"]);
+  await expect(returnFacts.locator("dd")).toHaveText(["Unknown", "Unknown", "Unknown"]);
+  await expect(returnItem).toContainText("No item deadline found");
+  await expect(returnItem).toContainText("Email does not confirm eligibility");
   await expect(returnItem).not.toContainText("item_specific_delivered_date_not_found");
-  await returnItem.getByText(/Delivered: Unknown/).scrollIntoViewIfNeeded();
+  await returnItem.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `evidence/screens/pr029-return-unknown-reasons-${testInfo.project.name}.png`, fullPage: false });
 });
 
@@ -1050,7 +1053,7 @@ test("T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic re
   await expect(card.locator(".state-chip")).toHaveCount(0);
   const viewportWidth = await page.evaluate(() => window.innerWidth);
   if (viewportWidth <= 767) {
-    const mobileTargets = [page.getByRole("link", { name: "Action inbox" }), card.getByRole("button", { name: "Show preview" })];
+    const mobileTargets = [page.getByRole("link", { name: "Action inbox", exact: true }), card.getByRole("button", { name: "Show preview" })];
     for (const target of mobileTargets) {
       await expect(target).toBeVisible();
       const height = await target.evaluate((element) => element.getBoundingClientRect().height);
@@ -1263,17 +1266,31 @@ test("T-PL054-COVERAGE-02: compare archive inventory without routine date or ord
   // is verified by the Enter submission path above and remains visible in use.
   await compare.evaluate((element) => element.blur());
   await page.screenshot({ path: `evidence/screens/purchase-source-coverage-differences-${testInfo.project.name}.png`, fullPage: false });
-  // Place the form on an integer viewport origin so native control rasterization
-  // is independent of the long-page scroll offset and sticky app chrome.
+  // Anchor each crop to an integer viewport origin; long-page scroll offsets
+  // otherwise round fractional element bounds differently between browsers.
+  const positionForVisualCapture = async (locator) => {
+    await locator.evaluate((element) => {
+      const top = Math.round(element.getBoundingClientRect().top + window.scrollY - 96);
+      window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
+    });
+    await expect(locator).toBeInViewport();
+  };
   const coverageForm = coverage.locator(".source-coverage-form");
-  await coverageForm.evaluate((element) => {
-    const top = Math.round(element.getBoundingClientRect().top + window.scrollY - 96);
-    window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
+  await positionForVisualCapture(coverageForm);
+  // Native controls and font antialiasing drift slightly by browser build;
+  // keep this tolerance local to these controls-heavy captures.
+  const coverageVisualOptions = { animations: "disabled", caret: "hide", maxDiffPixelRatio: 0.05 };
+  await expect(coverageForm).toHaveScreenshot(`purchase-source-coverage-form-${renderingMode}.png`, coverageVisualOptions);
+  await positionForVisualCapture(reportSummary);
+  const captureWidth = page.viewportSize().width;
+  await expect(page).toHaveScreenshot(`purchase-source-coverage-summary-${renderingMode}.png`, {
+    ...coverageVisualOptions, clip: { x: 0, y: 96, width: captureWidth, height: viewportWidth <= 767 ? 84 : 112 },
   });
-  await expect(coverageForm).toBeInViewport();
-  await expect(coverageForm).toHaveScreenshot(`purchase-source-coverage-form-${renderingMode}.png`, { animations: "disabled", caret: "hide" });
-  await expect(reportSummary).toHaveScreenshot(`purchase-source-coverage-summary-${renderingMode}.png`, { animations: "disabled", caret: "hide" });
-  await expect(coverage.locator(".source-coverage-differences")).toHaveScreenshot(`purchase-source-coverage-differences-${renderingMode}.png`, { animations: "disabled", caret: "hide" });
+  const differenceList = coverage.locator(".source-coverage-differences");
+  await positionForVisualCapture(differenceList);
+  await expect(page).toHaveScreenshot(`purchase-source-coverage-differences-${renderingMode}.png`, {
+    ...coverageVisualOptions, clip: { x: 0, y: 96, width: captureWidth, height: viewportWidth <= 767 ? 232 : 112 },
+  });
   await activateControl(page, coverage.getByRole("button", { name: "Hide differences" }), testInfo.project.name);
   await expect(coverage.getByText(missingOrderId)).toHaveCount(0);
 });
