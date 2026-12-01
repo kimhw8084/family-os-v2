@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 type ReviewSummary = { reviewRef: string; reviewState: string; orderCount: number; itemCount: number; unknownFactCount: number; staleFactCount: number; importBatchId: string; sourceArtifactId: string };
 type Fact<T = unknown> = { value: T | null; status: string; reason?: string | null };
 type DeadlineClaim = { kind: string; version: number; evidenceArtifactRef: string; recordedAt: string; verification: string; detail: { date: string; dateBasis: string; timezone: string | null; sourceLocator: string } };
-type Item = { itemRef: string; version: number; decisionState: string; observation: Record<string, unknown>; deadlineClaims: DeadlineClaim[] };
+type Item = { itemRef: string; version: number; decisionState: string; observation: Record<string, unknown>; deadlineClaims: DeadlineClaim[]; deliveryCandidates?: LifecycleObservation[] };
 type DeadlineDraft = { kind: string; date: string; dateBasis: string; timezone: string; sourceLocator: string };
 type LifecycleObservation = {
   state: "matched_unverified"; source: "gmail" | "outlook"; adapterVersion: string; artifactId: string; capturedAt: string;
@@ -14,6 +14,7 @@ type LifecycleObservation = {
   refundAmount: Fact<{ minor: number; currency: string }>;
   carrier: Fact<string>; trackingIdentifier: Fact<string>; returnEligibility: Fact<string>;
   eligibleReturnMethods: Fact<string>; receiptTimestamp?: Fact<string>; receiptLocation?: Fact<string>; canonicalEffects: false;
+  itemMatch?: { state: "matched_unverified" | "ambiguous" | "unmatched"; itemRef: string | null; matchBasis: "explicit_asin" | null; sourceCoverage: "unknown"; reason: string };
 };
 type LifecycleGroup = { key: string; observations: LifecycleObservation[] };
 
@@ -405,6 +406,10 @@ export function PurchaseOrders() {
           <div className="import-card-header"><div><strong>{review.orderCount} {review.orderCount === 1 ? "order" : "orders"} · {review.itemCount} item {review.itemCount === 1 ? "unit" : "units"}</strong><div className="muted-small">{review.reviewState.replaceAll("_", " ")} · {review.unknownFactCount} unknown facts · {review.staleFactCount} stale facts</div></div><button className="button" type="button" disabled={busy === review.reviewRef} onClick={() => void openReview(review.reviewRef)}>{busy === review.reviewRef ? "Loading…" : details[review.reviewRef] ? "Close review" : "Review items"}</button></div>
           {details[review.reviewRef] && <div className="order-list">{details[review.reviewRef].orders.map((order) => {
             const orderId = value<string>(order.observation, "merchantOrderId") ?? value<string>(order.observation, "sourceOrderId");
+            const matchedDeliveryCount = new Set(order.items.flatMap((item) => item.deliveryCandidates?.map((event) => event.artifactId) ?? [])).size;
+            const itemMatchSummary = !order.itemLoaded ? "item links not checked"
+              : matchedDeliveryCount > 0 ? `${matchedDeliveryCount} item date suggestions`
+                : "no unique item links";
             return <article className="order-card" key={order.orderRef}>
               <div className="order-card-heading">
                 <div className="order-card-title"><h3>Merchant order <FactValue fact={orderId} /></h3><div className="muted-small">{order.reviewState.replaceAll("_", " ")} · <FactValue fact={value<string>(order.observation, "orderDate")} /></div></div>
@@ -429,7 +434,7 @@ export function PurchaseOrders() {
                 </dl>
               </details>
               {(order.lifecycleObservations?.length ?? 0) > 0 && <section className="purchase-lifecycle" aria-label="Automatically matched mailbox updates" data-testid={`purchase-lifecycle-${order.orderRef}`}>
-                <div className="purchase-lifecycle-heading"><h4>Matched mailbox updates</h4><span>Exact order reference · item match unavailable · sender unverified</span></div>
+                <div className="purchase-lifecycle-heading"><h4>Matched mailbox updates</h4><span>Exact order reference · {itemMatchSummary} · sender unverified</span></div>
                 <p className="purchase-lifecycle-scope">Email evidence only · no order, return, refund, card or Wallet changes</p>
                 <ol>{groupLifecycleObservations(order.lifecycleObservations!).map((group) => {
                   const event = group.observations[0];
@@ -509,6 +514,14 @@ export function PurchaseOrders() {
                 const itemIdentity = `purchase-item-identifiers-${item.itemRef}`;
                 return <div className="order-item" key={item.itemRef}>
                   <div className="order-item-copy"><strong><FactValue fact={name} />{Number.isSafeInteger(unitOrdinal) && Number.isSafeInteger(sourceQuantity) && unitOrdinal! > 0 && sourceQuantity! > 1 ? <span className="unit-position">Unit {unitOrdinal} of {sourceQuantity}</span> : null}</strong><span>{amount} · delivered: <FactValue fact={delivery} /></span><span>Return-by date: <FactValue fact={deadline} /> · eligibility: <FactValue fact={eligibility} /></span><span>Current unit choice: {item.decisionState}</span>
+                    {item.deliveryCandidates?.map((candidate) => {
+                      const candidateDate = explicitDateLabel(candidate.eventDate);
+                      if (!candidateDate) return null;
+                      return <div className="order-item-delivery-candidate" key={candidate.artifactId} data-testid={`item-delivery-candidate-${item.itemRef}`}>
+                        <strong>Possible delivery · {candidateDate}</strong>
+                        <span>{candidate.source === "gmail" ? "Gmail" : "Outlook"} · unverified · no return clock</span>
+                      </div>;
+                    })}
                     <details className="purchase-item-identifiers" data-testid={itemIdentity}>
                       <summary>Item identifiers{Number.isSafeInteger(sourceLineOrdinal) ? ` · source line ${sourceLineOrdinal}` : ""}</summary>
                       <dl>

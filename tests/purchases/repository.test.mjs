@@ -848,9 +848,31 @@ test('PR067 / PR069 / PR070 — persist owner-reported merchant options and vers
       { methodId: 'ups-dropoff', name: 'UPS Drop-off', terms: 'Synthetic condition recorded by owner', kind: 'drop_off', network: 'UPS', feeMinor: null, feeCurrency: 'USD', packageRequired: true, labelRequired: true },
       { methodId: 'store-counter', name: 'Retail counter', kind: 'store_counter', network: 'Synthetic Network', feeMinor: 0, feeCurrency: 'USD', packageRequired: true, labelRequired: false },
     ];
+    const authorizationEvidence = cleanSyntheticEvidence(f.db, owner, 'message/rfc822');
+    const deadlineEvidence = cleanSyntheticEvidence(f.db, owner, 'application/pdf');
+    await assert.rejects(repository.createReturnCase(owner, {
+      intentRef: intent.intentRef, expectedItemVersion: item.version + 1, clientActionId: 'return-case-date-unreviewed',
+      merchantReturnId: 'RMA-SYNTHETIC-001', methods: options, returnAuthorizedOn: '2026-11-25',
+      returnAuthorizedEvidenceRef: authorizationEvidence.artifactId, now: NOW,
+    }), /review the extracted return dates/);
+    await assert.rejects(repository.createReturnCase(owner, {
+      intentRef: intent.intentRef, expectedItemVersion: item.version + 1, clientActionId: 'return-case-date-no-evidence',
+      merchantReturnId: 'RMA-SYNTHETIC-001', methods: options, returnCompletionDeadline: '2026-12-10',
+      returnDatesReviewed: true, now: NOW,
+    }), /requires its own clean evidence artifact/);
+    await assert.rejects(repository.createReturnCase(owner, {
+      intentRef: intent.intentRef, expectedItemVersion: item.version + 1, clientActionId: 'return-case-date-order-invalid',
+      merchantReturnId: 'RMA-SYNTHETIC-001', methods: options,
+      returnAuthorizedOn: '2026-12-11', returnAuthorizedEvidenceRef: authorizationEvidence.artifactId,
+      returnCompletionDeadline: '2026-12-10', returnCompletionEvidenceRef: deadlineEvidence.artifactId,
+      returnDatesReviewed: true, now: NOW,
+    }), /cannot precede authorization/);
     const reported = await repository.createReturnCase(owner, {
       intentRef: intent.intentRef, expectedItemVersion: item.version + 1, clientActionId: 'return-case-0001',
-      merchantReturnId: 'RMA-SYNTHETIC-001', methods: options, now: NOW,
+      merchantReturnId: 'RMA-SYNTHETIC-001', methods: options,
+      returnAuthorizedOn: '2026-11-25', returnAuthorizedEvidenceRef: authorizationEvidence.artifactId,
+      returnCompletionDeadline: '2026-12-10', returnCompletionEvidenceRef: deadlineEvidence.artifactId,
+      returnDatesReviewed: true, now: NOW,
     });
     assert.equal(reported.state, 'owner_reported');
     assert.equal(reported.evidenceStatus, 'owner_asserted');
@@ -887,9 +909,14 @@ test('PR067 / PR069 / PR070 — persist owner-reported merchant options and vers
     assert.deepEqual(persistedWorkspace.intents[0].returnCase.details.methods.map((method) => method.methodId), ['ups-dropoff', 'store-counter']);
     assert.equal(persistedWorkspace.intents[0].returnCase.details.methods[0].terms, 'Synthetic condition recorded by owner');
     assert.equal(persistedWorkspace.intents[0].returnCase.details.merchantReturnId, 'RMA-SYNTHETIC-001');
+    assert.deepEqual(persistedWorkspace.intents[0].returnCase.details.returnDates, {
+      authorizedOn: { date: '2026-11-25', evidenceArtifactRef: authorizationEvidence.artifactId, evidenceStatus: 'owner_asserted', sourceFactStatus: 'unverified', datePrecision: 'date_only', timezone: null, ownerReviewedAt: NOW },
+      completionDeadline: { date: '2026-12-10', evidenceArtifactRef: deadlineEvidence.artifactId, evidenceStatus: 'owner_asserted', sourceFactStatus: 'unverified', datePrecision: 'date_only', timezone: null, ownerReviewedAt: NOW },
+    });
     assert.equal(f.db.prepare('SELECT count(*) AS n FROM purchase_return_case_events WHERE case_ref = ?').get(reported.caseRef).n, 2);
     const stored = f.db.prepare('SELECT encrypted_details_json FROM purchase_return_cases WHERE case_ref = ?').get(reported.caseRef).encrypted_details_json;
     assert.equal(stored.includes('RMA-SYNTHETIC-001'), false, 'merchant return reference stays inside the encrypted envelope');
+    assert.equal(stored.includes('2026-11-25'), false, 'authorization date stays inside the encrypted envelope');
     assert.equal(stored.includes('UPS Drop-off'), false, 'merchant method details stay inside the encrypted envelope');
     assert.equal(f.db.prepare('SELECT count(*) AS n FROM purchase_return_intents WHERE external_action_submitted != 0 OR merchant_return_ref IS NOT NULL').get().n, 0);
     const selectedLabelMethod = await repository.selectReturnMethod(owner, {
@@ -985,6 +1012,53 @@ test('PR109 / PR110 / PR111 / PR113 / PR124 — package checklist, receipt refer
     await assert.rejects(repository.recordReturnPackageEvent(foreignOwner, {
       packageRef: created.packageRef, expectedVersion: corrected.version, clientActionId: 'foreign-household', nextState: 'exception', now: NOW,
     }), NotFoundError);
+  } finally { f.close(); }
+});
+
+test('PR071 — return case creation rechecks the current item decision after asynchronous evidence encryption', async () => {
+  const f = fixture();
+  try {
+    const owner = f.principal(OWNER.userId);
+    const base = sourceAndRepository(f.db, owner);
+    const review = await createOne(f.db, owner, base.repository, base.artifact.artifactId);
+    const [order] = await base.repository.listOrders(owner, review.reviewRef);
+    base.repository.confirmOrder(owner, { orderRef: order.orderRef, expectedVersion: order.version, clientActionId: 'date-race-confirm-01', now: NOW });
+    const [item] = await base.repository.listItems(owner, order.orderRef);
+    let resumeCaseEncryption;
+    let notifyCaseEncryptionStarted;
+    const caseEncryptionStarted = new Promise((resolve) => { notifyCaseEncryptionStarted = resolve; });
+    const caseEncryptionGate = new Promise((resolve) => { resumeCaseEncryption = resolve; });
+    let pauseCaseEncryption = true;
+    const gatedCryptor = {
+      async sealJson(value, context) {
+        if (pauseCaseEncryption && context.purpose === 'purchase_return_case') {
+          pauseCaseEncryption = false;
+          notifyCaseEncryptionStarted();
+          await caseEncryptionGate;
+        }
+        return base.fake.cryptor.sealJson(value, context);
+      },
+      openJson: (envelope, context) => base.fake.cryptor.openJson(envelope, context),
+    };
+    const repository = createPurchaseRepository(f.db, gatedCryptor);
+    const decision = await repository.decideItem(owner, {
+      itemRef: item.itemRef, expectedVersion: item.version, clientActionId: 'date-race-return-01', state: 'return', now: NOW,
+    });
+    const [intent] = repository.returnIntents(owner, item.itemRef);
+    assert.equal(intent.intentRef, decision.returnIntentRef);
+    const pendingCase = repository.createReturnCase(owner, {
+      intentRef: intent.intentRef, expectedItemVersion: item.version + 1, clientActionId: 'date-race-case-01',
+      methods: [{ methodId: 'race-method', name: 'Synthetic owner-presented mail', kind: 'mail', packageRequired: true, labelRequired: false }], now: NOW,
+    });
+    await caseEncryptionStarted;
+    const currentItem = (await repository.listItems(owner, order.orderRef))[0];
+    const supersedingDecision = await repository.decideItem(owner, {
+      itemRef: item.itemRef, expectedVersion: currentItem.version, clientActionId: 'date-race-keep-01', state: 'keep', now: NOW,
+    });
+    assert.equal(supersedingDecision.decisionState, 'keep');
+    resumeCaseEncryption();
+    await assert.rejects(pendingCase, (error) => error instanceof NotFoundError || error instanceof ConflictError);
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS count FROM purchase_return_cases WHERE intent_ref = ?').get(intent.intentRef).count, 0);
   } finally { f.close(); }
 });
 

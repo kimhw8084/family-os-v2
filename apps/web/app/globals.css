@@ -275,8 +275,10 @@ button { color: inherit; }
   .source-intake-priority > .eyebrow { grid-column: 1; }
   .source-intake-priority > .button { width: 100%; justify-content: center; margin-top: 5px; }
   .archive-backfill .workspace-form { max-width: none; }
+  .return-date-suggestions > .return-date-suggestion { width: 100%; }
 }
 .workspace-form { display: grid; max-width: 520px; gap: 9px; margin: 18px 0; }
+.workspace-form:has(.return-date-fields) { max-width: 760px; }
 .workspace-form label, .mapping-grid label, .date-format { display: grid; gap: 6px; color: var(--text); font-size: 12px; font-weight: 620; }
 .workspace-form input, .workspace-form select, .mapping-grid select, .date-format select { width: 100%; min-height: 40px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--page); color: var(--text); padding: 0 10px; }
 .workspace-form input[type="file"] { min-height: 44px; padding: 8px; }
@@ -287,6 +289,31 @@ button { color: inherit; }
 .workspace-form textarea { width: 100%; min-height: 76px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--page); color: var(--text); padding: 9px 10px; font: inherit; resize: vertical; }
 .method-option { display: grid; gap: 9px; border: 1px solid var(--border); border-radius: 7px; padding: 12px; }
 .method-option legend { color: var(--muted); padding-inline: 5px; font-size: 11px; font-weight: 620; }
+.return-date-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; border-color: var(--border-strong); background: var(--surface-muted); }
+.return-date-fields > legend, .return-date-fields > .return-date-suggestions,
+.return-date-fields > .muted-small, .return-date-fields > .bonus-confirmation { grid-column: 1 / -1; }
+.return-date-suggestions { display: grid; justify-items: stretch; gap: 5px; }
+.return-date-suggestions > p { margin: 0 0 2px; }
+.return-date-suggestions > .return-date-suggestion { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; width: min(100%, 560px); min-height: 48px; padding: 7px 11px; border: 1px solid var(--border); border-left: 2px solid var(--text); border-radius: 4px; background: var(--page); color: var(--text); text-align: left; cursor: pointer; transition: background-color 120ms ease, border-color 120ms ease; }
+.return-date-suggestions > .return-date-suggestion:hover { border-color: var(--border-strong); background: var(--surface); }
+.return-date-suggestions > .return-date-suggestion:active { background: var(--surface-muted); }
+.return-date-suggestions > .return-date-suggestion:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.return-date-suggestion__label { font-size: 12px; font-weight: 640; }
+.return-date-suggestion time { font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 620; }
+.return-date-suggestion__source { grid-column: 1 / -1; color: var(--muted); font-size: 10px; line-height: 1.3; }
+.return-date-fields .bonus-confirmation { display: flex; align-items: flex-start; gap: 8px; color: var(--text); font-size: 12px; font-weight: 500; line-height: 1.45; }
+.return-date-fields .bonus-confirmation input { flex: 0 0 18px; width: 18px; min-height: 18px; margin: 1px 0 0; accent-color: var(--text); }
+.workspace-form:has(.return-date-fields) > .method-option:not(.return-date-fields) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.workspace-form:has(.return-date-fields) > .method-option:not(.return-date-fields) > legend,
+.workspace-form:has(.return-date-fields) > .method-option:not(.return-date-fields) > button { grid-column: 1 / -1; }
+@media (max-width: 767px) {
+  .return-date-fields, .workspace-form:has(.return-date-fields) > .method-option:not(.return-date-fields) { grid-template-columns: minmax(0, 1fr); }
+  .return-date-suggestions > .return-date-suggestion { width: 100%; }
+  .return-date-fields > legend, .return-date-fields > .return-date-suggestions,
+  .return-date-fields > .muted-small, .return-date-fields > .bonus-confirmation,
+  .workspace-form:has(.return-date-fields) > .method-option:not(.return-date-fields) > legend,
+  .workspace-form:has(.return-date-fields) > .method-option:not(.return-date-fields) > button { grid-column: 1; }
+}
 .closure-obligation-editor { display: grid; gap: 9px; border-top: 1px solid var(--border); padding-top: 12px; }
 .closure-linked-obligations { gap: 0; container-type: inline-size; }
 .closure-linked-obligations > h3 { margin-bottom: 0; }
@@ -505,6 +532,9 @@ button { color: inherit; }
 .order-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; border: 1px solid var(--border); border-radius: 6px; padding: 11px; }
 .order-item-copy { display: grid; gap: 4px; min-width: 0; font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
 .order-item-copy > span { color: var(--muted); }
+.order-item-delivery-candidate { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; margin-top: 2px; border-left: 2px solid var(--border-strong); padding: 3px 0 3px 8px; }
+.order-item-delivery-candidate strong { color: var(--text); font-size: 11px; font-weight: 600; }
+.order-item-delivery-candidate span { color: var(--muted); font-size: 10px; }
 .unit-position { display: inline-flex; margin-left: 8px; padding: 2px 6px; border: 1px solid var(--border); color: var(--muted); font-size: 10px; font-weight: 550; line-height: 1.4; vertical-align: 1px; }
 .wallet-prerequisite { display: grid; justify-items: start; gap: 6px; }
 .inline-warning { grid-column: 1 / -1; color: var(--muted); font-size: 10px; }

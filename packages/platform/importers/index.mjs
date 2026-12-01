@@ -653,6 +653,7 @@ function parseAmazonItemRows(context, lines) {
   const fieldPatterns = {
     quantity: /^quantity\s*[:：]\s*(.*)$/i,
     lineTotal: /^(?:line\s+total|item\s+total)\s*[:：]\s*([A-Z]{3})\s+(.+)$/i,
+    asin: /^asin\s*[:：]\s*(.*)$/i,
     deliveredOn: /^(?:delivered\s+on|delivery\s+date)\s*[:：]\s*(.*)$/i,
     returnBy: /^(?:return\s+by|return\s+deadline)\s*[:：]\s*(.*)$/i,
     seller: /^(?:seller|sold\s+by)\s*[:：]\s*(.*)$/i,
@@ -716,6 +717,11 @@ function parseAmazonItemRows(context, lines) {
     const seller = labeledText(fieldPatterns.seller, "seller", "item_seller_not_supplied_by_supported_email");
     const fulfillmentMethod = labeledText(fieldPatterns.fulfillmentMethod, "fulfillment_method", "item_fulfillment_method_not_supplied_by_supported_email");
     const condition = labeledText(fieldPatterns.condition, "condition", "item_condition_not_supplied_by_supported_email");
+    const asinMatch = oneField(fieldPatterns.asin, "asin_not_supplied_by_supported_email", "multiple_item_asin_fields");
+    const rawAsin = asinMatch.values[0]?.trim().toUpperCase() ?? "";
+    const asin = /^[A-Z0-9]{10}$/.test(rawAsin)
+      ? itemFact("asin", rawAsin, asinMatch.line, "amazon_email_explicit_item_asin")
+      : unknown("asin", asinMatch.reason ?? "item_asin_invalid", asinMatch.line);
 
     const itemDate = (field, pattern, missingReason) => {
       const matched = oneField(pattern, missingReason, `multiple_item_${field}_fields`);
@@ -731,6 +737,7 @@ function parseAmazonItemRows(context, lines) {
       seller,
       fulfillmentMethod,
       condition,
+      asin,
       quantity,
       lineTotal,
       deliveredOn: itemDate("delivered_on", fieldPatterns.deliveredOn, "item_specific_delivered_date_not_found"),
@@ -805,7 +812,7 @@ const AMAZON_EVENT_ADAPTER_VERSION = "1.0.0";
  * Gmail message. This never proves that Amazon sent the message and never
  * changes a purchase, return, refund, deadline, Wallet, or merchant state.
  */
-function amazonEventCandidate(context, subject, body) {
+function amazonEventCandidate(context, subject, body, bodyLines) {
   const visibleText = `${subject}\n${body}`;
   if (!/\bamazon\.com\b/i.test(visibleText)) return null;
 
@@ -839,6 +846,28 @@ function amazonEventCandidate(context, subject, body) {
   const orderReference = reference.value
     ? value("order_reference", reference.value, "amazon_email_order_reference")
     : unknown("order_reference", reference.ambiguous ? "multiple_order_references" : "explicit_order_reference_not_found");
+  const asinLabels = bodyLines.flatMap((line, index) => {
+    const match = /^\s*asin\s*[:：]\s*(.*?)\s*$/i.exec(line);
+    return match ? [{ raw: match[1], line: index + 1 }] : [];
+  });
+  const normalizedAsins = asinLabels.map(({ raw }) => raw.trim().toUpperCase());
+  const distinctAsins = [...new Set(normalizedAsins)];
+  const invalidAsin = normalizedAsins.some((asin) => !/^[A-Z0-9]{10}$/.test(asin));
+  const eventItemReference = asinLabels.length === 0 || invalidAsin || distinctAsins.length !== 1
+    ? {
+      kind: "asin",
+      value: null,
+      status: "unknown",
+      reason: asinLabels.length === 0 ? "explicit_item_asin_not_found"
+        : invalidAsin ? "explicit_item_asin_invalid" : "multiple_item_asins",
+      provenance: locatorSource(context, { field: "item_reference_asin", template: "amazon-message-event-v1", observedCount: asinLabels.length }, "amazon_email_explicit_event_item_asin"),
+    }
+    : {
+      kind: "asin",
+      value: distinctAsins[0],
+      status: "unverified",
+      provenance: locatorSource(context, { field: "item_reference_asin", template: "amazon-message-event-v1", bodyLine: asinLabels[0].line, observedCount: asinLabels.length }, "amazon_email_explicit_event_item_asin"),
+    };
   const labeledReturnDate = (field, pattern, extraction) => {
     if (!classifiedTypes.includes("return")) return unknown(field, "not_a_return_event", { field, template: "amazon-return-date-v1" });
     const matches = [...visibleText.matchAll(pattern)];
@@ -912,6 +941,7 @@ function amazonEventCandidate(context, subject, body) {
       : unknown("event_type", "multiple_event_types_in_one_message"),
     matchedEventTypes: matchedTypes,
     orderReference,
+    ...(eventType === "delivery" ? { itemReference: eventItemReference } : {}),
     eventDate,
     returnAuthorizedOn,
     returnCompletionDeadline,
@@ -1027,7 +1057,7 @@ export async function parseEml(input, options = {}) {
     ? amazonOrderCandidate(context, subject, body, bodyLines)
     : null;
   const amazonEvent = authorizedMailbox
-    ? amazonEventCandidate(context, subject, body)
+    ? amazonEventCandidate(context, subject, body, bodyLines)
     : null;
   const returnReceipt = authorizedMailbox
     ? returnReceiptCandidate(context, subject, bodyLines.join("\n"))

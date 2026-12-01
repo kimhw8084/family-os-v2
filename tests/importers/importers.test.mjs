@@ -465,6 +465,63 @@ test("T-PL-AMZ-ITEMS-02 PR002, PR028: spoofed sender, template drift, malformed 
   assert.doesNotMatch(JSON.stringify(ambiguous), /99\.99/, "unlabeled item price is not repurposed as order total");
 });
 
+test("PR029: an item ASIN is retained only from one explicit label inside that order item block", async () => {
+  const explicit = await parseEml({ bytes: bytes([
+    "From: spoofed@amazon.com", "Subject: Amazon.com order confirmation", "Content-Type: text/plain; charset=utf-8", "",
+    "Amazon.com order confirmation", "Order # 123-1234567-1234567", "Order Date: 2026-11-25", "Order Total: USD 9.99",
+    "Item: Synthetic cable", "Quantity: 1", "ASIN: B012345678", "Line total: USD 9.99",
+  ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
+  const row = explicit.observations[0].amazonOrderCandidate.items.value[0];
+  assert.equal(row.asin.value, "B012345678");
+  assert.equal(row.asin.status, "unverified");
+  assert.equal(row.asin.provenance.extraction, "amazon_email_explicit_item_asin");
+  const normalized = normalizeAmazonGmailCandidate(explicit, {
+    sourceId: source.sourceId, evidenceId: source.evidenceId, contentSha256: "a".repeat(64), capturedAt: source.capturedAt,
+  });
+  assert.equal(normalized.orders[0].items[0].payload.asin.value, "B012345678");
+  assert.equal(normalized.orders[0].items[0].payload.asin.status, "unverified");
+
+  const titleAndUrl = await parseEml({ bytes: bytes([
+    "From: spoofed@amazon.com", "Subject: Amazon.com order confirmation", "Content-Type: text/plain; charset=utf-8", "",
+    "Amazon.com order confirmation", "Order # 123-1234567-1234567", "Order Date: 2026-11-25", "Order Total: USD 9.99",
+    "Item: Synthetic cable B012345678", "https://amazon.example/dp/B012345678", "Quantity: 1", "Line total: USD 9.99",
+  ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
+  assert.equal(titleAndUrl.observations[0].amazonOrderCandidate.items.value[0].asin.value, null,
+    "title and product URL text cannot impersonate an explicit ASIN label");
+});
+
+test("PR029: delivery item references require one explicit, valid ASIN and remain unverified", async () => {
+  const parseDelivery = (body) => parseEml({ bytes: bytes([
+    "From: spoofed@amazon.com", "Subject: Amazon.com delivered", "Content-Type: text/plain; charset=utf-8", "", body,
+  ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
+  const one = await parseDelivery([
+    "Amazon.com", "Delivered on: 2026-11-26", "Order # 123-1234567-1234567", "ASIN: B012345678",
+  ].join("\r\n"));
+  const candidate = one.observations[0].amazonEventCandidate;
+  assert.equal(candidate.eventType.value, "delivery");
+  assert.deepEqual({ kind: candidate.itemReference.kind, value: candidate.itemReference.value, status: candidate.itemReference.status }, {
+    kind: "asin", value: "B012345678", status: "unverified",
+  });
+  assert.equal(candidate.itemReference.provenance.extraction, "amazon_email_explicit_event_item_asin");
+  assert.equal(candidate.sourceTrust, "unverified");
+  assert.equal(candidate.coverageStatus, "unknown");
+  assert.equal(candidate.canonicalEffects.value, false);
+
+  const multiple = await parseDelivery([
+    "Amazon.com", "Delivered on: 2026-11-26", "Order # 123-1234567-1234567",
+    "ASIN: B012345678", "ASIN: B087654321",
+  ].join("\r\n"));
+  assert.equal(multiple.observations[0].amazonEventCandidate.itemReference.value, null,
+    "a message mentioning more than one item identifier stays unmatched");
+  assert.equal(multiple.observations[0].amazonEventCandidate.itemReference.status, "unknown");
+
+  const urlOnly = await parseDelivery([
+    "Amazon.com", "Delivered on: 2026-11-26", "Order # 123-1234567-1234567", "https://amazon.example/dp/B012345678",
+  ].join("\r\n"));
+  assert.equal(urlOnly.observations[0].amazonEventCandidate.itemReference.value, null,
+    "ASIN-like URL text is never an item reference");
+});
+
 test("T-PR004-AMAZON-EVENTS-01 PR004, PL043-PL045, PR028: authorized Gmail message events remain independently typed, sourced and unverified", async () => {
   const fixtures = [
     ["order_confirmation", "Amazon.com order confirmation", "Amazon.com order confirmation\r\nOrder # 123-1234567-1234567", null],
