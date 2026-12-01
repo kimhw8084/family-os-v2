@@ -1,10 +1,4 @@
-# Family OS v2
+# Family OS v2 — Codex handoff
+This is a complete project design package, not a running production app. Extract the ZIP, open this directory in Codex and paste GOAL.txt (under 4000 characters). Start with `python3 tools/check_bundle.py`. Root AGENTS and master override old standalone wallet architecture/goal; wallet reference files preserved byte-for-byte. All 971 requirements are binding. No actual household data, passwords, keys or live integrations included. Use private local source control. The goal builds and qualifies both modules before expansion. Design preview is synthetic, not a tested production app.
 
-Private-first household wallet and purchase automation. This public repository is an engineering work in progress, not a qualified production or household deployment.
-
-- [Application setup and architecture](APP_README.md)
-- [Current engineering and live-readiness status](PUBLIC_STATUS.md)
-- [Owner setup runbook](RUNBOOK.md)
-- [Binding requirements and qualification gates](qualification/)
-
-Development and test data are synthetic. Keep live household records, OAuth secrets, encryption keys, source artifacts, backups, and operational logs outside Git. Do not use this checkout with real financial or retailer accounts until the published gates and household authorization steps pass.
+Read order: AGENTS.md; master/MASTER.md; master/requirements.json (CSV/MD equivalent); master/ARCHITECTURE.md; master/SOURCES.md; modules/purchases/DOMAIN.md; design/DESIGN.md and screens.md; qualification/ACCEPTANCE.md and SCENARIOS.md; preserved modules/wallet. `design/preview.html` is interactive static reference, wallet's own preview under modules/wallet/design. `qualification/traceability.csv` begins unimplemented. `fixtures/scenarios.json` supplies independent minimum oracles. Codex must implement actual tests and live qualification; package validation only checks consistency/integrity. Owner decisions pending: authorized data sources, host/device setup, exact permissions, real account coverage. No mandatory subscriptions; free fallback required. Do not initiate financial or retailer actions. Future family modules excluded from v2 but shared architecture extensible.

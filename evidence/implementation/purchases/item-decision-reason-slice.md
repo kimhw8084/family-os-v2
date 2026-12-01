@@ -12,13 +12,13 @@ Status: implemented, synthetic engineering evidence only. Requirement `PR064` re
 
 ## Verification
 
-- Focused purchase repository suite: 16 passed, 0 failed/skipped — [`item-decision-reason-tests.log`](~/.codex/worktrees/familyos-wallet-purchase-effects/family-os/evidence/implementation/purchases/item-decision-reason-tests.log), SHA-256 `4024e7408fdb9d9848ef491e04465182bcb11093acbe8175c2a8f3675c1169ad`.
-- Full root unit suite: 268 passed, 0 failed/skipped — [`p12-purchase-reasons-unit.log`](~/.codex/worktrees/familyos-wallet-purchase-effects/family-os/evidence/logs/p12-purchase-reasons-unit.log), SHA-256 `1ab403e4bb00cb5b3e2786546bdd810ffbde1b17e143f84265c14aa2cb92500d`.
-- Per-unit decision and cited deadline journey: Chromium/WebKit desktop/mobile 4/4, 0 skips — [`p12-decision-reason-e2e-verified.log`](~/.codex/worktrees/familyos-wallet-purchase-effects/family-os/evidence/logs/p12-decision-reason-e2e-verified.log), SHA-256 `e79372465908558d2892de98566f55861e35821526b998f14f1c1f3386c79954`.
-- Refund blocker closure journey: Chromium/WebKit desktop/mobile 4/4, 0 skips — [`p12-wallet-closure-refund-e2e-final.log`](~/.codex/worktrees/familyos-wallet-purchase-effects/family-os/evidence/logs/p12-wallet-closure-refund-e2e-final.log), SHA-256 `3fd65ea02e0ae4c4286f9c0afd3b594797ac04c3294c6f2864f21302d05110f7`.
-- Strict TypeScript check and production build passed: `evidence/logs/p12-purchase-reasons-typecheck.log` (SHA-256 `de5c52bedbfc6afd65e568572cb7171c357256ab4184b6c2d49eeccf7e025e73`) and `evidence/logs/p12-purchase-reasons-build.log` (SHA-256 `722f45cda186f566bb8e0e184b7920ae82a82f237b6f615034d6354c3dbe202d`).
-- Screenshots: `evidence/screens/purchase-order-decisions-{chromium-desktop,webkit-desktop,chromium-mobile,webkit-mobile}.png` and `evidence/screens/wallet-closure-{chromium-desktop,webkit-desktop,chromium-mobile,webkit-mobile}.png`.
+- Focused purchase repository suite: 16 passed, 0 failed/skipped.
+- Full root unit suite: 268 passed, 0 failed/skipped.
+- Per-unit decision and cited deadline journey: Chromium/WebKit desktop/mobile 4/4, 0 skips.
+- Refund blocker closure journey: Chromium/WebKit desktop/mobile 4/4, 0 skips.
+- Strict TypeScript check and production build passed.
+- Rendered desktop and mobile states were reviewed. Exact local logs, screenshots, hashes, and implementation checkout identifiers are retained in the private engineering workspace and are not reproduced in this public note.
 
 The first browser attempt sent JSON `null` for an omitted reason; the route correctly rejected it. The UI now omits the optional field. The failed run remains in `evidence/logs/p12-decision-reason-e2e.log`, and successful retries are retained beside it.
 
-Implementation commit: `3d51b793db8f065af80c7e0b3af01145768a422b`.
+Implementation commit identifiers are retained in the private engineering record.

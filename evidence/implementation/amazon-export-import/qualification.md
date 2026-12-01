@@ -17,7 +17,7 @@
 | Exact-release verifier | blocked as expected: 0/971 `PASS_ENGINEERING`, 981 failures, no release commit | `exact-release-audit.log` |
 | Visual review | one WebKit sticky-header translucency issue found and fixed; refreshed screenshots and an opaque-header/viewport regression assertion are in the local-scanner suite | `independent-review.md`; `../../screens/amazon-export-clean-scan-*`; `../../screens/amazon-export-eicar-quarantined-*` |
 
-The local scanner used ClamAV 1.5.5 with the refreshed daily database recorded in `freshclam-update.log`. In synthetic browser flows, a documented-shape ZIP was scanned clean, previewed, and saved as an idempotent private `pending_review`; an EICAR test string inside a synthetic ZIP was quarantined and never previewed or written to canonical orders. The ordinary browser profile still deliberately points at a missing scanner and proves that upload processing remains fail-closed without one. Scanner path: `/opt/homebrew/bin/clamscan`, selected explicitly for the local-only run.
+The local scanner used ClamAV 1.5.5 with a refreshed signature database. In synthetic browser flows, a documented-shape ZIP was scanned clean, previewed, and saved as an idempotent private `pending_review`; an EICAR test string inside a synthetic ZIP was quarantined and never previewed or written to canonical orders. The ordinary browser profile deliberately uses a missing scanner and proves that upload processing remains fail-closed without one. Scanner installation and freshness on another host remain unqualified.
 
 ## Implemented boundary
 

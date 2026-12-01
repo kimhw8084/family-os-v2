@@ -1,6 +1,6 @@
 # P0 OSS and source-data evaluation
 
-Evaluation date: 2026-11-26. No external service account was created and no paid API or service was used. Candidate repositories were cloned to `/tmp/family-os-eval-*`; local app source remains unmodified.
+Evaluation date: 2026-11-26. No external service account was created and no paid API or service was used. Candidate repositories were cloned to temporary directories outside the application checkout; local app source remained unmodified.
 
 ## Wallet/product candidates
 

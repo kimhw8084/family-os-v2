@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Playwright } from "@playwright/test";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
 
 const origin = process.env.FAMILY_OS_ORIGIN || "http://127.0.0.1:3100";
 const testDirectory = process.env.FAMILY_OS_E2E_DATA_DIR!;
@@ -20,6 +21,43 @@ test("PL003, PL010: private pages redirect unauthenticated requests to sign-in",
     await page.goto(`${origin}/wallet/benefits`);
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  } finally { await context.close(); }
+});
+
+test("PL001: first-owner setup is private, understandable, and rejects a wrong bootstrap token", async ({ browser }, testInfo) => {
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  try {
+    const page = await context.newPage();
+    await page.goto(`${origin}/setup`);
+    await expect(page.getByRole("heading", { name: "Create your household" })).toBeVisible();
+    await expect(page.getByText(/one-time bootstrap token stored on the private host/i)).toBeVisible();
+    const token = page.getByLabel("One-time bootstrap token");
+    const password = page.getByLabel("Password");
+    await expect(token).toBeVisible();
+    await expect(page.getByLabel("Household name")).toBeVisible();
+    await expect(page.getByLabel("Your name")).toBeVisible();
+    await expect(page.getByLabel("Email")).toBeVisible();
+    expect(await token.getAttribute("type")).toBe("password");
+    expect(await token.getAttribute("autocomplete")).toBe("one-time-code");
+    expect(await password.getAttribute("type")).toBe("password");
+    await expect(page.getByText(/financial and retailer passwords are never requested/i)).toBeVisible();
+
+    const screenshotDirectory = resolve("evidence/screens");
+    await mkdir(screenshotDirectory, { recursive: true });
+    await page.screenshot({ path: join(screenshotDirectory, `pl001-first-owner-setup-${testInfo.project.name}.png`), fullPage: true });
+
+    await token.fill("invalid-synthetic-bootstrap-token-0000000000000000000000");
+    await page.getByLabel("Household name").fill("Synthetic Setup Test");
+    await page.getByLabel("Your name").fill("Synthetic Owner");
+    await page.getByLabel("Email").fill("first-owner@example.test");
+    await password.fill("Synthetic-Only-Password-001!");
+    const rejectedRequest = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === "/api/v1/bootstrap" && response.request().method() === "POST");
+    await page.getByRole("button", { name: "Create your household" }).click();
+    expect((await rejectedRequest).status()).toBe(403);
+    await expect(page.locator("p.auth-error[role='alert']")).toHaveText("The bootstrap token is invalid.");
+    await expect(page).toHaveURL(`${origin}/setup`);
+    expect(await context.cookies(origin)).toEqual([]);
   } finally { await context.close(); }
 });
 

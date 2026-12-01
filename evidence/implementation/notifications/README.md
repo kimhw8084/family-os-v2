@@ -41,28 +41,11 @@ All test data and browser subscriptions were synthetic. No VAPID credentials wer
 | `tests/platform/push-notifications.test.mjs` | 9 ID-level tests: consent/encryption, owner isolation, schedule replay, DST/date determinism, generic payload, current permission checks, missing/revoked subscriptions, endpoint failure, retry/outage, API origin checks, VAPID validation, and persistent worker invocation |
 | `tests/e2e/push-settings.spec.ts` | Settings fallback, explicit-only permission prompt, opt-out, denied browser permission, and generic failure recovery in all four browser profiles. Push Manager and API surfaces are synthetic/mocked; this is not provider or physical-device delivery qualification. |
 
-The repository E2E launcher requires its data directory to be a direct child of `os.tmpdir()`. On this Mac that resolved under `/var/folders/.../T`; `/tmp/family-os-push` is rejected by the launcher. Browser tests used unique port **3114** and an isolated directory under that system temp root.
+The repository E2E launcher requires its data directory to be a direct child of `os.tmpdir()`. Browser tests used a unique port and an isolated directory under the system temp root.
 
 ### Logs and screenshots
 
-SHA-256 digests are recorded here so these local artifacts can be checked after handoff.
-
-| Artifact | SHA-256 |
-| --- | --- |
-| `evidence/implementation/notifications/unit.log` | `856b9e5fa36afa68e5649bad007f03327dee3c5aab2e4b20ac461710a9b41e8b` |
-| `evidence/implementation/notifications/typecheck.log` | `2606db412423aa6f74f86ac4136d1db8d781faa2a693245c1024c6c5c65082c3` |
-| `evidence/implementation/notifications/build.log` | `d23dfb2444516a575cc9b2755fcc0bae2cca795134b0ac10ae30be6f4a394558` |
-| `evidence/implementation/notifications/e2e.log` | `a3565e99409c2c70de9c0780341d2e27515383261e7d280b5e514e6fbb9aafe6` |
-| `tests/platform/push-notifications.test.mjs` | `4d42358a96c3388a59078608dd47bd6096689ef7dc717221e48935d483900bdd` |
-| `tests/e2e/push-settings.spec.ts` | `2de5ddba1c5981884699c356c9e76be07af4b731af4fe7e95cb5abfbcfa32ad1` |
-| `push-settings-fallback-chromium-desktop.png` | `6b027a6a1a0ce7929804a0c582bc502f78f3d3e29e1e7b2ce764d38b021e3f1c` |
-| `push-settings-fallback-chromium-mobile.png` | `7059b09ad3b2a86b77b85a4fe8d548477887525fb7e52dd2c85d7531cbee241b` |
-| `push-settings-fallback-webkit-desktop.png` | `22f5c7f8cab2898eedd25a24b2b564be40e99a139cb92dbd660d5d7d78e0f694` |
-| `push-settings-fallback-webkit-mobile.png` | `11be524ae1ed8431cc358f40ed4a2c4e3037cedb0615aa1b053dd162cc59fdf9` |
-| `push-settings-consent-chromium-desktop.png` | `498229bcdd92fc6d10af9e23ecbaadfebf7d0c59f9539e141d8c715a5de321c7` |
-| `push-settings-consent-chromium-mobile.png` | `2d2720efd0b10c866cc319cbc5ee9e5c00b83ced9bcc104e9e67e8785a4fd9ea` |
-| `push-settings-consent-webkit-desktop.png` | `a8ae02b652e3b40f243204dcc621ca589fe5b26ace54c1220fe2b71828e9dbea` |
-| `push-settings-consent-webkit-mobile.png` | `2b51ea4d76ba75d4c6d24c188adcb245c9382645acefd13879516ac9d0e066db` |
+Exact local logs, screenshots, and artifact hashes are retained in the private engineering workspace. Public evidence records describe synthetic test scope and results without workstation-specific identifiers.
 
 ## Candidate requirement traceability
 
