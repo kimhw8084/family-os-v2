@@ -15,13 +15,16 @@ When a reliable connector can surface a candidate but the owner must still verif
 ## Empty states and household overview
 
 - Do not place a generic empty state in another rounded card. Keep it in a constrained desktop reading column with a quiet top and bottom rule and one direct next action. Add a status line only when it clarifies a domain decision; do not repeat global source coverage on unrelated empty screens. On desktop, place the action beside the explanation; on phones, use the available width and stack it below with a 44px target.
-- Treat the household overview as a compact ledger. Group top-line measures with shared dividers rather than separate metric cards, keep unavailable values as em dashes, and put the evidence boundary in the short note under each measure.
-- Show the return lifecycle as four named evidence steps—item decision, merchant authorization, package acceptance, refund posting. Use source-specific absence labels; never imply a generic return window, eligibility, completed return, or expected money.
-- Verify the overview at desktop and phone widths, and assert the divider-led/no-card structure so future routes do not fall back to generic container stacks.
+- Build the household overview from authenticated, persisted action, wallet, and connector APIs. Keep each request private and uncached; treat an unavailable read as its own retryable state, never as zero or disconnected.
+- Group counts with shared dividers, not metric cards. Label member-scoped records accurately, avoid unsupported money totals, and show exact task dates only with their source status. Unknown timing stays explicit.
+- Keep the desktop overview summary as one divider-led row; on phones, reflow the same facts into a compact, readable ledger so labels and evidence notes do not compete in three narrow columns.
+- Show provider connection state separately from account/history coverage. A connected feed always retains `Coverage unknown` until reconciled; a last successful read timestamp does not prove completeness or freshness.
+- Lead with next actions and the visible card inventory, then show mailbox/issuer source health. Keep source setup and file backfill available in the empty state, without sending owners to routine manual data entry.
+- Verify the overview at desktop and phone widths, including persisted data after reload, disconnected sources, partial API failures, 44px touch targets, and no horizontal overflow. Keep its divider-led structure so future routes do not fall back to generic container stacks.
 - For an automation-first workflow, lead a true empty state with the authorized source setup path; keep file upload as an explicit backfill. A source-first action does not imply the source is connected or complete.
 - Name the automated work in human terms. State whether a supported source creates a private review or updates canonical household state, and say when routine manual entry is no longer needed. Keep the opt-in unchecked until its disclosure is read; identify facts that remain unverified.
 - Separate an empty collection from an unavailable read. When the query fails, retain the error state and retry action without rendering “no records” or a source-coverage conclusion.
-- Evidence: `tests/e2e/purchase-orders-empty.spec.mjs`, `evidence/implementation/design-refinement/orders-empty-screenshots.sha256`, and ADR-060. Synthetic data only.
+- Evidence: `tests/e2e/household-overview.spec.ts`, `tests/e2e/screen-contracts.spec.ts`, and ADR-060. Browser records are synthetic; no live source coverage is represented.
 
 ## Role-aware private health
 

@@ -100,16 +100,19 @@ test.describe("Family OS screen contracts", () => {
     });
   }
 
-  test("overview has no made-up financial amounts and shows an honest empty state", async ({ page }) => {
+  test("overview uses persisted household records and keeps unknown coverage explicit", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Household overview" })).toBeVisible();
-    await expect(page.locator(".overview-metric")).toHaveCount(4);
+    await expect(page.locator('dl[aria-label="Your household workspace"] > div')).toHaveCount(3);
     await expect(page.getByText("$9,640")).toHaveCount(0);
     await expect(page.getByText("$84.99")).toHaveCount(0);
-    await expect(page.getByText("not connected", { exact: false }).first()).toBeVisible();
-    await expect(page.getByRole("link", { name: "Set up a source" })).toHaveAttribute("href", "/integrations");
-    await expect(page.getByRole("heading", { name: "Return lifecycle" })).toBeVisible();
-    await expect(page.locator(".return-pipeline-stages")).toContainText("No issuer source");
+    await expect(page.getByRole("heading", { name: "Next actions" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Card inventory" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Source health" })).toBeVisible();
+    await expect(page.getByText("Not connected", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(/Coverage stays unknown until each source is reconciled\./)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Refresh overview" })).toBeVisible();
+    await expect(page.getByText("Return lifecycle", { exact: true })).toHaveCount(0);
   });
 
   test("generic empty states use a divider-led reading column", async ({ page }) => {

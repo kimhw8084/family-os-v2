@@ -15,6 +15,7 @@ import { WalletLedger } from "./wallet-ledger";
 import { SourceCoverage } from "./source-coverage";
 import { SystemHealth } from "./system-health";
 import { WalletTransactions } from "./wallet-transactions";
+import { HouseholdOverview } from "./household-overview";
 
 function EmptyPanel({ screen }: { screen: Screen }) {
   return (
@@ -29,34 +30,6 @@ function EmptyPanel({ screen }: { screen: Screen }) {
       {screen.path === "/" && <div className="status-line"><span className="status-mark" aria-hidden="true" /><span>Source coverage: <strong>not connected</strong>. No household records have been reconciled.</span></div>}
     </section>
   );
-}
-
-function Overview({ screen }: { screen: Screen }) {
-  const metrics = [
-    ["Realized net rewards", "—", "Requires posted evidence"],
-    ["Refund principal", "—", "Not household profit"],
-    ["Open purchase decisions", "—", "No order source"],
-    ["Wallet credits", "—", "Terms not loaded"],
-  ];
-  return <>
-    <dl className="overview-metrics" aria-label="Household overview totals">
-      {metrics.map(([label, value, note]) => <div className="overview-metric" key={label}>
-        <dt>{label}</dt><dd aria-label={`${label}: unavailable`}><span>{value}</span><small>{note}</small></dd>
-      </div>)}
-    </dl>
-    <div className="overview-workspace">
-      <EmptyPanel screen={screen} />
-      <section className="return-pipeline" aria-labelledby="return-pipeline-title">
-        <div className="return-pipeline-heading"><div><h2 id="return-pipeline-title">Return lifecycle</h2><p>Each step needs its own source evidence.</p></div><Link href="/returns" aria-label="Open returns">Open</Link></div>
-        <ol className="return-pipeline-stages">
-          <li><span>01</span><div><strong>Item decision</strong><small>No order source</small></div></li>
-          <li><span>02</span><div><strong>Merchant authorization</strong><small>No return source</small></div></li>
-          <li><span>03</span><div><strong>Package accepted</strong><small>No carrier source</small></div></li>
-          <li><span>04</span><div><strong>Refund posted</strong><small>No issuer source</small></div></li>
-        </ol>
-      </section>
-    </div>
-  </>;
 }
 
 export function ScreenSurface({ screen }: { screen: Screen }) {
@@ -115,6 +88,6 @@ export function ScreenSurface({ screen }: { screen: Screen }) {
     <div className="page-heading">
       <div><div className="eyebrow">{screen.eyebrow}</div><h1>{screen.title}</h1><p>{screen.description}</p></div>
     </div>
-    {screen.path === "/" ? <Overview screen={screen} /> : <div className="grid page-content-grid"><EmptyPanel screen={screen} /></div>}
+    {screen.path === "/" ? <HouseholdOverview /> : <div className="grid page-content-grid"><EmptyPanel screen={screen} /></div>}
   </>;
 }
