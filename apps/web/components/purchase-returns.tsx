@@ -10,6 +10,7 @@ type ReturnPackage = { packageRef: string; version: number; state: string; detai
 type ReturnCase = { caseRef: string; version: number; state: string; details: { merchantReturnId: string | null; returnDates?: { authorizedOn: { date: string; evidenceArtifactRef: string; evidenceStatus: string; sourceFactStatus: string; datePrecision: string; timezone: string | null } | null; completionDeadline: { date: string; evidenceArtifactRef: string; evidenceStatus: string; sourceFactStatus: string; datePrecision: string; timezone: string | null } | null }; methods: Method[]; selectedMethodId: string | null; selection: { confirmedByOwner: boolean } | null }; packages: ReturnPackage[] };
 type Intent = { intentRef: string; itemRef: string; itemVersion: number; desiredOutcome: string; itemObservation: Record<string, unknown>; returnDateCandidates: ReturnDateCandidate[]; returnCase: ReturnCase | null };
 type Workspace = { intents: Intent[]; evidenceArtifacts: Evidence[]; sourceCoverage: string; externalActionsSubmitted: boolean };
+type ReturnFactDisplay = { value: string; note: string; status: string };
 type MethodDraft = { name: string; terms: string; kind: string; network: string; feeMinor: string; feeCurrency: string; packageRequired: string; labelRequired: string };
 type ReturnDraft = { merchantReturnId: string; methods: MethodDraft[]; trackingNumber: string; evidenceRef: string; labelValidUntil: string; returnAuthorizedOn: string; returnAuthorizedEvidenceRef: string; returnCompletionDeadline: string; returnCompletionEvidenceRef: string; returnDatesReviewed: boolean };
 
@@ -30,6 +31,26 @@ function fact(record: Record<string, unknown>, key: string) {
   return String(field.value);
 }
 
+function itemFact(record: Record<string, unknown>, key: string) {
+  const entry = record[key];
+  if (!entry || typeof entry !== "object" || !("status" in entry)) {
+    return { value: "Unknown", note: "No source confirmation", status: "unknown" };
+  }
+  const field = entry as { value?: unknown; status: string; reason?: string };
+  if (field.value === null || field.value === undefined || field.value === "") {
+    const note = ({
+      item_specific_delivered_date_not_found: "No date confirmed for this item",
+      item_specific_return_by_date_not_found: "No item deadline found",
+      merchant_item_eligibility_not_established_by_email: "Email does not confirm eligibility",
+    } as Record<string, string>)[field.reason ?? ""] ?? "No source confirmation";
+    return { value: "Unknown", note, status: "unknown" };
+  }
+  const note = field.status === "confirmed" || field.status === "verified" ? "Confirmed"
+    : field.status === "owner_asserted" ? "Owner reported"
+      : "Unverified source detail";
+  return { value: String(field.value), note, status: field.status };
+}
+
 function triState(value: string): boolean | null { return value === "yes" ? true : value === "no" ? false : null; }
 
 const safeEvents: Record<string, string[]> = {
@@ -45,6 +66,7 @@ export function PurchaseReturns() {
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
   const [drafts, setDrafts] = useState<Record<string, ReturnDraft>>({});
+  const [expandedDetails, setExpandedDetails] = useState<Record<string, boolean>>({});
   const [evidenceFor, setEvidenceFor] = useState("");
   const recoveryTargetHandled = useRef(false);
 
@@ -114,14 +136,19 @@ export function PurchaseReturns() {
     <section className={styles.workspace}>
       <header className={styles.intro}>
         <h2>Open return decisions</h2>
-        <p>Confirm the retailer’s options, then record them here. Family OS never submits a return or creates a label.</p>
+        <p>Mailbox evidence can suggest dates. Retailer authorization and return actions stay with you.</p>
       </header>
-      <p className={styles.safety}><span aria-hidden="true" /><span><strong>Unknown by default.</strong> Policy, deadlines, eligibility, carrier acceptance, and refund timing stay unknown. Methods and statuses are owner-reported until evidence is attached.</span></p>
+      <p className={styles.safety}><span aria-hidden="true" /><span><strong>Unknown by default.</strong> A message can suggest a date, but it cannot confirm item eligibility or a return method.</span></p>
       {message && <p className="form-message" role="status" aria-live="polite">{message}</p>}
       {loading ? <p role="status">Loading owner return records…</p> : workspace.intents.length === 0 ? <div className="empty-box"><h3 className="empty-title">No current return decisions</h3><p className="empty-copy">Mark an imported item return or exchange in Orders. That creates an internal intent only.</p><a className="button" href="/orders">Review orders</a></div> :
         <div className="import-list">{workspace.intents.map((intent) => {
           const current = draft(intent.intentRef); const returnCase = intent.returnCase;
           const name = fact(intent.itemObservation, "itemName");
+          const delivered = itemFact(intent.itemObservation, "deliveryDate");
+          const returnDeadline = itemFact(intent.itemObservation, "returnDeadline");
+          const eligibility = itemFact(intent.itemObservation, "returnEligibility");
+          const summaryFacts: Array<[string, ReturnFactDisplay]> = [["Delivered", delivered], ["Return by", returnDeadline], ["Eligibility", eligibility]];
+          const detailsExpanded = expandedDetails[intent.intentRef] === true;
           const ownerDecision = intent.itemObservation.ownerDecision as { reason?: unknown; reasonStatus?: unknown } | undefined;
           const setDateCandidate = (candidate: ReturnDateCandidate) => setDrafts((state) => {
             const previous = state[intent.intentRef] ?? current;
@@ -130,10 +157,30 @@ export function PurchaseReturns() {
               : { ...previous, returnCompletionDeadline: candidate.date, returnCompletionEvidenceRef: candidate.evidenceArtifactRef, returnDatesReviewed: false } };
           });
           return <article className="import-card" key={intent.intentRef}>
-            <div className="import-card-header"><div><strong>{name}</strong><div className="muted-small">{intent.desiredOutcome} · item {intent.itemRef.slice(0, 8)} · source coverage unknown</div></div><span className="state-chip">{returnCase?.state ?? "intent only"}</span></div>
-            <p className="muted-small">Delivered: {fact(intent.itemObservation, "deliveryDate")} · item deadline: {fact(intent.itemObservation, "returnDeadline")} · eligibility: {fact(intent.itemObservation, "returnEligibility")}</p>
-            {ownerDecision && <p className="muted-small">Owner decision reason: {typeof ownerDecision.reason === "string" && ownerDecision.reason ? ownerDecision.reason : "unknown (not provided)"} · {ownerDecision.reasonStatus === "owner_asserted" ? "owner asserted" : "unknown"}</p>}
-            {!returnCase ? <form className="workspace-form" onSubmit={(event) => {
+            <div className="import-card-header"><div><strong>{name}</strong><div className="muted-small">{intent.desiredOutcome} requested</div></div><span className="state-chip">{returnCase?.state ?? "intent only"}</span></div>
+            <dl className={styles.itemFacts} aria-label="Return facts">
+              {summaryFacts.map(([label, display]) => <div className={styles.itemFact} key={label}>
+                <dt>{label}</dt><dd data-status={display.status}>{display.value}</dd><small>{display.note}</small>
+              </div>)}
+            </dl>
+            {typeof ownerDecision?.reason === "string" && ownerDecision.reason.trim().length > 0 && <p className={styles.decisionNote}><span>Decision note</span>{ownerDecision.reason}</p>}
+            {!returnCase && <>
+              {intent.returnDateCandidates.length > 0 && <section className={styles.dateSuggestions} aria-label="Possible dates from authorized email">
+                <div className={styles.dateSuggestionHeading}><strong>Dates from email</strong><span>Order matched; item match unconfirmed</span></div>
+                <div className={styles.dateSuggestionList}>{intent.returnDateCandidates.map((candidate, index) => <button key={`${candidate.kind}-${candidate.evidenceArtifactRef}-${index}`} className={styles.dateSuggestion} type="button" aria-label={`Use ${candidate.kind === "authorization" ? "authorization date" : "completion deadline"} · ${candidate.date} · ${candidate.source === "gmail" ? "Gmail" : "Outlook"}${candidate.accountLabel ? ` · ${candidate.accountLabel}` : ""}`} onClick={() => {
+                  setDateCandidate(candidate);
+                  setExpandedDetails((state) => ({ ...state, [intent.intentRef]: true }));
+                }}>
+                  <span>{candidate.kind === "authorization" ? "Authorization" : "Return deadline"}</span>
+                  <time dateTime={candidate.date}>{candidate.date}</time>
+                  <small>{candidate.source === "gmail" ? "Gmail" : "Outlook"} · unverified</small>
+                </button>)}</div>
+              </section>}
+              <button className={styles.detailToggle} type="button" aria-expanded={detailsExpanded} aria-controls={`return-details-${intent.intentRef}`} onClick={() => setExpandedDetails((state) => ({ ...state, [intent.intentRef]: !detailsExpanded }))}>
+                <span>{detailsExpanded ? "Close retailer details" : "Add retailer details"}</span><span aria-hidden="true">{detailsExpanded ? "−" : "+"}</span>
+              </button>
+            </>}
+            {!returnCase ? <form id={`return-details-${intent.intentRef}`} className="workspace-form" onSubmit={(event) => {
               event.preventDefault();
               if (current.methods.length === 0 || current.methods.some((method) => !method.name.trim())) { setMessage("Enter each method the merchant actually presented to you."); return; }
               if (current.returnAuthorizedOn && !current.returnAuthorizedEvidenceRef) { setMessage("Attach clean evidence for the authorization date before saving it."); return; }
@@ -147,18 +194,11 @@ export function PurchaseReturns() {
                 returnAuthorizedOn: current.returnAuthorizedOn || null, returnAuthorizedEvidenceRef: current.returnAuthorizedEvidenceRef || null,
                 returnCompletionDeadline: current.returnCompletionDeadline || null, returnCompletionEvidenceRef: current.returnCompletionEvidenceRef || null,
                 returnDatesReviewed: current.returnDatesReviewed }, intent.intentRef, "Return details and reviewed dates saved as owner assertions. No merchant action was submitted.");
-            }}>
-              <strong>Record merchant authorization details</strong>
+            }} hidden={!detailsExpanded}>
+              <strong>Retailer authorization</strong>
+              <p className="muted-small">Save only the options and dates the retailer actually showed you.</p>
               <label>Merchant return ID, if shown<input maxLength={120} value={current.merchantReturnId} onChange={(event) => setDrafts((state) => ({ ...state, [intent.intentRef]: { ...current, merchantReturnId: event.target.value } }))} placeholder="Leave unknown if not provided" /></label>
               <fieldset className="method-option return-date-fields"><legend>Authorization and completion dates</legend>
-                {intent.returnDateCandidates.length > 0 ? <div className="return-date-suggestions" aria-label="Dates extracted from authorized mail">
-                  <p className="muted-small">Order reference matched; item match is unavailable. Sender and coverage remain unverified. Use a date only after confirming it applies to this item.</p>
-                  {intent.returnDateCandidates.map((candidate, index) => <button key={`${candidate.kind}-${candidate.evidenceArtifactRef}-${index}`} className="return-date-suggestion" type="button" aria-label={`Use ${candidate.kind === "authorization" ? "authorization date" : "completion deadline"} · ${candidate.date} · ${candidate.source === "gmail" ? "Gmail" : "Outlook"}${candidate.accountLabel ? ` · ${candidate.accountLabel}` : ""}`} onClick={() => setDateCandidate(candidate)}>
-                    <span className="return-date-suggestion__label">Use {candidate.kind === "authorization" ? "authorization date" : "completion deadline"}</span>
-                    <time dateTime={candidate.date}>{candidate.date}</time>
-                    <span className="return-date-suggestion__source">{candidate.source === "gmail" ? "Gmail" : "Outlook"}{candidate.accountLabel ? ` · ${candidate.accountLabel}` : ""} · unverified</span>
-                  </button>)}
-                </div> : <p className="muted-small">No exact return authorization or completion date was found in matched mail. No generic window is assumed.</p>}
                 <label>Return authorization date<input type="date" value={current.returnAuthorizedOn} onChange={(event) => setDrafts((state) => ({ ...state, [intent.intentRef]: { ...current, returnAuthorizedOn: event.target.value, returnDatesReviewed: false } }))} /></label>
                 <label>Evidence for authorization date<select value={current.returnAuthorizedEvidenceRef} onChange={(event) => setDrafts((state) => ({ ...state, [intent.intentRef]: { ...current, returnAuthorizedEvidenceRef: event.target.value, returnDatesReviewed: false } }))}><option value="">No evidence selected</option>{cleanEvidence.map((item) => <option key={item.artifactId} value={item.artifactId}>{item.mimeType} · {item.artifactId.slice(0, 8)}</option>)}</select></label>
                 <label>Return completion deadline<input type="date" value={current.returnCompletionDeadline} onChange={(event) => setDrafts((state) => ({ ...state, [intent.intentRef]: { ...current, returnCompletionDeadline: event.target.value, returnDatesReviewed: false } }))} /></label>

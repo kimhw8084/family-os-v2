@@ -147,6 +147,11 @@ async function seedReturnJourney(projectName, { itemAmountMinor = 2199, bonusPur
   }
 }
 
+async function openRetailerDetails(item, projectName) {
+  const toggle = item.getByRole('button', { name: 'Add retailer details' });
+  if (await toggle.isVisible()) await activate(toggle, projectName);
+}
+
 async function runPurchaseWalletEffects() {
   const dataDirectory = process.env.FAMILY_OS_E2E_DATA_DIR;
   if (!dataDirectory) throw new Error('The isolated Playwright data directory is required');
@@ -638,12 +643,53 @@ test('T-PR011-ITEM-DETAILS-UI-01 / T-PR007/PR008/PR009 plus PR033, PR034, PR035,
   await page.screenshot({ path: `evidence/screens/purchase-deadline-review-target-${testInfo.project.name}.png`, fullPage: !testInfo.project.name.endsWith("mobile") });
 });
 
+test('PR029 / PR071: an email date is a visible suggestion while retailer details stay progressive', async ({ page }, testInfo) => {
+  const fixture = await seedReturnJourney(testInfo.project.name);
+  await page.route('**/api/v1/purchases/returns', async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    const response = await route.fetch();
+    const workspace = await response.json();
+    workspace.intents = workspace.intents.map((intent) => intent.intentRef === fixture.intentRef ? {
+      ...intent,
+      itemObservation: {
+        ...intent.itemObservation,
+        deliveryDate: { value: null, status: 'unknown', reason: 'item_specific_delivered_date_not_found' },
+        returnDeadline: { value: null, status: 'unknown', reason: 'item_specific_return_by_date_not_found' },
+        returnEligibility: { value: null, status: 'unknown', reason: 'merchant_item_eligibility_not_established_by_email' },
+      },
+      returnDateCandidates: [{ kind: 'completion_deadline', date: '2026-12-04', source: 'gmail', accountLabel: 'Synthetic mailbox', evidenceArtifactRef: fixture.evidenceArtifactId, capturedAt: NOW, status: 'unverified', sourceCoverage: 'unknown', matchScope: 'exact_order_reference_item_unmatched' }],
+    } : intent);
+    await route.fulfill({ response, json: workspace });
+  });
+
+  await page.goto('/returns');
+  const item = page.locator('.import-card').filter({ hasText: fixture.itemName });
+  await expect(item.getByText('No date confirmed for this item')).toBeVisible();
+  await expect(item.getByText('No item deadline found')).toBeVisible();
+  await expect(item.getByText('Email does not confirm eligibility')).toBeVisible();
+  const details = item.getByRole('button', { name: 'Add retailer details' });
+  await expect(details).toHaveAttribute('aria-expanded', 'false');
+  await expect(item.getByLabel('Merchant return ID, if shown')).not.toBeVisible();
+  const suggestion = item.getByRole('button', { name: /Use completion deadline · 2026-12-04 · Gmail · Synthetic mailbox/ });
+  await expect(suggestion).toBeVisible();
+  await page.screenshot({ path: `evidence/screens/pr029-return-summary-${testInfo.project.name}.png`, fullPage: !testInfo.project.name.endsWith('mobile') });
+  await activate(suggestion, testInfo.project.name);
+  await expect(item.getByRole('button', { name: 'Close retailer details' })).toHaveAttribute('aria-expanded', 'true');
+  await expect(item.getByLabel('Return completion deadline')).toHaveValue('2026-12-04');
+  await expect(item.getByLabel('Evidence for completion deadline')).toHaveValue(fixture.evidenceArtifactId);
+  await expect(item.getByRole('checkbox', { name: /reviewed each date against its evidence and confirmed it applies to this item/i })).not.toBeChecked();
+  const returnByFact = item.locator('dl[aria-label="Return facts"] > div:nth-child(2)');
+  await expect(returnByFact).toContainText('Unknown');
+  await expect(returnByFact).not.toContainText('2026-12-04');
+  await page.screenshot({ path: `evidence/screens/pr029-return-date-suggestion-${testInfo.project.name}.png`, fullPage: !testInfo.project.name.endsWith('mobile') });
+});
+
 test('PR067, PR069, PR071, PR109, PR110, PR111, PR113: owner completes a synthetic return package checklist without fabricated eligibility', async ({ page }, testInfo) => {
   const fixture = await seedReturnJourney(testInfo.project.name);
   await page.goto('/returns');
   const item = page.locator('.import-card').filter({ hasText: fixture.itemName });
-  await expect(item).toContainText('item deadline: Unknown');
-  await expect(item).toContainText('eligibility: Unknown');
+  await expect(item.locator('dl[aria-label="Return facts"]')).toContainText('Unknown');
+  await openRetailerDetails(item, testInfo.project.name);
   await item.getByLabel('Merchant return ID, if shown').fill('SYN-RMA-OWNER-001');
   await item.getByLabel('Return authorization date').fill('2026-11-25');
   await item.getByLabel('Evidence for authorization date').selectOption(fixture.evidenceArtifactId);
@@ -687,6 +733,9 @@ test('PR071: a stale return form reports conflicting dates as unapplied and show
     await stalePage.goto('/returns');
     const savedItem = page.locator('.import-card').filter({ hasText: fixture.itemName });
     const staleItem = stalePage.locator('.import-card').filter({ hasText: fixture.itemName });
+
+    await openRetailerDetails(savedItem, testInfo.project.name);
+    await openRetailerDetails(staleItem, testInfo.project.name);
 
     await savedItem.getByLabel('Return authorization date').fill('2026-11-25');
     await savedItem.getByLabel('Evidence for authorization date').selectOption(fixture.evidenceArtifactId);

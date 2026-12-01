@@ -46,6 +46,163 @@
   font-weight: 650;
 }
 
+.itemFacts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-width: 0;
+  margin: 2px 0 0;
+  border-block: 1px solid var(--border);
+}
+
+.itemFact {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: 3px;
+  padding: 10px 12px 10px 0;
+}
+
+.itemFact + .itemFact {
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
+}
+
+.itemFact dt,
+.itemFact small,
+.decisionNote > span {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.itemFact dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 620;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.itemFact dd[data-status="unknown"] {
+  color: var(--muted);
+  font-weight: 560;
+}
+
+.itemFact small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.decisionNote {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.dateSuggestions {
+  display: grid;
+  gap: 8px;
+  padding-block: 2px 4px;
+}
+
+.dateSuggestionHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dateSuggestionHeading strong {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.dateSuggestionHeading span,
+.dateSuggestion small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.dateSuggestionList {
+  display: grid;
+  border-block: 1px solid var(--border);
+}
+
+.dateSuggestion {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) auto auto;
+  align-items: center;
+  min-height: 44px;
+  gap: 12px;
+  padding: 7px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.dateSuggestion:last-child {
+  border-bottom: 0;
+}
+
+.dateSuggestion > span {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dateSuggestion time {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dateSuggestion:hover > span,
+.dateSuggestion:focus-visible > span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.detailToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  gap: 12px;
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font-size: 12px;
+  font-weight: 620;
+  cursor: pointer;
+}
+
+.detailToggle > span:last-child {
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 450;
+}
+
+.detailToggle:focus-visible,
+.dateSuggestion:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+.workspace form[hidden] {
+  display: none;
+}
+
 @media (max-width: 680px) {
   .workspace {
     gap: 12px;
@@ -54,5 +211,31 @@
   .safety {
     gap: 8px;
     padding-block: 8px;
+  }
+
+  .itemFacts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .itemFact:nth-child(3) {
+    grid-column: 1 / -1;
+    padding-left: 0;
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+
+  .dateSuggestionHeading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .dateSuggestion {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 10px;
+  }
+
+  .dateSuggestion small {
+    grid-column: 1 / -1;
   }
 }

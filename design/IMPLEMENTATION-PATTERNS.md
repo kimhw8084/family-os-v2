@@ -8,6 +8,10 @@ Use `EvidenceFacts` for compact groups of sourced values. Keep labels above valu
 
 Unknown values render as `Unknown`. Keep the extraction reason in the `title` and accessible name so density does not erase why a value is missing. Never style an unknown value as a warning badge or imply a deadline, eligibility, or source result that is absent.
 
+## Source-first review disclosure
+
+When a reliable connector can surface a candidate but the owner must still verify its scope, show the source candidate before owner-entered fallback controls. Keep source, confidence, match scope, and the consequence of choosing the candidate adjacent. A source candidate may open and prefill a review form, but it must not promote a fact to canonical state. Collapse long fallback forms until the owner asks to edit them. Keep the facts that answer the immediate question in a compact ledger, with concise human-readable reasons for unknown values. See `design/RETURN-WORKSPACE-INTERACTION.md` and the Returns route browser evidence.
+
 ## Empty states and household overview
 
 - Do not place a generic empty state in another rounded card. Keep it in a constrained desktop reading column with a quiet top and bottom rule and one direct next action. Add a status line only when it clarifies a domain decision; do not repeat global source coverage on unrelated empty screens. On desktop, place the action beside the explanation; on phones, use the available width and stack it below with a 44px target.
