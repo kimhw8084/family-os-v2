@@ -1,0 +1,29 @@
+# Family OS v2 progress
+
+Updated: 2026-12-01
+
+## Published checkpoint
+
+Public repository: [kimhw8084/family-os-v2](https://github.com/kimhw8084/family-os-v2), branch `main`. The latest application code checkpoint under test is `0daf1a51c1846e395a78badcbc06b6f1fc099b3c`; a following evidence-only commit records its exact checks and captures. This is synthetic engineering work; it is not deployed or qualified for household data.
+
+The source bundle remains intact: 638 wallet requirements, 971 total requirement IDs, and 45 screen contracts. The UI refinement keeps Nova monochrome and makes source-empty surfaces more direct: Gmail/Outlook automatic intake leads Orders, one-time backfill stays available, and source coverage and item-level eligibility remain explicitly unknown until reconciled evidence exists. There are 180 synthetic captures for the 45 route shells across Chromium/WebKit desktop/mobile.
+
+## Checks at the published code checkpoint
+
+- Unit suite: 416 passed, 0 failed, 0 skipped.
+- Production browser suite: 264 passed (66 in each Chromium/WebKit desktop/mobile profile), 0 skipped. It covers the overview, Orders empty/error flow, all 45 route shells, responsive/navigation/accessibility/offline contracts.
+- TypeScript, production build, and production dependency audit passed; audit reported 0 vulnerabilities.
+- Bundle integrity passed with all 638 wallet IDs and the original manifest/checksums preserved.
+- Release mapping and evidence ledger validated at 971 IDs: R1=794, R2=142, R3=35.
+- R1 verifier: `BLOCKED`, 794 IDs, 585 `NOT_STARTED`, 209 `IMPLEMENTED_UNVERIFIED`, six engineering gates open, 801 failures.
+- Full verifier: `BLOCKED`, 971 IDs, 758 `NOT_STARTED`, 213 `IMPLEMENTED_UNVERIFIED`, 981 failures.
+
+Run records are in `evidence/logs/*-0daf1a5.log`; screenshots and their SHA-256 list are in `evidence/screenshots/`. The previous full production browser matrix remains recorded in `evidence/logs/full-e2e-production-259a3cc.log`.
+
+## Household status
+
+R1 is not ready for family use. There are no owner-authorized household Gmail, Outlook, Plaid, issuer, bank, or retailer sources; no reconciled source-period coverage; no private HTTPS deployment; no verified iPhone/Android push delivery; no clean install/restore/rollback rehearsal; and no seven-day household observation. Browser and unit fixtures are synthetic and make no live coverage claim. Do not add real household data to Git.
+
+## Next work
+
+Continue the R1 scoped failures and gates, starting with complete integration/reconciliation and recovery/deployment qualification. Keep the 177 R2/R3 IDs open and continue toward the original full verifier. Request one owner onboarding/authorization step only after all locally solvable R1 safety work is complete.
