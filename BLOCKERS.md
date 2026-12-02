@@ -1,6 +1,6 @@
 # Family OS v2 blockers
 
-Updated: 2026-12-01. Application code checkpoint under audit: `0daf1a51c1846e395a78badcbc06b6f1fc099b3c` (evidence-only commit follows).
+Updated: 2026-12-01. Latest reviewed application code on public `main`: `0ceb8161962db3219fa40b1d0d62252b68fa2beb`. The earlier `0daf1a5` checkpoint remains an ancestor, not the current head.
 
 ## R1 engineering release
 
@@ -14,6 +14,10 @@ Updated: 2026-12-01. Application code checkpoint under audit: `0daf1a51c1846e395
 - **Q6 private release:** local private packaging and launcher safety tests pass; update/migration staging and rollback, SBOM/security release audit, private HTTPS deployment, device notifications, and reboot recovery remain open.
 
 Do not claim R1 safe for family data until each non-compensatory gate is independently evidenced and the exact-release verifier passes.
+
+## Latest UI qualification
+
+The source-empty overview action and renewal save form now have explicit contrast, touch-size, width, and screenshot checks. The production Chromium/WebKit desktop/mobile follow-up passes 24/24 test executions. This is a narrow visual and interaction correction; it does not change any R1 gate or establish household readiness. See `evidence/implementation/design-refinement/qualification.md`.
 
 ## Household/live qualification
 

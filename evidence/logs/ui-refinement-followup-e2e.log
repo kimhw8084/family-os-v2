@@ -1,0 +1,137 @@
+> node tools/run-e2e.mjs tests/e2e/household-overview.spec.ts tests/e2e/wallet-eligibility-renewals.spec.ts
+=== Playwright chromium-desktop / household-overview-spec with isolated synthetic data ===
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 111ms
+[WebServer] ✓ Running next.config.ts took 72ms
+Running 5 tests using 1 worker
+  ✓  1 [chromium-desktop] › tests/e2e/household-overview.spec.ts:20:1 › W-T-R002: overview reloads private card inventory and source state from persisted APIs (1.1s)
+  ✓  2 [chromium-desktop] › tests/e2e/household-overview.spec.ts:86:1 › W-T-R002: source-empty overview puts automatic setup before zero-value metrics (569ms)
+  ✓  3 [chromium-desktop] › tests/e2e/household-overview.spec.ts:130:1 › PL017/PL056: empty Action Inbox keeps source setup primary and omits an idle refresh control (298ms)
+  ✓  4 [chromium-desktop] › tests/e2e/household-overview.spec.ts:158:1 › W-T-R002: a failed wallet read stays unavailable instead of becoming zero (369ms)
+  ✓  5 [chromium-desktop] › tests/e2e/household-overview.spec.ts:171:1 › W-T-R002: untrusted action links cannot navigate the dashboard off origin (336ms)
+  5 passed (5.1s)
+=== Playwright chromium-desktop / wallet-eligibility-renewals-spec with isolated synthetic data ===
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 90ms
+[WebServer] ✓ Running next.config.ts took 22ms
+Running 1 test using 1 worker
+  ✓  1 [chromium-desktop] › tests/e2e/wallet-eligibility-renewals.spec.ts:52:1 › W-T-R006/R036/R047/R063/R168/R418/R442/R444/R587: private sourced velocity review and owner-only renewal review (1.3s)
+  1 passed (3.4s)
+=== Playwright webkit-desktop / household-overview-spec with isolated synthetic data ===
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 66ms
+[WebServer] ✓ Running next.config.ts took 20ms
+Running 5 tests using 1 worker
+  ✓  1 [webkit-desktop] › tests/e2e/household-overview.spec.ts:20:1 › W-T-R002: overview reloads private card inventory and source state from persisted APIs (947ms)
+  ✓  2 [webkit-desktop] › tests/e2e/household-overview.spec.ts:86:1 › W-T-R002: source-empty overview puts automatic setup before zero-value metrics (445ms)
+  ✓  3 [webkit-desktop] › tests/e2e/household-overview.spec.ts:130:1 › PL017/PL056: empty Action Inbox keeps source setup primary and omits an idle refresh control (346ms)
+  ✓  4 [webkit-desktop] › tests/e2e/household-overview.spec.ts:158:1 › W-T-R002: a failed wallet read stays unavailable instead of becoming zero (405ms)
+  ✓  5 [webkit-desktop] › tests/e2e/household-overview.spec.ts:171:1 › W-T-R002: untrusted action links cannot navigate the dashboard off origin (456ms)
+  5 passed (4.7s)
+=== Playwright webkit-desktop / wallet-eligibility-renewals-spec with isolated synthetic data ===
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 56ms
+[WebServer] ✓ Running next.config.ts took 15ms
+Running 1 test using 1 worker
+  ✓  1 [webkit-desktop] › tests/e2e/wallet-eligibility-renewals.spec.ts:52:1 › W-T-R006/R036/R047/R063/R168/R418/R442/R444/R587: private sourced velocity review and owner-only renewal review (1.3s)
+  1 passed (2.8s)
+=== Playwright chromium-mobile / household-overview-spec with isolated synthetic data ===
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 55ms
+[WebServer] ✓ Running next.config.ts took 15ms
+Running 5 tests using 1 worker
+  ✓  1 [chromium-mobile] › tests/e2e/household-overview.spec.ts:20:1 › W-T-R002: overview reloads private card inventory and source state from persisted APIs (650ms)
+  ✓  2 [chromium-mobile] › tests/e2e/household-overview.spec.ts:86:1 › W-T-R002: source-empty overview puts automatic setup before zero-value metrics (329ms)
+  ✓  3 [chromium-mobile] › tests/e2e/household-overview.spec.ts:130:1 › PL017/PL056: empty Action Inbox keeps source setup primary and omits an idle refresh control (217ms)
+  ✓  4 [chromium-mobile] › tests/e2e/household-overview.spec.ts:158:1 › W-T-R002: a failed wallet read stays unavailable instead of becoming zero (253ms)
+  ✓  5 [chromium-mobile] › tests/e2e/household-overview.spec.ts:171:1 › W-T-R002: untrusted action links cannot navigate the dashboard off origin (313ms)
+  5 passed (3.2s)
+=== Playwright chromium-mobile / wallet-eligibility-renewals-spec with isolated synthetic data ===
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 88ms
+[WebServer] ✓ Running next.config.ts took 31ms
+Running 1 test using 1 worker
+  ✓  1 [chromium-mobile] › tests/e2e/wallet-eligibility-renewals.spec.ts:52:1 › W-T-R006/R036/R047/R063/R168/R418/R442/R444/R587: private sourced velocity review and owner-only renewal review (945ms)
+  1 passed (2.4s)
+=== Playwright webkit-mobile / household-overview-spec with isolated synthetic data ===
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 57ms
+[WebServer] ✓ Running next.config.ts took 15ms
+Running 5 tests using 1 worker
+  ✓  1 [webkit-mobile] › tests/e2e/household-overview.spec.ts:20:1 › W-T-R002: overview reloads private card inventory and source state from persisted APIs (820ms)
+  ✓  2 [webkit-mobile] › tests/e2e/household-overview.spec.ts:86:1 › W-T-R002: source-empty overview puts automatic setup before zero-value metrics (407ms)
+  ✓  3 [webkit-mobile] › tests/e2e/household-overview.spec.ts:130:1 › PL017/PL056: empty Action Inbox keeps source setup primary and omits an idle refresh control (342ms)
+  ✓  4 [webkit-mobile] › tests/e2e/household-overview.spec.ts:158:1 › W-T-R002: a failed wallet read stays unavailable instead of becoming zero (358ms)
+  ✓  5 [webkit-mobile] › tests/e2e/household-overview.spec.ts:171:1 › W-T-R002: untrusted action links cannot navigate the dashboard off origin (390ms)
+  5 passed (3.8s)
+=== Playwright webkit-mobile / wallet-eligibility-renewals-spec with isolated synthetic data ===
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 56ms
+[WebServer] ✓ Running next.config.ts took 15ms
+Running 1 test using 1 worker
+  ✓  1 [webkit-mobile] › tests/e2e/wallet-eligibility-renewals.spec.ts:52:1 › W-T-R006/R036/R047/R063/R168/R418/R442/R444/R587: private sourced velocity review and owner-only renewal review (1.6s)
+  1 passed (3.1s)
+[WebServer] (node:74805) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:74804) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:74827) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:74867) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:74866) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:74888) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:74903) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:74902) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:74916) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:74969) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:74968) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:74989) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:75008) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:75007) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:75013) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:75074) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:75073) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:75080) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:75107) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:75106) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:75127) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:75201) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:75200) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:75204) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)

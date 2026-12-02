@@ -4,7 +4,7 @@ Updated: 2026-12-01
 
 ## Published checkpoint
 
-Public repository: [kimhw8084/family-os-v2](https://github.com/kimhw8084/family-os-v2), branch `main`. The latest application code checkpoint under test is `0daf1a51c1846e395a78badcbc06b6f1fc099b3c`; a following evidence-only commit records its exact checks and captures. This is synthetic engineering work; it is not deployed or qualified for household data.
+Public repository: [kimhw8084/family-os-v2](https://github.com/kimhw8084/family-os-v2), branch `main`. Latest reviewed application commit is `0ceb8161962db3219fa40b1d0d62252b68fa2beb`, pushed and verified at `refs/heads/main`; the preceding `0daf1a5` checkpoint is historical. This is synthetic engineering work; it is not deployed or qualified for household data.
 
 The source bundle remains intact: 638 wallet requirements, 971 total requirement IDs, and 45 screen contracts. The UI refinement keeps Nova monochrome and makes source-empty surfaces more direct: Gmail/Outlook automatic intake leads Orders, one-time backfill stays available, and source coverage and item-level eligibility remain explicitly unknown until reconciled evidence exists. There are 180 synthetic captures for the 45 route shells across Chromium/WebKit desktop/mobile.
 
@@ -12,13 +12,14 @@ The source bundle remains intact: 638 wallet requirements, 971 total requirement
 
 - Unit suite: 416 passed, 0 failed, 0 skipped.
 - Production browser suite: 264 passed (66 in each Chromium/WebKit desktop/mobile profile), 0 skipped. It covers the overview, Orders empty/error flow, all 45 route shells, responsive/navigation/accessibility/offline contracts.
+- After the `6e88ad0` workflow update: a focused 112/112 production browser interaction matrix passed across Chromium/WebKit desktop/mobile. The `0ceb816` follow-up passed 24/24 focused overview and renewal interactions across those four profiles, without snapshot updates; it adds four source-empty and four renewal-action screenshot baselines.
 - TypeScript, production build, and production dependency audit passed; audit reported 0 vulnerabilities.
 - Bundle integrity passed with all 638 wallet IDs and the original manifest/checksums preserved.
 - Release mapping and evidence ledger validated at 971 IDs: R1=794, R2=142, R3=35.
 - R1 verifier: `BLOCKED`, 794 IDs, 585 `NOT_STARTED`, 209 `IMPLEMENTED_UNVERIFIED`, six engineering gates open, 801 failures.
 - Full verifier: `BLOCKED`, 971 IDs, 758 `NOT_STARTED`, 213 `IMPLEMENTED_UNVERIFIED`, 981 failures.
 
-Run records are in `evidence/logs/*-0daf1a5.log`; screenshots and their SHA-256 list are in `evidence/screenshots/`. The previous full production browser matrix remains recorded in `evidence/logs/full-e2e-production-259a3cc.log`.
+Focused follow-up logs and visual qualification are in `evidence/logs/ui-refinement-followup-*` and `evidence/implementation/design-refinement/qualification.md`. Earlier run records are in `evidence/logs/*-0daf1a5.log`; screenshots and their SHA-256 list are in `evidence/screenshots/`. The previous full production browser matrix remains recorded in `evidence/logs/full-e2e-production-259a3cc.log`.
 
 ## Household status
 
