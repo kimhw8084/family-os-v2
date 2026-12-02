@@ -4,6 +4,8 @@ import { summarizeLedger } from "../../packages/modules/wallet/src/ledger.ts";
 import { currentBenefitBalance } from "../../packages/modules/wallet/src/benefits.ts";
 import { evaluateVelocityEligibility } from "../../packages/modules/wallet/src/eligibility.ts";
 import { realizedCentsPerPoint } from "../../packages/modules/wallet/src/rewards.ts";
+import { computeBonusProgress } from "../../packages/modules/wallet/src/bonus.ts";
+import { projectBonusImpact, reconcileRefunds } from "../../packages/modules/purchases/index.ts";
 
 const proof = {
   sourceId: "synthetic-independent-oracle",
@@ -160,4 +162,127 @@ test("Q2: realized redemption value rounds exact cents-per-point and refuses sta
   assert.deepEqual(realizedCentsPerPoint({ cashAvoidedCents: 5000n, incrementalFeesCents: 100n, pointsRedeemed: 3000n, provenance: proof, evidenceStatus: "stale" }), {
     status: "unknown", reason: "Redemption price evidence is not confirmed",
   });
+});
+
+test("W-T-R075/R081, T-CX005/CX006: independent $6,150 bonus oracle separates unknown, posted, planned, and reversed refunds", () => {
+  const contract = {
+    id: "bonus-oracle-6150", currency: "USD", thresholdMinor: 600_000,
+    startsOn: "2026-01-01", endsOn: "2026-12-31", status: "confirmed", provenance: proof,
+  };
+  const purchase = {
+    sourceIdentity: "issuer-purchase-6150", date: "2026-05-01", amountMinor: 615_000,
+    currency: "USD", kind: "purchase", posting: "posted", eligibility: "confirmed_eligible",
+  };
+  const pendingPurchase = {
+    sourceIdentity: "issuer-purchase-pending-120", date: "2026-05-02", amountMinor: 12_000,
+    currency: "USD", kind: "purchase", posting: "pending", eligibility: "confirmed_eligible",
+  };
+  const refund = {
+    sourceIdentity: "bank-refund-350", date: "2026-05-10", amountMinor: -35_000,
+    currency: "USD", kind: "refund", posting: "posted", eligibility: "unknown",
+    originalPurchaseIdentity: purchase.sourceIdentity,
+  };
+
+  // Independent arithmetic oracle: $6,150 minus $350 is $5,800, leaving $200
+  // against the $6,000 minimum. A pending $120 is not part of confirmed spend.
+  const expectedAfterEligibleRefund = Number(615_000n - 35_000n);
+  const expectedThresholdShortfall = Number(600_000n - BigInt(expectedAfterEligibleRefund));
+  assert.equal(expectedAfterEligibleRefund, 580_000);
+  assert.equal(expectedThresholdShortfall, 20_000);
+
+  const forecast = computeBonusProgress({
+    contract,
+    activity: [purchase, pendingPurchase],
+    plannedReturns: [{ id: "return-intent-350", amount: { minor: 35_000, currency: "USD" }, state: "planned" }],
+  });
+  assert.deepEqual({
+    confirmed: forecast.confirmedSpend.minor,
+    pending: forecast.pendingSpend.minor,
+    projected: forecast.projectedSpendAfterPlannedReturns.minor,
+    projectedShortfall: forecast.projectedShortfall.minor,
+  }, { confirmed: 615_000, pending: 12_000, projected: 580_000, projectedShortfall: 20_000 },
+  "a planned return changes only the conditional projection");
+
+  const unreconciled = computeBonusProgress({ contract, activity: [purchase, pendingPurchase, refund] });
+  assert.deepEqual({
+    confirmed: unreconciled.confirmedSpend.minor,
+    pending: unreconciled.pendingSpend.minor,
+    unresolved: unreconciled.unresolvedActivityMinor,
+  }, { confirmed: 615_000, pending: 12_000, unresolved: 35_000 },
+  "a posted refund with unknown issuer treatment stays unresolved and cannot reduce confirmed progress");
+
+  const expectation = {
+    id: "refund-expectation-350", returnAllocationId: "return-allocation-350", itemUnitIds: ["unit-1"],
+    tenderId: "tender-1", merchantReturnId: "return-1", tenderKind: "cash_card",
+    expectedGrossMinor: 35_000, confirmedDeductionMinor: 0, currency: "USD",
+    processingDeadline: null, evidenceIds: ["owner-return-evidence"],
+  };
+  const posted = {
+    id: "refund-posted-350", sourceId: "synthetic-issuer", sourceAccountId: "synthetic-card",
+    sourceTransactionId: "bank-refund-350", merchantOrderId: "order-1", merchantReturnId: "return-1",
+    tenderId: "tender-1", kind: "financial_posted", amountMinor: 35_000, currency: "USD",
+    occurredAt: "2026-05-10T12:00:00.000Z", occurredOn: "2026-05-10",
+    reversalOfObservationId: null, evidenceId: "bank-posting-evidence",
+  };
+  const allocation = {
+    id: "refund-match-350", observationId: posted.id, expectationId: expectation.id,
+    amountMinor: 35_000, currency: "USD", evidenceId: "owner-confirmed-match",
+    confirmedByOwner: true, matchBasis: "owner_confirmed",
+  };
+  const source = {
+    verifiedEligiblePostedSpendMinor: 615_000, thresholdMinor: 600_000, currency: "USD",
+    purchaseRefundExpectationIds: [expectation.id], returnIntentExpectedMinor: null,
+    expectations: [expectation], observations: [posted], allocations: [allocation],
+  };
+
+  const unknownTreatment = projectBonusImpact(source);
+  assert.deepEqual({
+    adjusted: unknownTreatment.confirmedAdjustedSpendMinor,
+    unresolved: unknownTreatment.unresolvedRefundTreatmentMinor,
+    status: unknownTreatment.status,
+  }, { adjusted: 615_000, unresolved: 35_000, status: "unknown_refund_allocation" },
+  "cash refund evidence alone does not establish issuer bonus treatment");
+
+  const eligibleActivity = { ...refund, eligibility: "confirmed_eligible" };
+  const eligibleProgress = computeBonusProgress({ contract, activity: [purchase, pendingPurchase, eligibleActivity] });
+  const eligibleProjection = projectBonusImpact({ ...source, issuerRefundTreatments: { [expectation.id]: "confirmed_eligible" } });
+  assert.deepEqual({
+    progress: eligibleProgress.confirmedSpend.minor,
+    remaining: eligibleProgress.remainingConfirmed.minor,
+    projection: eligibleProjection.confirmedAdjustedSpendMinor,
+    shortfall: eligibleProjection.confirmedShortfallMinor,
+    principal: reconcileRefunds([expectation], [posted], [allocation]).cashPrincipalPostedMinor,
+    gain: reconcileRefunds([expectation], [posted], [allocation]).incrementalGainMinor,
+  }, { progress: 580_000, remaining: 20_000, projection: 580_000, shortfall: 20_000, principal: 35_000, gain: 0 },
+  "issuer-confirmed refund reduces qualifying spend but remains recovered principal, not gain");
+
+  const reversed = {
+    id: "refund-reversed-350", sourceId: "synthetic-issuer", sourceAccountId: "synthetic-card",
+    sourceTransactionId: "bank-refund-reversal-350", merchantOrderId: "order-1", merchantReturnId: "return-1",
+    tenderId: "tender-1", kind: "reversed", amountMinor: 35_000, currency: "USD",
+    occurredAt: "2026-05-12T12:00:00.000Z", occurredOn: "2026-05-12",
+    reversalOfObservationId: posted.id, evidenceId: "bank-reversal-evidence",
+  };
+  const reopened = reconcileRefunds([expectation], [posted, reversed], [allocation]);
+  const reopenedBonus = computeBonusProgress({ contract, activity: [
+    purchase, pendingPurchase, { ...eligibleActivity, posting: "reversed" },
+  ] });
+  const reopenedProjection = projectBonusImpact({
+    ...source,
+    observations: [posted, reversed],
+    issuerRefundTreatments: { [expectation.id]: "confirmed_eligible" },
+  });
+  assert.deepEqual({
+    state: reopened.expectations[0].state,
+    postedRefund: reopened.expectations[0].postedNetMinor,
+    unresolvedRefund: reopened.expectations[0].unresolvedMinor,
+    cashPrincipal: reopened.cashPrincipalPostedMinor,
+    bonusProgress: reopenedBonus.confirmedSpend.minor,
+    bonusShortfall: reopenedBonus.remainingConfirmed.minor,
+    adjusted: reopenedProjection.confirmedAdjustedSpendMinor,
+    confirmedRefundAdjustment: reopenedProjection.confirmedRefundAdjustmentMinor,
+  }, {
+    state: "reversed", postedRefund: 0, unresolvedRefund: 35_000, cashPrincipal: 0,
+    bonusProgress: 615_000, bonusShortfall: 0, adjusted: 615_000, confirmedRefundAdjustment: 0,
+  }, "a full refund reversal reopens cash principal and restores the exact bonus progress once");
 });
