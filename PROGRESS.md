@@ -49,3 +49,8 @@ Continue the R1 scoped failures and gates, starting with complete integration/re
 ## CX039 concurrency checkpoint — 2026-12-02
 
 Added an ID-mapped, barrier-synchronized repository test: two owner clients race from the same item version, exactly one return intent persists, the stale write conflicts, and replay does not duplicate it. A different household member without a full record grant remains unable to read or decide the private item. The focused synthetic test passes with 0 failures and 0 skips. Evidence: `evidence/implementation/cx039-concurrency.md` and `evidence/logs/cx039-same-version-concurrency-unit.log`. CX039 remains `IMPLEMENTED_UNVERIFIED`; authorized cross-member write, UI, live source, device, and household qualification are still open.
+- CX039 code/evidence commit: c1826ffd9eda2fa3499420184f6ca9941a2e0aea. Public main starting point for this fast-forward was f06dd6fea0508a65af8e96d761a669e3db8faea8; only the listed synthetic test/evidence files are in the source commit.
+
+## Exact verifier checkpoint — 2026-12-02
+
+After recording CX039 as partial engineering evidence, the scoped R1 verifier reports 210/794 IMPLEMENTED_UNVERIFIED, 584 NOT_STARTED, 177 deferred, six gates open, 801 failures, and no release commit. The unchanged original full verifier reports 214/971 IMPLEMENTED_UNVERIFIED, 757 NOT_STARTED, zero passes, 982 failures, and a blocked live gate. Bundle integrity passed. Logs: `evidence/logs/cx039-r1-scoped-audit-20261202.log` and `evidence/logs/cx039-full-verifier-20261202.log`.
