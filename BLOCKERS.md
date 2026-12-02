@@ -1,6 +1,6 @@
 # Family OS v2 blockers
 
-Updated: 2026-12-02. Public `main` is `72f2d5765878c1cd27691cac2070315bbc44700b`, including the verified Tailscale Serve changes and the focused dashboard/wallet interaction refinement. This is a public synthetic-test snapshot, not a qualified release or deployment.
+Updated: 2026-12-02. Public `main` contains the tested dashboard/wallet code change `72f2d5765878c1cd27691cac2070315bbc44700b` and its follow-up R1 audit record. These commits are synthetic-test snapshots, not a qualified release or deployment.
 
 ## Current publication and release blocker — 2026-12-02
 
