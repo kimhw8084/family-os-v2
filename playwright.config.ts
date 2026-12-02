@@ -41,7 +41,7 @@ export default defineConfig({
   webServer: {
     command: useProductionBuild
       ? `node tools/start-e2e-production.mjs ${new URL(baseURL).port}`
-      : `npm run dev -- --hostname 127.0.0.1 --port ${new URL(baseURL).port}`,
+      : `node tools/start-e2e-development.mjs ${new URL(baseURL).port}`,
     env: {
       FAMILY_OS_DATA_DIR: testDataDirectory,
       FAMILY_OS_ORIGIN: baseURL,

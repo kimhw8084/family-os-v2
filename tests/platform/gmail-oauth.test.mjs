@@ -15,6 +15,9 @@ import { createEncryptedArtifactStore } from '../../packages/platform/artifacts/
 import { registerConnector, createSourceAccount, createImportBatch } from '../../packages/platform/sources/index.mjs';
 import { createPurchaseRepository } from '../../packages/modules/purchases/repository.mjs';
 import { normalizeAmazonGmailCandidate } from '../../packages/platform/importers/index.mjs';
+import { listActions } from '../../packages/platform/actions/index.mjs';
+import { runJobOnce } from '../../packages/platform/jobs/index.mjs';
+import { createSourceWorkerHandlers } from '../../packages/platform/sources/worker.mjs';
 import { fixture, NOW } from './helpers.mjs';
 import { makeZipArchive } from '../helpers/zip-archive.mjs';
 
@@ -106,7 +109,8 @@ function tokenReply(accessToken = ACCESS, refreshToken = REFRESH, expiresIn = 36
 
 function makeGoogleStub({ messages = [MESSAGE_ID], raw = EML, rawById = {}, internalDate = '1795694400000',
   profileEmailAddress = 'synthetic-owner@example.test', scope = GMAIL_READONLY_SCOPE,
-  refresh = tokenReply('synthetic-gmail-access-token-0002', REFRESH), auth = tokenReply(), revokeStatus = 200, onCall = () => {} } = {}) {
+  refresh = tokenReply('synthetic-gmail-access-token-0002', REFRESH), refreshStatus = undefined,
+  auth = tokenReply(), revokeStatus = 200, onCall = () => {} } = {}) {
   const calls = [];
   let revokeCallCount = 0;
   const fetchImpl = async (input, init = {}) => {
@@ -118,7 +122,7 @@ function makeGoogleStub({ messages = [MESSAGE_ID], raw = EML, rawById = {}, inte
     onCall(call);
     if (url.origin === 'https://oauth2.googleapis.com' && url.pathname === '/token') {
       if (body.get('grant_type') === 'authorization_code') return jsonResponse({ ...auth, scope });
-      if (body.get('grant_type') === 'refresh_token') return jsonResponse(refresh, refresh.error ? 400 : 200);
+      if (body.get('grant_type') === 'refresh_token') return jsonResponse(refresh, refreshStatus ?? (refresh.error ? 400 : 200));
     }
     if (url.origin === 'https://oauth2.googleapis.com' && url.pathname === '/revoke') {
       const status = Array.isArray(revokeStatus) ? revokeStatus[Math.min(revokeCallCount, revokeStatus.length - 1)] : revokeStatus;
@@ -496,6 +500,20 @@ test('T-PL053: Gmail source health separates the last attempt from the last succ
     } });
     const failingWorker = buildService(db, cryptor, { google: failingGoogle }).service;
     await assert.rejects(() => failingWorker.pollOneConnectedAccount({ now: failedAt, maxMessages: 1 }), { name: 'GmailSourceError', code: 'provider_unreachable' });
+    assert.equal(db.prepare('SELECT status FROM source_connectors WHERE connector_id = ?').get(result.connectorId).status, 'degraded');
+    const healthJob = db.prepare(`SELECT payload_json FROM jobs WHERE job_type = 'platform.source_health_review' AND state = 'queued'`).get();
+    assert.ok(healthJob);
+    assert.deepEqual(JSON.parse(healthJob.payload_json), {
+      source_connector_ref: result.connectorId,
+      observed_state: 'degraded',
+    }, 'transient provider detail remains outside the owner action and persistent job payload');
+    const member = principal('user_member_001');
+    assert.equal(runJobOnce(db, 'gmail-source-health-01', createSourceWorkerHandlers(), {
+      now: failedAt, clock: () => failedAt,
+    }).completed, true);
+    assert.equal(listActions(db, owner).filter((action) => action.subjectRef === result.connectorId).length, 1);
+    assert.equal(listActions(db, member).filter((action) => action.subjectRef === result.connectorId).length, 0,
+      'the provider-failure action remains private to the mailbox owner');
     status = service.listStatuses(owner)[0];
     assert.equal(status.lastAttemptAt, failedAt);
     assert.equal(status.lastSuccessfulReadAt, successAt, 'failed retry cannot overwrite the prior successful read');
@@ -504,6 +522,38 @@ test('T-PL053: Gmail source health separates the last attempt from the last succ
     assert.equal(JSON.stringify(status).includes(ACCESS), false);
     assert.equal(JSON.stringify(status).includes(REFRESH), false);
     assert.equal(status.connectorId, result.connectorId);
+  } finally {
+    closeCrypto();
+    close();
+  }
+});
+
+test('T-PL093-GMAIL-OAUTH-TRANSIENT-01: transient OAuth refresh failures queue a private source review', async () => {
+  const { db, principal, close } = fixture();
+  const { cryptor, close: closeCrypto } = createTestCryptor();
+  const google = makeGoogleStub({
+    auth: tokenReply(ACCESS, REFRESH, 60),
+    refresh: { error: 'rate_limit_exceeded' },
+    refreshStatus: 429,
+  });
+  try {
+    const owner = principal();
+    const member = principal('user_member_001');
+    const { service } = buildService(db, cryptor, { google });
+    const { result } = await connect(service, owner);
+    const at = new Date(Date.parse(NOW) + 120_000).toISOString();
+    await assert.rejects(() => service.pollOneConnectedAccount({ now: at }), {
+      name: 'GmailOAuthError', code: 'google_oauth_rate_limit_exceeded',
+    });
+    assert.equal(db.prepare('SELECT status FROM source_connectors WHERE connector_id = ?').get(result.connectorId).status, 'degraded');
+    const job = db.prepare(`SELECT payload_json FROM jobs WHERE job_type = 'platform.source_health_review' AND state = 'queued'`).get();
+    assert.ok(job);
+    assert.deepEqual(JSON.parse(job.payload_json), { source_connector_ref: result.connectorId, observed_state: 'degraded' });
+    assert.equal(runJobOnce(db, 'gmail-oauth-health-01', createSourceWorkerHandlers(), {
+      now: at, clock: () => at,
+    }).completed, true);
+    assert.equal(listActions(db, owner).filter((action) => action.subjectRef === result.connectorId).length, 1);
+    assert.equal(listActions(db, member).filter((action) => action.subjectRef === result.connectorId).length, 0);
   } finally {
     closeCrypto();
     close();

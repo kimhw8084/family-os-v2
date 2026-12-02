@@ -422,7 +422,9 @@ async function requestToken(fetchImpl, params) {
     throw new GmailOAuthError(error?.name === 'TimeoutError' || error?.name === 'AbortError' ? 'google_oauth_timeout' : 'google_oauth_unreachable', { status: 502 });
   }
   const payload = parseProviderJson(await responseBytes(response));
-  if (!response.ok) throw new GmailOAuthError(`google_oauth_${providerErrorCode(payload)}`, { status: response.status >= 500 ? 503 : 400 });
+  if (!response.ok) throw new GmailOAuthError(`google_oauth_${providerErrorCode(payload)}`, {
+    status: response.status === 429 || response.status >= 500 ? 503 : 400,
+  });
   return payload;
 }
 
@@ -1802,6 +1804,22 @@ export function createGmailOAuthService(db, {
         await automaticallyCorrelateReturnReceipts(principal, credential, leaseId, at);
         successfulRead = counters.errors === 0;
         return { state: 'completed', ...counters, coverage: 'unknown' };
+      } catch (error) {
+        const transientProviderFailure =
+          (error instanceof GmailSourceError && (error.code.startsWith('provider_') || error.code === 'invalid_provider_response')) ||
+          (error instanceof GmailOAuthError && error.status >= 500 && error.code.startsWith('google_oauth_'));
+        if (transientProviderFailure) {
+          try {
+            const persistHealth = db.transaction(() => {
+              const current = assertCurrentPollAuthorization(db, principal, credential, leaseId);
+              setConnectorStatus(db, principal, current, 'degraded', at, 'poll_failure');
+            });
+            persistHealth.immediate();
+          } catch {
+            // A stale lease or revoked authorization must not create a source action.
+          }
+        }
+        throw error;
       } finally {
         releaseLease(credential, leaseId, at, successfulRead);
       }

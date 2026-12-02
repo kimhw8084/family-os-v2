@@ -5,13 +5,15 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { addEntity, fixture, NOW } from './helpers.mjs';
-import { createWorkerGmailOAuthService, createWorkerMicrosoftGraphOAuthService, runWorker, startWorkerFromEnvironment } from '../../apps/worker/index.mjs';
+import { createWorkerGmailOAuthService, createWorkerMicrosoftGraphOAuthService, createWorkerPlaidTransactionsService, runWorker, startWorkerFromEnvironment } from '../../apps/worker/index.mjs';
+import { createKeyResolver, createPayloadCryptor, destroyKeyResolver } from '../../packages/platform/crypto/index.mjs';
 import { claimJob, enqueueJob } from '../../packages/platform/jobs/index.mjs';
 import { createAction } from '../../packages/platform/actions/index.mjs';
 import { ACTION_CENTER_CONSUMER_ID, listActionInbox, processActionCenterOutbox } from '../../packages/platform/action-center/index.mjs';
 import { registerConnector, createSourceAccount } from '../../packages/platform/sources/index.mjs';
 import { GMAIL_DISCLOSURE_VERSION } from '../../packages/platform/connectors/gmail-oauth.mjs';
 import { MICROSOFT_GRAPH_DISCLOSURE_VERSION } from '../../packages/platform/connectors/microsoft-graph-oauth.mjs';
+import { PLAID_DISCLOSURE_VERSION } from '../../packages/platform/connectors/plaid-transactions.mjs';
 
 const GMAIL_ENV = Object.freeze({
   FAMILY_OS_ORIGIN: 'https://family.example.test',
@@ -25,6 +27,22 @@ const OUTLOOK_ENV = Object.freeze({
   FAMILY_OS_MICROSOFT_OAUTH_CLIENT_SECRET: 'synthetic-worker-outlook-secret',
   FAMILY_OS_MICROSOFT_OAUTH_REDIRECT_URI: 'https://family.example.test/api/connectors/microsoft-graph/callback',
 });
+const PLAID_ENV = Object.freeze({
+  FAMILY_OS_ORIGIN: 'https://family.example.test',
+  FAMILY_OS_PLAID_CLIENT_ID: 'synthetic-worker-plaid-client',
+  FAMILY_OS_PLAID_SECRET: 'synthetic-worker-plaid-secret',
+  FAMILY_OS_PLAID_REDIRECT_URI: 'https://family.example.test/api/connectors/plaid/oauth-return',
+});
+
+function createWorkerCryptor() {
+  const key = Buffer.alloc(32, 0x3c);
+  const resolver = createKeyResolver({ activeKeyId: 'synthetic-worker-v1', keys: { 'synthetic-worker-v1': key } });
+  key.fill(0);
+  return {
+    cryptor: createPayloadCryptor({ activeKeyId: resolver.activeKeyId, resolveKey: resolver.resolveKey }),
+    close: () => destroyKeyResolver(resolver),
+  };
+}
 
 function addConnectedGmailAccount(db, owner, now = NOW) {
   const connector = registerConnector(db, owner, {
@@ -81,6 +99,66 @@ test('PL099, PL100: worker health is durable and the idle worker stops cleanly',
     assert.deepEqual(health, { state: 'stopped', backlog_count: 0, last_heartbeat_at: NOW });
     assert.throws(() => startWorkerFromEnvironment({}), /FAMILY_OS_DATA_DIR/);
   } finally { close(); }
+});
+
+test('T-PL093-PLAID-WORKER-DISPATCH-01: the persistent worker dispatches a connected Plaid service to one bounded read', async () => {
+  const { db, principal, close } = fixture();
+  const { cryptor, close: closeCrypto } = createWorkerCryptor();
+  const controller = new AbortController();
+  const calls = [];
+  const client = {
+    async linkTokenCreate(input) {
+      calls.push({ path: 'linkTokenCreate', input });
+      return { link_token: 'synthetic-worker-link-token', expiration: '2026-11-26T16:30:00.000Z', hosted_link_url: 'https://secure.plaid.com/hl/synthetic-worker' };
+    },
+    async linkTokenGet() {
+      calls.push({ path: 'linkTokenGet' });
+      return { link_sessions: [{ finished_at: '2026-11-26T12:05:00.000Z', results: { item_add_results: [{
+        public_token: 'synthetic-worker-public-token', institution: { name: 'Synthetic Bank' },
+      }] } }] };
+    },
+    async exchangePublicToken(input) {
+      calls.push({ path: 'exchangePublicToken', input });
+      return { access_token: 'synthetic-worker-access-token', item_id: 'synthetic-worker-item' };
+    },
+    async transactionsSync(input) {
+      calls.push({ path: 'transactionsSync', input });
+      controller.abort();
+      return {
+        accounts: [{ account_id: 'synthetic-worker-account', name: 'Synthetic Card', mask: '4242', type: 'credit', subtype: 'credit card' }],
+        added: [{ transaction_id: 'synthetic-worker-transaction', account_id: 'synthetic-worker-account',
+          amount: 17.25, iso_currency_code: 'USD', name: 'Synthetic purchase', date: '2026-11-25', pending: false }],
+        modified: [], removed: [], has_more: false, next_cursor: 'synthetic-worker-cursor',
+      };
+    },
+    async removeItem(input) { calls.push({ path: 'removeItem', input }); return { request_id: 'synthetic-worker-remove' }; },
+  };
+  try {
+    const owner = principal();
+    const service = createWorkerPlaidTransactionsService(db, cryptor, PLAID_ENV, { client });
+    assert.ok(service?.isConfigured());
+    const started = await service.startLink(owner, {
+      confirmed: true, disclosureVersion: PLAID_DISCLOSURE_VERSION,
+      trialStatusOwnerVerified: true, noUpgradeOwnerConfirmed: true, now: NOW,
+    });
+    await service.resumeLinkSession(owner, started.sessionRef, { now: '2026-11-26T12:05:00.000Z' });
+
+    const result = await runWorker({
+      db, plaidTransactionsService: service, signal: controller.signal,
+      workerId: 'plaid-worker-dispatch-01', pollIntervalMs: 100,
+      clock: () => '2026-11-26T12:06:00.000Z',
+    });
+    assert.deepEqual(result, { stopped: true, failedJobs: 0 });
+    assert.deepEqual(calls.filter((call) => call.path === 'transactionsSync').map((call) => call.input.cursor ?? null), [null]);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM plaid_transaction_observations WHERE provider_transaction_id = ?')
+      .get('synthetic-worker-transaction').count, 1);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM ledger_entries').get().count, 0,
+      'the live worker loop persists issuer observations without promoting them to financial ledger effects');
+    assert.equal(db.prepare("SELECT state FROM service_health WHERE service_id = 'family-os-worker'").get().state, 'stopped');
+  } finally {
+    closeCrypto();
+    close();
+  }
 });
 
 test('worker process remains alive while idle between polls', async () => {

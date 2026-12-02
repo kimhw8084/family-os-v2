@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { NotFoundError, registerEntity, resolvePrincipal } from '../authz/index.mjs';
 import { parseEnvelope, serializeEnvelope } from '../crypto/index.mjs';
+import { changeConnectorState } from '../sources/index.mjs';
 
 export const PLAID_DISCLOSURE_VERSION = 'plaid-transactions-trial-v1';
 export const PLAID_DISCLOSURE_TEXT = Object.freeze([
@@ -795,6 +796,38 @@ export function createPlaidTransactionsService(db, {
     return { row, bundle };
   }
 
+  function persistPollFailure(claimed, code, now) {
+    const persist = db.transaction(() => {
+      const row = db.prepare(`SELECT p.*, e.version AS connector_version
+        FROM plaid_connector_credentials p
+        JOIN source_connectors c ON c.connector_id = p.connector_id
+        JOIN entity_registry e ON e.entity_ref = c.entity_ref
+        WHERE p.connector_id = ? AND p.status = 'connected' AND p.poll_lease_id = ?`)
+        .get(claimed.connectorId, claimed.leaseId);
+      if (!row) return false;
+      try {
+        assertCurrentAuthorization(db, row, now);
+      } catch {
+        return false;
+      }
+      const principal = resolvePrincipal(db, { householdId: row.household_id, userId: row.owner_id });
+      changeConnectorState(db, principal, row.connector_id, {
+        expectedVersion: row.connector_version,
+        clientActionId: `plaid_${sha256(`${row.connector_id}:${claimed.leaseId}:${code}`).slice(0, 48)}`,
+        state: 'degraded',
+        safeErrorCode: code,
+        now,
+      });
+      const updated = db.prepare(`UPDATE plaid_connector_credentials
+        SET last_error_code = ?, poll_lease_id = NULL, poll_lease_until = NULL, updated_at = ?
+        WHERE connector_id = ? AND status = 'connected' AND poll_lease_id = ?`)
+        .run(code, now, claimed.connectorId, claimed.leaseId);
+      if (updated.changes !== 1) throw new PlaidTransactionsError('plaid_poll_lease_lost', { status: 409 });
+      return true;
+    });
+    return persist.immediate();
+  }
+
   async function syncOneConnectedAccount({ workerId = 'family-os-worker', now = clock() } = {}) {
     requireConfigured();
     if (!validTimestamp(now) || typeof workerId !== 'string' || !OPAQUE_ID.test(workerId)) throw new PlaidTransactionsError('plaid_worker_arguments_invalid', { status: 400 });
@@ -853,9 +886,9 @@ export function createPlaidTransactionsService(db, {
       return { processed: true, added: added.length, modified: modified.length, removed: removed.length, coverage: 'unknown' };
     } catch (error) {
       const code = apiErrorCode(error);
-      db.prepare(`UPDATE plaid_connector_credentials SET last_error_code = ?, poll_lease_id = NULL, poll_lease_until = NULL, updated_at = ?
-        WHERE connector_id = ? AND poll_lease_id = ?`)
-        .run(code, now, claimed.connectorId, claimed.leaseId);
+      try { persistPollFailure(claimed, code, now); } catch {
+        // Preserve the provider failure; a still-leased account can be retried after lease expiry.
+      }
       if (error instanceof PlaidTransactionsError) throw error;
       const failure = new PlaidTransactionsError('plaid_sync_failed', { status: 502, retryable: true });
       failure.cause = error;
@@ -877,8 +910,32 @@ export function createPlaidTransactionsService(db, {
         .run(now, row.connector_id);
       return erase.changes === 1;
     } catch (error) {
-      db.prepare(`UPDATE plaid_connector_credentials SET last_error_code = ?, last_attempt_at = ?, updated_at = ? WHERE connector_id = ? AND status = 'revocation_pending'`)
-        .run(apiErrorCode(error), now, now, row.connector_id);
+      const code = apiErrorCode(error);
+      try {
+        const persistFailure = db.transaction(() => {
+          const connector = db.prepare(`SELECT c.entity_ref, e.version AS connector_version
+            FROM source_connectors c JOIN entity_registry e ON e.entity_ref = c.entity_ref
+            WHERE c.connector_id = ? AND e.household_id = ? AND e.owner_id = ? AND e.share_scope = 'private' AND e.deleted_at IS NULL`)
+            .get(row.connector_id, row.household_id, row.owner_id);
+          if (!connector) return false;
+          const updated = db.prepare(`UPDATE plaid_connector_credentials SET last_error_code = ?, last_attempt_at = ?, updated_at = ?
+            WHERE connector_id = ? AND status = 'revocation_pending'`)
+            .run(code, now, now, row.connector_id);
+          if (updated.changes !== 1) return false;
+          const principal = resolvePrincipal(db, { householdId: row.household_id, userId: row.owner_id });
+          changeConnectorState(db, principal, row.connector_id, {
+            expectedVersion: connector.connector_version,
+            clientActionId: `plaid_revoke_${sha256(`${row.connector_id}:${now}:${code}`).slice(0, 40)}`,
+            state: 'revoked',
+            safeErrorCode: code,
+            now,
+          });
+          return true;
+        });
+        persistFailure.immediate();
+      } catch {
+        // Keep local revocation complete even when provider-cleanup reporting cannot be persisted.
+      }
       throw error;
     }
   }
