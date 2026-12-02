@@ -1,6 +1,6 @@
 # Family OS v2 blockers
 
-Updated: 2026-12-01. Latest reviewed application code on public `main`: `768d7d390dae61b895a4dd76cd6454ed0ab386ab`. The earlier `0daf1a5` checkpoint remains an ancestor, not the current head.
+Updated: 2026-12-02. Public `main` is `3b05dc6abd7d0c99a87a006efb6dd08268f9265f`; this checkpoint changes only synthetic Playwright setup. Latest application behavior remains `768d7d390dae61b895a4dd76cd6454ed0ab386ab`.
 
 ## R1 engineering release
 
@@ -14,6 +14,8 @@ Updated: 2026-12-01. Latest reviewed application code on public `main`: `768d7d3
 - **Q6 private release:** local private packaging and launcher safety tests pass; update/migration staging and rollback, SBOM/security release audit, private HTTPS deployment, device notifications, and reboot recovery remain open.
 
 Do not claim R1 safe for family data until each non-compensatory gate is independently evidenced and the exact-release verifier passes.
+
+The updated API-only browser setup passed the production Chromium desktop Benefits journey (1/1). A new WebKit qualification pass is still outstanding; recent WebKit attempts did not complete reliably in the local runner, so no result is inferred for that profile. The earlier broad browser matrix remains historical evidence and does not close R1-Q4.
 
 ## Latest UI qualification
 

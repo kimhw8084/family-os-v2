@@ -1,10 +1,10 @@
 # Family OS v2 progress
 
-Updated: 2026-12-01
+Updated: 2026-12-02
 
 ## Published checkpoint
 
-Public repository: [kimhw8084/family-os-v2](https://github.com/kimhw8084/family-os-v2), branch `main`. Latest reviewed application commit is `768d7d390dae61b895a4dd76cd6454ed0ab386ab`, pushed and verified at `refs/heads/main`; the preceding `0daf1a5` checkpoint is historical. This is synthetic engineering work; it is not deployed or qualified for household data.
+Public repository: [kimhw8084/family-os-v2](https://github.com/kimhw8084/family-os-v2), branch `main`. Latest remote commit is `3b05dc6abd7d0c99a87a006efb6dd08268f9265f`, pushed and verified at `refs/heads/main`. It changes synthetic browser test setup only; the latest application behavior checkpoint remains `768d7d390dae61b895a4dd76cd6454ed0ab386ab`. This is synthetic engineering work; it is not deployed or qualified for household data.
 
 The source bundle remains intact: 638 wallet requirements, 971 total requirement IDs, and 45 screen contracts. The UI refinement keeps Nova monochrome and makes source-empty surfaces more direct: Gmail/Outlook automatic intake leads Orders, one-time backfill stays available, and source coverage and item-level eligibility remain explicitly unknown until reconciled evidence exists. There are 180 synthetic captures for the 45 route shells across Chromium/WebKit desktop/mobile.
 
@@ -21,6 +21,8 @@ The source bundle remains intact: 638 wallet requirements, 971 total requirement
 - Full verifier: `BLOCKED`, 971 IDs, 758 `NOT_STARTED`, 213 `IMPLEMENTED_UNVERIFIED`, 981 failures.
 
 Focused follow-up logs and visual qualification are in `evidence/logs/ui-refinement-followup-*` and `evidence/implementation/design-refinement/qualification.md`. Earlier run records are in `evidence/logs/*-0daf1a5.log`; screenshots and their SHA-256 list are in `evidence/screenshots/`. The previous full production browser matrix remains recorded in `evidence/logs/full-e2e-production-259a3cc.log`.
+
+The isolated Playwright setup now creates its synthetic household and invitations through the application APIs, avoiding a second SQLite writer while the server is running. A production Chromium desktop Benefits flow passed 1/1 with this setup; exact output is in `evidence/logs/e2e-benefits-production-chromium-20261202.log`. This does not change requirement status or release qualification.
 
 ## Household status
 
