@@ -114,7 +114,7 @@ function sourceMetric(sources: Resource<SourcePayload>[]) {
   const accounts = sources.reduce((count, source) => source.state === "ready"
     ? count + source.value.connectors.filter((connector) => ["connected", "active"].includes(connector.status ?? "")).length
     : count, 0);
-  return { value: String(accounts), note: "Coverage unknown" };
+  return { value: String(accounts), note: "Source coverage unknown" };
 }
 
 function ActionLine({ action }: { action: Action }) {

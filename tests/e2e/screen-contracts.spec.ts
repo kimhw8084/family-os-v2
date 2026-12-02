@@ -188,7 +188,7 @@ test.describe("Family OS screen contracts", () => {
     await expect(household).toBeVisible();
     await expect(household).not.toHaveText("");
     await expect(page.locator(".crumb > span").nth(1)).toHaveCSS("display", "none");
-    await expect(page.locator(".crumb > strong")).toHaveText("Overview");
+    await expect(page.locator(".mobile-brand")).toHaveText("Family OS");
     await expect(page.locator(".topbar")).toHaveScreenshot("mobile-household-header.png", { animations: "disabled", caret: "hide" });
   });
 
