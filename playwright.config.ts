@@ -20,7 +20,10 @@ process.env.FAMILY_OS_E2E_STORAGE_STATE = storageStatePath;
 export default defineConfig({
   testDir: "./tests/e2e",
   globalSetup: "./tests/e2e/global-setup.mjs",
-  fullyParallel: true,
+  // `tools/run-e2e.mjs` provisions one encrypted synthetic household database
+  // per spec file. Tests inside a spec must therefore run in sequence so they
+  // cannot race while mutating that shared household state.
+  fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
   reporter: [["list"], ["html", { outputFolder: `evidence/playwright-report/${artifactTag}`, open: "never" }]],
