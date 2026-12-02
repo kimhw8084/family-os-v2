@@ -516,6 +516,103 @@ test('PR035 / PR038 / PR063 / PR064 / PR066 — owner records a per-unit outcome
   }
 });
 
+test('CX039 / PL-SYNC / PL-AUTH — concurrent household clients create one return and private family access stays denied', async () => {
+  const f = fixture();
+  try {
+    const owner = f.principal(OWNER.userId);
+    const member = f.principal('user_member_001');
+    const base = sourceAndRepository(f.db, owner);
+    const review = await createOne(f.db, owner, base.repository, base.artifact.artifactId);
+    const [order] = await base.repository.listOrders(owner, review.reviewRef);
+    const confirmed = base.repository.confirmOrder(owner, {
+      orderRef: order.orderRef,
+      expectedVersion: order.version,
+      clientActionId: 'cx039-confirm-order-01',
+      now: NOW,
+    });
+    const [item] = await base.repository.listItems(owner, order.orderRef);
+    assert.equal(confirmed.reviewState, 'confirmed');
+    assert.equal(item.version, 1, 'this newly confirmed item begins at version 1');
+
+    let releaseDecisionWriters;
+    let decisionWriterCount = 0;
+    const bothDecisionWritersReady = new Promise((resolve) => { releaseDecisionWriters = resolve; });
+    const racingCryptor = {
+      async sealJson(value, context) {
+        if (context.purpose === 'purchase_item_decision') {
+          decisionWriterCount += 1;
+          if (decisionWriterCount === 2) releaseDecisionWriters();
+          await bothDecisionWritersReady;
+        }
+        return base.fake.cryptor.sealJson(value, context);
+      },
+      openJson: (envelope, context) => base.fake.cryptor.openJson(envelope, context),
+    };
+    const racingRepository = createPurchaseRepository(f.db, racingCryptor);
+    const [clientA, clientB, secondMember] = await Promise.allSettled([
+      racingRepository.decideItem(owner, {
+        itemRef: item.itemRef,
+        expectedVersion: item.version,
+        clientActionId: 'cx039-owner-client-a',
+        state: 'return',
+        now: NOW,
+      }),
+      racingRepository.decideItem(owner, {
+        itemRef: item.itemRef,
+        expectedVersion: item.version,
+        clientActionId: 'cx039-owner-client-b',
+        state: 'return',
+        now: NOW,
+      }),
+      racingRepository.decideItem(member, {
+        itemRef: item.itemRef,
+        expectedVersion: item.version,
+        clientActionId: 'cx039-member-client-a',
+        state: 'return',
+        now: NOW,
+      }),
+    ]);
+
+    assert.equal(decisionWriterCount, 2, 'both same-version client decisions reached the write barrier');
+    const winningClient = clientA.status === 'fulfilled' ? clientA : clientB;
+    const staleClient = clientA.status === 'rejected' ? clientA : clientB;
+    assert.equal(winningClient.status, 'fulfilled');
+    assert.equal(winningClient.value.version, item.version + 1);
+    assert.equal(staleClient.status, 'rejected');
+    assert.ok(staleClient.reason instanceof ConflictError);
+    assert.equal(staleClient.reason.currentVersion, item.version + 1);
+    assert.equal(secondMember.status, 'rejected');
+    assert.ok(secondMember.reason instanceof NotFoundError, 'a household membership alone grants no access to a private purchase');
+
+    const history = await racingRepository.decisionHistory(owner, item.itemRef);
+    const intents = racingRepository.returnIntents(owner, item.itemRef);
+    assert.equal(history.length, 1, 'one decision transition is appended for the racing version');
+    assert.equal(intents.length, 1, 'only one return intent exists for the item');
+    assert.equal(intents.filter((intent) => intent.isCurrent === 1).length, 1);
+    assert.equal(intents[0].externalActionSubmitted, 0);
+    assert.equal(intents[0].merchantReturnRef, null);
+    assert.equal(f.db.prepare("SELECT COUNT(*) AS n FROM event_outbox WHERE event_type = 'purchases.item.decision_recorded'").get().n, 1);
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM purchase_return_intents').get().n, 1);
+    await assert.rejects(racingRepository.listItems(member, order.orderRef), NotFoundError,
+      'member cannot retrieve private item details after the concurrent attempt');
+
+    const winnerInput = clientA.status === 'fulfilled'
+      ? { clientActionId: 'cx039-owner-client-a' }
+      : { clientActionId: 'cx039-owner-client-b' };
+    const replay = await racingRepository.decideItem(owner, {
+      itemRef: item.itemRef,
+      expectedVersion: item.version,
+      ...winnerInput,
+      state: 'return',
+      now: NOW,
+    });
+    assert.equal(replay.replayed, true);
+    assert.equal(racingRepository.returnIntents(owner, item.itemRef).length, 1, 'replay does not create a second return intent');
+  } finally {
+    f.close();
+  }
+});
+
 test('PR057 — confirm creates item review tasks for unknown or disputed timing, reviews unverified dates, and leaves confirmed dates alone', async () => {
   const f = fixture();
   try {

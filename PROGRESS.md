@@ -45,3 +45,7 @@ R1 is not ready for family use. There are no owner-authorized household Gmail, O
 ## Next work
 
 Continue the R1 scoped failures and gates, starting with complete integration/reconciliation and recovery/deployment qualification. Keep the 177 R2/R3 IDs open and continue toward the original full verifier. Request one owner onboarding/authorization step only after all locally solvable R1 safety work is complete.
+
+## CX039 concurrency checkpoint — 2026-12-02
+
+Added an ID-mapped, barrier-synchronized repository test: two owner clients race from the same item version, exactly one return intent persists, the stale write conflicts, and replay does not duplicate it. A different household member without a full record grant remains unable to read or decide the private item. The focused synthetic test passes with 0 failures and 0 skips. Evidence: `evidence/implementation/cx039-concurrency.md` and `evidence/logs/cx039-same-version-concurrency-unit.log`. CX039 remains `IMPLEMENTED_UNVERIFIED`; authorized cross-member write, UI, live source, device, and household qualification are still open.

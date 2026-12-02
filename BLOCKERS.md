@@ -34,3 +34,7 @@ No owner authorization or real-source coverage is recorded. Gmail, Outlook, Plai
 ## Full release
 
 The original `npm run verify:release` remains authoritative and is blocked across all 971 requirements: 758 `NOT_STARTED`, 213 `IMPLEMENTED_UNVERIFIED`, and 981 failures. R2 and R3 have 177 requirements deferred from R1, not waived. Q0–Q9 remain part of final completion.
+
+## CX039 concurrency blocker — 2026-12-02
+
+The new synthetic repository race test proves same-version owner-client conflict, idempotent replay, and privacy denial for an ungranted member. CX039 remains unqualified for authorized cross-member write sharing; there is no UI, device, live-source, or household evidence for this slice.
