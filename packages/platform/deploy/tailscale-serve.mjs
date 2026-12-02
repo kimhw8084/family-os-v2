@@ -65,6 +65,14 @@ function validateLocalSettings({ origin, port, bindHost }) {
   return host;
 }
 
+function servesExpectedLoopback(status, host, port) {
+  const web = status?.Web;
+  const expected = web?.[`${host}:443`];
+  const handlers = expected?.Handlers;
+  return Boolean(web && Object.keys(web).length === 1 && expected && handlers && Object.keys(handlers).length === 1 &&
+    handlers['/']?.Proxy === `http://127.0.0.1:${port}`);
+}
+
 /** Configure an owner-invoked, tailnet-only HTTPS reverse proxy; never configures public Funnel. */
 export async function configurePrivateTailscaleServe({
   origin,
@@ -95,8 +103,7 @@ export async function configurePrivateTailscaleServe({
 
   runTailscale(['serve', '--bg', '--https=443', `http://127.0.0.1:${port}`], runOptions);
   const activeServe = parseJsonCommand(['serve', 'status', '--json'], runOptions);
-  const encodedConfig = JSON.stringify(activeServe);
-  if (!hasRoutes(activeServe) || !encodedConfig.includes(`http://127.0.0.1:${port}`)) {
+  if (!servesExpectedLoopback(activeServe, expectedHost, port)) {
     throw new Error('Tailscale Serve did not report the expected loopback reverse proxy; inspect `tailscale serve status` before making further changes');
   }
   const activeFunnel = parseJsonCommand(['funnel', 'status', '--json'], runOptions);

@@ -68,6 +68,12 @@ test('R1-Q6 deployment helper refuses a stopped app and a misconfigured resultin
 
   const wrongRoute = fakeTailnet({ serveAfter: { Web: { 'family-os.host.tail1234.ts.net:443': { Handlers: { '/': { Proxy: 'http://127.0.0.1:3001' } } } } } });
   await assert.rejects(configurePrivateTailscaleServe({ origin: 'https://family-os.host.tail1234.ts.net', port: 3000, spawn: wrongRoute.spawn, fetchImpl: async () => ({ status: 200 }) }), /expected loopback reverse proxy/);
+
+  const unrelatedHost = fakeTailnet({ serveAfter: { Web: {
+    'family-os.host.tail1234.ts.net:443': { Handlers: { '/': { Text: 'unexpected target' } } },
+    'other.host.tail1234.ts.net:443': { Handlers: { '/': { Proxy: 'http://127.0.0.1:3000' } } },
+  } } });
+  await assert.rejects(configurePrivateTailscaleServe({ origin: 'https://family-os.host.tail1234.ts.net', port: 3000, spawn: unrelatedHost.spawn, fetchImpl: async () => ({ status: 200 }) }), /expected loopback reverse proxy/);
 });
 
 test('R1-Q2/Q6 Tailscale status helper treats an unparseable or active route as nonempty', () => {
