@@ -250,10 +250,9 @@ test("bonus load failure stays distinct from an empty feed and marks retained da
   const page = await context.newPage();
   const routePattern = "**/api/v1/wallet/bonus-progress";
   const unavailable = { status: 503, contentType: "application/json", body: JSON.stringify({ error: "bonus_unavailable" }) };
-  let failInitialRead = true;
+  let allowRetry = false;
   await page.route(routePattern, async (route) => {
-    if (route.request().method() === "GET" && failInitialRead) {
-      failInitialRead = false;
+    if (route.request().method() === "GET" && !allowRetry) {
       await route.fulfill(unavailable);
       return;
     }
@@ -263,6 +262,7 @@ test("bonus load failure stays distinct from an empty feed and marks retained da
     await page.goto("/wallet/bonuses");
     await expect(page.getByRole("heading", { name: "Bonus records unavailable" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "No offers imported" })).toHaveCount(0);
+    allowRetry = true;
     await activateControl(page, page.getByRole("button", { name: "Retry bonus records" }), testInfo.project.name);
     await expect(page.locator(".bonus-offer").first()).toBeVisible();
     const refreshButton = page.getByRole("button", { name: "Refresh" });

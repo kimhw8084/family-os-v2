@@ -70,6 +70,9 @@ async function signInShareMember(browser, projectName) {
 
 test("CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed", async ({ page, request, playwright, browser }, testInfo) => {
   const accountRef = randomUUID();
+  const currentPeriodDate = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date());
   const account = await request.post("/api/v1/wallet/records", {
     headers: { origin },
     data: { recordRef: accountRef, clientActionId: randomUUID(), recordType: "card_account", data: cardRecord(accountRef) },
@@ -161,11 +164,11 @@ test("CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowan
   const useForm = usageDisclosure.locator("form.wallet-form");
   await useForm.locator('[name="benefitRef"]').selectOption(benefitRef);
   await useForm.getByLabel("Amount in USD").fill("12.34");
-  await useForm.getByLabel("Use date (optional)").fill("2026-11-05");
+  await useForm.getByLabel("Use date (optional)").fill(currentPeriodDate);
   await useForm.getByLabel("Posting state").selectOption("posted");
   await useForm.getByLabel("Private evidence reference").fill(artifactRef);
   await useForm.getByLabel("Source label (optional)").fill("Synthetic private account statement");
-  await useForm.getByLabel("Evidence as of (optional)").fill("2026-11-05");
+  await useForm.getByLabel("Evidence as of (optional)").fill(currentPeriodDate);
   await activateControl(page, useForm.getByLabel("I confirmed this exact use against my private attachment."), testInfo.project.name, "check");
   const createUsePromise = page.waitForResponse((response) => response.url().endsWith("/api/v1/wallet/benefits/usage") && response.request().method() === "POST");
   await activateControl(page, useForm.getByRole("button", { name: "Save benefit use" }), testInfo.project.name);
@@ -178,12 +181,12 @@ test("CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowan
 
   await useForm.getByLabel("Benefit").selectOption(benefitRef);
   await useForm.getByLabel("Positive amount in USD").fill("2.34");
-  await useForm.getByLabel("Use date (optional)").fill("2026-11-20");
+  await useForm.getByLabel("Use date (optional)").fill(currentPeriodDate);
   await useForm.getByLabel("Posting state").selectOption("posted");
   await useForm.getByLabel("Reverses a posted issuer credit (optional)").selectOption(originalUseRef);
   await useForm.getByLabel("Private evidence reference").fill(artifactRef);
   await useForm.getByLabel("Source label (optional)").fill("Synthetic issuer credit reversal");
-  await useForm.getByLabel("Evidence as of (optional)").fill("2026-11-20");
+  await useForm.getByLabel("Evidence as of (optional)").fill(currentPeriodDate);
   await activateControl(page, useForm.getByLabel("I confirmed this exact use against my private attachment."), testInfo.project.name, "check");
   const reversalPromise = page.waitForResponse((response) => response.url().endsWith("/api/v1/wallet/benefits/usage") && response.request().method() === "POST");
   await activateControl(page, useForm.getByRole("button", { name: "Save benefit use" }), testInfo.project.name);
@@ -199,10 +202,10 @@ test("CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowan
   const excessiveReversal = await request.post("/api/v1/wallet/benefits/usage", {
     headers: { origin }, data: {
       recordRef: randomUUID(), clientActionId: randomUUID(), data: {
-        benefitRef, amount: "10.01", date: "2026-11-21", subjectMemberId: null,
+        benefitRef, amount: "10.01", date: currentPeriodDate, subjectMemberId: null,
         subjectEligibilityState: "not_applicable", posting: "posted", evidenceState: "unknown",
         sourceEvidenceRef: artifactRef, sourceLabel: "Synthetic over-reversal attempt",
-        ownerConfirmedUse: true, ownerConfirmedSubjectEligibility: false, sourceAsOf: "2026-11-21", reversalOf: originalUseRef,
+        ownerConfirmedUse: true, ownerConfirmedSubjectEligibility: false, sourceAsOf: currentPeriodDate, reversalOf: originalUseRef,
       },
     },
   });
