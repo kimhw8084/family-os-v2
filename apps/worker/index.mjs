@@ -396,8 +396,14 @@ export function startWorkerFromEnvironment(environment = process.env) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  startWorkerFromEnvironment().catch(() => {
+  const reportStartFailure = () => {
     process.stderr.write('family_os_worker_start_failed\n');
     process.exitCode = 1;
-  });
+  };
+  try {
+    startWorkerFromEnvironment().catch(reportStartFailure);
+  } catch {
+    // Validate startup errors can throw before the async worker promise exists.
+    reportStartFailure();
+  }
 }
