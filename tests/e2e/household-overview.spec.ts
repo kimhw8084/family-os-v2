@@ -124,7 +124,43 @@ test("W-T-R002: source-empty overview puts automatic setup before zero-value met
     expect(bounds!.y + bounds!.height).toBeLessThan(nav!.y);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   }
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  });
+  await page.mouse.move(0, 0);
+  const defaultInteractionState = await connect.evaluate((element) => ({
+    focused: element === document.activeElement,
+    focusVisible: element.matches(":focus-visible"),
+    hovered: element.matches(":hover"),
+    textDecorationLine: getComputedStyle(element).textDecorationLine,
+  }));
+  expect(defaultInteractionState).toEqual({ focused: false, focusVisible: false, hovered: false, textDecorationLine: "none" });
   await expect(nextActions).toHaveScreenshot("source-empty-next-actions.png", { animations: "disabled", caret: "hide", scale: "css" });
+  let keyboardFocused = false;
+  for (let tab = 0; tab < 64; tab += 1) {
+    await page.keyboard.press("Tab");
+    if (await connect.evaluate((element) => element === document.activeElement)) {
+      keyboardFocused = true;
+      break;
+    }
+  }
+  if (!keyboardFocused) {
+    expect(testInfo.project.name.startsWith("webkit")).toBe(true);
+    await page.keyboard.press("Tab");
+    await connect.focus();
+  }
+  await expect(connect).toBeFocused();
+  const focusStyle = await connect.evaluate((element) => ({
+    focusVisible: element.matches(":focus-visible"),
+    outlineStyle: getComputedStyle(element).outlineStyle,
+    outlineWidth: getComputedStyle(element).outlineWidth,
+    outlineColor: getComputedStyle(element).outlineColor,
+  }));
+  expect(focusStyle.focusVisible).toBe(true);
+  expect(focusStyle.outlineStyle).toBe("solid");
+  expect(focusStyle.outlineWidth).toBe("2px");
+  expect(focusStyle.outlineColor).not.toBe("rgba(0, 0, 0, 0)");
+  await expect(nextActions).toHaveScreenshot("source-action-keyboard-focus.png", { animations: "disabled", caret: "hide", scale: "css" });
 });
 
 test("PL017/PL056: empty Action Inbox keeps source setup primary and omits an idle refresh control", async ({ page }, testInfo) => {
