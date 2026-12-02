@@ -24,11 +24,16 @@ function sourceHealthReview({ db, principal, job, assertCurrentAuthorization, no
   requireEntityWrite(db, principal, connector.entity_ref);
   if (!REVIEW_STATES.has(connector.status)) return { status: 'recovered' };
 
-  const obligationKey = `source-health:${connectorId}`;
-  const existing = db.prepare('SELECT action_id FROM actions WHERE obligation_key = ? AND subject_ref = ?')
-    .get(obligationKey, connector.entity_ref);
+  const existing = db.prepare(`SELECT action_id FROM actions
+    WHERE subject_ref = ? AND kind = 'source.health_review'
+      AND state IN ('proposed', 'open', 'acknowledged', 'deferred', 'ready_for_owner', 'blocked')
+    ORDER BY created_at DESC, action_id DESC LIMIT 1`)
+    .get(connector.entity_ref);
   if (existing) return { actionId: existing.action_id, status: 'already_opened' };
 
+  // Include the persistent job ID so a later failure episode can create a new action
+  // after the owner has completed or dismissed the previous review.
+  const obligationKey = `source-health:${connectorId}:${job.job_id}`;
   const action = createAction(db, principal, {
     subjectRef: connector.entity_ref,
     obligationKey,

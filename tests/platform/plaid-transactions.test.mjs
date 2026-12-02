@@ -358,6 +358,43 @@ test('PLAID-LINK-SYNC-01: synthetic Hosted Link persists encrypted issuer observ
   }
 });
 
+test('PLAID-SYNC-REVOKE-RACE-01: a provider failure after consent revocation cannot degrade or reopen a source', async () => {
+  const { db, principal, close } = fixture();
+  const { cryptor, close: closeCrypto } = createCryptor();
+  const { client, calls } = plaidStub({ pages: [] });
+  try {
+    const owner = principal();
+    const service = serviceFor(db, cryptor, client);
+    const started = await service.startLink(owner, {
+      confirmed: true, disclosureVersion: PLAID_DISCLOSURE_VERSION,
+      trialStatusOwnerVerified: true, noUpgradeOwnerConfirmed: true, now: NOW,
+    });
+    const connected = await service.resumeLinkSession(owner, started.sessionRef, { now: '2026-11-26T12:05:00.000Z' });
+    const connectorId = connected.connection.connectorId;
+    client.transactionsSync = async (input) => {
+      calls.push({ path: 'transactionsSync', input });
+      const revoked = service.revokeConnector(owner, connectorId, { confirmed: true, now: '2026-11-26T12:06:30.000Z' });
+      assert.equal(revoked.pollingStopped, true);
+      throw new PlaidTransactionsError('provider_unavailable', { status: 503, retryable: true });
+    };
+
+    await assert.rejects(() => service.syncOneConnectedAccount({ workerId: 'synthetic-revoke-race-01', now: '2026-11-26T12:06:00.000Z' }),
+      { code: 'provider_unavailable' });
+    assert.equal(db.prepare('SELECT status FROM source_connectors WHERE connector_id = ?').get(connectorId).status, 'revoked');
+    assert.deepEqual(db.prepare(`SELECT status, poll_lease_id, poll_lease_until, last_error_code
+      FROM plaid_connector_credentials WHERE connector_id = ?`).get(connectorId), {
+      status: 'revocation_pending', poll_lease_id: null, poll_lease_until: null, last_error_code: null,
+    });
+    assert.equal(db.prepare(`SELECT COUNT(*) AS count FROM jobs WHERE job_type = 'platform.source_health_review'`).get().count, 0);
+    assert.equal(listActions(db, owner).length, 0);
+    assert.equal(calls.filter((call) => call.path === 'transactionsSync').length, 1);
+    assert.equal(service.listStatuses(owner).connectors[0].status, 'revocation_pending');
+  } finally {
+    closeCrypto();
+    close();
+  }
+});
+
 test('PLAID-LINK-02: unfinished Hosted Link is a persisted state and does not create a source or consume the Item slot', async () => {
   const { db, principal, close } = fixture();
   const { cryptor, close: closeCrypto } = createCryptor();
