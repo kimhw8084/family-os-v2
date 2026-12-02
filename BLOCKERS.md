@@ -1,6 +1,6 @@
 # Family OS v2 blockers
 
-Updated: 2026-12-01. Latest reviewed application code on public `main`: `0ceb8161962db3219fa40b1d0d62252b68fa2beb`. The earlier `0daf1a5` checkpoint remains an ancestor, not the current head.
+Updated: 2026-12-01. Latest reviewed application code on public `main`: `768d7d390dae61b895a4dd76cd6454ed0ab386ab`. The earlier `0daf1a5` checkpoint remains an ancestor, not the current head.
 
 ## R1 engineering release
 
@@ -17,7 +17,7 @@ Do not claim R1 safe for family data until each non-compensatory gate is indepen
 
 ## Latest UI qualification
 
-The source-empty overview action and renewal save form now have explicit contrast, touch-size, width, and screenshot checks. The production Chromium/WebKit desktop/mobile follow-up passes 24/24 test executions. This is a narrow visual and interaction correction; it does not change any R1 gate or establish household readiness. See `evidence/implementation/design-refinement/qualification.md`.
+The source-empty overview action and renewal save form now have explicit contrast, touch-size, width, focus-visible, and screenshot checks. The production Chromium/WebKit desktop/mobile follow-up passes 24/24 test executions. This is a narrow visual and interaction correction; it does not change any R1 gate or establish household readiness. See `evidence/implementation/design-refinement/qualification.md`.
 
 ## Household/live qualification
 

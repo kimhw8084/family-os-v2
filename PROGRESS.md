@@ -4,7 +4,7 @@ Updated: 2026-12-01
 
 ## Published checkpoint
 
-Public repository: [kimhw8084/family-os-v2](https://github.com/kimhw8084/family-os-v2), branch `main`. Latest reviewed application commit is `0ceb8161962db3219fa40b1d0d62252b68fa2beb`, pushed and verified at `refs/heads/main`; the preceding `0daf1a5` checkpoint is historical. This is synthetic engineering work; it is not deployed or qualified for household data.
+Public repository: [kimhw8084/family-os-v2](https://github.com/kimhw8084/family-os-v2), branch `main`. Latest reviewed application commit is `768d7d390dae61b895a4dd76cd6454ed0ab386ab`, pushed and verified at `refs/heads/main`; the preceding `0daf1a5` checkpoint is historical. This is synthetic engineering work; it is not deployed or qualified for household data.
 
 The source bundle remains intact: 638 wallet requirements, 971 total requirement IDs, and 45 screen contracts. The UI refinement keeps Nova monochrome and makes source-empty surfaces more direct: Gmail/Outlook automatic intake leads Orders, one-time backfill stays available, and source coverage and item-level eligibility remain explicitly unknown until reconciled evidence exists. There are 180 synthetic captures for the 45 route shells across Chromium/WebKit desktop/mobile.
 
@@ -13,6 +13,7 @@ The source bundle remains intact: 638 wallet requirements, 971 total requirement
 - Unit suite: 416 passed, 0 failed, 0 skipped.
 - Production browser suite: 264 passed (66 in each Chromium/WebKit desktop/mobile profile), 0 skipped. It covers the overview, Orders empty/error flow, all 45 route shells, responsive/navigation/accessibility/offline contracts.
 - After the `6e88ad0` workflow update: a focused 112/112 production browser interaction matrix passed across Chromium/WebKit desktop/mobile. The `0ceb816` follow-up passed 24/24 focused overview and renewal interactions across those four profiles, without snapshot updates; it adds four source-empty and four renewal-action screenshot baselines.
+- At `768d7d3`, the same production matrix passes 24/24 with a real keyboard-focus affordance check. Chromium tab traversal reaches the primary source action; WebKit applies its focus-visible style after keyboard modality and explicit focus. Four new region screenshots show the ring against the page surface. The default-state baseline also asserts no hover, focus, or unintended underline.
 - TypeScript, production build, and production dependency audit passed; audit reported 0 vulnerabilities.
 - Bundle integrity passed with all 638 wallet IDs and the original manifest/checksums preserved.
 - Release mapping and evidence ledger validated at 971 IDs: R1=794, R2=142, R3=35.
