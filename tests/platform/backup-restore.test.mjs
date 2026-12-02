@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash, randomUUID } from 'node:crypto';
-import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID, scryptSync } from 'node:crypto';
+import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createEncryptedBackup, restoreEncryptedBackup, BackupError } from '../../packages/platform/backup/index.mjs';
@@ -15,6 +15,8 @@ import { closeDatabase, openDatabase } from '../../packages/platform/db/index.mj
 
 const OWNER_TIME = '2026-11-26T12:00:00.000Z';
 const PASSPHRASE = Buffer.from('synthetic backup passphrase with sufficient entropy');
+const BACKUP_MAGIC = Buffer.from('FOSB0001');
+const DATA_MAGIC = Buffer.from('FOSDATA1');
 const cleanScanner = async () => ({ engineId: 'test-av', engineVersion: '1.0', signatureVersion: 'synthetic-1', verdict: 'clean', detailCode: 'no_detection' });
 
 function privateRoot() {
@@ -44,6 +46,49 @@ function setup(root, suffix = 'main') {
       FAMILY_OS_BACKUP_PASSPHRASE_FILE: passphraseFile,
     },
   };
+}
+
+function authenticatedBackupWithInvalidFileChecksum(backupBytes) {
+  const headerBytes = 8 + 16 + 12;
+  const tagBytes = 16;
+  assert.deepEqual(backupBytes.subarray(0, BACKUP_MAGIC.length), BACKUP_MAGIC);
+  const salt = randomBytes(16);
+  const iv = randomBytes(12);
+  const key = scryptSync(PASSPHRASE, backupBytes.subarray(8, 24), 32, { N: 32_768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+  let archive;
+  try {
+    const decipher = createDecipheriv('aes-256-gcm', key, backupBytes.subarray(24, 36));
+    decipher.setAuthTag(backupBytes.subarray(-tagBytes));
+    archive = Buffer.concat([
+      decipher.update(backupBytes.subarray(headerBytes, -tagBytes)),
+      decipher.final(),
+    ]);
+  } finally { key.fill(0); }
+
+  try {
+    assert.deepEqual(archive.subarray(0, DATA_MAGIC.length), DATA_MAGIC);
+    const manifestLength = archive.readUInt32BE(DATA_MAGIC.length);
+    const manifestStart = DATA_MAGIC.length + 4;
+    const payloadStart = manifestStart + manifestLength;
+    const manifest = JSON.parse(archive.subarray(manifestStart, payloadStart).toString('utf8'));
+    assert.ok(manifest.files.length > 0);
+    manifest.files[0].sha256 = '0'.repeat(64);
+    const manifestBytes = Buffer.from(JSON.stringify(manifest));
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(manifestBytes.length);
+    const changedArchive = Buffer.concat([DATA_MAGIC, length, manifestBytes, archive.subarray(payloadStart)]);
+
+    const changedKey = scryptSync(PASSPHRASE, salt, 32, { N: 32_768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+    try {
+      const cipher = createCipheriv('aes-256-gcm', changedKey, iv);
+      const ciphertext = Buffer.concat([cipher.update(changedArchive), cipher.final()]);
+      return Buffer.concat([BACKUP_MAGIC, salt, iv, ciphertext, cipher.getAuthTag()]);
+    } finally { changedKey.fill(0); changedArchive.fill(0); }
+  } finally {
+    archive.fill(0);
+    salt.fill(0);
+    iv.fill(0);
+  }
 }
 
 async function createSyntheticSource(config) {
@@ -90,7 +135,12 @@ test('PL092: encrypted backup restores SQLite, key files, and encrypted source e
     const created = await createEncryptedBackup({ dataDirectory: source.dataDirectory, backupPath, passphraseFile: source.passphraseFile, environment: source.environment, now: () => OWNER_TIME });
     assert.ok(created.bytes > 1000);
     assert.equal(lstatSync(backupPath).mode & 0o777, 0o600);
-    assert.equal(readFileSync(backupPath).includes(Buffer.from('synthetic authorized order receipt')), false);
+    const backupBytes = readFileSync(backupPath);
+    assert.deepEqual(backupBytes.subarray(0, BACKUP_MAGIC.length), BACKUP_MAGIC);
+    assert.equal(backupBytes.includes(Buffer.from('synthetic authorized order receipt')), false,
+      'outer-encrypted backup contains no plaintext source artifact');
+    assert.equal(backupBytes.includes(Buffer.from('backup-payload-v1')), false,
+      'manifest and owner key IDs are encrypted with the archive');
 
     const wrongPassphraseFile = join(root, 'wrong-passphrase.txt');
     writeFileSync(wrongPassphraseFile, 'wrong synthetic passphrase with enough bytes\n', { mode: 0o600, flag: 'wx' });
@@ -98,6 +148,8 @@ test('PL092: encrypted backup restores SQLite, key files, and encrypted source e
     await assert.rejects(restoreEncryptedBackup({ backupPath, dataDirectory: wrongDestination, passphraseFile: wrongPassphraseFile, environment: source.environment }),
       (error) => error instanceof BackupError && error.code === 'backup_authentication_failed');
     assert.equal(lstatSync(wrongDestination, { throwIfNoEntry: false }), undefined);
+    assert.deepEqual(readdirSync(root).filter((name) => name.startsWith('.family-os-restore-')), [],
+      'wrong passphrase leaves no partial restore directory');
 
     const tamperedPath = join(root, 'tampered.fosb');
     const tampered = readFileSync(backupPath);
@@ -106,6 +158,33 @@ test('PL092: encrypted backup restores SQLite, key files, and encrypted source e
     chmodSync(tamperedPath, 0o600);
     await assert.rejects(restoreEncryptedBackup({ backupPath: tamperedPath, dataDirectory: join(root, 'tampered-restore'), passphraseFile: source.passphraseFile, environment: source.environment }),
       (error) => error instanceof BackupError && error.code === 'backup_authentication_failed');
+    assert.equal(lstatSync(join(root, 'tampered-restore'), { throwIfNoEntry: false }), undefined);
+
+    const invalidChecksumPath = join(root, 'invalid-checksum.fosb');
+    writeFileSync(invalidChecksumPath, authenticatedBackupWithInvalidFileChecksum(backupBytes), { mode: 0o600, flag: 'wx' });
+    chmodSync(invalidChecksumPath, 0o600);
+    const invalidChecksumDestination = join(root, 'invalid-checksum-restore');
+    await assert.rejects(restoreEncryptedBackup({ backupPath: invalidChecksumPath, dataDirectory: invalidChecksumDestination,
+      passphraseFile: source.passphraseFile, environment: source.environment }),
+    (error) => error instanceof BackupError && error.code === 'backup_file_checksum_failed');
+    assert.equal(lstatSync(invalidChecksumDestination, { throwIfNoEntry: false }), undefined,
+      'checksum failure after authenticated extraction never publishes a destination');
+    assert.deepEqual(readdirSync(root).filter((name) => name.startsWith('.family-os-restore-')), [],
+      'failed extraction cleans its sibling staging directory');
+
+    const sourceCrypto = createPayloadCryptoFromEnvironment(source.environment);
+    const sourceDatabaseKey = sourceCrypto.databaseKey();
+    let sourceDb;
+    try {
+      sourceDb = openDatabase(join(source.dataDirectory, 'family-os.sqlite3'), { migrate: false, encryptionKey: sourceDatabaseKey });
+      sourceDb.prepare('UPDATE households SET display_name = ? WHERE household_id = ?').run('Changed after snapshot', fixture.householdId);
+      assert.equal(sourceDb.prepare('SELECT display_name FROM households WHERE household_id = ?').get(fixture.householdId).display_name,
+        'Changed after snapshot');
+    } finally {
+      closeDatabase(sourceDb);
+      sourceDatabaseKey.fill(0);
+      sourceCrypto.close();
+    }
 
     const restored = await restoreEncryptedBackup({ backupPath, dataDirectory: join(root, 'restored-data'), passphraseFile: source.passphraseFile, environment: source.environment });
     assert.equal(restored.keyIds.length, 2);
@@ -117,10 +196,16 @@ test('PL092: encrypted backup restores SQLite, key files, and encrypted source e
     };
     const crypto = createPayloadCryptoFromEnvironment(restoredEnvironment);
     const databaseKey = crypto.databaseKey();
+    const wrongDatabaseKey = Buffer.alloc(32, 0x19);
     let db;
     try {
-      db = openDatabase(join(restored.dataDirectory, 'family-os.sqlite3'), { migrate: false, encryptionKey: databaseKey });
+      const restoredDatabasePath = join(restored.dataDirectory, 'family-os.sqlite3');
+      assert.throws(() => openDatabase(restoredDatabasePath, { migrate: false, encryptionKey: wrongDatabaseKey }), /key may be incorrect/,
+        'the restored SQLite snapshot remains encrypted under its backed-up database key');
+      db = openDatabase(restoredDatabasePath, { migrate: false, encryptionKey: databaseKey });
       const principal = resolvePrincipal(db, { userId: fixture.ownerUserId, householdId: fixture.householdId });
+      assert.equal(db.prepare('SELECT display_name FROM households WHERE household_id = ?').get(fixture.householdId).display_name,
+        'Synthetic Home', 'restore rolls back to the exact pre-change database snapshot');
       const store = createEncryptedArtifactStore(db, { directory: join(restored.dataDirectory, 'artifacts'), cryptor: crypto.cryptor });
       const opened = await store.read(principal, fixture.artifactId);
       assert.deepEqual(opened.bytes, fixture.bytes);
@@ -128,6 +213,7 @@ test('PL092: encrypted backup restores SQLite, key files, and encrypted source e
     } finally {
       closeDatabase(db);
       databaseKey.fill(0);
+      wrongDatabaseKey.fill(0);
       crypto.close();
       fixture.bytes.fill(0);
     }
