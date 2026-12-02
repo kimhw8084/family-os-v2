@@ -53,6 +53,7 @@ export function ActionInbox() {
   const [loadError, setLoadError] = useState("");
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+  const showRefresh = !loading && !loadError && (actions.length > 0 || message.length > 0);
 
   async function load() {
     setLoading(true);
@@ -98,17 +99,17 @@ export function ActionInbox() {
     } finally { setPendingId(null); }
   }
 
-  return <section className="card panel" aria-labelledby="actions-title" aria-busy={loading}>
+  return <section className={styles.inbox} aria-labelledby="actions-title" aria-busy={loading}>
     <div className="section-heading">
-      <div><h2 id="actions-title">Needs attention</h2><p className="panel-copy">Review evidence or choose the next step.</p></div>
-      <button className="button" type="button" onClick={() => void load()} disabled={loading}>Refresh</button>
+      <div><h2 id="actions-title">Needs attention</h2>{actions.length > 0 && !loadError && <p className="panel-copy">Review evidence or choose the next step.</p>}</div>
+      {showRefresh && <button className="button" type="button" onClick={() => void load()}>Refresh</button>}
     </div>
     {message && <p className={styles.notice} role="status">{message}</p>}
     {loading ? <p className={styles.empty} role="status">Loading actions…</p> : loadError ? <div className={styles.loadError} role="alert">
       <p>{loadError}</p><button className="button" type="button" onClick={() => void load()}>Try again</button>
-    </div> : actions.length === 0 ? <div className={styles.emptyState}>
-      <div><h3>Nothing needs attention yet.</h3><p>Uncertain timing, upcoming return decisions and other household tasks appear here.</p></div>
-      <div className="button-row"><Link className="button button-primary" href="/integrations">Connect a source</Link><Link className="button" href="/inbox">Import a source file</Link></div>
+    </div> : actions.length === 0 ? <div className={styles.emptyState} data-testid="actions-empty-state">
+      <p>No open actions right now. Connect a source to surface supported work automatically.</p>
+      <div className={styles.emptyActions}><Link className="button button-primary" href="/integrations">Connect a source</Link><Link href="/inbox">Import a file</Link></div>
     </div> :
       <ol className={styles.list} aria-label="Open household actions">
         {actions.map((action) => <li className={styles.action} key={action.actionId}>
@@ -151,6 +152,6 @@ export function ActionInbox() {
           </details>}
         </li>)}
       </ol>}
-    <p className="status-line"><span className="status-mark" aria-hidden="true" /><span>Private until a task is shared. No merchant or bank action is submitted.</span></p>
+    {actions.length > 0 && !loadError && <p className="status-line"><span className="status-mark" aria-hidden="true" /><span>Private until a task is shared. No merchant or bank action is submitted.</span></p>}
   </section>;
 }

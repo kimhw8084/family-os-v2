@@ -22,10 +22,14 @@
 .empty { min-height: 90px; display: grid; place-items: center; margin: 0; color: var(--muted); font-size: 13px; }
 .loadError { display: flex; min-height: 100px; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--border); margin-top: 16px; padding: 18px 0 4px; }
 .loadError p { margin: 0; color: var(--text); font-size: 13px; line-height: 1.5; }
-.emptyState { display: flex; min-height: 118px; align-items: center; justify-content: space-between; gap: 20px; border-top: 1px solid var(--border); margin-top: 16px; padding: 18px 0 4px; }
-.emptyState h3 { margin: 0; font-size: 14px; font-weight: 620; }
-.emptyState p { max-width: 480px; margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
-.emptyState :global(.button-row) { margin: 0; }
+.emptyState { min-height: 72px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 18px; border-top: 1px solid var(--border); margin-top: 10px; padding: 12px 0; }
+.emptyState p { max-width: 480px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.inbox { min-width: 0; border-top: 1px solid var(--border-strong); padding-top: 13px; }
+.inbox > :global(.section-heading) { margin-bottom: 0; }
+.emptyActions { display: flex; align-items: center; gap: 12px; }
+.emptyActions > a:last-child { display: inline-flex; min-height: 40px; align-items: center; color: var(--muted); font-size: 12px; font-weight: 560; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.emptyActions > a:last-child:hover { color: var(--text); }
+.emptyActions > a:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: 3px; }
 .filters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; gap: 9px; margin: 16px 0 18px; }
 .filters label { display: grid; min-width: 0; gap: 5px; color: var(--muted); font-size: 11px; }
 .filters input, .filters select { width: 100%; min-width: 0; }
@@ -50,7 +54,10 @@
   .moreActions > summary { min-height: 44px; }
   .moreActionsBody { align-items: stretch; flex-direction: column; }
   .moreActionsBody > * { width: 100%; }
-  .emptyState { align-items: flex-start; flex-direction: column; gap: 14px; }
+  .emptyState { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .emptyActions { align-items: stretch; flex-direction: column; gap: 3px; }
+  .emptyActions > :global(.button) { width: 100%; min-height: 44px; justify-content: center; }
+  .emptyActions > a:last-child { min-height: 44px; justify-content: center; }
   .emptyState :global(.button-row) { width: 100%; }
   .emptyState :global(.button-row) > * { flex: 1 1 auto; justify-content: center; }
   .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }

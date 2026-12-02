@@ -122,22 +122,27 @@ test("W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and ex
 
   await page.goto("/wallet/rewards");
   await expect(page.getByRole("heading", { name: "Rewards", level: 1 })).toBeVisible();
-  await expect(page.getByText(/coverage is unknown/i)).toBeVisible();
+  const sourceStatus = page.getByTestId("rewards-source-status");
+  await expect(sourceStatus).toContainText("Source coverage: unknown");
+  await expect(sourceStatus).toContainText("Live sync: not connected");
   await expect(page.getByRole("link", { name: "Review sources" })).toHaveAttribute("href", "/integrations");
+  await expect(page.getByTestId("reward-program-next-step")).toContainText("No reviewed program yet");
+  await expect(page.getByTestId("reward-dependent-prerequisites")).toContainText("Save a program to unlock");
+  for (const section of ["reward-balances", "reward-redemptions", "reward-transfers", "reward-earnings"]) {
+    await expect(page.getByTestId(section)).toHaveCount(0);
+  }
   const refreshButton = page.locator(".wallet-rewards-workspace .section-card").filter({ has: page.getByRole("heading", { name: "Private reward programs" }) }).getByRole("button", { name: "Refresh" });
   expect(await refreshButton.evaluate((element) => getComputedStyle(element).whiteSpace)).toBe("nowrap");
   const refreshBounds = await refreshButton.boundingBox();
   expect(refreshBounds?.height ?? 0).toBeGreaterThanOrEqual(suffix.endsWith("mobile") ? 44 : 36);
   expect(refreshBounds?.height ?? 99).toBeLessThan(50);
-  const dividerSection = page.locator(".wallet-rewards-workspace > .section-card").nth(1);
-  const dividerStyle = await dividerSection.evaluate((element) => ({ left: getComputedStyle(element).borderLeftWidth, top: getComputedStyle(element).borderTopWidth }));
-  expect(dividerStyle).toEqual({ left: "0px", top: "1px" });
   if (suffix.endsWith("mobile")) {
     const heading = await refreshButton.locator("xpath=ancestor::div[contains(@class,'section-heading')]").evaluate((element) => getComputedStyle(element).flexDirection);
     expect(heading).toBe("column");
   }
   const sourceLinkBounds = await page.getByRole("link", { name: "Review sources" }).boundingBox();
   expect(sourceLinkBounds?.height ?? 99).toBeLessThan(50);
+  if (suffix.endsWith("mobile")) expect(sourceLinkBounds?.height ?? 0).toBeGreaterThanOrEqual(44);
   await page.screenshot({ path: `evidence/screens/wallet-rewards-overview-${suffix}.png`, fullPage: !suffix.endsWith("mobile") });
   await expect(page.locator(".wallet-rewards-workspace")).toHaveScreenshot("source-first-rewards-workspace.png", { animations: "disabled", caret: "hide", scale: "css" });
   const programForm = await openOwnerEntry(page, 0, testInfo.project.name);

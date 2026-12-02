@@ -34,7 +34,7 @@ for (const project of projects) {
 }
 
 const baseTestPort = Number(process.env.FAMILY_OS_TEST_PORT || '3100');
-if (!Number.isInteger(baseTestPort) || baseTestPort < 1024 || baseTestPort > 65465) {
+if (!Number.isInteger(baseTestPort) || baseTestPort < 1024 || baseTestPort > 65495) {
   throw new Error('FAMILY_OS_TEST_PORT must be an integer between 1024 and 65495');
 }
 const temporaryRoot = realpathSync(tmpdir());
@@ -46,27 +46,28 @@ if (canonicalParent !== temporaryRoot && !canonicalParent.startsWith(`${temporar
 const dataDirectoryPrefix = basename(requestedDataDirectory);
 const cli = resolve('node_modules/@playwright/test/cli.js');
 function collectSpecFiles(directory = 'tests/e2e', relativeDirectory = '') {
-  const entries = readdirSync(join(directory, relativeDirectory), { withFileTypes: true }).sort((left, right) => left.name.localeCompare(right.name));
+  const entries = readdirSync(join(directory, relativeDirectory), { withFileTypes: true })
+    .sort((left, right) => left.name.localeCompare(right.name));
   return entries.flatMap((entry) => {
     const relativePath = join(relativeDirectory, entry.name);
     if (entry.isDirectory()) return collectSpecFiles(directory, relativePath);
     return /\.(?:spec|test)\.[cm]?[jt]sx?$/.test(entry.name) ? [join(directory, relativePath)] : [];
   });
 }
-const testGroups = testArgs.length === 0
-  ? collectSpecFiles().map((specFile) => [specFile])
-  : [testArgs];
+const explicitSpecs = testArgs.filter((argument) =>
+  !argument.startsWith('-') && /\.(?:spec|test)\.[cm]?[jt]sx?$/.test(argument));
+const extraArgs = testArgs.filter((argument) => !explicitSpecs.includes(argument));
+const testGroups = (explicitSpecs.length ? explicitSpecs : collectSpecFiles())
+  .map((specFile) => [specFile, ...extraArgs]);
 let exitCode = 0;
 
 for (const [index, project] of projects.entries()) {
   const testPort = baseTestPort + index * 10;
   const origin = `http://127.0.0.1:${testPort}`;
   for (const [groupIndex, group] of testGroups.entries()) {
-    const groupName = group.length === 1
-      ? group[0].replace(/^tests\/e2e\//, '').replace(/\.[^.]+$/, '')
-      : `filtered-${groupIndex + 1}`;
+    const groupName = group[0].replace(/^tests\/e2e\//, '').replace(/\.[^.]+$/, '');
     const safeGroupName = groupName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 72);
-    const artifactTag = `${project}-${safeGroupName}`;
+    const artifactTag = `${project}-${safeGroupName || `spec-${groupIndex + 1}`}`;
     const dataDirectory = join(canonicalParent, `${dataDirectoryPrefix}-${artifactTag}`);
     const storageStatePath = join(dataDirectory, 'storage-state.json');
     const keyDirectory = join(dataDirectory, 'key-ring');
@@ -78,7 +79,9 @@ for (const [index, project] of projects.entries()) {
 
     const environment = {
       ...process.env,
-      // Ensure npm's `/usr/bin/env node` resolves to this supported runtime.
+      // Playwright's webServer starts Next through npm. Make sure npm's
+      // `/usr/bin/env node` resolves to the same supported runtime that runs
+      // this runner, even when the invoking shell PATH begins with an older Node.
       PATH: [dirname(process.execPath), process.env.PATH].filter(Boolean).join(delimiter),
       FAMILY_OS_TEST_PORT: String(testPort),
       FAMILY_OS_DATA_DIR: dataDirectory,

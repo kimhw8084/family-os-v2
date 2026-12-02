@@ -171,6 +171,17 @@ test("W-T-R006/R036/R047/R063/R168/R418/R442/R444/R587: private sourced velocity
   await page.goto("/wallet/renewals");
   await expect(page.getByRole("heading", { name: "Renewal review", exact: true })).toBeVisible();
   const form = page.locator("form.wallet-form");
+  const evidenceSections = form.locator("details.renewal-evidence-section");
+  await expect(evidenceSections).toHaveCount(4);
+  for (let index = 0; index < 4; index += 1) await expect(evidenceSections.nth(index)).not.toHaveAttribute("open", "");
+  await expect(form.getByLabel("Exact fee")).toBeHidden();
+  await evidenceSections.nth(0).locator("summary").click();
+  await expect(evidenceSections.nth(0)).toHaveAttribute("open", "");
+  await expect(form.getByLabel("Exact fee")).toBeVisible();
+  await evidenceSections.nth(0).locator("summary").click();
+  await evidenceSections.nth(2).locator("summary").click();
+  await expect(form.getByLabel("Actual value realized")).toBeVisible();
+  await evidenceSections.nth(2).locator("summary").click();
   await form.locator('[name="accountRef"]').selectOption(cardRef);
   await form.locator('[name="reviewAsOf"]').fill("2026-11-27");
   const saveReview = page.getByRole("button", { name: "Save renewal review" });

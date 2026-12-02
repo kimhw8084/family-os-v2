@@ -13,6 +13,12 @@ const origin = process.env.FAMILY_OS_ORIGIN || "http://127.0.0.1:3100";
 const dataDirectory = process.env.FAMILY_OS_E2E_DATA_DIR;
 const ownerName = "Synthetic travel credit " + randomUUID().slice(0, 6);
 
+function localDateInTimezone(timeZone) {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
 async function makeCleanEvidence() {
   const payloadCrypto = createPayloadCryptoFromEnvironment();
   const databaseKey = payloadCrypto.databaseKey();
@@ -69,10 +75,8 @@ async function signInShareMember(browser, projectName) {
 }
 
 test("CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed", async ({ page, request, playwright, browser }, testInfo) => {
+  const periodDate = localDateInTimezone("America/Chicago");
   const accountRef = randomUUID();
-  const currentPeriodDate = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(new Date());
   const account = await request.post("/api/v1/wallet/records", {
     headers: { origin },
     data: { recordRef: accountRef, clientActionId: randomUUID(), recordType: "card_account", data: cardRecord(accountRef) },
@@ -111,19 +115,10 @@ test("CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowan
   await expect(page.getByRole("heading", { name: "Benefits" })).toBeVisible();
   await expect(page.locator(".sidebar .nav-link[aria-current='page']")).toHaveCount(1);
   await expect(page.locator(".sidebar .nav-link[aria-current='page']")).toHaveAttribute("href", "/wallet/benefits");
-  await expect(page.getByText("Issuer catalog coverage: unknown")).toBeVisible();
-  const refreshButton = page.locator(".wallet-benefits-workspace .section-card").filter({ has: page.getByRole("heading", { name: "Benefit allowances" }) }).getByRole("button", { name: "Refresh" });
-  expect(await refreshButton.evaluate((element) => getComputedStyle(element).whiteSpace)).toBe("nowrap");
-  const refreshBounds = await refreshButton.boundingBox();
-  expect(refreshBounds?.height ?? 0).toBeGreaterThanOrEqual(testInfo.project.name.endsWith("mobile") ? 44 : 36);
-  expect(refreshBounds?.height ?? 99).toBeLessThan(50);
-  const allowanceSection = page.locator(".wallet-benefits-workspace > .section-card").filter({ has: page.getByRole("heading", { name: "Benefit allowances" }) });
-  const allowanceStyle = await allowanceSection.evaluate((element) => ({ left: getComputedStyle(element).borderLeftWidth, top: getComputedStyle(element).borderTopWidth }));
-  expect(allowanceStyle).toEqual({ left: "0px", top: "1px" });
-  if (testInfo.project.name.endsWith("mobile")) {
-    const heading = await refreshButton.locator("xpath=ancestor::div[contains(@class,'section-heading')]").evaluate((element) => getComputedStyle(element).flexDirection);
-    expect(heading).toBe("column");
-  }
+  await expect(page.getByText(/issuer catalog coverage: unknown/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Benefit allowances" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Benefit use history" })).toHaveCount(0);
+  await expect(page.getByText("No saved benefit terms yet.", { exact: true })).toBeVisible();
 
   const benefitDisclosure = page.locator(".wallet-benefits-workspace details.wallet-manual-entry").nth(0);
   await expect(benefitDisclosure).not.toHaveAttribute("open", "");
@@ -144,7 +139,7 @@ test("CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowan
   await benefitForm.locator('[name="enrollmentRequirement"]').selectOption("not_required");
   await benefitForm.getByLabel("Private evidence reference").fill(artifactRef);
   await benefitForm.getByLabel("Source label (optional)").fill("Synthetic private card benefit attachment");
-  await benefitForm.getByLabel("Evidence as of (optional)").fill("2026-11-01");
+  await benefitForm.getByLabel("Evidence as of (optional)").fill(periodDate);
   await activateControl(page, benefitForm.getByLabel("I checked these exact terms against my private attachment."), testInfo.project.name, "check");
   const createBenefitPromise = page.waitForResponse((response) => response.url().endsWith("/api/v1/wallet/benefits") && response.request().method() === "POST");
   await activateControl(page, benefitForm.getByRole("button", { name: "Save private benefit" }), testInfo.project.name);
@@ -152,10 +147,24 @@ test("CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowan
   const createdBenefitBody = await createdBenefitResponse.json();
   expect(createdBenefitResponse.status(), JSON.stringify({ body: createdBenefitBody, request: createdBenefitResponse.request().postDataJSON() })).toBe(201);
   const benefitRef = createdBenefitBody.result.recordRef;
-  await expect(page.getByRole("status")).toContainText("Benefit terms saved privately");
+  await expect(page.getByText("Benefit terms saved privately", { exact: false })).toBeVisible();
   const benefitCard = page.locator(".wallet-card-list").first().locator(".wallet-card-row").filter({ hasText: ownerName });
   await expect(benefitCard).toContainText("Owner confirmed from private evidence");
   await expect(benefitCard).toContainText("USD 100.00");
+
+  const allowanceSection = page.locator(".wallet-benefits-workspace > .section-card").filter({ has: page.getByRole("heading", { name: "Benefit allowances" }) });
+  await expect(allowanceSection).toBeVisible();
+  const refreshButton = allowanceSection.getByRole("button", { name: "Refresh" });
+  expect(await refreshButton.evaluate((element) => getComputedStyle(element).whiteSpace)).toBe("nowrap");
+  const refreshBounds = await refreshButton.boundingBox();
+  expect(refreshBounds?.height ?? 0).toBeGreaterThanOrEqual(testInfo.project.name.endsWith("mobile") ? 44 : 36);
+  expect(refreshBounds?.height ?? 99).toBeLessThan(50);
+  const allowanceStyle = await allowanceSection.evaluate((element) => ({ left: getComputedStyle(element).borderLeftWidth, top: getComputedStyle(element).borderTopWidth }));
+  expect(allowanceStyle).toEqual({ left: "0px", top: "1px" });
+  if (testInfo.project.name.endsWith("mobile")) {
+    const heading = await refreshButton.locator("xpath=ancestor::div[contains(@class,'section-heading')]").evaluate((element) => getComputedStyle(element).flexDirection);
+    expect(heading).toBe("column");
+  }
 
   const memberBody = await (await request.get("/api/v1/wallet/benefits")).json();
   const memberId = memberBody.members.find((member) => member.name.includes("Share Target")).userId;
@@ -164,11 +173,11 @@ test("CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowan
   const useForm = usageDisclosure.locator("form.wallet-form");
   await useForm.locator('[name="benefitRef"]').selectOption(benefitRef);
   await useForm.getByLabel("Amount in USD").fill("12.34");
-  await useForm.getByLabel("Use date (optional)").fill(currentPeriodDate);
+  await useForm.getByLabel("Use date (optional)").fill(periodDate);
   await useForm.getByLabel("Posting state").selectOption("posted");
   await useForm.getByLabel("Private evidence reference").fill(artifactRef);
   await useForm.getByLabel("Source label (optional)").fill("Synthetic private account statement");
-  await useForm.getByLabel("Evidence as of (optional)").fill(currentPeriodDate);
+  await useForm.getByLabel("Evidence as of (optional)").fill(periodDate);
   await activateControl(page, useForm.getByLabel("I confirmed this exact use against my private attachment."), testInfo.project.name, "check");
   const createUsePromise = page.waitForResponse((response) => response.url().endsWith("/api/v1/wallet/benefits/usage") && response.request().method() === "POST");
   await activateControl(page, useForm.getByRole("button", { name: "Save benefit use" }), testInfo.project.name);
@@ -176,23 +185,23 @@ test("CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowan
   expect(createdUseResponse.status()).toBe(201);
   const createdUseBody = await createdUseResponse.json();
   const originalUseRef = createdUseBody.result.recordRef;
-  await expect(page.getByRole("status")).toContainText("Benefit use or issuer credit reversal saved privately");
+  await expect(page.getByText("Benefit use or issuer credit reversal saved privately", { exact: false })).toBeVisible();
   await expect(page.locator(".wallet-card-list").first().locator(".wallet-card-row").filter({ hasText: ownerName })).toContainText("USD 87.66");
 
   await useForm.getByLabel("Benefit").selectOption(benefitRef);
   await useForm.getByLabel("Positive amount in USD").fill("2.34");
-  await useForm.getByLabel("Use date (optional)").fill(currentPeriodDate);
+  await useForm.getByLabel("Use date (optional)").fill(periodDate);
   await useForm.getByLabel("Posting state").selectOption("posted");
   await useForm.getByLabel("Reverses a posted issuer credit (optional)").selectOption(originalUseRef);
   await useForm.getByLabel("Private evidence reference").fill(artifactRef);
   await useForm.getByLabel("Source label (optional)").fill("Synthetic issuer credit reversal");
-  await useForm.getByLabel("Evidence as of (optional)").fill(currentPeriodDate);
+  await useForm.getByLabel("Evidence as of (optional)").fill(periodDate);
   await activateControl(page, useForm.getByLabel("I confirmed this exact use against my private attachment."), testInfo.project.name, "check");
   const reversalPromise = page.waitForResponse((response) => response.url().endsWith("/api/v1/wallet/benefits/usage") && response.request().method() === "POST");
   await activateControl(page, useForm.getByRole("button", { name: "Save benefit use" }), testInfo.project.name);
   const reversalResponse = await reversalPromise;
   expect(reversalResponse.status(), JSON.stringify(await reversalResponse.json())).toBe(201);
-  await expect(page.getByRole("status")).toContainText("issuer credit reversal saved privately");
+  await expect(page.getByText("issuer credit reversal saved privately", { exact: false })).toBeVisible();
   await expect(page.locator(".wallet-card-list").first().locator(".wallet-card-row").filter({ hasText: ownerName })).toContainText("USD 90.00");
   const confirmedUses = await (await request.get("/api/v1/wallet/benefits/usage?limit=200")).json();
   const linkedUseRows = confirmedUses.uses.filter((use) => use.data.benefitId === benefitRef);
@@ -202,10 +211,10 @@ test("CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowan
   const excessiveReversal = await request.post("/api/v1/wallet/benefits/usage", {
     headers: { origin }, data: {
       recordRef: randomUUID(), clientActionId: randomUUID(), data: {
-        benefitRef, amount: "10.01", date: currentPeriodDate, subjectMemberId: null,
+        benefitRef, amount: "10.01", date: periodDate, subjectMemberId: null,
         subjectEligibilityState: "not_applicable", posting: "posted", evidenceState: "unknown",
         sourceEvidenceRef: artifactRef, sourceLabel: "Synthetic over-reversal attempt",
-        ownerConfirmedUse: true, ownerConfirmedSubjectEligibility: false, sourceAsOf: currentPeriodDate, reversalOf: originalUseRef,
+        ownerConfirmedUse: true, ownerConfirmedSubjectEligibility: false, sourceAsOf: periodDate, reversalOf: originalUseRef,
       },
     },
   });
@@ -254,7 +263,7 @@ test("CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowan
     headers: { origin },
     data: {
       recordRef: randomUUID(), clientActionId: randomUUID(), data: {
-        benefitRef: partyBenefitRef, amount: "5.00", date: "2026-11-06", subjectMemberId: memberId,
+        benefitRef: partyBenefitRef, amount: "5.00", date: periodDate, subjectMemberId: memberId,
         posting: "pending", evidenceState: "unknown", sourceEvidenceRef: null, sourceLabel: null,
         ownerConfirmedUse: false, sourceAsOf: null,
       },
@@ -265,7 +274,7 @@ test("CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowan
     headers: { origin },
     data: {
       recordRef: randomUUID(), clientActionId: randomUUID(), data: {
-        benefitRef: partyBenefitRef, amount: "5.00", date: "2026-11-06", subjectMemberId: randomUUID(),
+        benefitRef: partyBenefitRef, amount: "5.00", date: periodDate, subjectMemberId: randomUUID(),
         posting: "pending", evidenceState: "unknown", sourceEvidenceRef: null, sourceLabel: null,
         ownerConfirmedUse: false, ownerConfirmedSubjectEligibility: false, sourceAsOf: null,
       },
@@ -290,7 +299,7 @@ test("CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowan
       headers: { origin },
       data: {
         recordRef: randomUUID(), clientActionId: randomUUID(), data: {
-          benefitRef, amount: "1.00", date: "2026-11-06", subjectMemberId: null,
+          benefitRef, amount: "1.00", date: periodDate, subjectMemberId: null,
           posting: "posted", evidenceState: "unknown", sourceEvidenceRef: null, sourceLabel: null,
           ownerConfirmedUse: false, sourceAsOf: null,
         },

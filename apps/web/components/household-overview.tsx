@@ -114,7 +114,7 @@ function sourceMetric(sources: Resource<SourcePayload>[]) {
   const accounts = sources.reduce((count, source) => source.state === "ready"
     ? count + source.value.connectors.filter((connector) => ["connected", "active"].includes(connector.status ?? "")).length
     : count, 0);
-  return { value: String(accounts), note: "Source coverage unknown" };
+  return { value: String(accounts), note: "Coverage unknown" };
 }
 
 function ActionLine({ action }: { action: Action }) {
@@ -169,21 +169,30 @@ export function HouseholdOverview() {
   const actionValue = actions.state === "ready" ? actions.value : [];
   const cardValue = cards.state === "ready" ? cards.value : null;
   const connectedSources = sourceMetric(sourceResources);
+  const sourceConnectedCount = sourceResources.reduce((count, source) => source.state === "ready"
+    ? count + source.value.connectors.filter((connector) => ["connected", "active"].includes(connector.status ?? "")).length
+    : count, 0);
   const visibleCards = cardValue?.records.slice(0, 4) ?? [];
   const visibleActions = actionValue.slice(0, 5);
   const unknownTimingCount = actionValue.filter((action) => !action.deadline || action.deadline.dateKind === "unknown" || (!action.deadline.localDate && !action.deadline.instantUtc)).length;
+  const hasWorkspaceActivity = (actions.state === "ready" && actionValue.length > 0) ||
+    (cards.state === "ready" && cardValue!.records.length > 0) || sourceConnectedCount > 0;
+  const hasUnavailableSummary = actions.state === "error" || cards.state === "error" || sourceResources.some((source) => source.state === "error");
+  const showMetrics = hasWorkspaceActivity || hasUnavailableSummary;
+  const allSourcesKnown = sourceResources.every((source) => source.state === "ready");
+  const noConnectedSources = allSourcesKnown && sourceConnectedCount === 0;
 
   return <div className={styles.overview} aria-busy={loading}>
-    <dl className={styles.metrics} aria-label="Your household workspace">
+    {showMetrics && <dl className={styles.metrics} aria-label="Your household workspace">
       <div><dt>Open actions</dt><dd>{actions.state === "ready" ? actionValue.length === 500 ? "500+" : actionValue.length : "—"}<small>{actions.state === "ready" ? `${unknownTimingCount} with unknown timing` : actions.state === "error" ? "Unavailable · retry to refresh" : "Loading private tasks"}</small></dd></div>
       <div><dt>Visible card accounts</dt><dd>{cards.state === "ready" ? `${cardValue!.records.length}${cardValue!.nextCursor ? "+" : ""}` : "—"}<small>{cards.state === "ready" ? "Scoped to your account" : cards.state === "error" ? "Unavailable · retry to refresh" : "Loading private wallet"}</small></dd></div>
       <div><dt>Connected feeds</dt><dd>{connectedSources.value}<small>{connectedSources.note}</small></dd></div>
-    </dl>
+    </dl>}
 
     <div className={styles.workspaces}>
       <section className={styles.section} aria-labelledby="overview-actions-title">
         <div className={styles.sectionHeading}><h2 id="overview-actions-title">Next actions</h2><Link href="/actions">All actions <span aria-hidden="true">→</span></Link></div>
-        {actions.state === "loading" ? <p className={styles.stateText} role="status">Loading private tasks…</p> : actions.state === "error" ? <div className={styles.errorState} role="alert"><p>Action data could not be loaded. No task state has been assumed.</p><button className="button" type="button" onClick={() => void refresh()} disabled={loading}>Try again</button></div> : visibleActions.length === 0 ? <div className={styles.emptyState}><p>Connected sources and confirmed records will surface the next action here.</p><div><Link href="/integrations">Connect sources</Link><Link href="/inbox">Import a file</Link></div></div> : <ol className={styles.actionList}>{visibleActions.map((action) => <ActionLine action={action} key={action.actionId} />)}</ol>}
+        {actions.state === "loading" ? <p className={styles.stateText} role="status">Loading private tasks…</p> : actions.state === "error" ? <div className={styles.errorState} role="alert"><p>Action data could not be loaded. No task state has been assumed.</p><button className="button" type="button" onClick={() => void refresh()} disabled={loading}>Try again</button></div> : visibleActions.length === 0 ? <div className={styles.emptyState}>{noConnectedSources ? <p>No open actions. Connect a supported source to surface work automatically. Source coverage stays unknown until reconciliation.</p> : <p>No open actions. New work appears here when authorized sources or confirmed records create an obligation.</p>}<div><Link className="button button-primary" href="/integrations">Connect sources</Link><Link className="button" href="/inbox">Import a file</Link></div></div> : <ol className={styles.actionList}>{visibleActions.map((action) => <ActionLine action={action} key={action.actionId} />)}</ol>}
       </section>
 
       <section className={styles.section} aria-labelledby="overview-cards-title">

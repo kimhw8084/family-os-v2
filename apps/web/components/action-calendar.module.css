@@ -1,0 +1,27 @@
+.notice { margin: 12px 0; border: 1px solid var(--border); border-radius: 7px; background: var(--surface-muted); padding: 10px 12px; color: var(--text); font-size: 12px; line-height: 1.5; }
+.empty { min-height: 90px; display: grid; place-items: center; margin: 0; color: var(--muted); font-size: 13px; }
+.filters { display: grid; grid-template-columns: minmax(120px, .72fr) minmax(120px, .72fr) minmax(170px, 1fr) minmax(150px, .88fr) minmax(220px, 1.2fr) max-content; align-items: end; gap: 9px; margin: 16px 0 18px; }
+.filters label { display: grid; min-width: 0; gap: 5px; color: var(--muted); font-size: 11px; }
+.filters input, .filters select { width: 100%; min-width: 0; min-height: 38px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--page); padding: 0 9px; color: var(--text); }
+.groups { display: grid; gap: 16px; }
+.day { min-width: 0; }
+.day h3 { margin: 0; padding-bottom: 8px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 650; }
+.list { display: grid; margin: 17px 0 0; padding: 0; list-style: none; }
+.event { display: grid; gap: 9px; min-width: 0; border-top: 1px solid var(--border); padding: 12px 0; }
+.actionHeader { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.actionHeader h3, .actionHeader h4 { margin: 0; font-size: 14px; font-weight: 650; }
+.actionHeader h4 { font-size: 13px; }
+.meta { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.eventType { flex: none; padding-top: 1px; color: var(--muted); font-size: 10px; line-height: 1.35; text-align: right; text-transform: none; }
+.caveat { margin: 0; color: var(--muted); font-size: 11px; }
+.conflict { margin: 0; border-left: 3px solid var(--risk); padding: 3px 0 3px 9px; color: var(--risk); font-size: 11px; line-height: 1.45; }
+
+@media (max-width: 1120px) {
+  .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .event { padding: 12px; }
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filters input, .filters select { min-height: 44px; height: 44px; }
+}

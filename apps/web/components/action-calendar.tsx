@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import styles from "./action-center.module.css";
+import styles from "./action-calendar.module.css";
 
 type CalendarEvent = {
   id: string; ownerId: string; assigneeUserId: string | null; assigneeName: string | null;
@@ -104,7 +104,7 @@ export function ActionCalendar() {
             {items.map((item) => <li key={item.id} className={styles.event}>
               <div className={styles.actionHeader}>
                 <div><h4>{item.title}</h4><p className={styles.meta}>{formatDate(item, timezone)}</p></div>
-                <span className={styles.badge}>{item.eventType.replaceAll("_", " ")}</span>
+                <span className={styles.eventType}>{item.eventType.replaceAll("_", " ")}</span>
               </div>
               <p className={styles.meta}>Owner: {ownerName(item.ownerId)} · Status: {item.state.replaceAll("_", " ")}{item.assigneeName ? ` · Assignee: ${item.assigneeName}` : ""}</p>
               {item.dateStatus !== "confirmed" && item.dateKind !== "unknown" && <p className={styles.caveat}>Date status: {item.dateStatus}</p>}

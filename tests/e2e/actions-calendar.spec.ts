@@ -31,13 +31,19 @@ test("PL017-PL020, PL031-PL032, PL056-PL058, PL070: scoped action and calendar s
   await page.goto("/actions");
   await expect(page.getByRole("heading", { name: "Actions", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Needs attention", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Refresh" })).toBeVisible();
-  const emptyState = page.locator("#main-content .emptyState");
+  const inbox = page.locator('#main-content section[aria-labelledby="actions-title"]');
+  await expect(inbox).toHaveAttribute("aria-busy", "false");
+  const emptyState = page.getByTestId("actions-empty-state");
   if (await emptyState.count()) {
-    await expect(emptyState.getByRole("heading", { name: "Nothing needs attention yet." })).toBeVisible();
-    await expect(emptyState).toContainText("Imported orders with unresolved timing");
-    await expect(emptyState).not.toContainText("Verified dates");
+    await expect(page.getByRole("button", { name: "Refresh" })).toHaveCount(0);
+    await expect(emptyState).toContainText("No open actions right now.");
+    await expect(emptyState.getByRole("link", { name: "Connect a source" })).toHaveAttribute("href", "/integrations");
+    await expect(emptyState.getByRole("link", { name: "Import a file" })).toHaveAttribute("href", "/inbox");
+  } else {
+    await expect(page.getByRole("button", { name: "Refresh" })).toBeVisible();
   }
+  const pageWidth = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth }));
+  expect(pageWidth.document).toBeLessThanOrEqual(pageWidth.viewport);
   const actionRows = page.locator("#main-content li.action");
   if (await actionRows.count()) {
     const firstAction = actionRows.first();
@@ -67,6 +73,17 @@ test("PL017-PL020, PL031-PL032, PL056-PL058, PL070: scoped action and calendar s
   await expect(page.getByRole("heading", { name: "Calendar", exact: true })).toBeVisible();
   await expect(page.getByRole("form", { name: "Filter household calendar" })).toBeVisible();
   await expect(page.getByLabel("From")).toBeVisible();
+  const sourceFilter = page.getByLabel("Source");
+  await expect(sourceFilter).toBeVisible();
+  const sourceBounds = await sourceFilter.boundingBox();
+  expect(sourceBounds).not.toBeNull();
+  if (testInfo.project.name.endsWith("mobile")) {
+    expect(sourceBounds!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  } else {
+    expect(sourceBounds!.width, "the full source option should remain readable on desktop").toBeGreaterThanOrEqual(215);
+    expect(sourceBounds!.x + sourceBounds!.width).toBeLessThanOrEqual((await page.evaluate(() => window.innerWidth)) + 1);
+  }
   await expect(page.getByRole("button", { name: "Apply filters" })).toBeVisible();
   await page.screenshot({ path: `evidence/screens/action-calendar-${testInfo.project.name}.png` });
 });

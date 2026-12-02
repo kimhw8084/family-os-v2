@@ -126,6 +126,11 @@ export function WalletRewards() {
   const redemptionPrograms = useMemo(() => workspace.programs.filter((program) => program.unit === "points" || program.unit === "miles"), [workspace.programs]);
   const earningPrograms = useMemo(() => workspace.programs.filter((program) => program.status === "confirmed" &&
     (program.unit === "points" || program.unit === "miles" || program.unit === "cashback")), [workspace.programs]);
+  const showBalances = workspace.programs.length > 0 || workspace.balances.length > 0 || workspace.nextBalanceCursor !== null;
+  const showRedemptions = redemptionPrograms.length > 0 || workspace.redemptions.length > 0 || workspace.nextRedemptionCursor !== null;
+  const showTransfers = workspace.programs.length > 1 || workspace.transfers.length > 0 || workspace.nextTransferCursor !== null;
+  const showEarnings = earningPrograms.length > 0 || workspace.earnings.length > 0 || workspace.purchaseRefundAdjustments.length > 0;
+  const hasAnyRecords = workspace.programs.length > 0 || workspace.balances.length > 0 || workspace.redemptions.length > 0 || workspace.transfers.length > 0 || workspace.earnings.length > 0 || workspace.purchaseRefundAdjustments.length > 0;
 
   const refresh = useCallback(async () => {
     try {
@@ -293,16 +298,12 @@ export function WalletRewards() {
     <label>Evidence as of<input name="sourceAsOf" type="date" /></label>
   </>;
   const sourceStateSelect = <label>Evidence state<select name="sourceState" defaultValue="unknown"><option value="unknown">Unknown</option><option value="estimated">Estimated</option><option value="stale">Stale</option><option value="disputed">Disputed</option><option value="confirmed">Confirmed from private evidence</option></select></label>;
-
-  return <div className="grid page-content-grid wallet-rewards-workspace">
-    <section className="card section-card span-12">
-      <div className="section-heading"><div><h2>Rewards source</h2><p>Source coverage is unknown. No issuer or rewards-partner feed is connected.</p></div><Link className="button" href="/integrations">Review sources</Link></div>
-      <details className="wallet-manual-entry">
-        <summary>Add an owner-reviewed rewards program</summary>
-        <div className="wallet-manual-entry-body">
-          <p>Use exact terms from private evidence. Membership IDs are encrypted and shown only in masked form; they are never used to sign in.</p>
-          <Link className="button" href="/inbox">Import private evidence</Link>
-          <form className="wallet-form" onSubmit={createProgram}>
+  const programEntry = (summary: string) => <details className="wallet-manual-entry">
+    <summary>{summary}</summary>
+    <div className="wallet-manual-entry-body">
+      <p>Use exact terms from private evidence. Membership IDs are encrypted and shown only in masked form; they are never used to sign in.</p>
+      <Link className="button" href="/inbox">Import private evidence</Link>
+      <form className="wallet-form" onSubmit={createProgram}>
         <label>Program name<input name="programName" maxLength={120} autoComplete="off" required placeholder="Your bank, airline, hotel, or merchant" /></label>
         <label>Program category<select name="category" defaultValue="bank"><option value="bank">Bank</option><option value="airline">Airline</option><option value="hotel">Hotel</option><option value="merchant">Merchant</option><option value="other">Other</option></select></label>
         <label>Reward unit<select name="unit" defaultValue="points"><option value="points">Points</option><option value="miles">Miles</option><option value="cashback">Cashback in USD</option><option value="certificate">Certificate</option></select></label>
@@ -312,22 +313,24 @@ export function WalletRewards() {
         {sourceEvidenceInputs}
         <label className="checkbox-row"><input name="ownerConfirmedSource" type="checkbox" />I checked these exact program details against the attached private source.</label>
         <button className="button button-primary" type="submit" disabled={saving}>{saving ? "Saving encrypted program…" : "Save private program"}</button>
-          </form>
-        </div>
-      </details>
-    </section>
+      </form>
+    </div>
+  </details>;
 
+  return <div className="grid page-content-grid wallet-rewards-workspace">
+    <div className="status-line span-12" data-testid="rewards-source-status"><span className="status-mark" aria-hidden="true" /><span>Source coverage: <strong>{workspace.sourceCoverage}</strong> · Live sync: <strong>{workspace.liveSource === "not_connected" ? "not connected" : workspace.liveSource.replaceAll("_", " ")}</strong>.</span><Link href="/integrations">Review sources</Link></div>
     <section className="card section-card span-12">
       <div className="section-heading"><div><h2>Private reward programs</h2><p>Private to this member; membership IDs remain masked.</p></div><button className="button" type="button" onClick={() => void refresh()} disabled={loading}>Refresh</button></div>
-      {loading ? <p role="status">Loading private reward programs…</p> : workspace.programs.length === 0 ? <div className="empty-box"><h3 className="empty-title">No reward programs</h3><p className="empty-copy">Add a program after an owner-reviewed source is available. No sample balances are included.</p></div> : <div className="wallet-card-list">{workspace.programs.map((program) => <article className="wallet-card-row" key={program.id}>
+      {loading ? <p role="status">Loading private reward programs…</p> : workspace.programs.length === 0 ? <div className="wallet-rewards-next-step" data-testid="reward-program-next-step"><div className="empty-box"><h3 className="empty-title">No reviewed program yet</h3><p className="empty-copy">Add exact terms from a private source. No sample balances or live feed are included.</p></div>{programEntry("Add an owner-reviewed rewards program")}</div> : <div className="wallet-card-list">{workspace.programs.map((program) => <article className="wallet-card-row" key={program.id}>
         <div className="wallet-card-title"><strong>{program.programName}</strong><span>{program.category} · {program.unit} · {stateLabel(program.status)}</span></div>
         <dl><div><dt>Member</dt><dd>Signed-in owner</dd></div><div><dt>Membership ID</dt><dd>{maskedMembershipId(program.membershipId)}</dd></div><div><dt>Unit precision</dt><dd>{program.scale} decimal places</dd></div><div><dt>Evidence as of</dt><dd>{program.sourceAsOf ?? "Unknown"}</dd></div></dl>
         <div className="muted-small">Private encrypted record {program.id} · {program.sourceLabel ?? "No source label"}</div>
       </article>)}</div>}
+      {workspace.programs.length > 0 && programEntry("Add another owner-reviewed rewards program")}
       {workspace.nextProgramCursor && <button className="button" type="button" onClick={() => void loadMore("program")} disabled={loadingMore !== null}>{loadingMore === "program" ? "Loading…" : `Load more programs · ${workspace.programs.length} shown`}</button>}
     </section>
 
-    <section className="card section-card span-12">
+    {showBalances && <section className="card section-card span-12" data-testid="reward-balances">
       <h2>Reward balances</h2>
       <p>Exact snapshots from private evidence; never live sync.</p>
       {workspace.programs.length === 0 ? <p className="empty-box">Save a program before adding a source-backed balance.</p> : <details className="wallet-manual-entry">
@@ -353,9 +356,9 @@ export function WalletRewards() {
         <div className="muted-small">Snapshot {balance.id} · {balance.sourceLabel ?? "No source label"}</div>
       </article>)}</div>
       {workspace.nextBalanceCursor && <button className="button" type="button" onClick={() => void loadMore("balance")} disabled={loadingMore !== null}>{loadingMore === "balance" ? "Loading…" : `Load more balances · ${workspace.balances.length} shown`}</button>}
-    </section>
+    </section>}
 
-    <section className="card section-card span-12">
+    {showRedemptions && <section className="card section-card span-12" data-testid="reward-redemptions">
       <h2>Reward redemptions</h2>
       <p>Value compares owner-confirmed cash avoided with incremental fees. It is not cash income.</p>
       {redemptionPrograms.length === 0 ? <p className="empty-box">A points or miles program is required before a redemption can be valued.</p> : <details className="wallet-manual-entry">
@@ -381,9 +384,9 @@ export function WalletRewards() {
         <div className="muted-small">Valuation record {redemption.id} · {redemption.sourceLabel ?? "No source label"}</div>
       </article>)}</div>
       {workspace.nextRedemptionCursor && <button className="button" type="button" onClick={() => void loadMore("redemption")} disabled={loadingMore !== null}>{loadingMore === "redemption" ? "Loading…" : `Load more redemptions · ${workspace.redemptions.length} shown`}</button>}
-    </section>
+    </section>}
 
-    <section className="card section-card span-12">
+    {showTransfers && <section className="card section-card span-12" data-testid="reward-transfers">
       <h2>Prepared transfer notes</h2>
       <p>Saved notes do not submit a transfer or change balances. Partner terms require a current authorized source.</p>
       {workspace.programs.length < 2 ? <p className="empty-box">Two private programs are required before preparing a transfer note.</p> : <details className="wallet-manual-entry">
@@ -406,9 +409,9 @@ export function WalletRewards() {
         <div className="muted-small">Transfer plan {transfer.id} · {transfer.planNote ?? "No owner note"}</div>
       </article>)}</div>
       {workspace.nextTransferCursor && <button className="button" type="button" onClick={() => void loadMore("transfer")} disabled={loadingMore !== null}>{loadingMore === "transfer" ? "Loading…" : `Load more transfer plans · ${workspace.transfers.length} shown`}</button>}
-    </section>
+    </section>}
 
-    <section className="card section-card span-12">
+    {showEarnings && <section className="card section-card span-12" data-testid="reward-earnings">
       <h2>Purchase-linked reward earnings</h2>
       <p>Posted refunds adjust the exact earning on net spend; balance snapshots remain unchanged.</p>
       {earningPrograms.length === 0 || workspace.eligiblePurchases.length === 0 ? <p className="empty-box">A confirmed program and eligible posted purchase are required before a sourced earning can be reconciled. Unknown terms stay unknown.</p> : <details className="wallet-manual-entry">
@@ -438,9 +441,11 @@ export function WalletRewards() {
         <dl><div><dt>Purchase</dt><dd>{adjustment.originalPurchaseActivityRef}</dd></div><div><dt>Posted refund</dt><dd>{adjustment.postedRefundMinor === null ? "Unknown" : formatUsdCents(String(adjustment.postedRefundMinor))}</dd></div><div><dt>Net spend</dt><dd>{adjustment.netSpendMinor === null ? "Unknown" : formatUsdCents(String(adjustment.netSpendMinor))}</dd></div><div><dt>Reason</dt><dd>{adjustment.reason ?? "Exact owner-confirmed terms and clean evidence available"}</dd></div></dl>
         <div className="muted-small">Balance snapshot unchanged · private adjustment {adjustment.id}</div>
       </article>)}</div>
-    </section>
+    </section>}
 
-    <div className="status-line span-12"><span className="status-mark" aria-hidden="true" /><span>Records are encrypted and private. Family pooling, transfer terms, catalog completeness, automatic earnings, and current issuer/partner values are not inferred.</span></div>
+    {!loading && !hasAnyRecords && <p className="muted-small span-12" data-testid="reward-dependent-prerequisites">Save a program to unlock balances, redemptions, transfers, and purchase-linked earnings.</p>}
+
+    {hasAnyRecords && <div className="status-line span-12"><span className="status-mark" aria-hidden="true" /><span>Records are encrypted and private. Family pooling, transfer terms, catalog completeness, automatic earnings, and current issuer/partner values are not inferred.</span></div>}
     {message && <p className="form-message span-12" role="status">{message}</p>}
   </div>;
 }

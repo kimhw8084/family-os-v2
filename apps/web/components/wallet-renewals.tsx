@@ -96,7 +96,12 @@ export function WalletRenewals() {
 
   useEffect(() => {
     if (!feeDraft || loading) return;
-    window.requestAnimationFrame(() => document.getElementById("annual-fee-review-fields")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    window.requestAnimationFrame(() => {
+      const section = document.getElementById("annual-fee-review-fields") as HTMLDetailsElement | null;
+      if (!section) return;
+      section.open = true;
+      section.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   }, [feeDraft, loading]);
 
   useEffect(() => {
@@ -213,10 +218,12 @@ export function WalletRenewals() {
         </> : null}
       </aside>}
       {loading ? <p role="status">Loading private card accounts…</p> : loadError ? <div className="empty-box wallet-prerequisite" role="alert"><h3 className="empty-title">Card accounts could not be loaded</h3><p className="empty-copy">Your renewal form is paused until its private account choices are available.</p><button className="button" type="button" onClick={() => void refresh()}>Try again</button></div> : cards.length === 0 ? <div className="empty-box wallet-prerequisite"><h3 className="empty-title">Add a card account first</h3><p className="empty-copy">Renewal reviews need a private card account to attach fees, dates, and evidence.</p><a className="button button-primary" href="/wallet">Open cards</a></div> : <form key={feeDraft?.observationRef ?? "manual"} className="wallet-form" onSubmit={createReview}>
-        <label id="annual-fee-review-fields">Card account<select name="accountRef" required defaultValue=""><option value="" disabled>Choose a private account</option>{cards.map((card) => <option key={card.recordRef} value={card.recordRef}>{cardName(card)}</option>)}</select></label>
+        <label>Card account<select name="accountRef" required defaultValue=""><option value="" disabled>Choose a private account</option>{cards.map((card) => <option key={card.recordRef} value={card.recordRef}>{cardName(card)}</option>)}</select></label>
         <label>Review as of<input name="reviewAsOf" type="date" required /></label>
+        <details className="wallet-manual-entry method-option renewal-evidence-section" id="annual-fee-review-fields">
+          <summary>{feeDraft ? "Annual fee candidate · verify" : "Annual fee"}</summary>
+        <div className="wallet-form" role="group" aria-label="Amount and source">
         <label>{feeDraft ? "Currency" : "Currency code for both amounts"}<input name="currency" defaultValue={feeDraft?.currency ?? "USD"} maxLength={3} pattern="[A-Z]{3}" required readOnly={Boolean(feeDraft)} /></label>
-        <fieldset className="method-option"><legend>Annual fee</legend>
           <label>Fee status<select name="feeStatus" defaultValue={feeDraft ? "estimated" : "unknown"}><option value="unknown">Unknown</option><option value="confirmed">Owner-confirmed source</option><option value="estimated">Estimate</option><option value="stale">Stale source</option></select></label>
           <label>{feeDraft ? "Observed amount" : "Exact fee"}<input name="annualFee" inputMode="decimal" placeholder="95.00" defaultValue={feeDraft ? formatCandidateAmount(feeDraft) ?? "" : ""} readOnly={Boolean(feeDraft)} /></label>
           {feeDraft ? <>
@@ -231,16 +238,22 @@ export function WalletRenewals() {
           </>}
           <label className="bonus-confirmation"><input name="feeOwnerConfirmed" type="checkbox" /> {feeDraft ? "I matched this posted issuer observation to the selected card and confirmed its exact annual fee" : "I reviewed this fee source and entered the exact account fee"}</label>
           {feeDraft && <p className="muted-small">The imported transaction is only a candidate. It has no effect on the ledger until you save a separately reviewed record; this flow never chooses the card for you.</p>}
-        </fieldset>
-        <fieldset className="method-option"><legend>Renewal date</legend>
+        </div>
+        </details>
+        <details className="wallet-manual-entry method-option renewal-evidence-section">
+        <summary>Renewal date</summary>
+        <div className="wallet-form" role="group" aria-label="Renewal date and source">
           <label>Date status<select name="dateStatus"><option value="unknown">Unknown</option><option value="confirmed">Owner-confirmed source</option><option value="estimated">Estimate</option><option value="stale">Stale source</option></select></label>
           <label>Exact renewal date<input name="renewalDate" type="date" /></label>
           <label>Source label<input name="dateSourceLabel" autoComplete="off" /></label>
           <label>Source URL<input name="dateSourceEvidenceRef" type="url" autoComplete="off" /></label>
           <label>Source as of<input name="dateAsOf" type="date" /></label>
           <label className="bonus-confirmation"><input name="dateOwnerConfirmed" type="checkbox" /> I reviewed this source for this account</label>
-        </fieldset>
-        <fieldset className="method-option"><legend>Realized annual household value</legend>
+        </div>
+        </details>
+        <details className="wallet-manual-entry method-option renewal-evidence-section">
+        <summary>Realized annual value</summary>
+        <div className="wallet-form" role="group" aria-label="Realized annual value period and evidence">
           <label>Value status<select name="valueStatus"><option value="unknown">Unknown</option><option value="confirmed">Owner-confirmed source</option><option value="estimated">Estimate</option><option value="stale">Stale source</option></select></label>
           <label>Actual value realized<input name="realizedValue" inputMode="decimal" placeholder="0.00" /></label>
           <label>Source label<input name="valueSourceLabel" autoComplete="off" /></label>
@@ -250,24 +263,28 @@ export function WalletRenewals() {
           <label>Value period ends<input name="valuePeriodEnd" type="date" /></label>
           <label className="bonus-confirmation"><input name="valueOwnerConfirmed" type="checkbox" /> I reviewed this source and entered actual value already realized</label>
           <label className="bonus-confirmation"><input name="valueOwnerConfirmedAnnualPeriod" type="checkbox" /> I confirm these dates cover one full account-year</label>
-        </fieldset>
-        <fieldset className="method-option"><legend>Account obligations (manual review)</legend>
+        </div>
+        </details>
+        <details className="wallet-manual-entry method-option renewal-evidence-section">
+        <summary>Account obligations</summary>
+        <div className="wallet-form" role="group" aria-label="Manual owner review of account obligations">
           <label>Review state<select name="obligationStatus"><option value="not_reviewed">Not reviewed</option><option value="reviewed_clear">Reviewed · no known open obligation</option><option value="reviewed_open">Reviewed · an obligation remains</option></select></label>
           <label>Short summary<textarea name="obligationSummary" maxLength={500} placeholder="Do not enter account numbers or credentials." /></label>
           <label>Source label<input name="obligationSourceLabel" autoComplete="off" /></label>
           <label>Source URL<input name="obligationSourceEvidenceRef" type="url" autoComplete="off" /></label>
           <label>Source as of<input name="obligationAsOf" type="date" /></label>
           <label className="bonus-confirmation"><input name="obligationOwnerConfirmed" type="checkbox" /> I manually reviewed the account obligations and this source</label>
-        </fieldset>
+        </div>
+        </details>
         <button className="button button-primary" type="submit" disabled={saving || cards.length === 0}>{saving ? "Saving review privately…" : "Save renewal review"}</button>
       </form>}
       {message && <p className="form-message" role="status" aria-live="polite">{message}</p>}
-      <div className="status-line"><span className="status-mark" aria-hidden="true" /><span>Source coverage: <strong>owner-entered only</strong>. No issuer data feed or account access is connected, and no financial or merchant action is submitted.</span></div>
+      <div className="status-line"><span className="status-mark" aria-hidden="true" /><span>Source coverage: <strong>owner-entered only</strong> · issuer feed not connected · no account action is sent.</span></div>
     </section>
 
-    <section className="card section-card">
+    {reviews.length > 0 && <section className="card section-card">
       <div className="section-heading"><div><h2>Saved renewal reviews</h2><p>Actual value minus annual fee uses exact minor-unit arithmetic in a matching currency.</p></div><button className="button" type="button" onClick={() => void refresh()}>Refresh</button></div>
-      {loading ? <p role="status">Loading private renewal reviews…</p> : reviews.length === 0 ? <p className="empty-copy">No renewal reviews saved.</p> : <div className="order-list">{reviews.map((review) => {
+      <div className="order-list">{reviews.map((review) => {
         const data = review.data;
         return <article className="order-card" key={review.recordRef}>
           <div className="order-card-heading"><h3>{cardByRef.has(String(data.accountRef)) ? cardName(cardByRef.get(String(data.accountRef))!) : "Private card account"}</h3><span className="state-chip">{String(data.reviewState ?? "incomplete").replaceAll("_", " ")}</span></div>
@@ -281,7 +298,7 @@ export function WalletRenewals() {
           {evidenceLine(data.obligations?.sourceLabel, data.obligations?.provenance)}
           <p className="muted-small">{data.annualNetValue?.reason ?? "A complete sourced value comparison is unavailable."} · saved privately · owner review required · automated action: none</p>
         </article>;
-      })}</div>}
-    </section>
+      })}</div>
+    </section>}
   </div>;
 }

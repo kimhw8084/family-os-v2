@@ -595,6 +595,9 @@ button { color: inherit; }
 .wallet-ledger .section-heading > .button { flex: 0 0 auto; white-space: nowrap; }
 .wallet-rewards-workspace .empty-box { min-height: 0; justify-content: flex-start; gap: 6px; padding: 12px 4px 2px; }
 .wallet-rewards-workspace { gap: 0; }
+.wallet-rewards-workspace > [data-testid="rewards-source-status"] { align-items: center; }
+.wallet-rewards-workspace > [data-testid="rewards-source-status"] > span:nth-child(2) { min-width: 0; flex: 1 1 auto; }
+.wallet-rewards-workspace > [data-testid="rewards-source-status"] > a { flex: 0 0 auto; white-space: nowrap; }
 .wallet-benefits-workspace > .section-card,
 .wallet-rewards-workspace > .section-card { border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; padding: 16px 0 18px; }
 .wallet-rewards-workspace > .section-card:first-child,
@@ -781,8 +784,7 @@ button { color: inherit; }
   .crumb { min-width: 0; flex: 1 1 auto; gap: 5px; overflow: hidden; font-size: 11px; }
   .crumb strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .topbar-tools { flex: 0 0 auto; }
-  .crumb span:first-child, .crumb span:first-child + span { display: none; }
-  .crumb strong { display: none; }
+  .crumb span:first-child, .crumb span:first-child + span, .crumb > strong { display: none; }
   .crumb .mobile-brand { display: inline-flex; min-height: 44px; align-items: center; font-size: 13px; }
   .search-input { width: 44px; min-width: 44px; min-height: 44px; border-color: transparent; background: transparent; padding: 0; color: transparent; }
   .search-input:focus { position: fixed; top: 10px; right: 104px; z-index: 30; width: calc(100vw - 160px); border-color: var(--border); background: var(--surface); padding: 0 10px 0 32px; color: var(--text); }
@@ -905,6 +907,7 @@ button { color: inherit; }
   .wallet-ledger .wallet-form > button { width: 100%; }
   .wallet-rewards-workspace .wallet-form { grid-template-columns: minmax(0, 1fr); }
   .wallet-rewards-workspace .wallet-form input, .wallet-rewards-workspace .wallet-form select { font-size: 16px; }
+  .wallet-rewards-workspace > [data-testid="rewards-source-status"] > a { min-height: 44px; }
   .wallet-benefits-workspace .section-heading,
   .wallet-rewards-workspace .section-heading,
   .wallet-ledger .section-heading { align-items: flex-start; flex-direction: column; gap: 7px; }

@@ -20,9 +20,8 @@ process.env.FAMILY_OS_E2E_STORAGE_STATE = storageStatePath;
 export default defineConfig({
   testDir: "./tests/e2e",
   globalSetup: "./tests/e2e/global-setup.mjs",
-  // `tools/run-e2e.mjs` provisions one encrypted synthetic household database
-  // per spec file. Tests inside a spec must therefore run in sequence so they
-  // cannot race while mutating that shared household state.
+  // Each spec file owns one isolated encrypted synthetic database. Keep tests
+  // inside that file sequential so mutations cannot race or inherit state.
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
@@ -44,7 +43,7 @@ export default defineConfig({
   webServer: {
     command: useProductionBuild
       ? `node tools/start-e2e-production.mjs ${new URL(baseURL).port}`
-      : `node tools/start-e2e-development.mjs ${new URL(baseURL).port}`,
+      : `npm run dev -- --hostname 127.0.0.1 --port ${new URL(baseURL).port}`,
     env: {
       FAMILY_OS_DATA_DIR: testDataDirectory,
       FAMILY_OS_ORIGIN: baseURL,

@@ -84,6 +84,7 @@ export function WalletBenefits() {
   const [selectedMemberId, setSelectedMemberId] = useState("");
   const [selectedBenefitId, setSelectedBenefitId] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [loadingMore, setLoadingMore] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -94,6 +95,7 @@ export function WalletBenefits() {
   async function refresh() {
     setLoading(true);
     setMessage("");
+    setLoadError("");
     try {
       const benefitQuery = new URLSearchParams({ limit: "100" });
       if (selectedMemberId) benefitQuery.set("memberId", selectedMemberId);
@@ -111,7 +113,7 @@ export function WalletBenefits() {
       setUses(usesBody.uses ?? []);
       setUsesCursor(usesBody.nextCursor ?? null);
       setCards(cardRecords);
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not load private benefit records."); }
+    } catch (error) { setLoadError(error instanceof Error ? error.message : "Could not load private benefit records."); }
     finally { setLoading(false); }
   }
 
@@ -238,14 +240,14 @@ export function WalletBenefits() {
   });
 
   return <div className="grid inbox-layout wallet-benefits-workspace">
-    <div className="status-line span-12"><span className="status-mark" aria-hidden="true" /><span>Source coverage <strong>unknown</strong> · issuer benefit feed not connected. <Link className="wallet-source-link" href="/integrations">Manage sources</Link></span></div>
+    <div className="status-line span-12"><span className="status-mark" aria-hidden="true" /><span>Source coverage: <strong>unknown</strong> · issuer benefit feed: not connected · issuer catalog coverage: unknown. <Link className="wallet-source-link" href="/integrations">Review sources</Link></span></div>
     <section className="card section-card">
-      <h2>Owner-assisted fallback</h2>
-      <p>Use this only for a benefit missing from imported evidence.</p>
-      {cards.length === 0 ? <div className="empty-box wallet-benefit-empty"><h3 className="empty-title">Add a card first</h3><p className="empty-copy">Benefit terms attach to an owner-private card account.</p><Link className="button button-primary" href="/wallet">Open cards</Link></div> : <details className="wallet-manual-entry">
+      {loading ? <p role="status">Loading private benefit records…</p> : loadError ? <div className="empty-box wallet-benefit-empty" role="alert"><h2 className="empty-title">Benefits unavailable</h2><p className="empty-copy">Private card and benefit records could not be checked.</p><button className="button" type="button" onClick={() => void refresh()}>Try again</button></div> : cards.length === 0 ? <div className="empty-box wallet-benefit-empty"><h2 className="empty-title">Add a card first</h2><p className="empty-copy">Benefit terms attach to a private card account.</p><Link className="button button-primary" href="/wallet">Open cards</Link></div> : <>
+        {benefits.length === 0 && <p className="empty-copy">No saved benefit terms yet.</p>}
+        <details className="wallet-manual-entry">
         <summary>Add exact card benefit terms</summary>
         <div className="wallet-manual-entry-body">
-          <p>Unknown cadence, timezone, enrollment, or evidence keeps the allowance unknown. Supported money is USD; attach a private file through Inbox before confirming terms.</p>
+          <p>Save only exact issuer terms supported by your private evidence. Unknown cadence, timezone, or enrollment keeps the balance unknown.</p>
           <form className="wallet-form" onSubmit={createBenefit}>
         <label>Benefit name<input name="label" maxLength={120} autoComplete="off" required /></label>
         <label>Card account<select name="accountRef" required defaultValue=""><option value="" disabled>Select a private card</option>{cards.map((card) => <option key={card.recordRef} value={card.recordRef}>{accountLabel(card)}</option>)}</select></label>
@@ -267,24 +269,25 @@ export function WalletBenefits() {
         <button className="button button-primary" type="submit" disabled={saving}>{saving ? "Saving encrypted terms…" : "Save private benefit"}</button>
           </form>
         </div>
-      </details>}
+      </details>
+      </>}
     </section>
 
-    <section className="card section-card">
+    {benefits.length > 0 && <section className="card section-card">
       <div className="section-heading"><div><h2>Benefit allowances</h2><p>Balance logic runs on the server using exact integer cents and the recorded timezone.</p></div><button className="button" type="button" onClick={() => void refresh()} disabled={loading}>Refresh</button></div>
       {benefits.some(({ rule }) => rule.scope === "eligible_party") && <label className="member-view-select">Member view<select value={selectedMemberId} onChange={(event) => setSelectedMemberId(event.target.value)}><option value="">Choose member only for party-specific benefits</option>{members.map((member) => <option key={member.userId} value={member.userId}>{member.name}</option>)}</select></label>}
-      {loading ? <p role="status">Loading private benefits…</p> : benefits.length === 0 ? <div className="empty-box wallet-benefit-empty"><h3 className="empty-title">No benefit records</h3><p className="empty-copy">Add exact terms above to calculate a balance.</p></div> : <div className="wallet-card-list">{benefits.map(({ rule, balance, usageCount }) => <article className="wallet-card-row" key={rule.id}>
+      {loading ? <p role="status">Loading private benefits…</p> : <div className="wallet-card-list">{benefits.map(({ rule, balance, usageCount }) => <article className="wallet-card-row" key={rule.id}>
         <div className="wallet-card-title"><strong>{rule.label}</strong><span>{accountLabel(cards.find((card) => card.recordRef === rule.accountId) ?? { recordRef: rule.accountId, recordType: "card_account", status: "active", version: 1, data: {} })}</span></div>
         <dl><div><dt>Terms</dt><dd>{sourceState(rule.status)}</dd></div><div><dt>Allowance</dt><dd>{rule.capMinor === null ? "Unknown · no exact cap supplied" : usd(rule.capMinor)}</dd></div><div><dt>Reset</dt><dd>{rule.cadence ? `${rule.cadence.replaceAll("_", " ")} · ${rule.timezone ?? "timezone unknown"}` : "Unknown · no cadence inferred"}</dd></div><div><dt>Confirmed remaining</dt><dd>{balance.confirmedRemaining ? usd(balance.confirmedRemaining.minor) : `Unknown · ${balance.reason ?? "terms need review"}`}</dd></div><div><dt>Pending / unresolved use</dt><dd>{balance.pendingUsed ? usd(balance.pendingUsed.minor) : "Unknown"} / {balance.unresolvedUsage ? usd(balance.unresolvedUsage.minor) : "Unknown"}</dd></div></dl>
         <div className="muted-small">{usageCount} private use record{usageCount === 1 ? "" : "s"} · scope {rule.scope.replaceAll("_", " ")} · {rule.sourceLabel ?? "No source label"}</div>
       </article>)}</div>}
       {benefitCursor && <button className="button" type="button" onClick={() => void loadMore("benefits")} disabled={loadingMore}>Load more benefits</button>}
-    </section>
+    </section>}
 
     {benefits.length > 0 && <section className="card section-card">
       <h2>Record benefit use</h2>
-      <p>Owner-reported use stays pending until it is matched to clean private evidence; no issuer credit is assumed.</p>
-      {benefits.length === 0 ? <p className="empty-box">Save a benefit before recording use.</p> : <details className="wallet-manual-entry">
+      <p>Unmatched use stays pending; statement evidence is required to confirm an issuer credit reversal.</p>
+      <details className="wallet-manual-entry">
         <summary>Record or reverse a benefit use</summary>
         <div className="wallet-manual-entry-body">
           <form className="wallet-form" onSubmit={createUse}>
@@ -304,21 +307,21 @@ export function WalletBenefits() {
         <label className="checkbox-row"><input name="ownerConfirmedUse" type="checkbox" />{eligiblePartySelected ? "I confirmed this exact use and the selected member's eligibility against my private attachment." : "I confirmed this exact use against my private attachment."}</label>
         <button className="button button-primary" type="submit" disabled={saving}>{saving ? "Saving encrypted use…" : "Save benefit use"}</button>
           </form>
-          <p>Record an issuer credit reversal only when a private statement or other clean evidence shows the credit was reversed. A merchant purchase refund alone does not prove issuer treatment and will not automatically change this allowance.</p>
+          <p>A merchant purchase refund alone does not establish issuer credit treatment or change this allowance.</p>
         </div>
-      </details>}
+      </details>
     </section>}
 
-    <section className="card section-card">
+    {uses.length > 0 && <section className="card section-card">
       <h2>Benefit use history</h2>
-      {uses.length === 0 ? <div className="empty-box"><p className="empty-copy">No private use events yet.</p></div> : <div className="wallet-card-list">{uses.map((use) => {
+      <div className="wallet-card-list">{uses.map((use) => {
         const data = use.data;
         const benefitRef = typeof data.benefitId === "string" ? data.benefitId : "";
         const amountMinor = Number.isSafeInteger(data.amountMinor) ? data.amountMinor as number : null;
         return <article className="wallet-card-row" key={use.recordRef}><div className="wallet-card-title"><strong>{benefitById.get(benefitRef) ?? "Benefit record"}</strong><span>{typeof data.date === "string" ? data.date : "Date unknown · no date inferred"}</span></div><dl><div><dt>Amount</dt><dd>{usd(amountMinor)}</dd></div><div><dt>Posting</dt><dd>{String(data.posting ?? "unknown")}</dd></div><div><dt>Evidence</dt><dd>{sourceState(String(data.evidence ?? "unknown"))}</dd></div>{data.subjectEligibilityState !== "not_applicable" && <div><dt>Member eligibility</dt><dd>{sourceState(String(data.subjectEligibilityState ?? "unknown"))}</dd></div>}</dl><div className="muted-small">Event {use.recordRef} · owner-private encrypted record</div>{typeof data.reversalOf === "string" && <div className="muted-small">Reverses issuer credit event {data.reversalOf}; original event remains in history.</div>}</article>;
-      })}</div>}
+      })}</div>
       {usesCursor && <button className="button" type="button" onClick={() => void loadMore("uses")} disabled={loadingMore}>Load more usage history</button>}
-    </section>
+    </section>}
     {message && <p className="form-message" role="status" aria-live="polite">{message}</p>}
   </div>;
 }

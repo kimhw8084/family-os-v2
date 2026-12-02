@@ -35,7 +35,7 @@ test("W-T-R002: overview reloads private card inventory and source state from pe
   const cardInventory = page.getByRole("region", { name: "Card inventory" });
   await expect(cardInventory.getByText(product, { exact: true })).toBeVisible();
   await expect(cardInventory.getByText("Synthetic Local Issuer ···· 4242 · active", { exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Next actions" })).toContainText(actionBody.actions.length === 0 ? "Connected sources and confirmed records will surface the next action here." : "All actions");
+  await expect(page.getByRole("region", { name: "Next actions" })).toContainText(actionBody.actions.length === 0 ? "No open actions" : "All actions");
   await expect(page.getByText("Coverage stays unknown until each source is reconciled.")).toBeVisible();
   const mobile = testInfo.project.name.endsWith("mobile");
   const metrics = page.locator('dl[aria-label="Your household workspace"]');
@@ -66,6 +66,72 @@ test("W-T-R002: overview reloads private card inventory and source state from pe
     expect(buttonBox).not.toBeNull();
     expect(buttonBox!.y + buttonBox!.height).toBeLessThan(navBox!.y);
     await page.screenshot({ path: `evidence/screens/overview-source-health-${testInfo.project.name}.png` });
+  }
+});
+
+test("W-T-R002: source-empty overview puts automatic setup before zero-value metrics", async ({ page }, testInfo) => {
+  await page.route(/\/api\/v1\/actions\?limit=500(?:&|$)/, (route) => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ actions: [], delegateMembers: [], projectionPending: false }),
+  }));
+  await page.route(/\/api\/v1\/wallet\/records\?recordType=card_account&limit=200(?:&|$)/, (route) => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ records: [], nextCursor: null }),
+  }));
+  await page.route(/\/api\/v1\/connectors\/(google-gmail|microsoft-graph|plaid)(?:\?.*)?$/, (route) => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ connectors: [] }),
+  }));
+
+  await page.goto("/");
+  const metrics = page.locator('dl[aria-label="Your household workspace"]');
+  await expect(metrics).toHaveCount(0);
+  const nextActions = page.getByRole("region", { name: "Next actions" });
+  const connect = nextActions.getByRole("link", { name: "Connect sources" });
+  await expect(connect).toHaveClass(/button-primary/);
+  await expect(nextActions).toContainText("Source coverage stays unknown");
+  await expect(nextActions.getByRole("link", { name: "Import a file" })).toBeVisible();
+
+  if (testInfo.project.name.endsWith("mobile")) {
+    await page.setViewportSize({ width: 320, height: 740 });
+    const bounds = await connect.boundingBox();
+    const nav = await page.locator(".mobile-nav").boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(nav).not.toBeNull();
+    expect(bounds!.height).toBeGreaterThanOrEqual(44);
+    expect(bounds!.y + bounds!.height).toBeLessThan(nav!.y);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  }
+});
+
+test("PL017/PL056: empty Action Inbox keeps source setup primary and omits an idle refresh control", async ({ page }, testInfo) => {
+  await page.route(/\/api\/v1\/actions(?:\?.*)?$/, (route) => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ actions: [], delegateMembers: [], projectionPending: false }),
+  }));
+  await page.goto("/actions");
+  const inbox = page.getByRole("region", { name: "Needs attention" });
+  await expect(inbox).toContainText("No open actions right now.");
+  const connect = inbox.getByRole("link", { name: "Connect a source" });
+  await expect(connect).toHaveClass(/button-primary/);
+  await expect(inbox.getByRole("link", { name: "Import a file" })).toBeVisible();
+  await expect(inbox.getByRole("button", { name: "Refresh" })).toHaveCount(0);
+  await expect(inbox).not.toContainText("Private until a task is shared");
+
+  if (testInfo.project.name.endsWith("mobile")) {
+    await page.setViewportSize({ width: 320, height: 740 });
+    const bounds = await connect.boundingBox();
+    const nav = await page.locator(".mobile-nav").boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(nav).not.toBeNull();
+    expect(bounds!.width).toBeGreaterThanOrEqual(44);
+    expect(bounds!.height).toBeGreaterThanOrEqual(44);
+    expect(bounds!.y + bounds!.height).toBeLessThan(nav!.y);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   }
 });
 
