@@ -1,11 +1,12 @@
 # Family OS v2 blockers
 
-Updated: 2026-12-02. Public `main` includes the verified Tailscale Serve changes at `799306429d5ec25e53723642bcbe01a8210180cd`; the earlier synthetic Playwright setup is `3b05dc6abd7d0c99a87a006efb6dd08268f9265f`. Latest application behavior baseline remains `768d7d390dae61b895a4dd76cd6454ed0ab386ab`.
+Updated: 2026-12-02. Public `main` is `72f2d5765878c1cd27691cac2070315bbc44700b`, including the verified Tailscale Serve changes and the focused dashboard/wallet interaction refinement. This is a public synthetic-test snapshot, not a qualified release or deployment.
 
 ## Current publication and release blocker — 2026-12-02
 
 - Public `main` now includes the private Tailscale Serve option at `04fb9ae15acc7c1f62e5d3471661dd5b521d2ea3` and exact host/port route verification at `799306429d5ec25e53723642bcbe01a8210180cd`. The change is synthetic-tested only; no live tailnet or phone has been configured.
-- Current R1 scope remains 794 requirements: 209 `IMPLEMENTED_UNVERIFIED`, 585 `NOT_STARTED`, zero engineering passes, 801 failures, six engineering gates open, and no release commit. Owner source authorization, private deployment, real devices/alerts, witnessed restore, independent audit, and seven-day observation still block household use.
+- Public `main` also includes the overview resource-isolation fix, wallet progressive disclosure, native WebKit keyboard/touch test activation, and reviewed synthetic screenshot baselines at `72f2d5765878c1cd27691cac2070315bbc44700b`. The development browser matrix passed 36/36 executions without skips across Chromium/WebKit desktop and phone. It does not qualify live coverage or an exact R1 release gate.
+- Current R1 scope remains 794 requirements: 209 `IMPLEMENTED_UNVERIFIED`, 585 `NOT_STARTED`, zero engineering passes, 801 failures, six engineering gates open, and no release commit. Exact audit of public commit `72f2d5765878c1cd27691cac2070315bbc44700b`: `evidence/logs/r1-public-main-scoped-audit-72f2d57-20261202.log`. Owner source authorization, private deployment, real devices/alerts, witnessed restore, independent audit, and seven-day observation still block household use.
 
 ## R1 engineering release
 
@@ -20,11 +21,11 @@ Updated: 2026-12-02. Public `main` includes the verified Tailscale Serve changes
 
 Do not claim R1 safe for family data until each non-compensatory gate is independently evidenced and the exact-release verifier passes.
 
-The updated API-only browser setup passed the production Chromium desktop Benefits journey (1/1). A new WebKit qualification pass is still outstanding; recent WebKit attempts did not complete reliably in the local runner, so no result is inferred for that profile. The earlier broad browser matrix remains historical evidence and does not close R1-Q4.
+The previous API-only Chromium desktop journey and narrower WebKit status are superseded by the current 36/36 development E2E matrix, which includes the dashboard and Actions/Calendar, Benefits, Rewards, and Renewals on all four Chromium/WebKit desktop/phone profiles. WebKit no longer has an outstanding focused-run blocker. Q4 remains `NOT_STARTED`: this does not cover all scoped IDs, production behavior, or physical iPhone/Android devices.
 
 ## Latest UI qualification
 
-The source-empty overview action and renewal save form now have explicit contrast, touch-size, width, focus-visible, and screenshot checks. The production Chromium/WebKit desktop/mobile follow-up passes 24/24 test executions. This is a narrow visual and interaction correction; it does not change any R1 gate or establish household readiness. See `evidence/implementation/design-refinement/qualification.md`.
+The source-empty overview and wallet surfaces have explicit responsive layout, state/error, touch-size, keyboard/touch activation, focus-visible, and screenshot checks. The current 36/36 development E2E matrix and strict TypeScript check pass. This does not change R1 requirement status or establish household readiness. Evidence: `evidence/implementation/design-refinement/ui-r1-focused-2026-12-02.md`.
 
 ## Household/live qualification
 
