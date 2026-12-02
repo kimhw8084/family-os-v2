@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+if [[ -z "${FAMILY_OS_ENV_FILE:-}" ]]; then
+  printf '%s\n' 'FAMILY_OS_ENV_FILE must name an owner-only environment file outside the checkout.' >&2
+  exit 2
+fi
+node "$REPO_ROOT/tools/validate-owner-env.mjs" "$FAMILY_OS_ENV_FILE"
+set -a
+. "$FAMILY_OS_ENV_FILE"
+set +a
+node "$REPO_ROOT/tools/serve-private-tailscale.mjs"

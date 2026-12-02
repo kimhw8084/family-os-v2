@@ -29,6 +29,20 @@ Set `FAMILY_OS_ORIGIN` to the exact private HTTPS origin used by household devic
 
 The backup passphrase file must contain one random passphrase of at least 32 bytes and have mode `0600`. Keep it separately from the backup files and the data directory. The stable auth secret and any future OAuth client settings are not embedded in the backup; retain the environment file separately in a private secret manager or encrypted offline copy.
 
+### Optional private phone access with Tailscale Serve
+
+This owner-operated option keeps Family OS bound to `127.0.0.1` and serves it over HTTPS only to devices on the owner's Tailscale network. It is not configured by installation and is not required when another owner-controlled private HTTPS path is available. Use only a Tailscale Serve route; never enable Funnel, which exposes a service to the public internet. The app's own sign-in remains required.
+
+Before using it, install and sign in to Tailscale on the host and each household phone, enable MagicDNS and HTTPS certificates for the tailnet, and choose a non-identifying host name. Tailscale publishes HTTPS certificate names in Certificate Transparency, a public ledger. The Tailscale documentation describes [Serve HTTPS](https://tailscale.com/docs/reference/tailscale-cli/serve), [enabling HTTPS and its public name disclosure](https://tailscale.com/docs/how-to/set-up-https-certificates), and the [difference between Serve and public Funnel](https://tailscale.com/docs/reference/funnel-vs-sharing).
+
+Set `FAMILY_OS_ORIGIN` in the owner-only environment file to this host's exact `https://<machine>.<tailnet>.ts.net` name. Keep `FAMILY_OS_BIND_HOST=127.0.0.1` and `FAMILY_OS_PORT=3000`. Start Family OS first, then from a second terminal run:
+
+```sh
+FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run serve:private:tailscale
+```
+
+The helper checks the connected node name, local login page, and existing Serve/Funnel configuration. It refuses to replace any existing route. Confirm the resulting origin from a phone with Tailscale connected; then sign in to Family OS. If the helper reports that post-configuration verification failed, inspect `tailscale serve status` before changing anything. To stop the route, first confirm it is only the Family OS route, then run `tailscale serve --https=443 off`. Keep the origin and machine name private where practical; the certificate hostname itself is publicly observable.
+
 Create the private directories and files before first run. Then source the environment file only in the current shell when explicitly creating keys:
 
 ```sh
