@@ -28,18 +28,6 @@ if ! mkdir -m 700 "$LOCK_DIR" 2>/dev/null; then
   printf '%s\n' 'A Family OS service lock already exists; verify no service is running before clearing a stale lock.' >&2
   exit 1
 fi
-printf '%s\n' "$$" > "$LOCK_DIR/pid"
-chmod 600 "$LOCK_DIR/pid"
-export FAMILY_OS_PRIVATE_RUNTIME=1
-export FAMILY_OS_RUNTIME_LOCK_DIR="$LOCK_DIR"
-
-BIND_HOST="${FAMILY_OS_BIND_HOST:-127.0.0.1}"
-PORT="${FAMILY_OS_PORT:-3000}"
-node "$REPO_ROOT/tools/validate-private-bind.mjs" "$BIND_HOST"
-if [[ ! "$PORT" =~ ^[0-9]{1,5}$ ]] || (( PORT < 1 || PORT > 65535 )); then
-  printf '%s\n' 'FAMILY_OS_PORT must be a valid TCP port.' >&2
-  exit 2
-fi
 WEB_PID=''
 WORKER_PID=''
 STOPPING=0
@@ -56,6 +44,19 @@ cleanup() {
   rmdir "$LOCK_DIR" 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM
+
+printf '%s\n' "$$" > "$LOCK_DIR/pid"
+chmod 600 "$LOCK_DIR/pid"
+export FAMILY_OS_PRIVATE_RUNTIME=1
+export FAMILY_OS_RUNTIME_LOCK_DIR="$LOCK_DIR"
+
+BIND_HOST="${FAMILY_OS_BIND_HOST:-127.0.0.1}"
+PORT="${FAMILY_OS_PORT:-3000}"
+node "$REPO_ROOT/tools/validate-private-bind.mjs" "$BIND_HOST"
+if [[ ! "$PORT" =~ ^[0-9]{1,5}$ ]] || (( PORT < 1 || PORT > 65535 )); then
+  printf '%s\n' 'FAMILY_OS_PORT must be a valid TCP port.' >&2
+  exit 2
+fi
 
 cd "$REPO_ROOT"
 NEXT_TELEMETRY_DISABLED=1 node node_modules/next/dist/bin/next start apps/web --hostname "$BIND_HOST" --port "$PORT" &
