@@ -2,6 +2,13 @@
 
 Updated: 2026-12-02
 
+## Current checkpoint — private phone HTTPS path published — 2026-12-02
+
+- Published the optional Tailscale Serve helper and owner runbook on public `main`. The implementation and follow-up exact-host route verification are in `04fb9ae15acc7c1f62e5d3471661dd5b521d2ea3` and `799306429d5ec25e53723642bcbe01a8210180cd`; each fast-forward was verified against `refs/heads/main`.
+- The helper requires the Family OS origin to match the connected tailnet node, checks the loopback login page, refuses existing Serve/Funnel routes, and verifies that the requested `host:443` root handler alone proxies to the expected loopback port. It never enables Funnel. It has not been run against an owner tailnet.
+- Focused public-checkout tests pass 5/5 on Node 26.13.0, with TypeScript and shell syntax checks passing. The frozen bundle still validates all 638 wallet IDs, 971 requirements, and 45 screen contracts; release mapping remains R1=794, R2=142, R3=35. The scoped R1 audit log still reports `BLOCKED`: 209 implemented but unverified, 585 not started, zero engineering passes, 801 failures, and no release commit.
+- No live source, phone, alert, HTTPS deployment, or recovery qualification changed. This is synthetic engineering evidence; keep household data out and do not treat the app as ready for routine family use.
+
 ## Published checkpoint
 
 Public repository: [kimhw8084/family-os-v2](https://github.com/kimhw8084/family-os-v2), branch `main`. Latest remote commit is `3b05dc6abd7d0c99a87a006efb6dd08268f9265f`, pushed and verified at `refs/heads/main`. It changes synthetic browser test setup only; the latest application behavior checkpoint remains `768d7d390dae61b895a4dd76cd6454ed0ab386ab`. This is synthetic engineering work; it is not deployed or qualified for household data.

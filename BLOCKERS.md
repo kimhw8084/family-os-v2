@@ -1,6 +1,11 @@
 # Family OS v2 blockers
 
-Updated: 2026-12-02. Public `main` is `3b05dc6abd7d0c99a87a006efb6dd08268f9265f`; this checkpoint changes only synthetic Playwright setup. Latest application behavior remains `768d7d390dae61b895a4dd76cd6454ed0ab386ab`.
+Updated: 2026-12-02. Public `main` includes the verified Tailscale Serve changes at `799306429d5ec25e53723642bcbe01a8210180cd`; the earlier synthetic Playwright setup is `3b05dc6abd7d0c99a87a006efb6dd08268f9265f`. Latest application behavior baseline remains `768d7d390dae61b895a4dd76cd6454ed0ab386ab`.
+
+## Current publication and release blocker — 2026-12-02
+
+- Public `main` now includes the private Tailscale Serve option at `04fb9ae15acc7c1f62e5d3471661dd5b521d2ea3` and exact host/port route verification at `799306429d5ec25e53723642bcbe01a8210180cd`. The change is synthetic-tested only; no live tailnet or phone has been configured.
+- Current R1 scope remains 794 requirements: 209 `IMPLEMENTED_UNVERIFIED`, 585 `NOT_STARTED`, zero engineering passes, 801 failures, six engineering gates open, and no release commit. Owner source authorization, private deployment, real devices/alerts, witnessed restore, independent audit, and seven-day observation still block household use.
 
 ## R1 engineering release
 
