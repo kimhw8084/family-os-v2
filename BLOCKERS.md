@@ -41,4 +41,8 @@ The new synthetic repository race test proves same-version owner-client conflict
 
 ## Exact verifier checkpoint — 2026-12-02
 
-R1 remains blocked at 210/794 IMPLEMENTED_UNVERIFIED, 584 NOT_STARTED, six open engineering gates, 801 failures, and no release commit; 177 IDs are deferred to R2/R3. The unchanged full verifier remains blocked at 214/971 IMPLEMENTED_UNVERIFIED, 757 NOT_STARTED, zero passes, 982 failures, and live status BLOCKED. This change adds no release qualification. Logs: `evidence/logs/cx039-r1-scoped-audit-20261202.log` and `evidence/logs/cx039-full-verifier-20261202.log`.
+R1 remains blocked at 210/794 IMPLEMENTED_UNVERIFIED, 584 NOT_STARTED, six open engineering gates, 801 failures, and no release commit; 177 IDs are deferred to R2/R3. The unchanged full verifier remains blocked at 214/971 IMPLEMENTED_UNVERIFIED, 757 NOT_STARTED, zero passes, 982 failures, and live status BLOCKED. This change adds no release qualification. Logs: `evidence/logs/cx039-r1-scoped-audit-20261202.log` and `evidence/logs/cx039-full-verifier-20261202.log`.\n
+
+## Current verified blockers — 2026-12-02
+
+Neither public main nor the active worktree is ready for household use. Real-source authorization/coverage, private HTTPS deployment, malware scanning for retained attachments, worker supervision, real phone installation and push delivery, encrypted restore/rollback observation, complete family purchase-sharing behavior, and seven-day operation remain unqualified. The exact public and active verifier outcomes are in `evidence/implementation/current-status-2026-12-02.md`; no live data is in Git.

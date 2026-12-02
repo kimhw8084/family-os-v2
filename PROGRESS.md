@@ -53,4 +53,8 @@ Added an ID-mapped, barrier-synchronized repository test: two owner clients race
 
 ## Exact verifier checkpoint — 2026-12-02
 
-After recording CX039 as partial engineering evidence, the scoped R1 verifier reports 210/794 IMPLEMENTED_UNVERIFIED, 584 NOT_STARTED, 177 deferred, six gates open, 801 failures, and no release commit. The unchanged original full verifier reports 214/971 IMPLEMENTED_UNVERIFIED, 757 NOT_STARTED, zero passes, 982 failures, and a blocked live gate. Bundle integrity passed. Logs: `evidence/logs/cx039-r1-scoped-audit-20261202.log` and `evidence/logs/cx039-full-verifier-20261202.log`.
+After recording CX039 as partial engineering evidence, the scoped R1 verifier reports 210/794 IMPLEMENTED_UNVERIFIED, 584 NOT_STARTED, 177 deferred, six gates open, 801 failures, and no release commit. The unchanged original full verifier reports 214/971 IMPLEMENTED_UNVERIFIED, 757 NOT_STARTED, zero passes, 982 failures, and a blocked live gate. Bundle integrity passed. Logs: `evidence/logs/cx039-r1-scoped-audit-20261202.log` and `evidence/logs/cx039-full-verifier-20261202.log`.\n
+
+## Current status snapshot — 2026-12-02
+
+The checked public main and active worktree have separate audit records and distinct ledger counts. Public main is R1 BLOCKED (210/794 IMPLEMENTED_UNVERIFIED, 584 NOT_STARTED, 801 failures) and full-scope BLOCKED (214/971 unverified, 757 not started, zero passes, 982 failures). The active worktree is R1 BLOCKED (209/794, 585 not started, 801 failures) and full-scope BLOCKED (213/971, 758 not started, zero passes, 981 failures). The full 971-ID scope and bundle check remain intact. See `evidence/implementation/current-status-2026-12-02.md` and the four hash-recorded audit logs listed there.
