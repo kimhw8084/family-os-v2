@@ -117,6 +117,10 @@ test('T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled unt
 
   const width = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, viewport: window.innerWidth }));
   expect(width.page).toBeLessThanOrEqual(width.viewport + 1);
+  const connectorFooter = connector.locator('footer');
+  await expect(connectorFooter).toContainText(/Disconnect clears local tokens/);
+  const footerWidth = await connectorFooter.evaluate((element) => ({ content: element.clientWidth, scroll: element.scrollWidth }));
+  expect(footerWidth.scroll).toBeLessThanOrEqual(footerWidth.content + 1);
   if (testInfo.project.name.endsWith('mobile')) {
     const consentLabel = automatic.locator('xpath=..');
     expect(await consentLabel.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
