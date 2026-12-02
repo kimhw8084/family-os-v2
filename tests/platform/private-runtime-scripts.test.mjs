@@ -83,5 +83,18 @@ test('private launcher rejects a public bind and removes its lock on validation 
     assert.equal(result.stdout, '');
     assert.equal(lstatSync(join(data, '.family-os-running.lock'), { throwIfNoEntry: false }), undefined,
       'failed private-bind validation cleans the acquired service lock');
+
+    const portEnv = join(root, 'invalid-port.env');
+    writeOwnerEnvironment(portEnv, {
+      FAMILY_OS_DATA_DIR: data,
+      FAMILY_OS_KEY_DIRECTORY: keys,
+      FAMILY_OS_BIND_HOST: '127.0.0.1',
+      FAMILY_OS_PORT: '70000',
+    });
+    const invalidPort = runScript(START_SCRIPT, portEnv);
+    assert.equal(invalidPort.status, 2);
+    assert.equal(invalidPort.stdout, '');
+    assert.equal(lstatSync(join(data, '.family-os-running.lock'), { throwIfNoEntry: false }), undefined,
+      'failed port validation cleans the acquired service lock');
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

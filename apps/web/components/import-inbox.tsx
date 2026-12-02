@@ -201,7 +201,7 @@ export function ImportInbox() {
       <div className="eyebrow">AUTOMATIC INTAKE</div>
       <div className="source-intake-copy">
         <h2 id="automatic-intake-title">Automate order and return email</h2>
-        <p>Connect a Gmail or Outlook account. A private worker checks supported order, delivery, return, refund, and carrier-receipt messages. Email is incomplete, so source coverage, exact deadlines, and eligibility stay unknown until evidence confirms them.</p>
+        <p>Connect Gmail or Outlook for automatic intake of supported Amazon and retailer orders, deliveries, returns, refunds and carrier receipts. Source coverage, deadlines and eligibility stay unknown until evidence confirms them.</p>
       </div>
       <a className="button button-primary" href="/integrations">Connect an inbox</a>
     </section>

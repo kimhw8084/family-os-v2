@@ -62,7 +62,7 @@ test.describe("Family OS screen contracts", () => {
       if (route === "/inbox") {
         await expect(page.locator(".page-heading p")).toHaveCount(0);
         await expect(page.getByRole("heading", { name: "Automate order and return email" })).toBeVisible();
-        await expect(page.getByText(/Connect a Gmail or Outlook account/)).toBeVisible();
+        await expect(page.getByText(/Connect Gmail or Outlook for automatic intake/)).toBeVisible();
         await expect(page.getByRole("link", { name: "Connect an inbox" })).toHaveAttribute("href", "/integrations");
         await expect(page.getByText("One-time archive backfill", { exact: true })).toBeVisible();
         await expect(page.locator("#order-file")).toBeHidden();

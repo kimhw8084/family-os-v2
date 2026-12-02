@@ -397,12 +397,12 @@ export function PurchaseOrders() {
       </div> : loading ? <p role="status">Loading private order reviews…</p> : reviews.length === 0 ? <div className="purchase-orders-empty-state" data-testid="purchase-orders-empty">
         <span className="eyebrow">AUTOMATIC INTAKE</span>
         <h2>No imported orders to review</h2>
-        <p>Connect a Gmail or Outlook account to prepare private reviews from supported order, delivery, return, refund and carrier-receipt messages. Email is incomplete; source coverage and return eligibility remain unknown until evidence confirms them.</p>
+        <p>Connect Gmail or Outlook to automatically capture supported Amazon and retailer order, delivery, return and refund messages.</p>
         <div className="button-row">
           <a className="button button-primary" href="/integrations">Connect an inbox</a>
           <a className="button" href="/inbox#archive-backfill">One-time backfill</a>
         </div>
-        <p className="status-line"><span className="status-mark" aria-hidden="true" /><span>Source coverage remains unknown until each authorized source and its search period are reconciled.</span></p>
+        <p className="status-line"><span className="status-mark" aria-hidden="true" /><span>Source coverage stays unknown until each inbox period is reconciled; return eligibility needs item-level evidence.</span></p>
       </div> :
         <div className="import-list">{reviews.map((review) => <article className="import-card" key={review.reviewRef} data-review-ref={review.reviewRef}>
           <div className="import-card-header"><div><strong>{review.orderCount} {review.orderCount === 1 ? "order" : "orders"} · {review.itemCount} item {review.itemCount === 1 ? "unit" : "units"}</strong><div className="muted-small">{review.reviewState.replaceAll("_", " ")} · {review.unknownFactCount} unknown facts · {review.staleFactCount} stale facts</div></div><button className="button" type="button" disabled={busy === review.reviewRef} onClick={() => void openReview(review.reviewRef)}>{busy === review.reviewRef ? "Loading…" : details[review.reviewRef] ? "Close review" : "Review items"}</button></div>

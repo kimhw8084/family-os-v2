@@ -35,7 +35,7 @@ test("W-T-R002: overview reloads private card inventory and source state from pe
   const cardInventory = page.getByRole("region", { name: "Card inventory" });
   await expect(cardInventory.getByText(product, { exact: true })).toBeVisible();
   await expect(cardInventory.getByText("Synthetic Local Issuer ···· 4242 · active", { exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Next actions" })).toContainText(actionBody.actions.length === 0 ? "No open actions" : "All actions");
+  await expect(page.getByRole("region", { name: "Next actions" })).toContainText(actionBody.actions.length === 0 ? "Connected sources and confirmed records will surface the next action here." : "All actions");
   await expect(page.getByText("Coverage stays unknown until each source is reconciled.")).toBeVisible();
   const mobile = testInfo.project.name.endsWith("mobile");
   const metrics = page.locator('dl[aria-label="Your household workspace"]');

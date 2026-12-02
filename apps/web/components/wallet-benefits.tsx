@@ -238,7 +238,7 @@ export function WalletBenefits() {
   });
 
   return <div className="grid inbox-layout wallet-benefits-workspace">
-    <div className="status-line span-12"><span className="status-mark" aria-hidden="true" /><span>Source coverage: <strong>unknown</strong> · issuer benefit feed: not connected · issuer catalog coverage: unknown. Terms and usage are not being synced. <Link className="wallet-source-link" href="/integrations">Review data sources</Link></span></div>
+    <div className="status-line span-12"><span className="status-mark" aria-hidden="true" /><span>Source coverage <strong>unknown</strong> · issuer benefit feed not connected. <Link className="wallet-source-link" href="/integrations">Manage sources</Link></span></div>
     <section className="card section-card">
       <h2>Owner-assisted fallback</h2>
       <p>Use this only for a benefit missing from imported evidence.</p>
