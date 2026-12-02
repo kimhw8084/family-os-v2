@@ -1266,8 +1266,6 @@ test("T-PL054-COVERAGE-02: compare archive inventory without routine date or ord
   // is verified by the Enter submission path above and remains visible in use.
   await compare.evaluate((element) => element.blur());
   await page.screenshot({ path: `evidence/screens/purchase-source-coverage-differences-${testInfo.project.name}.png`, fullPage: false });
-  // Anchor each crop to an integer viewport origin; long-page scroll offsets
-  // otherwise round fractional element bounds differently between browsers.
   const positionForVisualCapture = async (locator) => {
     await locator.evaluate((element) => {
       const top = Math.round(element.getBoundingClientRect().top + window.scrollY - 96);
@@ -1282,15 +1280,10 @@ test("T-PL054-COVERAGE-02: compare archive inventory without routine date or ord
   const coverageVisualOptions = { animations: "disabled", caret: "hide", maxDiffPixelRatio: 0.05 };
   await expect(coverageForm).toHaveScreenshot(`purchase-source-coverage-form-${renderingMode}.png`, coverageVisualOptions);
   await positionForVisualCapture(reportSummary);
-  const captureWidth = page.viewportSize().width;
-  await expect(page).toHaveScreenshot(`purchase-source-coverage-summary-${renderingMode}.png`, {
-    ...coverageVisualOptions, clip: { x: 0, y: 96, width: captureWidth, height: viewportWidth <= 767 ? 84 : 112 },
-  });
+  await expect(reportSummary).toHaveScreenshot(`purchase-source-coverage-summary-${renderingMode}.png`, coverageVisualOptions);
   const differenceList = coverage.locator(".source-coverage-differences");
   await positionForVisualCapture(differenceList);
-  await expect(page).toHaveScreenshot(`purchase-source-coverage-differences-${renderingMode}.png`, {
-    ...coverageVisualOptions, clip: { x: 0, y: 96, width: captureWidth, height: viewportWidth <= 767 ? 232 : 112 },
-  });
+  await expect(differenceList).toHaveScreenshot(`purchase-source-coverage-differences-${renderingMode}.png`, coverageVisualOptions);
   await activateControl(page, coverage.getByRole("button", { name: "Hide differences" }), testInfo.project.name);
   await expect(coverage.getByText(missingOrderId)).toHaveCount(0);
 });
