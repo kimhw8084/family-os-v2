@@ -185,6 +185,15 @@ test("W-T-R006/R036/R047/R063/R168/R418/R442/R444/R587: private sourced velocity
   await form.locator('[name="accountRef"]').selectOption(cardRef);
   await form.locator('[name="reviewAsOf"]').fill("2026-11-27");
   const saveReview = page.getByRole("button", { name: "Save renewal review" });
+  if (testInfo.project.name.endsWith("mobile")) {
+    const saveAction = await saveReview.boundingBox();
+    const formBounds = await form.boundingBox();
+    expect(saveAction).not.toBeNull();
+    expect(formBounds).not.toBeNull();
+    expect(saveAction!.height).toBeGreaterThanOrEqual(44);
+    expect(saveAction!.width).toBeGreaterThan(formBounds!.width * 0.85);
+  }
+  await expect(saveReview).toHaveScreenshot("renewal-save-action.png", { animations: "disabled", caret: "hide", scale: "css" });
   if (testInfo.project.name.startsWith("webkit")) await saveReview.press("Enter"); else await saveReview.click();
   await expect(page.getByRole("status")).toContainText("Renewal review saved privately");
   const incompleteReview = page.locator(".order-card").filter({ hasText: "incomplete" });

@@ -1,4 +1,18 @@
 import { expect, test } from "@playwright/test";
+
+function contrastRatio(first: string, second: string): number {
+  const luminance = (color: string) => {
+    const channels = color.match(/\d+(?:\.\d+)?/g)?.slice(0, 3).map(Number);
+    if (!channels || channels.length !== 3) throw new Error(`Unexpected computed color: ${color}`);
+    const linear = channels.map((value) => {
+      const normalized = value / 255;
+      return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * linear[0]! + 0.7152 * linear[1]! + 0.0722 * linear[2]!;
+  };
+  const values = [luminance(first), luminance(second)].sort((left, right) => right - left);
+  return (values[0]! + 0.05) / (values[1]! + 0.05);
+}
 import { randomUUID } from "node:crypto";
 
 const origin = process.env.FAMILY_OS_ORIGIN || "http://127.0.0.1:3100";
@@ -92,6 +106,11 @@ test("W-T-R002: source-empty overview puts automatic setup before zero-value met
   const nextActions = page.getByRole("region", { name: "Next actions" });
   const connect = nextActions.getByRole("link", { name: "Connect sources" });
   await expect(connect).toHaveClass(/button-primary/);
+  const connectColors = await connect.evaluate((element) => ({
+    foreground: getComputedStyle(element).color,
+    background: getComputedStyle(element).backgroundColor,
+  }));
+  expect(contrastRatio(connectColors.foreground, connectColors.background)).toBeGreaterThanOrEqual(4.5);
   await expect(nextActions).toContainText("Source coverage stays unknown");
   await expect(nextActions.getByRole("link", { name: "Import a file" })).toBeVisible();
 
@@ -105,6 +124,7 @@ test("W-T-R002: source-empty overview puts automatic setup before zero-value met
     expect(bounds!.y + bounds!.height).toBeLessThan(nav!.y);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   }
+  await expect(nextActions).toHaveScreenshot("source-empty-next-actions.png", { animations: "disabled", caret: "hide", scale: "css" });
 });
 
 test("PL017/PL056: empty Action Inbox keeps source setup primary and omits an idle refresh control", async ({ page }, testInfo) => {

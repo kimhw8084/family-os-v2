@@ -25,7 +25,7 @@
 .emptyState { display: grid; gap: 12px; border-top: 1px solid var(--border); padding: 14px 0 0; }
 .emptyState p, .errorState p { max-width: 54ch; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
 .emptyState > div { display: flex; flex-wrap: wrap; gap: 15px; }
-.emptyState a { display: inline-flex; min-height: 36px; align-items: center; color: var(--text); font-size: 11px; font-weight: 620; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.emptyState a:not([class~="button"]) { display: inline-flex; min-height: 36px; align-items: center; color: var(--text); font-size: 11px; font-weight: 620; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
 .errorState { display: flex; min-height: 75px; align-items: center; justify-content: space-between; gap: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
 .errorState .button { flex: 0 0 auto; }
 .sources { padding-top: 13px; }
@@ -53,7 +53,7 @@
   .actionRow { gap: 9px; padding: 11px 0; }
   .reviewLink { min-width: 52px; min-height: 44px; }
   .emptyState > div { flex-direction: column; gap: 2px; }
-  .emptyState a { min-height: 44px; }
+  .emptyState a:not([class~="button"]) { min-height: 44px; }
   .sourceList { grid-template-columns: minmax(0, 1fr); }
   .sourceList li { grid-template-columns: minmax(70px, .45fr) minmax(0, 1fr); align-items: baseline; gap: 5px 12px; padding: 10px 0; }
   .sourceList li + li { border-left: 0; padding-left: 0; }
@@ -63,5 +63,5 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .reviewLink, .sectionHeading a, .emptyState a { transition: color 120ms ease, text-decoration-color 120ms ease; }
+  .reviewLink, .sectionHeading a, .emptyState a:not([class~="button"]) { transition: color 120ms ease, text-decoration-color 120ms ease; }
 }
