@@ -1,4 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Route } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { activateControl } from "../helpers/activate-control";
+
+const origin = process.env.FAMILY_OS_ORIGIN || "http://127.0.0.1:3100";
 
 function contrastRatio(first: string, second: string): number {
   const luminance = (color: string) => {
@@ -13,9 +17,6 @@ function contrastRatio(first: string, second: string): number {
   const values = [luminance(first), luminance(second)].sort((left, right) => right - left);
   return (values[0]! + 0.05) / (values[1]! + 0.05);
 }
-import { randomUUID } from "node:crypto";
-
-const origin = process.env.FAMILY_OS_ORIGIN || "http://127.0.0.1:3100";
 
 test("W-T-R002: overview reloads private card inventory and source state from persisted APIs", async ({ page, request }, testInfo) => {
   const recordRef = randomUUID();
@@ -60,7 +61,7 @@ test("W-T-R002: overview reloads private card inventory and source state from pe
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: `evidence/screens/overview-persisted-${testInfo.project.name}.png`, fullPage: !mobile });
 
-  await page.getByRole("button", { name: "Refresh overview" }).click();
+  await activateControl(page, page.getByRole("button", { name: "Refresh overview" }), testInfo.project.name);
   await expect(cardInventory.getByText(product, { exact: true })).toBeVisible();
 
   await page.reload();
@@ -192,19 +193,34 @@ test("PL017/PL056: empty Action Inbox keeps source setup primary and omits an id
 });
 
 test("W-T-R002: a failed wallet read stays unavailable instead of becoming zero", async ({ page }) => {
+  const heldConnectorRoutes: Route[] = [];
+  await page.route(/\/api\/v1\/actions\?limit=500(?:&|$)/, (route) => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ actions: [], delegateMembers: [], projectionPending: false }),
+  }));
   await page.route(/\/api\/v1\/wallet\/records\?recordType=card_account/, (route) => route.fulfill({
     status: 503,
     contentType: "application/json",
     body: JSON.stringify({ error: "wallet_unavailable" }),
   }));
+  await page.route(/\/api\/v1\/connectors\/(google-gmail|microsoft-graph|plaid)(?:\?.*)?$/, (route) => new Promise<void>(() => {
+    heldConnectorRoutes.push(route);
+  }));
   await page.goto("/");
+  await expect.poll(() => heldConnectorRoutes.length).toBeGreaterThanOrEqual(3);
   const cards = page.getByRole("region", { name: "Card inventory" });
   await expect(cards.getByRole("alert")).toContainText("No account totals are assumed.");
   await expect(page.locator('dl[aria-label="Your household workspace"] > div').nth(1).locator("dd")).toContainText("—");
   await expect(cards).not.toContainText("No card accounts are visible yet");
+  await Promise.all(heldConnectorRoutes.map((route) => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ connectors: [] }),
+  })));
 });
 
-test("W-T-R002: untrusted action links cannot navigate the dashboard off origin", async ({ page }) => {
+test("W-T-R002: untrusted action links cannot navigate the dashboard off origin", async ({ page }, testInfo) => {
   await page.route(/\/api\/v1\/actions\?limit=500(?:&|$)/, (route) => route.fulfill({
     status: 200,
     contentType: "application/json",
@@ -226,7 +242,7 @@ test("W-T-R002: untrusted action links cannot navigate the dashboard off origin"
   const actions = page.getByRole("region", { name: "Next actions" });
   const review = actions.getByRole("link", { name: "Review", exact: true });
   await expect(review).toHaveAttribute("href", "/actions");
-  await review.click();
+  await activateControl(page, review, testInfo.project.name);
   await expect(page).toHaveURL(/\/actions$/);
   expect(new URL(page.url()).origin).toBe(origin);
 });

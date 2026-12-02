@@ -2,6 +2,13 @@
 
 Updated: 2026-12-02
 
+## Current checkpoint — dashboard and wallet UX verification — 2026-12-02
+
+- Updated dashboard resource rendering so actions, card inventory, and source health settle independently; a delayed connector can no longer hide a failed wallet read. Added a regression that holds connector responses while the wallet endpoint fails.
+- Reviewed rendered overview, benefit, rewards, and renewal states on desktop and phone. WebKit disclosure and checkbox flows now use native keyboard/touch activation. Added visual baselines for all four browser/device profiles.
+- Focused R1 browser matrix passed 36/36 executions with zero skips: Overview (5), Actions/Calendar (1), Benefits (1), Rewards (1), and Renewals (1) on Chromium desktop, WebKit desktop, Chromium phone, and WebKit phone. Strict TypeScript and `git diff --check` passed. Evidence report: `evidence/implementation/design-refinement/ui-r1-focused-2026-12-02.md`.
+- Synthetic development evidence only. The production build, real-source coverage, physical-device install, private HTTPS deployment, delivered alerts, witnessed restore, independent release audit, and seven-day household observation remain unqualified. This work does not qualify R1; no household financial or merchant action was submitted.
+
 ## Current checkpoint — private phone HTTPS path published — 2026-12-02
 
 - Published the optional Tailscale Serve helper and owner runbook on public `main`. The implementation and follow-up exact-host route verification are in `04fb9ae15acc7c1f62e5d3471661dd5b521d2ea3` and `799306429d5ec25e53723642bcbe01a8210180cd`; each fast-forward was verified against `refs/heads/main`.

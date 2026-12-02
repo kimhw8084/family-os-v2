@@ -76,6 +76,9 @@ async function openOwnerEntry(page, index, projectName) {
 
 test("W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private", async ({ page, request, playwright, browser }, testInfo) => {
   test.setTimeout(90_000);
+  const browserErrors = [];
+  page.on("pageerror", (error) => browserErrors.push(`pageerror: ${error.stack ?? error.message}`));
+  page.on("console", (message) => { if (message.type() === "error") browserErrors.push(`console: ${message.text()}`); });
   const suffix = testInfo.project.name;
   await mkdir("evidence/screens", { recursive: true });
   const evidenceRef = await makeCleanEvidence();
@@ -121,32 +124,31 @@ test("W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and ex
   } finally { await anonymous.dispose(); }
 
   await page.goto("/wallet/rewards");
+  const main = page.locator("#main-content");
+  await expect.poll(async () => ({ hydrated: await main.getAttribute("data-app-hydrated"), browserErrors }), { timeout: 7000 })
+    .toEqual({ hydrated: "true", browserErrors: [] });
   await expect(page.getByRole("heading", { name: "Rewards", level: 1 })).toBeVisible();
   const sourceStatus = page.getByTestId("rewards-source-status");
   await expect(sourceStatus).toContainText("Source coverage: unknown");
   await expect(sourceStatus).toContainText("Live sync: not connected");
-  await expect(page.getByRole("link", { name: "Review sources" })).toHaveAttribute("href", "/integrations");
-  await expect(page.getByTestId("reward-program-next-step")).toContainText("No reviewed program yet");
+  await expect(page.getByRole("link", { name: "Connect sources" })).toHaveAttribute("href", "/integrations");
+  await expect(page.getByTestId("reward-program-next-step")).toContainText("No reviewed programs");
   await expect(page.getByTestId("reward-dependent-prerequisites")).toContainText("Save a program to unlock");
   for (const section of ["reward-balances", "reward-redemptions", "reward-transfers", "reward-earnings"]) {
     await expect(page.getByTestId(section)).toHaveCount(0);
   }
-  const refreshButton = page.locator(".wallet-rewards-workspace .section-card").filter({ has: page.getByRole("heading", { name: "Private reward programs" }) }).getByRole("button", { name: "Refresh" });
-  expect(await refreshButton.evaluate((element) => getComputedStyle(element).whiteSpace)).toBe("nowrap");
-  const refreshBounds = await refreshButton.boundingBox();
-  expect(refreshBounds?.height ?? 0).toBeGreaterThanOrEqual(suffix.endsWith("mobile") ? 44 : 36);
-  expect(refreshBounds?.height ?? 99).toBeLessThan(50);
-  if (suffix.endsWith("mobile")) {
-    const heading = await refreshButton.locator("xpath=ancestor::div[contains(@class,'section-heading')]").evaluate((element) => getComputedStyle(element).flexDirection);
-    expect(heading).toBe("column");
-  }
-  const sourceLinkBounds = await page.getByRole("link", { name: "Review sources" }).boundingBox();
+  const programsSection = page.locator(".wallet-rewards-workspace .section-card").filter({ has: page.getByRole("heading", { name: "Reward programs" }) });
+  await expect(programsSection.getByRole("button", { name: "Refresh" })).toHaveCount(0, "refresh is not useful before a program exists");
+  const programEntry = page.locator(".wallet-rewards-next-step details.wallet-manual-entry");
+  await expect(programEntry).not.toHaveAttribute("open", "", "the manual fallback stays collapsed until requested");
+  await expect(programEntry.locator("summary")).toContainText("Add verified reward terms");
+  const sourceLinkBounds = await page.getByRole("link", { name: "Connect sources" }).boundingBox();
   expect(sourceLinkBounds?.height ?? 99).toBeLessThan(50);
   if (suffix.endsWith("mobile")) expect(sourceLinkBounds?.height ?? 0).toBeGreaterThanOrEqual(44);
-  await page.screenshot({ path: `evidence/screens/wallet-rewards-overview-${suffix}.png`, fullPage: !suffix.endsWith("mobile") });
+  await page.locator(".wallet-rewards-workspace").screenshot({ path: `evidence/screens/wallet-rewards-overview-${suffix}.png`, animations: "disabled", caret: "hide" });
   await expect(page.locator(".wallet-rewards-workspace")).toHaveScreenshot("source-first-rewards-workspace.png", { animations: "disabled", caret: "hide", scale: "css" });
   const programForm = await openOwnerEntry(page, 0, testInfo.project.name);
-  await page.screenshot({ path: `evidence/screens/wallet-rewards-program-entry-${suffix}.png`, fullPage: !suffix.endsWith("mobile") });
+  await page.locator(".wallet-rewards-next-step").screenshot({ path: `evidence/screens/wallet-rewards-program-entry-${suffix}.png`, animations: "disabled", caret: "hide" });
   await programForm.getByLabel("Program name").fill("Synthetic bank points " + suffix + " " + randomUUID().slice(0, 6));
   await programForm.getByLabel("Program category").selectOption("bank");
   await programForm.getByLabel("Reward unit").selectOption("points");
@@ -311,5 +313,5 @@ test("W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and ex
   } finally { await foreignContext.close(); }
 
   await programCard.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: `evidence/screens/wallet-rewards-${suffix}.png` });
+  await page.locator(".wallet-rewards-workspace").screenshot({ path: `evidence/screens/wallet-rewards-${suffix}.png`, animations: "disabled", caret: "hide" });
 });

@@ -48,10 +48,6 @@ async function readSource(path: string): Promise<SourcePayload> {
   return { connectors: requiredArray<Connector>(body, "connectors") };
 }
 
-function settled<T>(result: PromiseSettledResult<T>): Resource<T> {
-  return result.status === "fulfilled" ? { state: "ready", value: result.value } : { state: "error" };
-}
-
 function factValue(data: Record<string, unknown>, name: string): unknown {
   const value = data[name];
   if (value && typeof value === "object" && "value" in value) return (value as { value: unknown }).value;
@@ -149,18 +145,13 @@ export function HouseholdOverview() {
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    const results = await Promise.allSettled([
-      readActions(),
-      readCards(),
-      readSource("/api/v1/connectors/google-gmail"),
-      readSource("/api/v1/connectors/microsoft-graph"),
-      readSource("/api/v1/connectors/plaid"),
-    ] as const);
-    setActions(settled(results[0]));
-    setCards(settled(results[1]));
-    setGmail(settled(results[2]));
-    setOutlook(settled(results[3]));
-    setIssuer(settled(results[4]));
+    await Promise.all([
+      readActions().then((value) => setActions({ state: "ready", value }), () => setActions({ state: "error" })),
+      readCards().then((value) => setCards({ state: "ready", value }), () => setCards({ state: "error" })),
+      readSource("/api/v1/connectors/google-gmail").then((value) => setGmail({ state: "ready", value }), () => setGmail({ state: "error" })),
+      readSource("/api/v1/connectors/microsoft-graph").then((value) => setOutlook({ state: "ready", value }), () => setOutlook({ state: "error" })),
+      readSource("/api/v1/connectors/plaid").then((value) => setIssuer({ state: "ready", value }), () => setIssuer({ state: "error" })),
+    ]);
     setLoading(false);
   }, []);
 

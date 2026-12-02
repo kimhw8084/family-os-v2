@@ -28,8 +28,13 @@ export async function activateControl(_page: Page, locator: Locator, projectName
       // only when its checked state proves the first tap did nothing.
       if (!(await locator.isChecked())) await locator.tap();
     } else if (projectName.startsWith("webkit")) {
+      // WebKit's native label/checkbox hit testing can route Playwright's
+      // pointer-based check through the page root. Use the checkbox's native
+      // keyboard interaction instead of bypassing the hit target.
       await locator.scrollIntoViewIfNeeded();
-      await locator.check();
+      await locator.focus();
+      if (!(await locator.isChecked())) await locator.press("Space");
+      if (!(await locator.isChecked())) throw new Error("WebKit checkbox did not activate from the keyboard");
     } else {
       await locator.check();
     }

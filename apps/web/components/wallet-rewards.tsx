@@ -318,15 +318,15 @@ export function WalletRewards() {
   </details>;
 
   return <div className="grid page-content-grid wallet-rewards-workspace">
-    <div className="status-line span-12" data-testid="rewards-source-status"><span className="status-mark" aria-hidden="true" /><span>Source coverage: <strong>{workspace.sourceCoverage}</strong> · Live sync: <strong>{workspace.liveSource === "not_connected" ? "not connected" : workspace.liveSource.replaceAll("_", " ")}</strong>.</span><Link href="/integrations">Review sources</Link></div>
+    <div className="status-line span-12" data-testid="rewards-source-status"><span className="status-mark" aria-hidden="true" /><span>Source coverage: <strong>{workspace.sourceCoverage}</strong> · Live sync: <strong>{workspace.liveSource === "not_connected" ? "not connected" : workspace.liveSource.replaceAll("_", " ")}</strong>.</span><Link href="/integrations">{workspace.liveSource === "not_connected" ? "Connect sources" : "Review sources"}</Link></div>
     <section className="card section-card span-12">
-      <div className="section-heading"><div><h2>Private reward programs</h2><p>Private to this member; membership IDs remain masked.</p></div><button className="button" type="button" onClick={() => void refresh()} disabled={loading}>Refresh</button></div>
-      {loading ? <p role="status">Loading private reward programs…</p> : workspace.programs.length === 0 ? <div className="wallet-rewards-next-step" data-testid="reward-program-next-step"><div className="empty-box"><h3 className="empty-title">No reviewed program yet</h3><p className="empty-copy">Add exact terms from a private source. No sample balances or live feed are included.</p></div>{programEntry("Add an owner-reviewed rewards program")}</div> : <div className="wallet-card-list">{workspace.programs.map((program) => <article className="wallet-card-row" key={program.id}>
+      <div className="section-heading"><div><h2>Reward programs</h2></div>{workspace.programs.length > 0 && <button className="button" type="button" onClick={() => void refresh()} disabled={loading}>Refresh</button>}</div>
+      {loading ? <p role="status">Loading private reward programs…</p> : workspace.programs.length === 0 ? <div className="wallet-rewards-next-step" data-testid="reward-program-next-step"><div className="empty-box"><h3 className="empty-title">No reviewed programs</h3><p className="empty-copy">No live rewards feed is available. Save exact terms from private evidence when you have them.</p></div>{programEntry("Add verified reward terms")}</div> : <div className="wallet-card-list">{workspace.programs.map((program) => <article className="wallet-card-row" key={program.id}>
         <div className="wallet-card-title"><strong>{program.programName}</strong><span>{program.category} · {program.unit} · {stateLabel(program.status)}</span></div>
         <dl><div><dt>Member</dt><dd>Signed-in owner</dd></div><div><dt>Membership ID</dt><dd>{maskedMembershipId(program.membershipId)}</dd></div><div><dt>Unit precision</dt><dd>{program.scale} decimal places</dd></div><div><dt>Evidence as of</dt><dd>{program.sourceAsOf ?? "Unknown"}</dd></div></dl>
         <div className="muted-small">Private encrypted record {program.id} · {program.sourceLabel ?? "No source label"}</div>
       </article>)}</div>}
-      {workspace.programs.length > 0 && programEntry("Add another owner-reviewed rewards program")}
+      {workspace.programs.length > 0 && programEntry("Add another verified reward program")}
       {workspace.nextProgramCursor && <button className="button" type="button" onClick={() => void loadMore("program")} disabled={loadingMore !== null}>{loadingMore === "program" ? "Loading…" : `Load more programs · ${workspace.programs.length} shown`}</button>}
     </section>
 

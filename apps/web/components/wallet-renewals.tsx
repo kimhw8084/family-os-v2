@@ -220,7 +220,7 @@ export function WalletRenewals() {
       {loading ? <p role="status">Loading private card accounts…</p> : loadError ? <div className="empty-box wallet-prerequisite" role="alert"><h3 className="empty-title">Card accounts could not be loaded</h3><p className="empty-copy">Your renewal form is paused until its private account choices are available.</p><button className="button" type="button" onClick={() => void refresh()}>Try again</button></div> : cards.length === 0 ? <div className="empty-box wallet-prerequisite"><h3 className="empty-title">Add a card account first</h3><p className="empty-copy">Renewal reviews need a private card account to attach fees, dates, and evidence.</p><a className="button button-primary" href="/wallet">Open cards</a></div> : <form key={feeDraft?.observationRef ?? "manual"} className="wallet-form wallet-renewal-review-form" onSubmit={createReview}>
         <label>Card account<select name="accountRef" required defaultValue=""><option value="" disabled>Choose a private account</option>{cards.map((card) => <option key={card.recordRef} value={card.recordRef}>{cardName(card)}</option>)}</select></label>
         <label>Review as of<input name="reviewAsOf" type="date" required /></label>
-        <details className="wallet-manual-entry method-option renewal-evidence-section" id="annual-fee-review-fields">
+        <details className="wallet-manual-entry renewal-evidence-section" id="annual-fee-review-fields">
           <summary>{feeDraft ? "Annual fee candidate · verify" : "Annual fee"}</summary>
         <div className="wallet-form" role="group" aria-label="Amount and source">
         <label>{feeDraft ? "Currency" : "Currency code for both amounts"}<input name="currency" defaultValue={feeDraft?.currency ?? "USD"} maxLength={3} pattern="[A-Z]{3}" required readOnly={Boolean(feeDraft)} /></label>
@@ -240,7 +240,7 @@ export function WalletRenewals() {
           {feeDraft && <p className="muted-small">The imported transaction is only a candidate. It has no effect on the ledger until you save a separately reviewed record; this flow never chooses the card for you.</p>}
         </div>
         </details>
-        <details className="wallet-manual-entry method-option renewal-evidence-section">
+        <details className="wallet-manual-entry renewal-evidence-section">
         <summary>Renewal date</summary>
         <div className="wallet-form" role="group" aria-label="Renewal date and source">
           <label>Date status<select name="dateStatus"><option value="unknown">Unknown</option><option value="confirmed">Owner-confirmed source</option><option value="estimated">Estimate</option><option value="stale">Stale source</option></select></label>
@@ -251,7 +251,7 @@ export function WalletRenewals() {
           <label className="bonus-confirmation"><input name="dateOwnerConfirmed" type="checkbox" /> I reviewed this source for this account</label>
         </div>
         </details>
-        <details className="wallet-manual-entry method-option renewal-evidence-section">
+        <details className="wallet-manual-entry renewal-evidence-section">
         <summary>Realized annual value</summary>
         <div className="wallet-form" role="group" aria-label="Realized annual value period and evidence">
           <label>Value status<select name="valueStatus"><option value="unknown">Unknown</option><option value="confirmed">Owner-confirmed source</option><option value="estimated">Estimate</option><option value="stale">Stale source</option></select></label>
@@ -265,7 +265,7 @@ export function WalletRenewals() {
           <label className="bonus-confirmation"><input name="valueOwnerConfirmedAnnualPeriod" type="checkbox" /> I confirm these dates cover one full account-year</label>
         </div>
         </details>
-        <details className="wallet-manual-entry method-option renewal-evidence-section">
+        <details className="wallet-manual-entry renewal-evidence-section">
         <summary>Account obligations</summary>
         <div className="wallet-form" role="group" aria-label="Manual owner review of account obligations">
           <label>Review state<select name="obligationStatus"><option value="not_reviewed">Not reviewed</option><option value="reviewed_clear">Reviewed · no known open obligation</option><option value="reviewed_open">Reviewed · an obligation remains</option></select></label>

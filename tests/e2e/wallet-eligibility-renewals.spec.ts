@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { activateControl } from "../helpers/activate-control.ts";
 
 const origin = process.env.FAMILY_OS_ORIGIN || "http://127.0.0.1:3100";
 
@@ -173,15 +174,33 @@ test("W-T-R006/R036/R047/R063/R168/R418/R442/R444/R587: private sourced velocity
   const form = page.locator("form.wallet-form");
   const evidenceSections = form.locator("details.renewal-evidence-section");
   await expect(evidenceSections).toHaveCount(4);
-  for (let index = 0; index < 4; index += 1) await expect(evidenceSections.nth(index)).not.toHaveAttribute("open", "");
+  expect(await form.locator("form").count()).toBe(0, "renewal evidence groups are not nested forms");
+  for (let index = 0; index < 4; index += 1) {
+    const section = evidenceSections.nth(index);
+    await expect(section).not.toHaveAttribute("open", "");
+    expect(await section.evaluate((element) => getComputedStyle(element).borderRadius)).toBe("0px");
+    const summaryHeight = await section.evaluate((element) => element.querySelector("summary")?.getBoundingClientRect().height ?? 0);
+    expect(summaryHeight).toBeGreaterThanOrEqual(44);
+  }
+  if (testInfo.project.name.endsWith("mobile")) {
+    const annualFee = evidenceSections.nth(0);
+    await activateControl(page, annualFee.locator("summary"), testInfo.project.name);
+    const amountInput = form.getByLabel("Exact fee");
+    const amount = await amountInput.boundingBox();
+    const container = await annualFee.boundingBox();
+    expect(amount).not.toBeNull();
+    expect(container).not.toBeNull();
+    expect(amount!.width).toBeGreaterThan(container!.width * 0.85);
+    await activateControl(page, annualFee.locator("summary"), testInfo.project.name);
+  }
   await expect(form.getByLabel("Exact fee")).toBeHidden();
-  await evidenceSections.nth(0).locator("summary").click();
+  await activateControl(page, evidenceSections.nth(0).locator("summary"), testInfo.project.name);
   await expect(evidenceSections.nth(0)).toHaveAttribute("open", "");
   await expect(form.getByLabel("Exact fee")).toBeVisible();
-  await evidenceSections.nth(0).locator("summary").click();
-  await evidenceSections.nth(2).locator("summary").click();
+  await activateControl(page, evidenceSections.nth(0).locator("summary"), testInfo.project.name);
+  await activateControl(page, evidenceSections.nth(2).locator("summary"), testInfo.project.name);
   await expect(form.getByLabel("Actual value realized")).toBeVisible();
-  await evidenceSections.nth(2).locator("summary").click();
+  await activateControl(page, evidenceSections.nth(2).locator("summary"), testInfo.project.name);
   await form.locator('[name="accountRef"]').selectOption(cardRef);
   await form.locator('[name="reviewAsOf"]').fill("2026-11-27");
   const saveReview = page.getByRole("button", { name: "Save renewal review" });

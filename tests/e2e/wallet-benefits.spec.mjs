@@ -75,6 +75,20 @@ async function signInShareMember(browser, projectName) {
 }
 
 test("CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed", async ({ page, request, playwright, browser }, testInfo) => {
+  test.setTimeout(90_000);
+  const browserErrors = [];
+  const pendingNextAssets = new Set();
+  const initialCookies = await page.context().cookies(origin);
+  console.log(`Initial browser cookie names: ${JSON.stringify(initialCookies.map(({ name, domain, secure, sameSite }) => ({ name, domain, secure, sameSite })))}`);
+  expect(initialCookies.some((cookie) => cookie.name === "family-os.session_token"), "synthetic owner session must load into the browser context").toBe(true);
+  page.on("pageerror", (error) => browserErrors.push(`pageerror: ${error.stack ?? error.message}`));
+  page.on("console", (message) => { if (message.type() === "error") browserErrors.push(`console: ${message.text()}`); });
+  page.on("request", (request) => { if (new URL(request.url()).pathname.startsWith("/_next/static/")) pendingNextAssets.add(new URL(request.url()).pathname); });
+  page.on("requestfinished", (request) => { pendingNextAssets.delete(new URL(request.url()).pathname); });
+  page.on("requestfailed", (request) => {
+    const asset = new URL(request.url()).pathname;
+    if (pendingNextAssets.delete(asset)) browserErrors.push(`asset request failed: ${asset} · ${request.failure()?.errorText ?? "unknown"}`);
+  });
   const periodDate = localDateInTimezone("America/Chicago");
   const accountRef = randomUUID();
   const account = await request.post("/api/v1/wallet/records", {
@@ -111,7 +125,16 @@ test("CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowan
   expect(staleTerms.status()).toBe(400);
   expect(await staleTerms.json()).toEqual({ error: "terms_state_requires_review" });
   const artifactRef = await makeCleanEvidence();
-  await page.goto("/wallet/benefits");
+  const pageAuthCookie = (await page.context().cookies(origin)).find((cookie) => cookie.name === "family-os.session_token");
+  console.log(`Wallet route auth cookie: ${JSON.stringify({ present: Boolean(pageAuthCookie), domain: pageAuthCookie?.domain ?? null, secure: pageAuthCookie?.secure ?? null, sameSite: pageAuthCookie?.sameSite ?? null })}`);
+  try { await page.goto("/wallet/benefits"); }
+  catch (error) {
+    console.error(`Unfinished Next assets: ${JSON.stringify([...pendingNextAssets])}`);
+    throw error;
+  }
+  const main = page.locator("#main-content");
+  await expect.poll(async () => ({ hydrated: await main.getAttribute("data-app-hydrated"), browserErrors }), { timeout: 7000 })
+    .toEqual({ hydrated: "true", browserErrors: [] });
   await expect(page.getByRole("heading", { name: "Benefits" })).toBeVisible();
   await expect(page.locator(".sidebar .nav-link[aria-current='page']")).toHaveCount(1);
   await expect(page.locator(".sidebar .nav-link[aria-current='page']")).toHaveAttribute("href", "/wallet/benefits");
@@ -124,12 +147,13 @@ test("CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowan
   await expect(benefitDisclosure).not.toHaveAttribute("open", "");
   const sourceFirstScreenshotDirectory = "evidence/screens";
   await mkdir(sourceFirstScreenshotDirectory, { recursive: true });
-  await page.screenshot({ path: `${sourceFirstScreenshotDirectory}/wallet-benefit-overview-${testInfo.project.name}.png`, fullPage: !testInfo.project.name.endsWith("mobile") });
-  await expect(page.locator(".wallet-benefits-workspace")).toHaveScreenshot("source-first-benefits-workspace.png", { animations: "disabled", caret: "hide", scale: "css" });
+  await page.screenshot({ path: `${sourceFirstScreenshotDirectory}/wallet-benefit-overview-${testInfo.project.name}.png`, animations: "disabled", caret: "hide" });
+  await expect(page).toHaveScreenshot("source-first-benefits-viewport.png", { animations: "disabled", caret: "hide", scale: "css" });
   await activateControl(page, benefitDisclosure.locator("summary"), testInfo.project.name);
   await expect(benefitDisclosure).toHaveAttribute("open", "");
   const benefitForm = benefitDisclosure.locator("form.wallet-form");
-  await page.screenshot({ path: `${sourceFirstScreenshotDirectory}/wallet-benefit-terms-${testInfo.project.name}.png`, fullPage: !testInfo.project.name.endsWith("mobile") });
+  await benefitForm.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${sourceFirstScreenshotDirectory}/wallet-benefit-terms-${testInfo.project.name}.png`, animations: "disabled", caret: "hide" });
   await benefitForm.getByLabel("Benefit name").fill(ownerName);
   await benefitForm.getByLabel("Card account").selectOption(accountRef);
   await benefitForm.getByLabel("Exact allowance in USD (optional)").fill("100.00");
@@ -320,5 +344,5 @@ test("CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowan
   expect(createdBenefitBody.result.version).toBeGreaterThan(0);
   const screenshotDirectory = join(process.cwd(), "evidence", "screens");
   await mkdir(screenshotDirectory, { recursive: true });
-  await page.screenshot({ path: join(screenshotDirectory, "wallet-benefit-reversal-" + testInfo.project.name + ".png"), fullPage: !testInfo.project.name.endsWith("mobile") });
+  await page.locator(".wallet-benefits-workspace").screenshot({ path: join(screenshotDirectory, "wallet-benefit-reversal-" + testInfo.project.name + ".png"), animations: "disabled", caret: "hide" });
 });
