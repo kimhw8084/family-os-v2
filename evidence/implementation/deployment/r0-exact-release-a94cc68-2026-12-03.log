@@ -1,0 +1,13 @@
+R0 exact-main engineering verification
+Date: 2026-12-03
+Exact checkout: a94cc68a520589c32833abb998f9d4b7d4a34067 (GitHub main verified).
+Application code in this checkout is unchanged from the previously verified 963ca5579baa9504e7791c256ab0e3b3eafb7bbd release; this current commit contains R0 status and onboarding documentation.
+Runtime: Node 26.13.0.
+- npm run auth:schema: PASS.
+- npm run typecheck: PASS.
+- npm run build: PASS on exact current main.
+- npm audit --omit=dev: 0 vulnerabilities reported.
+- python3 tools/check_bundle.py: PASS; all 638 wallet controls, 971 requirement/test rows, frozen checksums, traceability, 45 screen contracts, and root manifest retained.
+- Focused R0 unit/integration regression: 19 named test files spanning household authorization, artifact access, encrypted backup/restore and tamper rejection, Gmail authorization/revocation and ingestion idempotency, worker scheduling/replay, notification authorization, private launch boundary, wallet persistence/benefits/bonuses/eligibility/renewals, independent financial oracles, Amazon imports, return/refund effects, and malformed imports. Result: 198 passed, 0 failed, 0 skipped.
+- Existing recorded R0 browser evidence remains synthetic: Chromium/WebKit desktop/mobile navigation 4/4 and workflow records indexed in r0-core-e2e-index-2026-12-03.md.
+Qualification limit: all fixtures and credentials were synthetic. No owner source, Plaid Item, private HTTPS origin, real card/order data, physical phone, delivered notification, or restore of household records was qualified. This engineering evidence does not permit controlled use; R0 remains NOT_READY and controlledUseAllowed remains false.

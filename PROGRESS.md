@@ -10,7 +10,7 @@ Last updated: 2026-12-03 (America/Chicago)
 
 ## R0 owner handoff checkpoint — 2026-12-03
 
-- Exact GitHub `main` release checks at `963ca5579baa9504e7791c256ab0e3b3eafb7bbd` passed auth schema, strict typecheck, production build, bundle validation, and 9 focused platform tests with zero skips. R0 desktop/mobile navigation E2E passed 4/4 in Chromium and WebKit; all source and household fixtures were synthetic.
+- Exact GitHub `main` verification at `a94cc68a520589c32833abb998f9d4b7d4a34067` passed auth schema, strict typecheck, production build, `npm audit --omit=dev` (0 vulnerabilities), and the frozen bundle check. A focused 19-file R0 safety/financial suite passed 198/198 with zero skips; the previously recorded R0 desktop/mobile Chromium/WebKit navigation flow passed 4/4. All source and household fixtures were synthetic; details are in `evidence/implementation/deployment/r0-exact-release-a94cc68-2026-12-03.log`.
 - On the owner Mac, the loopback-only LaunchAgent and web/worker restart were exercised with an empty synthetic encrypted database; backup and restore integrity passed. The service and test data were removed. No production service, private URL, household data, OAuth source, Plaid Item, physical phone, or live alert is configured.
 - The finite R0 ledger remains `NOT_READY`; `controlledUseAllowed` is false. The single consolidated owner authorization and device/recovery checklist is `qualification/R0-OWNER-ONBOARDING.md`. Live mailbox/card coverage, physical PWA and notification checks, and restore of real owner records remain required before controlled use.
 
