@@ -779,3 +779,10 @@
 - Rationale: the first household release needs a reliable authorized Amazon email path, real card data, working return/refund operations, a private persistent deployment, physical-device and notification checks, and a witnessed restore. Requiring every later provider or R1–R3 requirement before owner onboarding would unnecessarily defer these real-world checks.
 - Guardrails: finish all locally possible work before one consolidated owner setup/authorization checklist. Synthetic coverage and browser emulation do not satisfy live gates. Seven-day observation starts after controlled use.
 - Evidence: original root instructions are byte-preserved with hashes in evidence/specification/archive/; the original requirement and release-gate records remain untouched.
+
+## ADR-092: Supervise the private macOS runtime with an owner-scoped LaunchAgent
+
+- Status: implemented; local safety tests passed; owner-host installation and restart observation remain open.
+- Decision: provide an opt-in per-user LaunchAgent that starts the existing private web-and-worker launcher at login and uses launchd restart behavior after process failure. Require a clean stable `main` checkout, Node 26.13+, a built app, and an owner-only environment file. The plist stores only the environment-file path and constrained `PATH`; credentials remain in the private file. Installation requires both the login endpoint and encrypted worker heartbeat. Removal unloads and waits for the runtime lock to clear, and leaves records, keys, and backups untouched.
+- Limits: this does not run while the host sleeps or before user login, establish HTTPS, configure Tailscale, or qualify a physical device or real alert.
+- Evidence: `packages/platform/deploy/macos-launch-agent.mjs`, `tools/manage-launch-agent.mjs`, `scripts/manage-launch-agent.sh`, and `tests/platform/macos-launch-agent.test.mjs`; test log `evidence/implementation/deployment/macos-launch-agent.log`.

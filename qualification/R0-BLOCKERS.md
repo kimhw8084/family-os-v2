@@ -1,0 +1,6 @@
+# R0 owner and deployment blockers — 2026-12-03
+
+- **Private production host and HTTPS:** No stable production checkout is installed. Choose an owner-controlled host and private HTTPS origin. The available macOS LaunchAgent is ready for owner-host use after a clean `main` checkout/build; it has deliberately not been installed from this Codex worktree. Tailscale Serve is an optional owner action and its host certificate name is publicly observable.
+- **Authorized sources and real records:** Gmail/Outlook OAuth credentials and owner authorization are absent; no mailbox history, Amazon order range, actual held-card inventory, or issuer source was reconciled. Source coverage must be recorded from authorized account evidence. CSV/archive import remains an owner-assisted fallback.
+- **Household and physical checks:** Owner/member accounts, scopes, physical iPhone and Android PWA installation, genuine owner QR/label review, actual notification delivery, and a separate-location restore drill have not been performed.
+- **Controlled use:** `qualification/r0-status.json` remains `NOT_READY` and `controlledUseAllowed: false` until the finite R0 checklist passes. Synthetic fixtures and browser emulation do not satisfy these gates.

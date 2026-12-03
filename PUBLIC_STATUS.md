@@ -1,20 +1,12 @@
-# Public engineering status
+# Public engineering status — 2026-12-03
 
-Snapshot: 2026-12-01. This is a source and engineering evidence update; it is not a qualified production or household release.
+This public repository contains synthetic engineering fixtures only. It is not a deployed or qualified household service.
 
-- Requirements: 971 total (all 638 wallet controls retained); 213 implemented but unverified, 758 not started, 0 passed engineering qualification.
-- R1: 209 implemented but unverified, 585 not started; no release commit, six engineering gates open, and 801 scoped verification blockers.
-- R002 replaces static overview placeholders with persisted, permission-scoped card and action summaries plus Gmail, Outlook, and issuer connector health. Its desktop summary uses shared dividers; phones reflow the same facts into a compact ledger. API failures stay unavailable, and connected status remains distinct from unknown source coverage. This is not a consolidated household card view or a live integration claim.
-- Phone app-bar refinement keeps Family OS and household identity in the sticky bar, removes its duplicate route title, preserves a 44px home target, and fixes the visible keyboard focus ring using Nova `--focus`. The synthetic narrow-viewport/Chromium/WebKit checks passed; source coverage and R1 qualification are unchanged.
-- PR027 records explicit delivery-exception observations; its timeline keeps coverage unknown and does not assert delivery or a return deadline.
-- PR029 shows delivery evidence against the matching item and keeps delivery, eligibility, and return deadlines unverified. Its return workflow explains missing facts in plain language and never starts a return clock.
-- PR071 records separately reviewed owner-asserted return authorization and completion dates, preserves saved values when stale duplicate submissions conflict, and submits no merchant action.
-- The Returns workspace now shows delivery, item-deadline and eligibility facts as a compact ledger; keeps unverified email date candidates ahead of manual details; and collapses retailer-entered controls until opened. Selecting a candidate opens an owner review with the date and private evidence prefilled, while canonical state stays unknown.
-- Synthetic interaction evidence: Returns source-first UI has three journeys × Chromium/WebKit desktop/mobile (12/12 executions, zero skips), and R002 overview has four journeys × Chromium/WebKit desktop/mobile (16/16, zero skips). Strict TypeScript passed and phone/desktop renders were inspected. These changes do not change source coverage or R1 qualification.
-- Focused repository tests passed 21/21; PR071 and PR029 browser flows passed in four Chromium/WebKit desktop/mobile profiles (8 executions, zero skips); strict typecheck passed. Browser evidence is synthetic.
-- Live household qualification is blocked: no owner-authorized and reconciled source coverage, private deployment, physical device verification, delivered alerts, witnessed recovery, or seven-day observation has passed.
-- Development data is synthetic. No bank or retailer credentials are stored and no merchant or financial actions are submitted.
+- **Active delivery target:** R0 private controlled use. `qualification/R0-ACCEPTANCE.md` is the finite gate. `qualification/r0-status.json` remains `NOT_READY`; `controlledUseAllowed` is false.
+- **Local engineering evidence:** Node 26.13 typecheck and production build pass; immutable 638-wallet/971-requirement bundle check passes. The R0 navigation E2E passes Chromium and WebKit at desktop and mobile sizes (4/4, zero skips). LaunchAgent safety and private-bind checks pass 5/5. These tests use synthetic state.
+- **Deployment preparation:** an optional owner-run macOS LaunchAgent starts and supervises the private web+worker launcher, checks the login endpoint and encrypted worker heartbeat, and can be removed without deleting data. It has not been installed on a production host. Private HTTPS is not configured.
+- **Live household blockers:** no owner OAuth authorization or mailbox/Amazon history reconciliation; no real held-card inventory; no physical iPhone or Android PWA check; no delivered notification test; no owner-host backup/restore drill. Coverage is unknown until reconciled against authorized sources. File imports are an owner-assisted fallback.
+- **Next step:** complete the consolidated owner host/source/device onboarding after local release checks. Do not use real household records until the R0 gates pass.
+- **Deferred scope:** all original 971 requirements, including the 638 wallet controls and R1–R3 verification inputs, remain preserved; R1–R3 completion is not an R0 prerequisite.
 
-This repository snapshot contains synthetic engineering records only. Browser captures show synthetic fixtures. It does not contain household financial records, machine-local runtime data, or private deployment configuration.
-
-Ledger command examples use `$NODE26_BIN` in place of a workstation-specific executable path; set it to a Node 26.13.0-or-newer `bin` directory before running those examples.
+No bank or retailer passwords are stored, no merchant or financial action is submitted, and no mandatory paid data or API dependency has been added.

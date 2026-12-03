@@ -624,7 +624,10 @@ test("T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hi
   expect(canonicalReviews.status()).toBe(200);
   expect((await canonicalReviews.json()).reviews).toEqual([]);
 
-  await page.goto("/integrations");
+  // The integrations page intentionally keeps several source-health requests
+  // active after first paint. Wait for document readiness, then assert the
+  // imported-review interaction below instead of the slower window load event.
+  await page.goto("/integrations", { waitUntil: "domcontentloaded" });
   const gmailStatus = page.locator(".gmail-status").first();
   await expect(gmailStatus).toBeVisible();
   await expect(gmailStatus.locator("dt")).toContainText(["Last attempt", "Last successful read", "Source coverage"]);

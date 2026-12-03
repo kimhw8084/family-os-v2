@@ -875,3 +875,9 @@ The full unit suite passes 408/408 with zero skips; TypeScript and production bu
 ## PL021 public integration checkpoint — 2026-12-02
 
 The PL021 same-version reassignment regression and its per-ID evidence record were pushed to GitHub main at 1fcced8fe5ec61d3db4e41bfd8b197d802f00e73; remote SHA matched. Public exact status after this update is R1 211 implemented-unverified / 583 not started, 801 failures, six gates open; full scope 215 / 756, 982 failures, zero engineering passes. Broader active source changes remain local and are not represented by that public commit.
+
+## R0 deployment checkpoint — 2026-12-03
+
+Added an opt-in macOS LaunchAgent for the existing private web+worker supervisor, with owner-only environment-file checks, clean-main/build requirements, post-start login and encrypted-worker heartbeat checks, restart-on-failure policy, and a removal path that waits for the runtime lock before deleting configuration. Added install/remove/status commands and runbook instructions. Focused LaunchAgent and private-launcher checks pass with no failures or skips; test evidence is `evidence/implementation/deployment/macos-launch-agent.log`. This remains local engineering work: the active checkout is a Codex worktree and the installer correctly refuses it. No service was installed, HTTPS route configured, or owner data accessed.
+
+The R0 readiness ledger stays `NOT_READY`. Persistent runtime still needs owner-host installation and observed restart behavior; private HTTPS, real source authorization/coverage, household records, physical PWA and push checks, and owner-host backup/restore remain outstanding. The active UI defaults to the finite R0 navigation while preserving the R1 map and verifiers. Rendered Chromium desktop and phone captures were inspected, but both are synthetic empty-source views and do not qualify real use.

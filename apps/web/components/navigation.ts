@@ -69,6 +69,16 @@ export const allNavGroups: NavGroup[] = [
   },
 ];
 
+const R0_NAVIGATION: Array<{ label: string; paths: string[] }> = [
+  { label: "Workspace", paths: ["/", "/actions", "/calendar", "/inbox"] },
+  { label: "Wallet", paths: [
+    "/wallet", "/wallet/bonuses", "/wallet/benefits", "/wallet/payments", "/wallet/transactions",
+    "/wallet/renewals", "/wallet/expirations", "/wallet/closure",
+  ] },
+  { label: "Purchases", paths: ["/orders", "/decisions", "/returns", "/returns/trips", "/refunds", "/exceptions"] },
+  { label: "Household", paths: ["/integrations", "/household", "/settings"] },
+];
+
 const R1_NAVIGATION: Array<{ label: string; paths: string[] }> = [
   { label: "Workspace", paths: ["/", "/actions", "/calendar", "/inbox"] },
   { label: "Wallet", paths: [
@@ -82,15 +92,25 @@ const R1_NAVIGATION: Array<{ label: string; paths: string[] }> = [
 
 const allItemsByPath = new Map(allNavGroups.flatMap((group) => group.items.map((item) => [item.href, item] as const)));
 
-// R2/R3 surfaces stay in the full screen registry and route contracts, but are
-// removed from the family navigation until their own release is qualified.
-export const navGroups: NavGroup[] = R1_NAVIGATION.map((group) => ({
-  label: group.label,
-  items: group.paths.flatMap((href) => {
-    const item = allItemsByPath.get(href);
-    return item ? [item] : [];
-  }),
-}));
+function groupsForPaths(paths: Array<{ label: string; paths: string[] }>): NavGroup[] {
+  return paths.map((group) => ({
+    label: group.label,
+    items: group.paths.flatMap((href) => {
+      const item = allItemsByPath.get(href);
+      return item ? [item] : [];
+    }),
+  }));
+}
+
+// R0 is the only release exposed to a household. Keep the later navigation
+// definition available to release qualification without showing it in app UI.
+export const navGroupsForRelease = (release: "R0" | "R1"): NavGroup[] =>
+  groupsForPaths(release === "R0" ? R0_NAVIGATION : R1_NAVIGATION);
+
+export const navGroups: NavGroup[] = navGroupsForRelease("R0");
+
+/* R2/R3 surfaces stay in the full screen registry and route contracts. */
+export const r1NavGroups: NavGroup[] = groupsForPaths(R1_NAVIGATION);
 
 export function navItemForPath(path: string): NavItem | undefined {
   const exact = allNavGroups.flatMap((group) => group.items).find((item) => item.href === path);

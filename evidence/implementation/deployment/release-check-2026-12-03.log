@@ -1,0 +1,10 @@
+R0 local source checkpoint verification
+Date: 2026-12-03
+Runtime: Node 26.13.0
+- npm ci: success from pinned lockfile; 0 reported vulnerabilities.
+- npm run typecheck: exit 0.
+- npm run build: exit 0; Next.js production build generated app routes.
+- python3 tools/check_bundle.py: PASS; all 638 wallet IDs, 971 requirement/test rows, checksums, CSV, traceability, 45 screen contracts, and root manifest retained.
+- node --test tests/platform/macos-launch-agent.test.mjs tests/platform/navigation-release-scope.test.mjs tests/platform/private-launcher.test.mjs: 9/9 passed, zero failures/skips.
+- node tools/run-e2e.mjs tests/e2e/r0-navigation.spec.mjs: 4/4 passed across Chromium/WebKit desktop/mobile, zero failures/skips.
+Limit: all tests are synthetic. This is not owner-host, source, real-device, notification, recovery, or controlled-use qualification.

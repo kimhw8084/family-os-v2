@@ -79,6 +79,27 @@ FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run start
 
 The launcher creates a private lock, starts both processes, and stops both on `Ctrl+C` or a termination signal. If a process is killed forcibly, check that both processes are stopped before removing a stale `.family-os-running.lock` directory. The web runtime and worker fail closed without the launcher lock. Do not run the worker or Next production server directly.
 
+### Optional supervised macOS service
+
+For a host that will stay awake and logged in, the macOS LaunchAgent can start the same private launcher at login and restart it after a process failure. It runs as the installing user; it does not run before that user logs in or while the host sleeps. Tailscale Serve, provider credentials, and network access are configured separately.
+
+Install from a clean, stable `main` checkout outside Codex worktrees after `install:private` has built the app and the owner data directory and environment file are ready:
+
+```sh
+FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run service:install
+npm run service:status
+```
+
+The LaunchAgent stores only the environment-file path and a restricted executable search path; it does not copy secrets into the plist. Installation waits for both the private login endpoint and the encrypted worker heartbeat. Check Integrations → Household automation after installation and verify the restart behavior during owner onboarding.
+
+Remove supervision without deleting records, keys, or backups:
+
+```sh
+FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run service:remove
+```
+
+Removal unloads the job and waits for the service lock to clear before deleting the LaunchAgent file. If it reports a remaining lock, inspect the web and worker processes before retrying. Use `npm run start` for an owner-controlled foreground session after removal.
+
 ClamAV is an optional free local system dependency. Without a recent official signature database, uploads remain encrypted and blocked; there is no fallback that treats an unavailable scan as clean. Set `FAMILY_OS_CLAMSCAN_PATH` only to an owner-installed ClamAV executable. Signature refresh and operating-system package maintenance belong to the owner host.
 
 ## Source file retention
