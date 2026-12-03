@@ -81,3 +81,8 @@ Public main: 215/971 IMPLEMENTED_UNVERIFIED, 756 NOT_STARTED, zero engineering p
 ## Public evidence path cleanup — 2026-12-02
 
 Before this update, the publishable CX039 ledger command contained a workstation-specific Node executable path from its prior test record. It is now represented as a portable node command; the test result and source commit reference remain unchanged. The pre-push scan now covers this corrected ledger row.
+
+
+## PL021 public integration checkpoint — 2026-12-02
+
+The same-version action reassignment test and per-ID evidence record are published on GitHub main at code commit 1fcced8fe5ec61d3db4e41bfd8b197d802f00e73; git ls-remote matched that SHA. The code and audit result remain synthetic. Exact public status after this PL021 update: R1 211 implemented-unverified / 583 not started, 801 failures, six gates open; full 215 / 756, 982 failures, zero engineering passes. No household source or live gate is qualified.

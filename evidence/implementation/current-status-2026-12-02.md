@@ -59,3 +59,6 @@ Fresh active-tree exact audit remains blocked: R1 210 `IMPLEMENTED_UNVERIFIED` /
 ## Public-main PL021 verification — 2026-12-02
 
 The public source now includes the action-assignment regression and its 4/4 focused synthetic test log. PL021 moved from NOT_STARTED to IMPLEMENTED_UNVERIFIED; no release gate passed. Exact audit after the single PL021 ledger update: R1 has 211/794 IMPLEMENTED_UNVERIFIED and 583 NOT_STARTED, 801 failures, six open gates and no release commit; full scope has 215/971 unverified, 756 not started, zero engineering passes, 982 failures, no release commit and live blocked. Logs: evidence/logs/pl021-public-r1-audit-20261202.log and evidence/logs/pl021-public-full-audit-20261202.log. The active development checkout still contains additional uncommitted feature changes that are not on main.
+
+
+Public main integration SHA: 1fcced8fe5ec61d3db4e41bfd8b197d802f00e73 (remote verified). This is the PL021 regression/evidence checkpoint, not a qualified release.
