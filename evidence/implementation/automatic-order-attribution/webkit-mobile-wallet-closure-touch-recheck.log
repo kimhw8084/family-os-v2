@@ -1,0 +1,62 @@
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:10181) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:10189) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 148ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer]  GET / 307 in 363ms (next.js: 99ms, application-code: 264ms)
+[WebServer]  GET /login 200 in 20ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 163ms (next.js: 67ms, application-code: 96ms)
+[WebServer] (node:10286) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 570ms (next.js: 513ms, application-code: 57ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 1.7ms, application-code: 55ms)
+[WebServer] (node:10332) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.4ms, application-code: 53ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.4ms, application-code: 52ms)
+
+Running 1 test using 1 worker
+
+(node:10350) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 28ms (next.js: 20ms, application-code: 8ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 17ms (next.js: 11ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 16ms (next.js: 11ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/closure 403 in 1.8ms (next.js: 0.3ms, application-code: 1.5ms)
+[WebServer]  POST /api/v1/wallet/closure 400 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/closure 201 in 6ms (next.js: 0.7ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/closure 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/closure 401 in 1.8ms (next.js: 0.3ms, application-code: 1.5ms)
+[WebServer]  POST /api/v1/wallet/closure 401 in 1.8ms (next.js: 0.3ms, application-code: 1.5ms)
+[WebServer]  POST /api/v1/household/invites 201 in 23ms (next.js: 10ms, application-code: 13ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 1.8ms, application-code: 52ms)
+[WebServer]  GET /api/v1/wallet/closure 403 in 2ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/closure 403 in 2ms (next.js: 0.3ms, application-code: 2.0ms)
+[WebServer] (node:10404) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:10407) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/closure 200 in 313ms (next.js: 287ms, application-code: 26ms)
+[WebServer]  GET /manifest.webmanifest 200 in 11ms (next.js: 8ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 13ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 10ms (next.js: 0.6ms, application-code: 10ms)
+[WebServer]  POST /api/v1/wallet/closure 200 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+  ✓  1 [webkit-mobile] › tests/e2e/wallet-closure.spec.mjs:49:1 › CX012 / W-T-R217/R226/R233/R234: private closure review preserves refund uncertainty and never closes the account (1.9s)
+
+  1 passed (4.9s)

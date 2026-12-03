@@ -1,0 +1,214 @@
+TAP version 13
+# Subtest: T-PL-FI-001: CSV rows use explicit column mappings, exact minor units, row provenance, and unknown coverage
+ok 1 - T-PL-FI-001: CSV rows use explicit column mappings, exact minor units, row provenance, and unknown coverage
+  ---
+  duration_ms: 7.914042
+  type: 'test'
+  ...
+# Subtest: T-PL-FI-002: missing or malformed CSV evidence remains unknown and unsupported locale dates are rejected
+ok 2 - T-PL-FI-002: missing or malformed CSV evidence remains unknown and unsupported locale dates are rejected
+  ---
+  duration_ms: 0.326584
+  type: 'test'
+  ...
+# Subtest: T-PL-FI-003: malformed, duplicate-header, and excessive CSV inputs fail with safe codes
+ok 3 - T-PL-FI-003: malformed, duplicate-header, and excessive CSV inputs fail with safe codes
+  ---
+  duration_ms: 40.391708
+  type: 'test'
+  ...
+# Subtest: T-PL-FI-004: OFX and QFX parsing preserves exact signed amounts and hashes source transaction IDs
+ok 4 - T-PL-FI-004: OFX and QFX parsing preserves exact signed amounts and hashes source transaction IDs
+  ---
+  duration_ms: 2.35825
+  type: 'test'
+  ...
+# Subtest: T-PL-FI-005: OFX with unrecognized dates or absent currency never substitutes a date or zero amount
+ok 5 - T-PL-FI-005: OFX with unrecognized dates or absent currency never substitutes a date or zero amount
+  ---
+  duration_ms: 0.300291
+  type: 'test'
+  ...
+# Subtest: T-PL-FI-006: duplicated OFX FITID within one file is not counted twice and conflicts stay visible
+ok 6 - T-PL-FI-006: duplicated OFX FITID within one file is not counted twice and conflicts stay visible
+  ---
+  duration_ms: 0.264542
+  type: 'test'
+  ...
+# Subtest: T-PL-FI-007: EML extracts only narrow preview facts and never authenticates sender headers
+ok 7 - T-PL-FI-007: EML extracts only narrow preview facts and never authenticates sender headers
+  ---
+  duration_ms: 3.303834
+  type: 'test'
+  ...
+# Subtest: T-PL-AMZ-ITEMS-01 PR002, PR022, PR028: authorized Amazon order confirmation rows keep item facts sourced and return gaps unknown
+ok 8 - T-PL-AMZ-ITEMS-01 PR002, PR022, PR028: authorized Amazon order confirmation rows keep item facts sourced and return gaps unknown
+  ---
+  duration_ms: 5.854667
+  type: 'test'
+  ...
+# Subtest: T-PL-AMZ-ITEMS-02 PR002, PR028: spoofed sender, template drift, malformed rows and arrival estimates stay unknown
+ok 9 - T-PL-AMZ-ITEMS-02 PR002, PR028: spoofed sender, template drift, malformed rows and arrival estimates stay unknown
+  ---
+  duration_ms: 1.177625
+  type: 'test'
+  ...
+# Subtest: T-PR004-AMAZON-EVENTS-01 PR004, PL043-PL045, PR028: authorized Gmail message events remain independently typed, sourced and unverified
+ok 10 - T-PR004-AMAZON-EVENTS-01 PR004, PL043-PL045, PR028: authorized Gmail message events remain independently typed, sourced and unverified
+  ---
+  duration_ms: 2.803
+  type: 'test'
+  ...
+# Subtest: T-PL-AMZ-HANDOFF-01 PR002, PR022, PR028: Gmail review conversion rebinds provenance and allocates exact cents without inventing quantity
+ok 11 - T-PL-AMZ-HANDOFF-01 PR002, PR022, PR028: Gmail review conversion rebinds provenance and allocates exact cents without inventing quantity
+  ---
+  duration_ms: 0.727209
+  type: 'test'
+  ...
+# Subtest: T-PL092-AMZ-RETENTION-01: credential/payment fields, full PAN, and uninspected attachments cannot be retained
+ok 12 - T-PL092-AMZ-RETENTION-01: credential/payment fields, full PAN, and uninspected attachments cannot be retained
+  ---
+  duration_ms: 1.261666
+  type: 'test'
+  ...
+# Subtest: T-PL-FI-008: EML HTML scripts and remote resources are never executed or returned
+ok 13 - T-PL-FI-008: EML HTML scripts and remote resources are never executed or returned
+  ---
+  duration_ms: 0.598125
+  type: 'test'
+  ...
+# Subtest: T-PL-FI-009: PDF text rows need explicit interpretation and produce sourced candidates only
+ok 14 - T-PL-FI-009: PDF text rows need explicit interpretation and produce sourced candidates only
+  ---
+  duration_ms: 44.375292
+  type: 'test'
+  ...
+# Subtest: T-PL-FI-010: scanned or unfamiliar PDFs remain review-only instead of becoming empty confirmed statements
+ok 15 - T-PL-FI-010: scanned or unfamiliar PDFs remain review-only instead of becoming empty confirmed statements
+  ---
+  duration_ms: 2.276041
+  type: 'test'
+  ...
+# Subtest: T-PL-FI-011: unsupported inputs are routed to owner review with no invented fields
+ok 16 - T-PL-FI-011: unsupported inputs are routed to owner review with no invented fields
+  ---
+  duration_ms: 0.140084
+  type: 'test'
+  ...
+# Subtest: T-PL-FI-012: import functions require safe source evidence metadata and supported format selection
+ok 17 - T-PL-FI-012: import functions require safe source evidence metadata and supported format selection
+  ---
+  duration_ms: 1.599291
+  type: 'test'
+  ...
+# Subtest: T-PL-FI-013: ISO currency minor-unit scales are deterministic and excess decimals remain unknown
+ok 18 - T-PL-FI-013: ISO currency minor-unit scales are deterministic and excess decimals remain unknown
+  ---
+  duration_ms: 1.680417
+  type: 'test'
+  ...
+# Subtest: T-PL093-GMAIL-OAUTH-01 PL038, PL093: owner config, explicit consent and owner role gate OAuth before any connector row exists
+ok 19 - T-PL093-GMAIL-OAUTH-01 PL038, PL093: owner config, explicit consent and owner role gate OAuth before any connector row exists
+  ---
+  duration_ms: 30.499333
+  type: 'test'
+  ...
+# Subtest: T-PL093-GMAIL-DISCLOSURE-02 PL038, PL093: a superseded disclosure blocks callback exchange and background mailbox polling
+ok 20 - T-PL093-GMAIL-DISCLOSURE-02 PL038, PL093: a superseded disclosure blocks callback exchange and background mailbox polling
+  ---
+  duration_ms: 26.569666
+  type: 'test'
+  ...
+# Subtest: T-PL093-GMAIL-OAUTH-02 PL038, PL093: state cookie, PKCE, one-time callback and exact gmail.readonly scope protect encrypted tokens
+ok 21 - T-PL093-GMAIL-OAUTH-02 PL038, PL093: state cookie, PKCE, one-time callback and exact gmail.readonly scope protect encrypted tokens
+  ---
+  duration_ms: 20.754792
+  type: 'test'
+  ...
+# Subtest: T-PL038-GMAIL-INGEST-01 PL036, PL038, PL093, PR002, PR022, PR028: authorized Amazon item candidates persist privately and stay idempotent
+ok 22 - T-PL038-GMAIL-INGEST-01 PL036, PL038, PL093, PR002, PR022, PR028: authorized Amazon item candidates persist privately and stay idempotent
+  ---
+  duration_ms: 31.968833
+  type: 'test'
+  ...
+# Subtest: T-PL036-GMAIL-INBOX-01 PL036: imported email review history uses owner-scoped stable keyset pages
+ok 23 - T-PL036-GMAIL-INBOX-01 PL036: imported email review history uses owner-scoped stable keyset pages
+  ---
+  duration_ms: 29.696708
+  type: 'test'
+  ...
+# Subtest: T-PL093-GMAIL-OAUTH-03 PL093: an invalid refresh grant clears local OAuth state and requests owner reauthorization
+ok 24 - T-PL093-GMAIL-OAUTH-03 PL093: an invalid refresh grant clears local OAuth state and requests owner reauthorization
+  ---
+  duration_ms: 19.819
+  type: 'test'
+  ...
+# Subtest: T-PL093-GMAIL-OAUTH-04 PL038, PL093: explicit revoke clears local tokens, disables polling and records provider outcome
+ok 25 - T-PL093-GMAIL-OAUTH-04 PL038, PL093: explicit revoke clears local tokens, disables polling and records provider outcome
+  ---
+  duration_ms: 20.4935
+  type: 'test'
+  ...
+# Subtest: T-PL093-GMAIL-OAUTH-07 PL093: provider revocation is retry-safe while local access stops immediately
+ok 26 - T-PL093-GMAIL-OAUTH-07 PL093: provider revocation is retry-safe while local access stops immediately
+  ---
+  duration_ms: 20.586334
+  type: 'test'
+  ...
+# Subtest: T-PL093-GMAIL-OAUTH-05 PL038, PL093: widened scopes are rejected and provider grant is revoked without persisting a token
+ok 27 - T-PL093-GMAIL-OAUTH-05 PL038, PL093: widened scopes are rejected and provider grant is revoked without persisting a token
+  ---
+  duration_ms: 18.456875
+  type: 'test'
+  ...
+# Subtest: T-PL093-GMAIL-OAUTH-06 PL093: encrypted payload context mismatch, expired state and poll bounds fail closed
+ok 28 - T-PL093-GMAIL-OAUTH-06 PL093: encrypted payload context mismatch, expired state and poll bounds fail closed
+  ---
+  duration_ms: 18.259416
+  type: 'test'
+  ...
+# Subtest: T-PL093-GMAIL-OAUTH-08 PL093: oversized token response is bounded before JSON parsing or token persistence
+ok 29 - T-PL093-GMAIL-OAUTH-08 PL093: oversized token response is bounded before JSON parsing or token persistence
+  ---
+  duration_ms: 18.1495
+  type: 'test'
+  ...
+# Subtest: T-PL-AMZ-HANDOFF-02 PR002, PR022, PR028, PL093: owner action re-fetches exact Gmail source, encrypts/scans it, and creates idempotent pending purchase review
+ok 30 - T-PL-AMZ-HANDOFF-02 PR002, PR022, PR028, PL093: owner action re-fetches exact Gmail source, encrypts/scans it, and creates idempotent pending purchase review
+  ---
+  duration_ms: 37.953417
+  type: 'test'
+  ...
+# Subtest: T-PL-AMZ-HANDOFF-05 PR002, PR022, PL093: consent revoked during review encryption is rechecked inside the commit transaction
+ok 31 - T-PL-AMZ-HANDOFF-05 PR002, PR022, PL093: consent revoked during review encryption is rechecked inside the commit transaction
+  ---
+  duration_ms: 31.973458
+  type: 'test'
+  ...
+# Subtest: T-PL-AMZ-HANDOFF-03 PR002, PR022, PL093: failed local scan keeps encrypted evidence blocked and creates no purchase review
+ok 32 - T-PL-AMZ-HANDOFF-03 PR002, PR022, PL093: failed local scan keeps encrypted evidence blocked and creates no purchase review
+  ---
+  duration_ms: 29.156291
+  type: 'test'
+  ...
+# Subtest: T-PL-AMZ-HANDOFF-06 PR002, PR022, PL092: credential-bearing Gmail source is rejected before artifact storage
+ok 33 - T-PL-AMZ-HANDOFF-06 PR002, PR022, PL092: credential-bearing Gmail source is rejected before artifact storage
+  ---
+  duration_ms: 23.657625
+  type: 'test'
+  ...
+# Subtest: T-PL-AMZ-HANDOFF-04 PR002, PR022, PL093: consent revoked during exact Gmail re-fetch blocks artifact capture
+ok 34 - T-PL-AMZ-HANDOFF-04 PR002, PR022, PL093: consent revoked during exact Gmail re-fetch blocks artifact capture
+  ---
+  duration_ms: 23.339833
+  type: 'test'
+  ...
+1..34
+# tests 34
+# suites 0
+# pass 34
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 669.15025

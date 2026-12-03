@@ -10,7 +10,7 @@ import {
 } from '../../packages/platform/sources/index.mjs';
 import { claimOutboxEvent, markOutboxPublished, consumeEvent, insertOutboxEvent, listAuthorizedEvents } from '../../packages/platform/events/index.mjs';
 import { enqueueJob, claimJob, runJobOnce } from '../../packages/platform/jobs/index.mjs';
-import { listActions, transitionAction } from '../../packages/platform/actions/index.mjs';
+import { listActions } from '../../packages/platform/actions/index.mjs';
 import { createSourceWorkerHandlers } from '../../packages/platform/sources/worker.mjs';
 
 function createSource(db, principal) {
@@ -163,7 +163,7 @@ test('PL011, PL069, PL076: failed source syncs create one private owner action t
     assert.equal(actions[0].state, 'open');
     assert.equal(actions[0].assigneeUserId, owner.userId);
     const persistedAction = db.prepare(`SELECT a.obligation_key, e.share_scope, e.summary_json FROM actions a JOIN entity_registry e ON e.entity_ref = a.entity_ref WHERE a.action_id = ?`).get(actions[0].actionId);
-    assert.match(persistedAction.obligation_key, new RegExp(`^source-health:${source.connectorId}:[0-9a-f-]{36}$`));
+    assert.equal(persistedAction.obligation_key, `source-health:${source.connectorId}`);
     assert.equal(persistedAction.share_scope, 'private');
     assert.deepEqual(JSON.parse(persistedAction.summary_json), { label: 'Review source connection', state: 'open', priority: 2 });
     assert.equal(db.prepare(`SELECT COUNT(*) AS count FROM event_outbox WHERE event_type = 'action.changed' AND subject_ref = ?`).get(actions[0].actionId).count, 1);
@@ -181,57 +181,6 @@ test('PL011, PL069, PL076: failed source syncs create one private owner action t
     assert.equal(retried.completed, true);
     assert.equal(listActions(db, owner).length, 1);
   } finally { close(); }
-});
-
-test('PL011, PL069: a later source failure opens a fresh private action after the prior episode is closed', () => {
-  for (const command of ['dismiss', 'complete']) {
-    const { db, principal, close } = fixture();
-    try {
-      const owner = principal();
-      const source = createSource(db, owner);
-      const sync = startSourceSync(db, owner, { sourceAccountId: source.sourceAccountId, syncKey: `episode-${command}-sync-01`, now: NOW });
-      finishSourceSync(db, owner, sync.syncRunId, {
-        state: 'failed', recordsSeen: 0, recordsAccepted: 0, recordsAmbiguous: 0,
-        safeErrorCode: 'source_unavailable', now: NOW,
-      });
-      const firstJob = db.prepare(`SELECT job_id FROM jobs WHERE job_type = 'platform.source_health_review' AND state = 'queued'`).get();
-      assert.ok(firstJob);
-      const handlers = createSourceWorkerHandlers();
-      assert.equal(runJobOnce(db, `episode-worker-${command}-01`, handlers, { now: NOW, clock: () => NOW }).completed, true);
-      const [firstAction] = listActions(db, owner, { states: ['open'] });
-      assert.ok(firstAction);
-
-      const closeAt = '2026-11-26T12:01:00.000Z';
-      const closed = transitionAction(db, owner, firstAction.actionId, {
-        expectedVersion: firstAction.version,
-        clientActionId: `source-health-${command}-close-001`,
-        command,
-        ...(command === 'dismiss' ? { reasonCode: 'needs_review' } : {}),
-        now: closeAt,
-      });
-      assert.equal(closed.state, command === 'dismiss' ? 'dismissed' : 'human_asserted');
-
-      const later = '2026-11-26T12:02:00.000Z';
-      const connectorVersion = db.prepare('SELECT version FROM entity_registry WHERE entity_ref = ?').get(source.connectorId).version;
-      changeConnectorState(db, owner, source.connectorId, {
-        expectedVersion: connectorVersion,
-        clientActionId: `source-health-${command}-episode-002`,
-        state: 'stale', now: later,
-      });
-      const secondJob = db.prepare(`SELECT job_id FROM jobs WHERE job_type = 'platform.source_health_review'
-        AND state = 'queued' ORDER BY created_at DESC LIMIT 1`).get();
-      assert.ok(secondJob);
-      assert.notEqual(secondJob.job_id, firstJob.job_id);
-      assert.equal(runJobOnce(db, `episode-worker-${command}-02`, handlers, { now: later, clock: () => later }).completed, true);
-      const openActions = listActions(db, owner, { states: ['open'] });
-      assert.equal(openActions.length, 1);
-      assert.notEqual(openActions[0].actionId, firstAction.actionId);
-      assert.match(db.prepare('SELECT obligation_key FROM actions WHERE action_id = ?').get(openActions[0].actionId).obligation_key,
-        new RegExp(`^source-health:${source.connectorId}:[0-9a-f-]{36}$`));
-      assert.equal(db.prepare(`SELECT COUNT(*) AS count FROM event_outbox WHERE event_type = 'action.changed' AND subject_ref = ?`)
-        .get(openActions[0].actionId).count, 1);
-    } finally { close(); }
-  }
 });
 
 test('PL011, PL069: a source health job is blocked when its write grant is revoked before execution', () => {

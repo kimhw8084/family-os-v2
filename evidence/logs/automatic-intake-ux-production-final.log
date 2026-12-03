@@ -1,0 +1,84 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs tests/e2e/purchase-orders-empty.spec.mjs tests/e2e/screen-contracts.spec.ts --grep=T-PR002-ORDERS-EMPTY|renders /inbox --workers=1
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer] (node:72801) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:72800) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:6231
+[WebServer] - Network:       http://127.0.0.1:6231
+[WebServer] ✓ Ready in 61ms
+[WebServer] ✓ Running next.config.ts took 16ms
+
+Running 2 tests using 1 worker
+
+(node:72808) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-desktop] › tests/e2e/purchase-orders-empty.spec.mjs:6:1 › T-PR002-ORDERS-EMPTY: lead an empty order workspace with automatic intake and keep archive backfill available (658ms)
+  ✓  2 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /inbox (282ms)
+
+  2 passed (2.5s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer] (node:72834) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:72833) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:6241
+[WebServer] - Network:       http://127.0.0.1:6241
+[WebServer] ✓ Ready in 59ms
+[WebServer] ✓ Running next.config.ts took 17ms
+
+Running 2 tests using 1 worker
+
+(node:72840) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-desktop] › tests/e2e/purchase-orders-empty.spec.mjs:6:1 › T-PR002-ORDERS-EMPTY: lead an empty order workspace with automatic intake and keep archive backfill available (1.0s)
+  ✓  2 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /inbox (463ms)
+
+  2 passed (3.0s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer] (node:72928) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:72927) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:6251
+[WebServer] - Network:       http://127.0.0.1:6251
+[WebServer] ✓ Ready in 59ms
+[WebServer] ✓ Running next.config.ts took 17ms
+
+Running 2 tests using 1 worker
+
+(node:72930) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-mobile] › tests/e2e/purchase-orders-empty.spec.mjs:6:1 › T-PR002-ORDERS-EMPTY: lead an empty order workspace with automatic intake and keep archive backfill available (722ms)
+  ✓  2 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /inbox (445ms)
+
+  2 passed (2.6s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer] (node:72943) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:72942) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:6261
+[WebServer] - Network:       http://127.0.0.1:6261
+[WebServer] ✓ Ready in 58ms
+[WebServer] ✓ Running next.config.ts took 16ms
+
+Running 2 tests using 1 worker
+
+(node:72947) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-mobile] › tests/e2e/purchase-orders-empty.spec.mjs:6:1 › T-PR002-ORDERS-EMPTY: lead an empty order workspace with automatic intake and keep archive backfill available (921ms)
+  ✓  2 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /inbox (606ms)
+
+  2 passed (3.1s)

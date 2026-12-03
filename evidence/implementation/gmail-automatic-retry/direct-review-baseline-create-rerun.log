@@ -1,0 +1,476 @@
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3650
+[WebServer]
+[WebServer] (node:55111) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:55112) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3650
+[WebServer] - Network:       http://127.0.0.1:3650
+[WebServer] ✓ Ready in 143ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer] (node:55115) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 344ms (next.js: 94ms, application-code: 250ms)
+[WebServer]  GET /login 200 in 18ms (next.js: 1.9ms, application-code: 16ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 160ms (next.js: 66ms, application-code: 95ms)
+[WebServer] (node:55117) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 560ms (next.js: 504ms, application-code: 55ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 1.7ms, application-code: 52ms)
+[WebServer] (node:55118) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 52ms (next.js: 0.4ms, application-code: 51ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 49ms (next.js: 0.4ms, application-code: 48ms)
+
+Running 4 tests using 1 worker
+
+(node:55121) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 15ms (next.js: 10ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 13ms (next.js: 10ms, application-code: 4ms)
+[WebServer] (node:55127) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 315ms (next.js: 279ms, application-code: 37ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 8ms (next.js: 0.5ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 5ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 18ms (next.js: 11ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:55128) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/33282b9b-51aa-484d-ad65-8e5d1add080e 200 in 511ms (next.js: 506ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+  ✓  1 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:210:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (2.3s)
+[WebServer]  GET /integrations 200 in 22ms (next.js: 1.5ms, application-code: 21ms)
+[WebServer] (node:55135) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 11ms (next.js: 0.8ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 201 in 16ms (next.js: 11ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /integrations 200 in 22ms (next.js: 1.7ms, application-code: 21ms)
+[WebServer] (node:55142) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 11ms (next.js: 0.4ms, application-code: 11ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 11ms (next.js: 0.6ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 6ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /orders?reviewRef=a26d8c5f-0087-4af3-badb-a3b429ef1b1a 200 in 10ms (next.js: 2ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 7ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer] (node:55145) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:55146) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews/a26d8c5f-0087-4af3-badb-a3b429ef1b1a 200 in 495ms (next.js: 486ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/reviews/a26d8c5f-0087-4af3-badb-a3b429ef1b1a 200 in 483ms (next.js: 475ms, application-code: 9ms)
+[WebServer]  GET /integrations 200 in 22ms (next.js: 1.9ms, application-code: 20ms)
+[WebServer] (node:55149) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 11ms (next.js: 0.3ms, application-code: 11ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 10ms (next.js: 0.3ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 7ms (next.js: 0.3ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.6ms, application-code: 4ms)
+[WebServer]  DELETE /api/v1/connectors/google-gmail/account-mapping 200 in 9ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /orders?reviewRef=a26d8c5f-0087-4af3-badb-a3b429ef1b1a 200 in 22ms (next.js: 1.8ms, application-code: 21ms)
+[WebServer] (node:55150) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.2ms, application-code: 3ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews/a26d8c5f-0087-4af3-badb-a3b429ef1b1a 200 in 10ms (next.js: 3ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/reviews/a26d8c5f-0087-4af3-badb-a3b429ef1b1a 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer] (node:55151) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:324:1 › T-PR004-GMAIL-CORRELATION-02 PR004, PR022, PR028: owner opens the exact same-mailbox possible match from the rendered message (2.7s)
+[WebServer]  GET /integrations 200 in 24ms (next.js: 0.4ms, application-code: 23ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 5ms (next.js: 0.8ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 8ms (next.js: 0.3ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/33282b9b-51aa-484d-ad65-8e5d1add080e 200 in 5ms (next.js: 1.8ms, application-code: 3ms)
+[WebServer] (node:55156) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  3 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:408:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry (889ms)
+[WebServer]  GET /integrations 200 in 20ms (next.js: 1.4ms, application-code: 19ms)
+[WebServer] (node:55159) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 5ms (next.js: 0.9ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 8ms (next.js: 0.3ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 7ms (next.js: 0.3ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+A snapshot doesn't exist at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-import-review.spec.mjs-snapshots/gmail-automatic-review-direct-link-chromium-desktop-darwin.png, writing actual.
+  ✓  4 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:467:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary (735ms)
+
+  4 passed (9.9s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3660
+[WebServer]
+[WebServer] (node:55189) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:55191) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3660
+[WebServer] - Network:       http://127.0.0.1:3660
+[WebServer] ✓ Ready in 145ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer] (node:55195) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 346ms (next.js: 96ms, application-code: 250ms)
+[WebServer]  GET /login 200 in 18ms (next.js: 2ms, application-code: 16ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 155ms (next.js: 63ms, application-code: 92ms)
+[WebServer] (node:55196) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 562ms (next.js: 509ms, application-code: 53ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 1.6ms, application-code: 52ms)
+[WebServer] (node:55197) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 50ms (next.js: 0.4ms, application-code: 50ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 49ms (next.js: 0.4ms, application-code: 48ms)
+
+Running 4 tests using 1 worker
+
+(node:55200) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 16ms (next.js: 11ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 14ms (next.js: 10ms, application-code: 4ms)
+[WebServer] (node:55213) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 317ms (next.js: 281ms, application-code: 37ms)
+[WebServer]  GET /manifest.webmanifest 200 in 12ms (next.js: 7ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 9ms (next.js: 0.5ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:55214) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/459ffa47-422c-434c-a478-115cc15d074e 200 in 528ms (next.js: 522ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 8ms (next.js: 0.8ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 5ms (next.js: 0.5ms, application-code: 5ms)
+  ✓  1 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:210:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (2.5s)
+[WebServer]  GET /integrations 200 in 24ms (next.js: 1.9ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 13ms (next.js: 0.6ms, application-code: 12ms)
+[WebServer] (node:55252) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 12ms (next.js: 0.5ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 8ms (next.js: 0.8ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 8ms (next.js: 0.8ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.6ms, application-code: 4ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 201 in 19ms (next.js: 12ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 8ms (next.js: 0.5ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 5ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /integrations 200 in 25ms (next.js: 1.8ms, application-code: 23ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.6ms, application-code: 2ms)
+[WebServer] (node:55344) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /orders?reviewRef=6c506a4c-ceac-460b-84e2-26992d7b46c3 200 in 13ms (next.js: 0.8ms, application-code: 12ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:55349) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews/6c506a4c-ceac-460b-84e2-26992d7b46c3 200 in 533ms (next.js: 520ms, application-code: 12ms)
+[WebServer]  GET /api/v1/purchases/reviews/6c506a4c-ceac-460b-84e2-26992d7b46c3 200 in 520ms (next.js: 508ms, application-code: 13ms)
+[WebServer]  GET /integrations 200 in 23ms (next.js: 1.7ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 2ms)
+[WebServer] (node:55514) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 12ms (next.js: 0.6ms, application-code: 11ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 9ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 5ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  DELETE /api/v1/connectors/google-gmail/account-mapping 200 in 17ms (next.js: 0.6ms, application-code: 17ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /orders?reviewRef=6c506a4c-ceac-460b-84e2-26992d7b46c3 200 in 24ms (next.js: 1.7ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer] (node:55548) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 6ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/purchases/reviews/6c506a4c-ceac-460b-84e2-26992d7b46c3 200 in 11ms (next.js: 1.9ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/reviews/6c506a4c-ceac-460b-84e2-26992d7b46c3 200 in 6ms (next.js: 0.6ms, application-code: 5ms)
+[WebServer] (node:55559) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:324:1 › T-PR004-GMAIL-CORRELATION-02 PR004, PR022, PR028: owner opens the exact same-mailbox possible match from the rendered message (3.0s)
+[WebServer]  GET /integrations 200 in 22ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer] (node:55616) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 6ms (next.js: 0.6ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 11ms (next.js: 0.8ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/459ffa47-422c-434c-a478-115cc15d074e 200 in 5ms (next.js: 1.9ms, application-code: 3ms)
+[WebServer] (node:55706) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  3 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:408:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry (1.0s)
+[WebServer]  GET /integrations 200 in 22ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.9ms, application-code: 2ms)
+[WebServer] (node:55745) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.7ms, application-code: 3ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 6ms (next.js: 1.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 3ms (next.js: 0.6ms, application-code: 2ms)
+A snapshot doesn't exist at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-import-review.spec.mjs-snapshots/gmail-automatic-review-direct-link-webkit-desktop-darwin.png, writing actual.
+  ✓  4 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:467:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary (809ms)
+
+  4 passed (10.5s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3670
+[WebServer]
+[WebServer] (node:55930) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:55958) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3670
+[WebServer] - Network:       http://127.0.0.1:3670
+[WebServer] ✓ Ready in 165ms
+[WebServer] ✓ Running next.config.ts took 19ms
+[WebServer]
+[WebServer] (node:56060) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 384ms (next.js: 110ms, application-code: 274ms)
+[WebServer]  GET /login 200 in 19ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 174ms (next.js: 72ms, application-code: 103ms)
+[WebServer] (node:56213) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 581ms (next.js: 520ms, application-code: 61ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 2.0ms, application-code: 56ms)
+[WebServer] (node:56302) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 67ms (next.js: 0.4ms, application-code: 67ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 77ms (next.js: 1.2ms, application-code: 76ms)
+
+Running 4 tests using 1 worker
+
+(node:56364) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 19ms (next.js: 13ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 16ms (next.js: 11ms, application-code: 5ms)
+[WebServer] (node:56473) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 343ms (next.js: 313ms, application-code: 30ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 11ms (next.js: 0.7ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 7ms (next.js: 0.8ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 20ms (next.js: 11ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer] (node:56631) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/d3313640-f944-4576-b50b-ced8fc299367 200 in 513ms (next.js: 507ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 7ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.6ms, application-code: 3ms)
+  ✓  1 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:210:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (2.8s)
+[WebServer]  GET /integrations 200 in 33ms (next.js: 1.8ms, application-code: 31ms)
+[WebServer] (node:56912) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 9ms (next.js: 0.5ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 9ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 5ms (next.js: 0.8ms, application-code: 4ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 201 in 17ms (next.js: 11ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 8ms (next.js: 0.6ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 6ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /integrations 200 in 26ms (next.js: 2ms, application-code: 24ms)
+[WebServer] (node:57042) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /orders?reviewRef=7c3f6e44-285e-46a3-a132-fd14cd437fc1 200 in 11ms (next.js: 2ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 8ms (next.js: 0.6ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:57096) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:57102) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews/7c3f6e44-285e-46a3-a132-fd14cd437fc1 200 in 521ms (next.js: 511ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/reviews/7c3f6e44-285e-46a3-a132-fd14cd437fc1 200 in 510ms (next.js: 499ms, application-code: 10ms)
+[WebServer]  GET /integrations 200 in 23ms (next.js: 1.7ms, application-code: 21ms)
+[WebServer] (node:57194) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 16ms (next.js: 0.4ms, application-code: 15ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 14ms (next.js: 0.3ms, application-code: 14ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 8ms (next.js: 0.5ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 5ms (next.js: 0.9ms, application-code: 4ms)
+[WebServer]  DELETE /api/v1/connectors/google-gmail/account-mapping 200 in 14ms (next.js: 0.4ms, application-code: 14ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 3ms (next.js: 0.2ms, application-code: 3ms)
+[WebServer]  GET /orders?reviewRef=7c3f6e44-285e-46a3-a132-fd14cd437fc1 200 in 25ms (next.js: 1.7ms, application-code: 23ms)
+[WebServer] (node:57258) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/purchases/reviews/7c3f6e44-285e-46a3-a132-fd14cd437fc1 200 in 9ms (next.js: 1.7ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/reviews/7c3f6e44-285e-46a3-a132-fd14cd437fc1 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer] (node:57268) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:324:1 › T-PR004-GMAIL-CORRELATION-02 PR004, PR022, PR028: owner opens the exact same-mailbox possible match from the rendered message (3.2s)
+[WebServer]  GET /integrations 200 in 24ms (next.js: 1.5ms, application-code: 22ms)
+[WebServer] (node:57281) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 5ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 7ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/d3313640-f944-4576-b50b-ced8fc299367 200 in 5ms (next.js: 1.6ms, application-code: 3ms)
+[WebServer] (node:57321) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  3 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:408:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry (982ms)
+[WebServer]  GET /integrations 200 in 23ms (next.js: 1.5ms, application-code: 22ms)
+[WebServer] (node:57346) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 9ms (next.js: 0.5ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 10ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.8ms, application-code: 4ms)
+A snapshot doesn't exist at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-import-review.spec.mjs-snapshots/gmail-automatic-review-direct-link-chromium-mobile-darwin.png, writing actual.
+  ✓  4 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:467:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary (723ms)
+
+  4 passed (11.2s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3680
+[WebServer]
+[WebServer] (node:57434) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:57445) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3680
+[WebServer] - Network:       http://127.0.0.1:3680
+[WebServer] ✓ Ready in 179ms
+[WebServer] ✓ Running next.config.ts took 18ms
+[WebServer]
+[WebServer] (node:57486) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 368ms (next.js: 106ms, application-code: 261ms)
+[WebServer]  GET /login 200 in 20ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 162ms (next.js: 66ms, application-code: 96ms)
+[WebServer] (node:57552) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 571ms (next.js: 514ms, application-code: 57ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 1.7ms, application-code: 54ms)
+[WebServer] (node:57586) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.5ms, application-code: 53ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.4ms, application-code: 54ms)
+
+Running 4 tests using 1 worker
+
+(node:57606) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 16ms (next.js: 11ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 15ms (next.js: 11ms, application-code: 5ms)
+[WebServer] (node:57688) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 331ms (next.js: 303ms, application-code: 28ms)
+[WebServer]  GET /manifest.webmanifest 200 in 12ms (next.js: 8ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 11ms (next.js: 0.5ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 6ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 18ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:57736) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/29cf14e0-8fc4-47d5-a6e2-6ec4fce3f091 200 in 504ms (next.js: 499ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+  ✓  1 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:210:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (2.4s)
+[WebServer]  GET /integrations 200 in 27ms (next.js: 1.7ms, application-code: 26ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.6ms, application-code: 1.9ms)
+[WebServer] (node:57822) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 14ms (next.js: 0.9ms, application-code: 13ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 10ms (next.js: 0.6ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 9ms (next.js: 0.7ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 201 in 17ms (next.js: 11ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /integrations 200 in 23ms (next.js: 1.6ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer] (node:57859) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 15ms (next.js: 0.4ms, application-code: 15ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 14ms (next.js: 0.4ms, application-code: 13ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 11ms (next.js: 0.5ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /orders?reviewRef=557578bb-1eea-4563-9a6e-006cbfa5fb57 200 in 10ms (next.js: 0.8ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 7ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer] (node:57878) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews/557578bb-1eea-4563-9a6e-006cbfa5fb57 200 in 502ms (next.js: 492ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/reviews/557578bb-1eea-4563-9a6e-006cbfa5fb57 200 in 490ms (next.js: 480ms, application-code: 10ms)
+[WebServer]  GET /integrations 200 in 22ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer] (node:57942) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 11ms (next.js: 0.4ms, application-code: 11ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 9ms (next.js: 0.5ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  DELETE /api/v1/connectors/google-gmail/account-mapping 200 in 17ms (next.js: 0.6ms, application-code: 16ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 3ms (next.js: 0.2ms, application-code: 3ms)
+[WebServer]  GET /orders?reviewRef=557578bb-1eea-4563-9a6e-006cbfa5fb57 200 in 22ms (next.js: 1.7ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.9ms)
+[WebServer] (node:57965) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 6ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /api/v1/purchases/reviews/557578bb-1eea-4563-9a6e-006cbfa5fb57 200 in 9ms (next.js: 1.7ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/reviews/557578bb-1eea-4563-9a6e-006cbfa5fb57 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:57966) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:324:1 › T-PR004-GMAIL-CORRELATION-02 PR004, PR022, PR028: owner opens the exact same-mailbox possible match from the rendered message (2.8s)
+[WebServer]  GET /integrations 200 in 24ms (next.js: 1.6ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.9ms)
+[WebServer] (node:57979) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 11ms (next.js: 1.2ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 5ms (next.js: 0.8ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 8ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/29cf14e0-8fc4-47d5-a6e2-6ec4fce3f091 200 in 5ms (next.js: 1.7ms, application-code: 3ms)
+[WebServer] (node:58012) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  3 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:408:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry (973ms)
+[WebServer]  GET /integrations 200 in 21ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer] (node:58038) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 5ms (next.js: 0.8ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 4ms (next.js: 0.2ms, application-code: 3ms)
+A snapshot doesn't exist at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-import-review.spec.mjs-snapshots/gmail-automatic-review-direct-link-webkit-mobile-darwin.png, writing actual.
+  ✓  4 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:467:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary (763ms)
+
+  4 passed (10.3s)

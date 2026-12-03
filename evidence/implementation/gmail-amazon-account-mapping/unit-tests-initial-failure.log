@@ -1,0 +1,56 @@
+✔ T-PL093-GMAIL-OAUTH-01 PL038, PL093: owner config, explicit consent and owner role gate OAuth before any connector row exists (37.864916ms)
+✔ T-PL093-GMAIL-DISCLOSURE-02 PL038, PL093: a superseded disclosure blocks callback exchange and background mailbox polling (42.672167ms)
+✔ T-PL093-GMAIL-OAUTH-02 PL038, PL093: state cookie, PKCE, one-time callback and exact gmail.readonly scope protect encrypted tokens (30.935375ms)
+✔ T-PL038-GMAIL-INGEST-01 PL036, PL038, PL093, PR002, PR022, PR028: authorized Amazon item candidates persist privately and stay idempotent (46.264125ms)
+✔ T-PL038-GMAIL-AUTO-01 PR002, PR022, PR028: explicit automation consent creates encrypted, scanned, owner-private pending order reviews (85.197083ms)
+✔ T-PL038-GMAIL-AUTO-02 PL092, PR002, PR022: automatic ingestion rejects sensitive mail before any retained artifact or purchase review (41.888083ms)
+✔ T-PR004-GMAIL-AUTO-EVENT-01 PL043, PL045, PR004, PR022, PR028: opted-in lifecycle email evidence is captured once without asserting merchant or purchase state (42.558917ms)
+✔ T-PR004-GMAIL-CORRELATION-01 PL043, PR004, PR022, PR028: clean lifecycle evidence links only to one exact same-mailbox order and stays unverified (54.970208ms)
+✔ T-PL036-GMAIL-INBOX-01 PL036: imported email review history uses owner-scoped stable keyset pages (33.2295ms)
+✔ T-PL093-GMAIL-OAUTH-03 PL093: an invalid refresh grant clears local OAuth state and requests owner reauthorization (29.268333ms)
+✖ T-PL093-GMAIL-OAUTH-04 PL038, PL093: explicit revoke clears local tokens, disables polling and records provider outcome (27.875625ms)
+✖ T-PL093-GMAIL-OAUTH-07 PL093: provider revocation is retry-safe while local access stops immediately (31.893125ms)
+✔ T-PL093-GMAIL-OAUTH-05 PL038, PL093: widened scopes are rejected and provider grant is revoked without persisting a token (27.054083ms)
+✔ T-PL093-GMAIL-OAUTH-06 PL093: encrypted payload context mismatch, expired state and poll bounds fail closed (28.22225ms)
+✔ T-PL093-GMAIL-OAUTH-08 PL093: oversized token response is bounded before JSON parsing or token persistence (28.985583ms)
+✔ T-PL-AMZ-HANDOFF-02 PR002, PR022, PR028, PL093: owner action re-fetches exact Gmail source, encrypts/scans it, and creates idempotent pending purchase review (54.348875ms)
+✔ T-PL-AMZ-HANDOFF-05 PR002, PR022, PL093: consent revoked during review encryption is rechecked inside the commit transaction (40.625417ms)
+✔ T-PL-AMZ-HANDOFF-03 PR002, PR022, PL093: failed local scan keeps encrypted evidence blocked and creates no purchase review (49.470875ms)
+✔ T-PL-AMZ-HANDOFF-06 PR002, PR022, PL092: credential-bearing Gmail source is rejected before artifact storage (36.575542ms)
+✔ T-PL-AMZ-HANDOFF-04 PR002, PR022, PL093: consent revoked during exact Gmail re-fetch blocks artifact capture (31.091667ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 18
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1119.254083
+
+✖ failing tests:
+
+test at tests/platform/gmail-oauth.test.mjs:738:1
+✖ T-PL093-GMAIL-OAUTH-04 PL038, PL093: explicit revoke clears local tokens, disables polling and records provider outcome (27.875625ms)
+  Error [SqliteError]: no such column: NEW.household_id
+      at Database.prepare ($OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/node_modules/better-sqlite3-multiple-ciphers/lib/methods/wrappers.js:5:21)
+      at sqliteTransaction.<anonymous> (file://$OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/packages/platform/connectors/gmail-oauth.mjs:1275:12)
+      at sqliteTransaction ($OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/node_modules/better-sqlite3-multiple-ciphers/lib/methods/transaction.js:65:24)
+      at Object.revoke (file://$OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/packages/platform/connectors/gmail-oauth.mjs:1287:10)
+      at TestContext.<anonymous> (file://$OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/platform/gmail-oauth.test.mjs:748:35)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    code: 'SQLITE_ERROR'
+  }
+
+test at tests/platform/gmail-oauth.test.mjs:772:1
+✖ T-PL093-GMAIL-OAUTH-07 PL093: provider revocation is retry-safe while local access stops immediately (31.893125ms)
+  Error [SqliteError]: no such column: NEW.household_id
+      at Database.prepare ($OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/node_modules/better-sqlite3-multiple-ciphers/lib/methods/wrappers.js:5:21)
+      at sqliteTransaction.<anonymous> (file://$OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/packages/platform/connectors/gmail-oauth.mjs:1275:12)
+      at sqliteTransaction ($OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/node_modules/better-sqlite3-multiple-ciphers/lib/methods/transaction.js:65:24)
+      at Object.revoke (file://$OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/packages/platform/connectors/gmail-oauth.mjs:1287:10)
+      at TestContext.<anonymous> (file://$OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/platform/gmail-oauth.test.mjs:798:35)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    code: 'SQLITE_ERROR'
+  }

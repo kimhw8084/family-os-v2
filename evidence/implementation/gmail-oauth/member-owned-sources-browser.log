@@ -1,0 +1,84 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs tests/e2e/gmail-disclosure.spec.ts --workers=1
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer] (node:22125) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:22124) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 130ms
+[WebServer] ✓ Running next.config.ts took 85ms
+
+Running 2 tests using 1 worker
+
+(node:22127) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-desktop] › tests/e2e/gmail-disclosure.spec.ts:9:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent (1.4s)
+  ✓  2 [chromium-desktop] › tests/e2e/gmail-disclosure.spec.ts:144:1 › T-PL093-GMAIL-MEMBER-01 PL093: an invited member sees the own-mailbox privacy boundary and an empty private source register (428ms)
+
+  2 passed (3.9s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer] (node:22150) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:22149) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 74ms
+[WebServer] ✓ Running next.config.ts took 17ms
+
+Running 2 tests using 1 worker
+
+(node:22162) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-desktop] › tests/e2e/gmail-disclosure.spec.ts:9:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent (1.8s)
+  ✓  2 [webkit-desktop] › tests/e2e/gmail-disclosure.spec.ts:144:1 › T-PL093-GMAIL-MEMBER-01 PL093: an invited member sees the own-mailbox privacy boundary and an empty private source register (597ms)
+
+  2 passed (4.3s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer] (node:22201) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:22200) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 72ms
+[WebServer] ✓ Running next.config.ts took 20ms
+
+Running 2 tests using 1 worker
+
+(node:22213) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-mobile] › tests/e2e/gmail-disclosure.spec.ts:9:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent (1.3s)
+  ✓  2 [chromium-mobile] › tests/e2e/gmail-disclosure.spec.ts:144:1 › T-PL093-GMAIL-MEMBER-01 PL093: an invited member sees the own-mailbox privacy boundary and an empty private source register (417ms)
+
+  2 passed (3.4s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer] (node:22242) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:22241) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 67ms
+[WebServer] ✓ Running next.config.ts took 17ms
+
+Running 2 tests using 1 worker
+
+(node:22245) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-mobile] › tests/e2e/gmail-disclosure.spec.ts:9:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent (1.5s)
+  ✓  2 [webkit-mobile] › tests/e2e/gmail-disclosure.spec.ts:144:1 › T-PL093-GMAIL-MEMBER-01 PL093: an invited member sees the own-mailbox privacy boundary and an empty private source register (513ms)
+
+  2 passed (3.6s)

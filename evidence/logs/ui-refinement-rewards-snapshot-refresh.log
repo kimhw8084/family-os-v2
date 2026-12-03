@@ -1,0 +1,248 @@
+
+=== Playwright chromium-desktop / wallet-rewards-spec with isolated synthetic data ===
+[WebServer] (node:8448) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:8447) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 108ms
+[WebServer] ✓ Running next.config.ts took 72ms
+
+Running 1 test using 1 worker
+
+(node:8655) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium-desktop] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private (6.1s)
+
+
+  1) [chromium-desktop] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator: getByRole('link', { name: 'Review sources' })
+    Expected: "/integrations"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveAttribute" getByRole('link', { name: 'Review sources' }) with timeout 5000ms
+      - waiting for getByRole('link', { name: 'Review sources' })
+
+
+      126 |   await expect(sourceStatus).toContainText("Source coverage: unknown");
+      127 |   await expect(sourceStatus).toContainText("Live sync: not connected");
+    > 128 |   await expect(page.getByRole("link", { name: "Review sources" })).toHaveAttribute("href", "/integrations");
+          |                                                                    ^
+      129 |   await expect(page.getByTestId("reward-program-next-step")).toContainText("No reviewed programs");
+      130 |   await expect(page.getByTestId("reward-dependent-prerequisites")).toContainText("Save a program to unlock");
+      131 |   for (const section of ["reward-balances", "reward-redemptions", "reward-transfers", "reward-earnings"]) {
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/wallet-rewards.spec.mjs:128:68
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-desktop] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private
+
+=== Playwright webkit-desktop / wallet-rewards-spec with isolated synthetic data ===
+[WebServer] (node:9000) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:8999) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 91ms
+[WebServer] ✓ Running next.config.ts took 18ms
+
+Running 1 test using 1 worker
+
+(node:9008) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [webkit-desktop] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private (7.2s)
+
+
+  1) [webkit-desktop] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator: getByRole('link', { name: 'Review sources' })
+    Expected: "/integrations"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveAttribute" getByRole('link', { name: 'Review sources' }) with timeout 5000ms
+      - waiting for getByRole('link', { name: 'Review sources' })
+
+
+      126 |   await expect(sourceStatus).toContainText("Source coverage: unknown");
+      127 |   await expect(sourceStatus).toContainText("Live sync: not connected");
+    > 128 |   await expect(page.getByRole("link", { name: "Review sources" })).toHaveAttribute("href", "/integrations");
+          |                                                                    ^
+      129 |   await expect(page.getByTestId("reward-program-next-step")).toContainText("No reviewed programs");
+      130 |   await expect(page.getByTestId("reward-dependent-prerequisites")).toContainText("Save a program to unlock");
+      131 |   for (const section of ["reward-balances", "reward-redemptions", "reward-transfers", "reward-earnings"]) {
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/wallet-rewards.spec.mjs:128:68
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-webkit-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-desktop] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private
+
+=== Playwright chromium-mobile / wallet-rewards-spec with isolated synthetic data ===
+[WebServer] (node:9399) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:9398) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 97ms
+[WebServer] ✓ Running next.config.ts took 65ms
+
+Running 1 test using 1 worker
+
+(node:9434) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium-mobile] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private (5.9s)
+
+
+  1) [chromium-mobile] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator: getByRole('link', { name: 'Review sources' })
+    Expected: "/integrations"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveAttribute" getByRole('link', { name: 'Review sources' }) with timeout 5000ms
+      - waiting for getByRole('link', { name: 'Review sources' })
+
+
+      126 |   await expect(sourceStatus).toContainText("Source coverage: unknown");
+      127 |   await expect(sourceStatus).toContainText("Live sync: not connected");
+    > 128 |   await expect(page.getByRole("link", { name: "Review sources" })).toHaveAttribute("href", "/integrations");
+          |                                                                    ^
+      129 |   await expect(page.getByTestId("reward-program-next-step")).toContainText("No reviewed programs");
+      130 |   await expect(page.getByTestId("reward-dependent-prerequisites")).toContainText("Save a program to unlock");
+      131 |   for (const section of ["reward-balances", "reward-redemptions", "reward-transfers", "reward-earnings"]) {
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/wallet-rewards.spec.mjs:128:68
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-mobile-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-mobile] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private
+
+=== Playwright webkit-mobile / wallet-rewards-spec with isolated synthetic data ===
+[WebServer] (node:9607) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:9606) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 91ms
+[WebServer] ✓ Running next.config.ts took 18ms
+
+Running 1 test using 1 worker
+
+(node:9756) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [webkit-mobile] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private (6.5s)
+
+
+  1) [webkit-mobile] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator: getByRole('link', { name: 'Review sources' })
+    Expected: "/integrations"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveAttribute" getByRole('link', { name: 'Review sources' }) with timeout 5000ms
+      - waiting for getByRole('link', { name: 'Review sources' })
+
+
+      126 |   await expect(sourceStatus).toContainText("Source coverage: unknown");
+      127 |   await expect(sourceStatus).toContainText("Live sync: not connected");
+    > 128 |   await expect(page.getByRole("link", { name: "Review sources" })).toHaveAttribute("href", "/integrations");
+          |                                                                    ^
+      129 |   await expect(page.getByTestId("reward-program-next-step")).toContainText("No reviewed programs");
+      130 |   await expect(page.getByTestId("reward-dependent-prerequisites")).toContainText("Save a program to unlock");
+      131 |   for (const section of ["reward-balances", "reward-redemptions", "reward-transfers", "reward-earnings"]) {
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/wallet-rewards.spec.mjs:128:68
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-mobile-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-webkit-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-mobile-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-mobile] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private

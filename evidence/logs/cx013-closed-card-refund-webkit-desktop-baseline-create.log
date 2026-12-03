@@ -1,0 +1,82 @@
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:53820) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:53821) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 298ms
+[WebServer] ✓ Running next.config.ts took 97ms
+[WebServer]
+[WebServer]  GET / 307 in 9.8s (next.js: 1657ms, application-code: 8.1s)
+[WebServer]  GET /login 200 in 241ms (next.js: 161ms, application-code: 80ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 943ms (next.js: 407ms, application-code: 536ms)
+[WebServer] (node:55163) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 5.5s (next.js: 5.3s, application-code: 137ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 275ms (next.js: 13ms, application-code: 262ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 98ms (next.js: 0.6ms, application-code: 97ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 379ms (next.js: 0.6ms, application-code: 378ms)
+
+Running 1 test using 1 worker
+
+[WebServer] (node:55500) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:55609) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 3.8s (next.js: 231ms, application-code: 3.6s)
+[WebServer] (node:56867) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records/871ad851-4ffb-4903-a893-e17b887dc9a4 200 in 14.6s (next.js: 14.5s, application-code: 74ms)
+[WebServer]  PATCH /api/v1/wallet/records/871ad851-4ffb-4903-a893-e17b887dc9a4 200 in 27ms (next.js: 8ms, application-code: 20ms)
+[WebServer] (node:57107) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 27ms (next.js: 16ms, application-code: 11ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 8ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records/5b5310e1-81e2-40f0-81ae-83f178126592 200 in 19ms (next.js: 0.8ms, application-code: 19ms)
+[WebServer]  PATCH /api/v1/wallet/records/5b5310e1-81e2-40f0-81ae-83f178126592 200 in 33ms (next.js: 0.9ms, application-code: 32ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 80ms (next.js: 8ms, application-code: 72ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 38ms (next.js: 24ms, application-code: 14ms)
+[WebServer]  GET /api/v1/wallet/records/871ad851-4ffb-4903-a893-e17b887dc9a4 200 in 15ms (next.js: 0.5ms, application-code: 15ms)
+  ✘  1 [webkit-desktop] › tests/e2e/wallet-closure.spec.mjs:184:1 › CX013: a changed closed account keeps its late refund linked without reopening lifecycle (1.1m)
+
+
+  1) [webkit-desktop] › tests/e2e/wallet-closure.spec.mjs:184:1 › CX013: a changed closed account keeps its late refund linked without reopening lifecycle
+
+    Error: page.goto: Protocol error (Playwright.navigate): Cannot find web frame for the frame id
+    Call log:
+      - navigating to "http://127.0.0.1:3100/wallet/closure", waiting until "load"
+
+
+      13 |
+      14 | async function openPrivateClosureReview(page) {
+    > 15 |   await page.goto('/wallet/closure');
+         |              ^
+      16 |   if (await page.getByRole('heading', { name: 'Sign in', exact: true }).count()) {
+      17 |     await page.getByLabel('Email').fill('owner@familyos.test');
+      18 |     await page.getByLabel('Password').fill('Synthetic-Local-Only-Password-001!');
+        at openPrivateClosureReview ($OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-closure.spec.mjs:15:14)
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-closure.spec.mjs:251:9
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/wallet-closure-CX013-a-cha-b6cec-without-reopening-lifecycle-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop/wallet-closure-CX013-a-cha-b6cec-without-reopening-lifecycle-webkit-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/wallet-closure-CX013-a-cha-b6cec-without-reopening-lifecycle-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/wallet-closure-CX013-a-cha-b6cec-without-reopening-lifecycle-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-desktop] › tests/e2e/wallet-closure.spec.mjs:184:1 › CX013: a changed closed account keeps its late refund linked without reopening lifecycle

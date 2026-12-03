@@ -1,0 +1,224 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs tests/e2e/wallet-closure.spec.mjs --grep CX013 --update-snapshots
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer] (node:15599) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:15598) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 68ms
+[WebServer] ✓ Running next.config.ts took 16ms
+
+Running 1 test using 1 worker
+
+(node:15768) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+$OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-closure.spec.mjs-snapshots/pr139-followup-editor-chromium-desktop-darwin.png is re-generated, writing actual.
+  ✓  1 [chromium-desktop] › tests/e2e/wallet-closure.spec.mjs:174:1 › CX013 / PR139: closed-card refund stays unresolved and owner can persist issuer follow-up history (2.4s)
+
+  1 passed (4.3s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer] (node:16164) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:16163) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 60ms
+[WebServer] ✓ Running next.config.ts took 16ms
+
+Running 1 test using 1 worker
+
+(node:16315) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [webkit-desktop] › tests/e2e/wallet-closure.spec.mjs:174:1 › CX013 / PR139: closed-card refund stays unresolved and owner can persist issuer follow-up history (15.6m)
+
+
+  1) [webkit-desktop] › tests/e2e/wallet-closure.spec.mjs:174:1 › CX013 / PR139: closed-card refund stays unresolved and owner can persist issuer follow-up history
+
+    Test timeout of 120000ms exceeded.
+
+    Error: locator.click: Test timeout of 120000ms exceeded.
+    Browser logs:
+
+    <launching> $OWNER_HOME/Library/Caches/ms-playwright/webkit-2388/pw_run.sh --inspector-pipe --headless --no-startup-window
+    <launched> pid=16352
+    [pid=16352] <gracefully close start>
+    Call log:
+      - waiting for getByTestId('closure-refund-obligation').getByText('Track issuer follow-up')
+        - locator resolved to <summary>Track issuer follow-up</summary>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - performing click action
+          - <html lang="en" data-theme="light">…</html> intercepts pointer events
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - performing click action
+          - <html lang="en" data-theme="light">…</html> intercepts pointer events
+        - retrying click action
+          - waiting 100ms
+        56 × waiting for element to be visible, enabled and stable
+           - element is visible, enabled and stable
+           - scrolling into view if needed
+           - done scrolling
+           - performing click action
+           - <html lang="en" data-theme="light">…</html> intercepts pointer events
+         - retrying click action
+           - waiting 500ms
+        - waiting for element to be visible, enabled and stable
+
+
+      252 |   await expect(refundObligation).toContainText('Issuer treatment not confirmed');
+      253 |   await expect(refundObligation).toContainText('Account remains closed');
+    > 254 |   await refundObligation.getByText('Track issuer follow-up').click();
+          |                                                              ^
+      255 |   const followupForm = refundObligation.locator('form.issuer-refund-followup-form');
+      256 |   await followupForm.getByLabel('Update').selectOption('contact_attempted');
+      257 |   await followupForm.getByLabel('Channel').selectOption('phone');
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-closure.spec.mjs:254:62
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/wallet-closure-CX013-PR139-7b574-st-issuer-follow-up-history-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/wallet-closure-CX013-PR139-7b574-st-issuer-follow-up-history-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop/wallet-closure-CX013-PR139-7b574-st-issuer-follow-up-history-webkit-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/wallet-closure-CX013-PR139-7b574-st-issuer-follow-up-history-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/wallet-closure-CX013-PR139-7b574-st-issuer-follow-up-history-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  Slow test file: [webkit-desktop] › tests/e2e/wallet-closure.spec.mjs (15.6m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  1 failed
+    [webkit-desktop] › tests/e2e/wallet-closure.spec.mjs:174:1 › CX013 / PR139: closed-card refund stays unresolved and owner can persist issuer follow-up history
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer] (node:18674) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:18673) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 98ms
+[WebServer] ✓ Running next.config.ts took 19ms
+
+Running 1 test using 1 worker
+
+(node:18773) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+$OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-closure.spec.mjs-snapshots/pr139-followup-editor-chromium-mobile-darwin.png is re-generated, writing actual.
+  ✓  1 [chromium-mobile] › tests/e2e/wallet-closure.spec.mjs:174:1 › CX013 / PR139: closed-card refund stays unresolved and owner can persist issuer follow-up history (2.5s)
+
+  1 passed (4.5s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer] (node:19001) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:19000) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 60ms
+[WebServer] ✓ Running next.config.ts took 16ms
+
+Running 1 test using 1 worker
+
+(node:19071) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [webkit-mobile] › tests/e2e/wallet-closure.spec.mjs:174:1 › CX013 / PR139: closed-card refund stays unresolved and owner can persist issuer follow-up history (2.0m)
+
+
+  1) [webkit-mobile] › tests/e2e/wallet-closure.spec.mjs:174:1 › CX013 / PR139: closed-card refund stays unresolved and owner can persist issuer follow-up history
+
+    Test timeout of 120000ms exceeded.
+
+    Error: locator.click: Test timeout of 120000ms exceeded.
+    Browser logs:
+
+    <launching> $OWNER_HOME/Library/Caches/ms-playwright/webkit-2388/pw_run.sh --inspector-pipe --headless --no-startup-window
+    <launched> pid=19089
+    [pid=19089] <gracefully close start>
+    Call log:
+      - waiting for getByTestId('closure-refund-obligation').getByText('Track issuer follow-up')
+        - locator resolved to <summary>Track issuer follow-up</summary>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - performing click action
+          - <html lang="en" data-theme="light">…</html> intercepts pointer events
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - performing click action
+          - <html lang="en" data-theme="light">…</html> intercepts pointer events
+        - retrying click action
+          - waiting 100ms
+        222 × waiting for element to be visible, enabled and stable
+            - element is visible, enabled and stable
+            - scrolling into view if needed
+            - done scrolling
+            - performing click action
+            - <html lang="en" data-theme="light">…</html> intercepts pointer events
+          - retrying click action
+            - waiting 500ms
+        - waiting for element to be visible, enabled and stable
+
+
+      252 |   await expect(refundObligation).toContainText('Issuer treatment not confirmed');
+      253 |   await expect(refundObligation).toContainText('Account remains closed');
+    > 254 |   await refundObligation.getByText('Track issuer follow-up').click();
+          |                                                              ^
+      255 |   const followupForm = refundObligation.locator('form.issuer-refund-followup-form');
+      256 |   await followupForm.getByLabel('Update').selectOption('contact_attempted');
+      257 |   await followupForm.getByLabel('Channel').selectOption('phone');
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-closure.spec.mjs:254:62
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/wallet-closure-CX013-PR139-7b574-st-issuer-follow-up-history-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/wallet-closure-CX013-PR139-7b574-st-issuer-follow-up-history-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-mobile/wallet-closure-CX013-PR139-7b574-st-issuer-follow-up-history-webkit-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/wallet-closure-CX013-PR139-7b574-st-issuer-follow-up-history-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-mobile/wallet-closure-CX013-PR139-7b574-st-issuer-follow-up-history-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-mobile] › tests/e2e/wallet-closure.spec.mjs:174:1 › CX013 / PR139: closed-card refund stays unresolved and owner can persist issuer follow-up history

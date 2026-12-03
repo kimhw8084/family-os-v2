@@ -1,0 +1,370 @@
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:74313) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:74314) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 193ms
+[WebServer] ✓ Running next.config.ts took 24ms
+[WebServer]
+[WebServer] (node:74323) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 450ms (next.js: 113ms, application-code: 337ms)
+[WebServer]  GET /login 200 in 27ms (next.js: 4ms, application-code: 24ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 193ms (next.js: 82ms, application-code: 112ms)
+[WebServer] (node:74329) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 622ms (next.js: 555ms, application-code: 67ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 60ms (next.js: 1.9ms, application-code: 58ms)
+[WebServer] (node:74331) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 0.5ms, application-code: 58ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 0.5ms, application-code: 57ms)
+
+Running 1 test using 1 worker
+
+(node:74333) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:74343) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 344ms (next.js: 300ms, application-code: 44ms)
+[WebServer]  GET /api/v1/imports 200 in 26ms (next.js: 16ms, application-code: 10ms)
+[WebServer]  GET /api/v1/imports 200 in 5ms (next.js: 0.7ms, application-code: 4ms)
+  ✘  1 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:39:5 › Family OS screen contracts › renders /inbox (1.5s)
+
+
+  1) [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:39:5 › Family OS screen contracts › renders /inbox
+
+    Error: expect(received).toMatch(expected)
+
+    Expected pattern: /(?:source|import) coverage/i
+    Received string:  "WORKSPACE
+    Import inbox·
+    Review source files and parsed fields before they become household records.·
+    AUTOMATIC INTAKE
+    Automate order and return email·
+    After owner-authorized Gmail setup, supported Amazon order, delivery, return, and refund messages become private review drafts. The worker polls and retries; uncertain matches stay yours to review. Mail coverage and return eligibility remain unknown without evidence.·
+    Set up Gmail intake
+    One-time archive backfill
+    Private import history·
+    Only the current owner sees their private source files.·
+    Refresh
+    No files imported·
+    New files stay private to the member who imported them."
+
+      21 | async function expectCoverageState(page: Page) {
+      22 |   const text = await page.locator("#main-content").innerText();
+    > 23 |   expect(text).toMatch(/(?:source|import) coverage/i);
+         |                ^
+      24 |   expect(text).toMatch(/unknown|not connected|owner[- ]visible|owner[- ]entered|owner[- ]attested|owner reports only|no [a-z ]*connection|no mailbox|not configured/i);
+      25 | }
+      26 |
+        at expectCoverageState ($OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:23:16)
+        at expectSurfaceState ($OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:33:5)
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:50:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-screen-contracts-renders-inbox-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-screen-contracts-renders-inbox-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-screen-contracts-renders-inbox-chromium-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-screen-contracts-renders-inbox-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-screen-contracts-renders-inbox-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:39:5 › Family OS screen contracts › renders /inbox
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3110
+[WebServer]
+[WebServer] (node:74377) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:74378) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 144ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer] (node:74381) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 353ms (next.js: 97ms, application-code: 255ms)
+[WebServer]  GET /login 200 in 19ms (next.js: 2ms, application-code: 16ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 156ms (next.js: 63ms, application-code: 92ms)
+[WebServer] (node:74383) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 539ms (next.js: 482ms, application-code: 57ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 1.7ms, application-code: 54ms)
+[WebServer] (node:74391) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.4ms, application-code: 53ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.4ms, application-code: 53ms)
+
+Running 1 test using 1 worker
+
+(node:74396) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:74414) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 354ms (next.js: 312ms, application-code: 41ms)
+[WebServer]  GET /manifest.webmanifest 200 in 27ms (next.js: 15ms, application-code: 12ms)
+[WebServer]  GET /api/v1/imports 200 in 30ms (next.js: 18ms, application-code: 11ms)
+[WebServer]  GET /api/v1/imports 200 in 7ms (next.js: 0.6ms, application-code: 6ms)
+  ✘  1 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:39:5 › Family OS screen contracts › renders /inbox (1.8s)
+
+
+  1) [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:39:5 › Family OS screen contracts › renders /inbox
+
+    Error: expect(received).toMatch(expected)
+
+    Expected pattern: /(?:source|import) coverage/i
+    Received string:  "WORKSPACE
+    Import inbox·
+    Review source files and parsed fields before they become household records.·
+    AUTOMATIC INTAKE
+    Automate order and return email·
+    After owner-authorized Gmail setup, supported Amazon order, delivery, return, and refund messages become private review drafts. The worker polls and retries; uncertain matches stay yours to review. Mail coverage and return eligibility remain unknown without evidence.·
+    Set up Gmail intake
+    One-time archive backfill
+    Private import history·
+    Only the current owner sees their private source files.·
+    Refresh
+    No files imported·
+    New files stay private to the member who imported them."
+
+      21 | async function expectCoverageState(page: Page) {
+      22 |   const text = await page.locator("#main-content").innerText();
+    > 23 |   expect(text).toMatch(/(?:source|import) coverage/i);
+         |                ^
+      24 |   expect(text).toMatch(/unknown|not connected|owner[- ]visible|owner[- ]entered|owner[- ]attested|owner reports only|no [a-z ]*connection|no mailbox|not configured/i);
+      25 | }
+      26 |
+        at expectCoverageState ($OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:23:16)
+        at expectSurfaceState ($OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:33:5)
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:50:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders-inbox-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders-inbox-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders-inbox-webkit-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders-inbox-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders-inbox-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:39:5 › Family OS screen contracts › renders /inbox
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3120
+[WebServer]
+[WebServer] (node:74450) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:74457) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 150ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer] (node:74473) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 368ms (next.js: 99ms, application-code: 269ms)
+[WebServer]  GET /login 200 in 21ms (next.js: 2ms, application-code: 19ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 170ms (next.js: 68ms, application-code: 103ms)
+[WebServer] (node:74543) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 577ms (next.js: 522ms, application-code: 55ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 1.7ms, application-code: 53ms)
+[WebServer] (node:74570) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 52ms (next.js: 0.4ms, application-code: 51ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 52ms (next.js: 0.4ms, application-code: 51ms)
+
+Running 1 test using 1 worker
+
+(node:74572) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:74580) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 377ms (next.js: 312ms, application-code: 64ms)
+[WebServer]  GET /api/v1/imports 200 in 24ms (next.js: 15ms, application-code: 9ms)
+[WebServer]  GET /api/v1/imports 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+  ✘  1 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:39:5 › Family OS screen contracts › renders /inbox (1.4s)
+
+
+  1) [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:39:5 › Family OS screen contracts › renders /inbox
+
+    Error: expect(received).toMatch(expected)
+
+    Expected pattern: /(?:source|import) coverage/i
+    Received string:  "WORKSPACE
+    Import inbox·
+    Review source files and parsed fields before they become household records.·
+    AUTOMATIC INTAKE
+    Automate order and return email·
+    After owner-authorized Gmail setup, supported Amazon order, delivery, return, and refund messages become private review drafts. The worker polls and retries; uncertain matches stay yours to review. Mail coverage and return eligibility remain unknown without evidence.·
+    Set up Gmail intake
+    One-time archive backfill
+    Private import history·
+    Only the current owner sees their private source files.·
+    Refresh
+    No files imported·
+    New files stay private to the member who imported them."
+
+      21 | async function expectCoverageState(page: Page) {
+      22 |   const text = await page.locator("#main-content").innerText();
+    > 23 |   expect(text).toMatch(/(?:source|import) coverage/i);
+         |                ^
+      24 |   expect(text).toMatch(/unknown|not connected|owner[- ]visible|owner[- ]entered|owner[- ]attested|owner reports only|no [a-z ]*connection|no mailbox|not configured/i);
+      25 | }
+      26 |
+        at expectCoverageState ($OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:23:16)
+        at expectSurfaceState ($OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:33:5)
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:50:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-screen-contracts-renders-inbox-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-screen-contracts-renders-inbox-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-screen-contracts-renders-inbox-chromium-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-screen-contracts-renders-inbox-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-screen-contracts-renders-inbox-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:39:5 › Family OS screen contracts › renders /inbox
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3130
+[WebServer]
+[WebServer] (node:74618) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:74619) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 163ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer] (node:74620) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 381ms (next.js: 101ms, application-code: 279ms)
+[WebServer]  GET /login 200 in 19ms (next.js: 2ms, application-code: 16ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 156ms (next.js: 64ms, application-code: 92ms)
+[WebServer] (node:74622) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 566ms (next.js: 511ms, application-code: 55ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 1.6ms, application-code: 53ms)
+[WebServer] (node:74638) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 60ms (next.js: 0.4ms, application-code: 60ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 62ms (next.js: 0.5ms, application-code: 62ms)
+
+Running 1 test using 1 worker
+
+(node:74641) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:74662) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 409ms (next.js: 366ms, application-code: 43ms)
+[WebServer]  GET /manifest.webmanifest 200 in 13ms (next.js: 8ms, application-code: 5ms)
+[WebServer]  GET /api/v1/imports 200 in 26ms (next.js: 16ms, application-code: 11ms)
+[WebServer]  GET /api/v1/imports 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+  ✘  1 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:39:5 › Family OS screen contracts › renders /inbox (1.7s)
+
+
+  1) [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:39:5 › Family OS screen contracts › renders /inbox
+
+    Error: expect(received).toMatch(expected)
+
+    Expected pattern: /(?:source|import) coverage/i
+    Received string:  "WORKSPACE
+    Import inbox·
+    Review source files and parsed fields before they become household records.·
+    AUTOMATIC INTAKE
+    Automate order and return email·
+    After owner-authorized Gmail setup, supported Amazon order, delivery, return, and refund messages become private review drafts. The worker polls and retries; uncertain matches stay yours to review. Mail coverage and return eligibility remain unknown without evidence.·
+    Set up Gmail intake
+    One-time archive backfill
+    Private import history·
+    Only the current owner sees their private source files.·
+    Refresh
+    No files imported·
+    New files stay private to the member who imported them."
+
+      21 | async function expectCoverageState(page: Page) {
+      22 |   const text = await page.locator("#main-content").innerText();
+    > 23 |   expect(text).toMatch(/(?:source|import) coverage/i);
+         |                ^
+      24 |   expect(text).toMatch(/unknown|not connected|owner[- ]visible|owner[- ]entered|owner[- ]attested|owner reports only|no [a-z ]*connection|no mailbox|not configured/i);
+      25 | }
+      26 |
+        at expectCoverageState ($OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:23:16)
+        at expectSurfaceState ($OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:33:5)
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:50:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/screen-contracts-Family-OS-screen-contracts-renders-inbox-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/screen-contracts-Family-OS-screen-contracts-renders-inbox-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-mobile/screen-contracts-Family-OS-screen-contracts-renders-inbox-webkit-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/screen-contracts-Family-OS-screen-contracts-renders-inbox-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-mobile/screen-contracts-Family-OS-screen-contracts-renders-inbox-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:39:5 › Family OS screen contracts › renders /inbox

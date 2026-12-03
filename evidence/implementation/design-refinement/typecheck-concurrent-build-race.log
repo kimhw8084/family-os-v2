@@ -1,0 +1,10 @@
+Observed verification race (resolved): Typecheck ran concurrently with `next build`, which generated/replaced `apps/web/.next/types` while TypeScript enumerated its configured include files.
+
+Exact errors observed:
+
+- TS6053: `apps/web/.next/types/cache-life.d.ts` not found.
+- TS6053: `apps/web/.next/types/root-params.d.ts` not found.
+- TS6053: `apps/web/.next/types/routes.d.ts` not found.
+- TS6053: `apps/web/.next/types/validator.ts` not found.
+
+This was a verification-command ordering conflict, not an application type error. The build completed successfully. Typecheck was rerun after build completion in `typecheck-after-build.log`.

@@ -1,0 +1,466 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --project=chromium-desktop --project=webkit-desktop --project=chromium-mobile --project=webkit-mobile tests/e2e/gmail-disclosure.spec.ts tests/e2e/gmail-import-review.spec.mjs --workers=1
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer] (node:34962) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:34961) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 64ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 7 tests using 1 worker
+
+(node:34969) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium-desktop] › tests/e2e/gmail-disclosure.spec.ts:8:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent (848ms)
+(node:34977) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:247:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (1.8s)
+  ✘  3 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:401:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen (621ms)
+  -  4 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:499:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry
+  -  5 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:562:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary
+  -  6 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:602:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry
+  -  7 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:754:1 › T-PL035-SOURCE-REGISTER-02 PL035: owner can inspect source authority, scope, cost and coverage in one private disclosure
+
+
+  1) [chromium-desktop] › tests/e2e/gmail-disclosure.spec.ts:8:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.gmail-disclosure')
+      196 pixels (ratio 0.01 of all image pixels) are different.
+
+      Snapshot: gmail-disclosure-collapsed.png
+
+    Call log:
+      - Expect "toHaveScreenshot(gmail-disclosure-collapsed.png)" locator('.gmail-disclosure') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.gmail-disclosure')
+        - locator resolved to <div class="gmail-disclosure" aria-label="Gmail data use disclosure">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - 196 pixels (ratio 0.01 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.gmail-disclosure')
+        - locator resolved to <div class="gmail-disclosure" aria-label="Gmail data use disclosure">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - 196 pixels (ratio 0.01 of all image pixels) are different.
+
+
+      93 |   expect(collapsedCue.content).not.toBe("none");
+      94 |   expect(collapsedCue.content).not.toBe("normal");
+    > 95 |   await expect(page.locator(".gmail-disclosure")).toHaveScreenshot("gmail-disclosure-collapsed.png", { animations: "disabled" });
+         |                                                   ^
+      96 |   const disclosureConsent = page.getByLabel(/I have read this disclosure/);
+      97 |   await expect(disclosureConsent).toBeDisabled();
+      98 |   await mkdir("evidence/screens", { recursive: true });
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-disclosure.spec.ts:95:51
+
+    attachment #1: gmail-disclosure-collapsed (image/png) ──────────────────────────────────────────
+    Expected: tests/e2e/gmail-disclosure.spec.ts-snapshots/gmail-disclosure-collapsed-chromium-desktop-darwin.png
+    Received: evidence/playwright-results/chromium-desktop/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-desktop/gmail-disclosure-collapsed-actual.png
+    Diff:     evidence/playwright-results/chromium-desktop/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-desktop/gmail-disclosure-collapsed-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-desktop/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:401:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen
+
+    ImportError: gmail_candidate_unsupported
+
+       at ../../packages/platform/importers/index.mjs:1057
+
+      1055 |   if (!candidate || candidate.kind !== 'amazon_order_confirmation_candidate' || candidate.state !== 'owner_review_required' ||
+      1056 |       !['1.1.0', '1.2.0'].includes(candidate.adapterVersion) || !['unverified', 'unknown'].includes(candidate.sourceTrust) ||
+    > 1057 |       candidate.coverageStatus !== 'unknown') throw new ImportError('gmail_candidate_unsupported');
+           |                                                     ^
+      1058 |
+      1059 |   const sourceHash = contentSha256.toLowerCase();
+      1060 |   const provenanceFor = (factValue, locatorFallback) => {
+        at normalizeAmazonGmailCandidate ($OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/packages/platform/importers/index.mjs:1057:53)
+        at seedAutomaticEventOrderMatch ($OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-import-review.spec.mjs:182:24)
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-import-review.spec.mjs:430:23
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-chromium-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium-desktop] › tests/e2e/gmail-disclosure.spec.ts:8:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent
+    [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:401:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen
+  4 did not run
+  1 passed (5.6s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer] (node:34999) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:34998) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 59ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 7 tests using 1 worker
+
+(node:35002) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-desktop] › tests/e2e/gmail-disclosure.spec.ts:8:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent (1.8s)
+  ✓  2 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:247:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (2.0s)
+  ✘  3 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:401:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen (868ms)
+  -  4 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:499:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry
+  -  5 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:562:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary
+  -  6 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:602:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry
+  -  7 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:754:1 › T-PL035-SOURCE-REGISTER-02 PL035: owner can inspect source authority, scope, cost and coverage in one private disclosure
+
+
+  1) [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:401:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen
+
+    ImportError: gmail_candidate_unsupported
+
+       at ../../packages/platform/importers/index.mjs:1057
+
+      1055 |   if (!candidate || candidate.kind !== 'amazon_order_confirmation_candidate' || candidate.state !== 'owner_review_required' ||
+      1056 |       !['1.1.0', '1.2.0'].includes(candidate.adapterVersion) || !['unverified', 'unknown'].includes(candidate.sourceTrust) ||
+    > 1057 |       candidate.coverageStatus !== 'unknown') throw new ImportError('gmail_candidate_unsupported');
+           |                                                     ^
+      1058 |
+      1059 |   const sourceHash = contentSha256.toLowerCase();
+      1060 |   const provenanceFor = (factValue, locatorFallback) => {
+        at normalizeAmazonGmailCandidate ($OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/packages/platform/importers/index.mjs:1057:53)
+        at seedAutomaticEventOrderMatch ($OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-import-review.spec.mjs:182:24)
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-import-review.spec.mjs:430:23
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-webkit-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:401:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen
+  4 did not run
+  2 passed (6.6s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer] (node:35048) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:35047) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 59ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 7 tests using 1 worker
+
+(node:35053) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium-mobile] › tests/e2e/gmail-disclosure.spec.ts:8:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent (754ms)
+(node:35061) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:247:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (1.9s)
+  -  3 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:401:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen
+  -  4 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:499:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry
+  -  5 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:562:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary
+  -  6 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:602:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry
+  -  7 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:754:1 › T-PL035-SOURCE-REGISTER-02 PL035: owner can inspect source authority, scope, cost and coverage in one private disclosure
+
+
+  1) [chromium-mobile] › tests/e2e/gmail-disclosure.spec.ts:8:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.gmail-disclosure')
+      1275 pixels (ratio 0.03 of all image pixels) are different.
+
+      Snapshot: gmail-disclosure-collapsed.png
+
+    Call log:
+      - Expect "toHaveScreenshot(gmail-disclosure-collapsed.png)" locator('.gmail-disclosure') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.gmail-disclosure')
+        - locator resolved to <div class="gmail-disclosure" aria-label="Gmail data use disclosure">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - 1275 pixels (ratio 0.03 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.gmail-disclosure')
+        - locator resolved to <div class="gmail-disclosure" aria-label="Gmail data use disclosure">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - 1275 pixels (ratio 0.03 of all image pixels) are different.
+
+
+      93 |   expect(collapsedCue.content).not.toBe("none");
+      94 |   expect(collapsedCue.content).not.toBe("normal");
+    > 95 |   await expect(page.locator(".gmail-disclosure")).toHaveScreenshot("gmail-disclosure-collapsed.png", { animations: "disabled" });
+         |                                                   ^
+      96 |   const disclosureConsent = page.getByLabel(/I have read this disclosure/);
+      97 |   await expect(disclosureConsent).toBeDisabled();
+      98 |   await mkdir("evidence/screens", { recursive: true });
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-disclosure.spec.ts:95:51
+
+    attachment #1: gmail-disclosure-collapsed (image/png) ──────────────────────────────────────────
+    Expected: tests/e2e/gmail-disclosure.spec.ts-snapshots/gmail-disclosure-collapsed-chromium-mobile-darwin.png
+    Received: evidence/playwright-results/chromium-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-mobile/gmail-disclosure-collapsed-actual.png
+    Diff:     evidence/playwright-results/chromium-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-mobile/gmail-disclosure-collapsed-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-mobile/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:247:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      388 |     const nav = document.querySelector(".mobile-nav");
+      389 |     return !nav || getComputedStyle(nav).display === "none" || element.getBoundingClientRect().bottom <= nav.getBoundingClientRect().top;
+    > 390 |   })).toBe(true);
+          |       ^
+      391 |   await page.screenshot({ path: `evidence/screens/gmail-return-receipt-${testInfo.project.name}.png` });
+      392 |   await page.evaluate(() => {
+      393 |     const candidate = document.querySelector('[data-testid="amazon-event-candidate"]');
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-import-review.spec.mjs:390:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/gmail-import-review-T-PL03-617e9-ate-pending-purchase-review-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/gmail-import-review-T-PL03-617e9-ate-pending-purchase-review-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-mobile/gmail-import-review-T-PL03-617e9-ate-pending-purchase-review-chromium-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/gmail-import-review-T-PL03-617e9-ate-pending-purchase-review-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile/gmail-import-review-T-PL03-617e9-ate-pending-purchase-review-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium-mobile] › tests/e2e/gmail-disclosure.spec.ts:8:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent
+    [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:247:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review
+  5 did not run
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer] (node:35079) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:35078) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 60ms
+[WebServer] ✓ Running next.config.ts took 14ms
+
+Running 7 tests using 1 worker
+
+(node:35089) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [webkit-mobile] › tests/e2e/gmail-disclosure.spec.ts:8:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent (956ms)
+(node:35106) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:247:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (1.6s)
+  -  3 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:401:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen
+  -  4 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:499:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry
+  -  5 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:562:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary
+  -  6 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:602:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry
+  -  7 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:754:1 › T-PL035-SOURCE-REGISTER-02 PL035: owner can inspect source authority, scope, cost and coverage in one private disclosure
+
+
+  1) [webkit-mobile] › tests/e2e/gmail-disclosure.spec.ts:8:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.gmail-disclosure')
+      1830 pixels (ratio 0.04 of all image pixels) are different.
+
+      Snapshot: gmail-disclosure-collapsed.png
+
+    Call log:
+      - Expect "toHaveScreenshot(gmail-disclosure-collapsed.png)" locator('.gmail-disclosure') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.gmail-disclosure')
+        - locator resolved to <div class="gmail-disclosure" aria-label="Gmail data use disclosure">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - 1830 pixels (ratio 0.04 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.gmail-disclosure')
+        - locator resolved to <div class="gmail-disclosure" aria-label="Gmail data use disclosure">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - 1830 pixels (ratio 0.04 of all image pixels) are different.
+
+
+      93 |   expect(collapsedCue.content).not.toBe("none");
+      94 |   expect(collapsedCue.content).not.toBe("normal");
+    > 95 |   await expect(page.locator(".gmail-disclosure")).toHaveScreenshot("gmail-disclosure-collapsed.png", { animations: "disabled" });
+         |                                                   ^
+      96 |   const disclosureConsent = page.getByLabel(/I have read this disclosure/);
+      97 |   await expect(disclosureConsent).toBeDisabled();
+      98 |   await mkdir("evidence/screens", { recursive: true });
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-disclosure.spec.ts:95:51
+
+    attachment #1: gmail-disclosure-collapsed (image/png) ──────────────────────────────────────────
+    Expected: tests/e2e/gmail-disclosure.spec.ts-snapshots/gmail-disclosure-collapsed-webkit-mobile-darwin.png
+    Received: evidence/playwright-results/webkit-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-webkit-mobile/gmail-disclosure-collapsed-actual.png
+    Diff:     evidence/playwright-results/webkit-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-webkit-mobile/gmail-disclosure-collapsed-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-webkit-mobile/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:247:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      388 |     const nav = document.querySelector(".mobile-nav");
+      389 |     return !nav || getComputedStyle(nav).display === "none" || element.getBoundingClientRect().bottom <= nav.getBoundingClientRect().top;
+    > 390 |   })).toBe(true);
+          |       ^
+      391 |   await page.screenshot({ path: `evidence/screens/gmail-return-receipt-${testInfo.project.name}.png` });
+      392 |   await page.evaluate(() => {
+      393 |     const candidate = document.querySelector('[data-testid="amazon-event-candidate"]');
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-import-review.spec.mjs:390:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/gmail-import-review-T-PL03-617e9-ate-pending-purchase-review-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/gmail-import-review-T-PL03-617e9-ate-pending-purchase-review-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-mobile/gmail-import-review-T-PL03-617e9-ate-pending-purchase-review-webkit-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/gmail-import-review-T-PL03-617e9-ate-pending-purchase-review-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-mobile/gmail-import-review-T-PL03-617e9-ate-pending-purchase-review-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [webkit-mobile] › tests/e2e/gmail-disclosure.spec.ts:8:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent
+    [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:247:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review
+  5 did not run

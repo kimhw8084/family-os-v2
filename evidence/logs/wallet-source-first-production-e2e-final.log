@@ -1,0 +1,84 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs tests/e2e/wallet-ledger.spec.mjs --workers=1
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer] (node:43620) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:43619) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 60ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 2 tests using 1 worker
+
+(node:43813) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-desktop] › tests/e2e/wallet-ledger.spec.mjs:75:1 › CX004/CX030/CX031: private ledger separates categories and recalculates corrections without erasing history (1.3s)
+  ✓  2 [chromium-desktop] › tests/e2e/wallet-ledger.spec.mjs:248:1 › CX004: initial wallet source failure stays distinct from an empty ledger (283ms)
+
+  2 passed (3.0s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer] (node:44054) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:44053) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 60ms
+[WebServer] ✓ Running next.config.ts took 14ms
+
+Running 2 tests using 1 worker
+
+(node:44128) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-desktop] › tests/e2e/wallet-ledger.spec.mjs:75:1 › CX004/CX030/CX031: private ledger separates categories and recalculates corrections without erasing history (1.7s)
+  ✓  2 [webkit-desktop] › tests/e2e/wallet-ledger.spec.mjs:248:1 › CX004: initial wallet source failure stays distinct from an empty ledger (451ms)
+
+  2 passed (3.5s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer] (node:44321) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:44320) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 60ms
+[WebServer] ✓ Running next.config.ts took 14ms
+
+Running 2 tests using 1 worker
+
+(node:44394) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-mobile] › tests/e2e/wallet-ledger.spec.mjs:75:1 › CX004/CX030/CX031: private ledger separates categories and recalculates corrections without erasing history (1.3s)
+  ✓  2 [chromium-mobile] › tests/e2e/wallet-ledger.spec.mjs:248:1 › CX004: initial wallet source failure stays distinct from an empty ledger (307ms)
+
+  2 passed (2.9s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer] (node:44548) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:44547) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 59ms
+[WebServer] ✓ Running next.config.ts took 14ms
+
+Running 2 tests using 1 worker
+
+(node:44606) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-mobile] › tests/e2e/wallet-ledger.spec.mjs:75:1 › CX004/CX030/CX031: private ledger separates categories and recalculates corrections without erasing history (1.5s)
+  ✓  2 [webkit-mobile] › tests/e2e/wallet-ledger.spec.mjs:248:1 › CX004: initial wallet source failure stays distinct from an empty ledger (391ms)
+
+  2 passed (3.3s)

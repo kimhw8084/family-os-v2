@@ -1,0 +1,563 @@
+> node tools/run-e2e.mjs --workers=1 --project=chromium-desktop --project=webkit-desktop --project=chromium-mobile --project=webkit-mobile tests/e2e/gmail-import-review.spec.mjs --grep=T-PR004-GMAIL-CORRELATION-02
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 4520
+[WebServer]
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:4520
+[WebServer] - Network:       http://127.0.0.1:4520
+[WebServer] ✓ Ready in 164ms
+[WebServer] ✓ Running next.config.ts took 19ms
+[WebServer]
+[WebServer]  GET /login 200 in 119ms (next.js: 43ms, application-code: 76ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 338ms (next.js: 72ms, application-code: 266ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 632ms (next.js: 574ms, application-code: 58ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 61ms (next.js: 2.0ms, application-code: 59ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.5ms, application-code: 54ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 51ms (next.js: 0.4ms, application-code: 51ms)
+Running 1 test using 1 worker
+[WebServer]  GET /integrations 200 in 543ms (next.js: 412ms, application-code: 131ms)
+[WebServer]  GET /api/v1/session 200 in 36ms (next.js: 13ms, application-code: 24ms)
+[WebServer]  GET /api/v1/session 200 in 55ms (next.js: 0.6ms, application-code: 54ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 68ms (next.js: 12ms, application-code: 56ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 54ms (next.js: 13ms, application-code: 41ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 38ms (next.js: 12ms, application-code: 25ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 21ms (next.js: 12ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 10ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 11ms (next.js: 0.3ms, application-code: 11ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 31ms (next.js: 0.3ms, application-code: 31ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 29ms (next.js: 0.3ms, application-code: 28ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 26ms (next.js: 17ms, application-code: 9ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 201 in 19ms (next.js: 13ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /integrations 200 in 30ms (next.js: 1.7ms, application-code: 28ms)
+[WebServer]  GET /api/v1/session 200 in 14ms (next.js: 0.5ms, application-code: 14ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 16ms (next.js: 0.6ms, application-code: 16ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 18ms (next.js: 0.4ms, application-code: 17ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 17ms (next.js: 0.6ms, application-code: 16ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 14ms (next.js: 0.6ms, application-code: 13ms)
+[WebServer]  GET /api/v1/session 200 in 7ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 16ms (next.js: 0.4ms, application-code: 16ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 15ms (next.js: 0.3ms, application-code: 15ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 13ms (next.js: 0.3ms, application-code: 13ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 10ms (next.js: 0.6ms, application-code: 9ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 7ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 4ms (next.js: 0.9ms, application-code: 3ms)
+[WebServer]  GET /orders?reviewRef=5fd39a66-47c5-4cc8-9ac5-f7c7df92f57d 200 in 17ms (next.js: 2ms, application-code: 15ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 22ms (next.js: 13ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 4ms (next.js: 0.7ms, application-code: 3ms)
+[WebServer]  GET /api/v1/purchases/reviews/5fd39a66-47c5-4cc8-9ac5-f7c7df92f57d 200 in 527ms (next.js: 517ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/reviews/5fd39a66-47c5-4cc8-9ac5-f7c7df92f57d 200 in 511ms (next.js: 500ms, application-code: 11ms)
+[WebServer]  GET /api/v1/purchases/reviews/5fd39a66-47c5-4cc8-9ac5-f7c7df92f57d/orders/0e2f6592-98b4-4c1f-bb49-01032a081996/items 200 in 530ms (next.js: 524ms, application-code: 5ms)
+[WebServer]  POST /api/v1/purchases/orders/0e2f6592-98b4-4c1f-bb49-01032a081996/confirm 200 in 556ms (next.js: 548ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /integrations 200 in 32ms (next.js: 1.8ms, application-code: 30ms)
+[WebServer]  GET /api/v1/session 200 in 12ms (next.js: 0.5ms, application-code: 11ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 12ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 13ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 11ms (next.js: 0.3ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 8ms (next.js: 0.6ms, application-code: 7ms)
+[WebServer]  GET /api/v1/session 200 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 12ms (next.js: 0.3ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 11ms (next.js: 0.2ms, application-code: 11ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 10ms (next.js: 0.3ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 8ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 6ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /actions 200 in 11ms (next.js: 3ms, application-code: 8ms)
+[WebServer]  GET /api/v1/actions 200 in 23ms (next.js: 12ms, application-code: 11ms)
+[WebServer]  GET /api/v1/actions 200 in 9ms (next.js: 0.3ms, application-code: 8ms)
+[WebServer]  GET /returns 200 in 28ms (next.js: 1.8ms, application-code: 26ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 20ms (next.js: 13ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /orders?reviewRef=5fd39a66-47c5-4cc8-9ac5-f7c7df92f57d 200 in 22ms (next.js: 0.3ms, application-code: 22ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.2ms, application-code: 3ms)
+[WebServer]  GET /api/v1/purchases/reviews/5fd39a66-47c5-4cc8-9ac5-f7c7df92f57d 200 in 9ms (next.js: 1.6ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/reviews/5fd39a66-47c5-4cc8-9ac5-f7c7df92f57d 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /integrations 200 in 25ms (next.js: 1.5ms, application-code: 24ms)
+[WebServer]  GET /api/v1/session 200 in 10ms (next.js: 0.6ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 11ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 14ms (next.js: 0.3ms, application-code: 13ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 12ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 10ms (next.js: 0.3ms, application-code: 10ms)
+[WebServer]  GET /api/v1/session 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 14ms (next.js: 0.5ms, application-code: 14ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 13ms (next.js: 0.2ms, application-code: 13ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 11ms (next.js: 0.2ms, application-code: 11ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 3ms (next.js: 0.5ms, application-code: 2ms)
+[WebServer]  DELETE /api/v1/connectors/google-gmail/account-mapping 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 3ms (next.js: 0.2ms, application-code: 3ms)
+[WebServer]  GET /orders?reviewRef=5fd39a66-47c5-4cc8-9ac5-f7c7df92f57d 200 in 27ms (next.js: 1.6ms, application-code: 25ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /api/v1/purchases/reviews/5fd39a66-47c5-4cc8-9ac5-f7c7df92f57d 200 in 8ms (next.js: 1.6ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/reviews/5fd39a66-47c5-4cc8-9ac5-f7c7df92f57d 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✓  1 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:646:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen (7.5s)
+  1 passed (11.1s)
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 4530
+[WebServer]
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:4530
+[WebServer] - Network:       http://127.0.0.1:4530
+[WebServer] ✓ Ready in 155ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer]  GET /login 200 in 116ms (next.js: 41ms, application-code: 75ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 322ms (next.js: 67ms, application-code: 255ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 571ms (next.js: 516ms, application-code: 55ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 1.7ms, application-code: 56ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.5ms, application-code: 54ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 51ms (next.js: 0.4ms, application-code: 51ms)
+Running 1 test using 1 worker
+[WebServer]  GET /integrations 200 in 470ms (next.js: 347ms, application-code: 123ms)
+[WebServer]  GET /manifest.webmanifest 200 in 12ms (next.js: 7ms, application-code: 5ms)
+[WebServer]  GET /api/v1/session 200 in 70ms (next.js: 12ms, application-code: 58ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 55ms (next.js: 12ms, application-code: 43ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 53ms (next.js: 12ms, application-code: 41ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 39ms (next.js: 12ms, application-code: 27ms)
+[WebServer]  GET /api/v1/session 200 in 24ms (next.js: 0.5ms, application-code: 24ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 19ms (next.js: 13ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 14ms (next.js: 0.4ms, application-code: 13ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 27ms (next.js: 0.3ms, application-code: 27ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 24ms (next.js: 0.8ms, application-code: 24ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 21ms (next.js: 0.3ms, application-code: 21ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 18ms (next.js: 12ms, application-code: 7ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 4ms (next.js: 0.7ms, application-code: 3ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 201 in 18ms (next.js: 12ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /integrations 200 in 27ms (next.js: 1.9ms, application-code: 25ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.6ms, application-code: 2ms)
+[WebServer]  GET /api/v1/session 200 in 16ms (next.js: 0.5ms, application-code: 15ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 22ms (next.js: 0.8ms, application-code: 21ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 20ms (next.js: 0.5ms, application-code: 20ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 15ms (next.js: 0.6ms, application-code: 15ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 11ms (next.js: 0.5ms, application-code: 10ms)
+[WebServer]  GET /api/v1/session 200 in 8ms (next.js: 0.6ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 20ms (next.js: 0.7ms, application-code: 20ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 18ms (next.js: 0.7ms, application-code: 17ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 16ms (next.js: 0.6ms, application-code: 15ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 11ms (next.js: 0.4ms, application-code: 11ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /orders?reviewRef=00bd88dc-4f76-462a-8006-f731ab4b0259 200 in 11ms (next.js: 0.9ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 19ms (next.js: 12ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/purchases/reviews/00bd88dc-4f76-462a-8006-f731ab4b0259 200 in 543ms (next.js: 531ms, application-code: 12ms)
+[WebServer]  GET /api/v1/purchases/reviews/00bd88dc-4f76-462a-8006-f731ab4b0259 200 in 529ms (next.js: 517ms, application-code: 12ms)
+[WebServer]  GET /api/v1/purchases/reviews/00bd88dc-4f76-462a-8006-f731ab4b0259/orders/e9d0d817-56d4-4db3-bfc3-4d06628140f5/items 200 in 543ms (next.js: 535ms, application-code: 8ms)
+[WebServer]  POST /api/v1/purchases/orders/e9d0d817-56d4-4db3-bfc3-4d06628140f5/confirm 200 in 535ms (next.js: 528ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /integrations 200 in 37ms (next.js: 1.5ms, application-code: 36ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer]  GET /api/v1/session 200 in 10ms (next.js: 0.5ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 15ms (next.js: 0.5ms, application-code: 15ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 17ms (next.js: 0.9ms, application-code: 16ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 14ms (next.js: 0.6ms, application-code: 13ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 9ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/session 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 9ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 9ms (next.js: 0.9ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 10ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 8ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 4ms (next.js: 0.6ms, application-code: 3ms)
+[WebServer]  GET /actions 200 in 11ms (next.js: 3ms, application-code: 8ms)
+[WebServer]  GET /api/v1/actions 200 in 25ms (next.js: 12ms, application-code: 13ms)
+[WebServer]  GET /api/v1/actions 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /returns 200 in 27ms (next.js: 1.7ms, application-code: 26ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.7ms, application-code: 1.8ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 23ms (next.js: 15ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /orders?reviewRef=00bd88dc-4f76-462a-8006-f731ab4b0259 200 in 22ms (next.js: 0.4ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 7ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 6ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews/00bd88dc-4f76-462a-8006-f731ab4b0259 200 in 12ms (next.js: 1.7ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/reviews/00bd88dc-4f76-462a-8006-f731ab4b0259 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /integrations 200 in 22ms (next.js: 1.4ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 2ms)
+[WebServer]  GET /api/v1/session 200 in 10ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 10ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 11ms (next.js: 0.3ms, application-code: 11ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 10ms (next.js: 0.3ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 7ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/session 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 11ms (next.js: 0.3ms, application-code: 11ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 11ms (next.js: 0.7ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 12ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 12ms (next.js: 0.3ms, application-code: 12ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 7ms (next.js: 1.0ms, application-code: 6ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  DELETE /api/v1/connectors/google-gmail/account-mapping 200 in 9ms (next.js: 0.6ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 7ms (next.js: 0.6ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 5ms (next.js: 0.7ms, application-code: 5ms)
+[WebServer]  GET /orders?reviewRef=00bd88dc-4f76-462a-8006-f731ab4b0259 200 in 21ms (next.js: 1.4ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2.0ms (next.js: 0.3ms, application-code: 1.6ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 5ms (next.js: 0.7ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews/00bd88dc-4f76-462a-8006-f731ab4b0259 200 in 5ms (next.js: 1.6ms, application-code: 4ms)
+[WebServer]  GET /api/v1/purchases/reviews/00bd88dc-4f76-462a-8006-f731ab4b0259 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+  ✓  1 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:646:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen (7.9s)
+  1 passed (11.2s)
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 4540
+[WebServer]
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:4540
+[WebServer] - Network:       http://127.0.0.1:4540
+[WebServer] ✓ Ready in 154ms
+[WebServer] ✓ Running next.config.ts took 18ms
+[WebServer]
+[WebServer]  GET /login 200 in 115ms (next.js: 41ms, application-code: 74ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 337ms (next.js: 67ms, application-code: 270ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 580ms (next.js: 526ms, application-code: 54ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 1.6ms, application-code: 56ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.5ms, application-code: 54ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 52ms (next.js: 0.4ms, application-code: 51ms)
+Running 1 test using 1 worker
+[WebServer]  GET /integrations 200 in 465ms (next.js: 343ms, application-code: 122ms)
+[WebServer]  GET /api/v1/session 200 in 68ms (next.js: 13ms, application-code: 56ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 53ms (next.js: 12ms, application-code: 41ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 53ms (next.js: 12ms, application-code: 41ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 39ms (next.js: 12ms, application-code: 27ms)
+[WebServer]  GET /api/v1/session 200 in 23ms (next.js: 0.4ms, application-code: 22ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 19ms (next.js: 13ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 13ms (next.js: 0.6ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 11ms (next.js: 0.3ms, application-code: 11ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 9ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 18ms (next.js: 12ms, application-code: 6ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 201 in 19ms (next.js: 13ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 4ms (next.js: 0.2ms, application-code: 3ms)
+[WebServer]  GET /integrations 200 in 29ms (next.js: 1.6ms, application-code: 27ms)
+[WebServer]  GET /api/v1/session 200 in 15ms (next.js: 0.4ms, application-code: 15ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 17ms (next.js: 0.3ms, application-code: 17ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 15ms (next.js: 0.4ms, application-code: 15ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 13ms (next.js: 0.3ms, application-code: 13ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/session 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 13ms (next.js: 0.8ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 12ms (next.js: 0.5ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 12ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 10ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /orders?reviewRef=0fc3dda5-2698-460f-8fc2-65f01ff69bb0 200 in 16ms (next.js: 2ms, application-code: 14ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 19ms (next.js: 12ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /api/v1/purchases/reviews/0fc3dda5-2698-460f-8fc2-65f01ff69bb0 200 in 518ms (next.js: 508ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/reviews/0fc3dda5-2698-460f-8fc2-65f01ff69bb0 200 in 505ms (next.js: 494ms, application-code: 11ms)
+[WebServer]  GET /api/v1/purchases/reviews/0fc3dda5-2698-460f-8fc2-65f01ff69bb0/orders/cfea4b8b-96f7-46c5-a3c0-03dd408ef901/items 200 in 528ms (next.js: 523ms, application-code: 5ms)
+[WebServer]  POST /api/v1/purchases/orders/cfea4b8b-96f7-46c5-a3c0-03dd408ef901/confirm 200 in 523ms (next.js: 515ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /integrations 200 in 29ms (next.js: 2ms, application-code: 27ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 16ms (next.js: 0.5ms, application-code: 15ms)
+[WebServer]  GET /api/v1/session 200 in 16ms (next.js: 0.4ms, application-code: 16ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 14ms (next.js: 0.8ms, application-code: 13ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 11ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/session 200 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 11ms (next.js: 0.3ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 9ms (next.js: 0.2ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /actions 200 in 11ms (next.js: 2ms, application-code: 8ms)
+[WebServer]  GET /api/v1/actions 200 in 21ms (next.js: 12ms, application-code: 9ms)
+[WebServer]  GET /api/v1/actions 200 in 7ms (next.js: 0.2ms, application-code: 6ms)
+[WebServer]  GET /returns 200 in 30ms (next.js: 1.7ms, application-code: 29ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 20ms (next.js: 13ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /orders?reviewRef=0fc3dda5-2698-460f-8fc2-65f01ff69bb0 200 in 24ms (next.js: 1.5ms, application-code: 22ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/purchases/reviews/0fc3dda5-2698-460f-8fc2-65f01ff69bb0 200 in 13ms (next.js: 1.8ms, application-code: 11ms)
+[WebServer]  GET /api/v1/purchases/reviews/0fc3dda5-2698-460f-8fc2-65f01ff69bb0 200 in 6ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer]  GET /integrations 200 in 23ms (next.js: 0.4ms, application-code: 23ms)
+[WebServer]  GET /api/v1/session 200 in 13ms (next.js: 0.4ms, application-code: 13ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 12ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 13ms (next.js: 0.4ms, application-code: 13ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 14ms (next.js: 0.6ms, application-code: 14ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 14ms (next.js: 0.6ms, application-code: 13ms)
+[WebServer]  GET /api/v1/session 200 in 11ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 8ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 7ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  DELETE /api/v1/connectors/google-gmail/account-mapping 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /orders?reviewRef=0fc3dda5-2698-460f-8fc2-65f01ff69bb0 200 in 23ms (next.js: 1.6ms, application-code: 21ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/purchases/reviews/0fc3dda5-2698-460f-8fc2-65f01ff69bb0 200 in 9ms (next.js: 1.5ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/reviews/0fc3dda5-2698-460f-8fc2-65f01ff69bb0 200 in 6ms (next.js: 0.3ms, application-code: 6ms)
+  ✓  1 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:646:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen (7.8s)
+  1 passed (11.1s)
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 4550
+[WebServer]
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:4550
+[WebServer] - Network:       http://127.0.0.1:4550
+[WebServer] ✓ Ready in 167ms
+[WebServer] ✓ Running next.config.ts took 19ms
+[WebServer]
+[WebServer]  GET /login 200 in 125ms (next.js: 45ms, application-code: 80ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 366ms (next.js: 79ms, application-code: 287ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 586ms (next.js: 527ms, application-code: 59ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 61ms (next.js: 1.8ms, application-code: 59ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 0.5ms, application-code: 56ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.4ms, application-code: 54ms)
+Running 1 test using 1 worker
+[WebServer]  GET /integrations 200 in 514ms (next.js: 380ms, application-code: 134ms)
+[WebServer]  GET /manifest.webmanifest 200 in 13ms (next.js: 8ms, application-code: 4ms)
+[WebServer]  GET /api/v1/session 200 in 85ms (next.js: 13ms, application-code: 72ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 73ms (next.js: 13ms, application-code: 60ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 57ms (next.js: 12ms, application-code: 45ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 40ms (next.js: 12ms, application-code: 28ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 24ms (next.js: 12ms, application-code: 11ms)
+[WebServer]  GET /api/v1/session 200 in 6ms (next.js: 0.6ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 32ms (next.js: 0.4ms, application-code: 31ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 30ms (next.js: 0.4ms, application-code: 30ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 25ms (next.js: 0.4ms, application-code: 25ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 23ms (next.js: 0.5ms, application-code: 23ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 20ms (next.js: 13ms, application-code: 7ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 201 in 20ms (next.js: 13ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 7ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /integrations 200 in 28ms (next.js: 1.9ms, application-code: 26ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.6ms, application-code: 2ms)
+[WebServer]  GET /api/v1/session 200 in 22ms (next.js: 0.5ms, application-code: 22ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 20ms (next.js: 0.3ms, application-code: 20ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 21ms (next.js: 0.5ms, application-code: 20ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 17ms (next.js: 1.0ms, application-code: 16ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 9ms (next.js: 0.7ms, application-code: 9ms)
+[WebServer]  GET /api/v1/session 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 19ms (next.js: 1.3ms, application-code: 17ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 18ms (next.js: 0.4ms, application-code: 18ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 17ms (next.js: 0.5ms, application-code: 16ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 12ms (next.js: 0.5ms, application-code: 11ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /orders?reviewRef=c192567b-a79a-4498-b837-e0b6309eefb5 200 in 12ms (next.js: 0.9ms, application-code: 11ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 21ms (next.js: 13ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/purchases/reviews/c192567b-a79a-4498-b837-e0b6309eefb5 200 in 537ms (next.js: 525ms, application-code: 11ms)
+[WebServer]  GET /api/v1/purchases/reviews/c192567b-a79a-4498-b837-e0b6309eefb5 200 in 522ms (next.js: 511ms, application-code: 12ms)
+[WebServer]  GET /api/v1/purchases/reviews/c192567b-a79a-4498-b837-e0b6309eefb5/orders/4be1f895-d53c-4d85-a2ed-d10360328784/items 200 in 546ms (next.js: 540ms, application-code: 6ms)
+[WebServer]  POST /api/v1/purchases/orders/4be1f895-d53c-4d85-a2ed-d10360328784/confirm 200 in 541ms (next.js: 532ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /integrations 200 in 44ms (next.js: 1.6ms, application-code: 42ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 2ms)
+[WebServer]  GET /api/v1/session 200 in 15ms (next.js: 0.5ms, application-code: 15ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 22ms (next.js: 0.7ms, application-code: 21ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 20ms (next.js: 0.4ms, application-code: 19ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 14ms (next.js: 0.5ms, application-code: 14ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 10ms (next.js: 0.8ms, application-code: 9ms)
+[WebServer]  GET /api/v1/session 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 14ms (next.js: 0.3ms, application-code: 14ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 15ms (next.js: 0.5ms, application-code: 14ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 11ms (next.js: 0.4ms, application-code: 11ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 12ms (next.js: 0.3ms, application-code: 12ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 9ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 5ms (next.js: 0.6ms, application-code: 4ms)
+[WebServer]  GET /actions 200 in 12ms (next.js: 3ms, application-code: 9ms)
+[WebServer]  GET /api/v1/actions 200 in 24ms (next.js: 12ms, application-code: 11ms)
+[WebServer]  GET /api/v1/actions 200 in 9ms (next.js: 0.3ms, application-code: 8ms)
+[WebServer]  GET /returns 200 in 28ms (next.js: 1.6ms, application-code: 27ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.8ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 20ms (next.js: 13ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /orders?reviewRef=c192567b-a79a-4498-b837-e0b6309eefb5 200 in 25ms (next.js: 0.4ms, application-code: 24ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.7ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 6ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/purchases/reviews/c192567b-a79a-4498-b837-e0b6309eefb5 200 in 11ms (next.js: 2ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/reviews/c192567b-a79a-4498-b837-e0b6309eefb5 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /integrations 200 in 24ms (next.js: 1.6ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 7ms (next.js: 0.7ms, application-code: 6ms)
+[WebServer]  GET /api/v1/session 200 in 11ms (next.js: 0.4ms, application-code: 11ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 13ms (next.js: 0.8ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 11ms (next.js: 0.4ms, application-code: 11ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 13ms (next.js: 0.4ms, application-code: 13ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 12ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /api/v1/session 200 in 10ms (next.js: 0.5ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 13ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 8ms (next.js: 0.7ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 10ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  DELETE /api/v1/connectors/google-gmail/account-mapping 200 in 9ms (next.js: 0.7ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 7ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /orders?reviewRef=c192567b-a79a-4498-b837-e0b6309eefb5 200 in 22ms (next.js: 1.6ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 8ms (next.js: 0.7ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/purchases/reviews/c192567b-a79a-4498-b837-e0b6309eefb5 200 in 11ms (next.js: 1.8ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/reviews/c192567b-a79a-4498-b837-e0b6309eefb5 200 in 5ms (next.js: 0.6ms, application-code: 4ms)
+  ✓  1 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:646:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen (7.3s)
+  1 passed (11.0s)
+[WebServer] (node:26636) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26646) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26669) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26740) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26753) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:26754) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26767) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26781) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26782) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26784) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26785) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26788) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26789) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26793) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26794) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26795) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26796) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26797) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26834) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26840) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26842) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26843) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26846) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:26847) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26871) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26874) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26878) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26880) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26952) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26953) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26955) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26958) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26959) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26960) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26961) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26996) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27002) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27005) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27014) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27016) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:27025) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27034) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27039) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27040) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27041) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27044) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27046) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27049) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27053) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27066) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27083) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27163) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27183) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27330) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27350) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27422) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27630) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27701) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:27773) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28044) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28220) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28290) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28454) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28660) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28807) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28878) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28901) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28910) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28956) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28968) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)

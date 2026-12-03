@@ -1,0 +1,351 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --project=chromium-desktop --project=webkit-desktop --project=chromium-mobile --project=webkit-mobile tests/e2e/gmail-import-review.spec.mjs tests/e2e/outlook-connector.spec.mjs --workers=1
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer] (node:78408) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:78407) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:4063
+[WebServer] - Network:       http://127.0.0.1:4063
+[WebServer] ✓ Ready in 60ms
+[WebServer] ✓ Running next.config.ts took 17ms
+
+Running 7 tests using 1 worker
+
+(node:78412) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:429:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (2.2s)
+  ✓  2 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:595:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen (2.6s)
+  ✓  3 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:727:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry (520ms)
+  ✓  4 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:791:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary (368ms)
+  ✓  5 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:832:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry (1.1s)
+  ✓  6 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:989:1 › T-PL035-SOURCE-REGISTER-02 PL035: owner can inspect source authority, scope, cost and coverage in one private disclosure (438ms)
+  ✘  7 [chromium-desktop] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth (5.6s)
+
+
+  1) [chromium-desktop] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: 'No Gmail connection' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: 'No Gmail connection' }) with timeout 5000ms
+      - waiting for getByRole('heading', { name: 'No Gmail connection' })
+
+
+      53 |   await page.goto('/integrations');
+      54 |   await Promise.all([gmailStatusLoaded, gmailImportsLoaded]);
+    > 55 |   await expect(page.getByRole('heading', { name: 'No Gmail connection' })).toBeVisible();
+         |                                                                            ^
+      56 |   await expect(page.getByRole('heading', { name: 'No matching messages imported' })).toBeVisible();
+      57 |   const connector = page.getByTestId('outlook-connector');
+      58 |   await expect(connector.getByRole('heading', { name: 'Outlook Inbox' })).toBeVisible();
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/outlook-connector.spec.mjs:55:76
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-chromium-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-desktop] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth
+  6 passed (14.9s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer] (node:80278) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:80277) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:4073
+[WebServer] - Network:       http://127.0.0.1:4073
+[WebServer] ✓ Ready in 62ms
+[WebServer] ✓ Running next.config.ts took 17ms
+
+Running 7 tests using 1 worker
+
+(node:80381) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:429:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (2.4s)
+  ✓  2 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:595:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen (3.1s)
+  ✓  3 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:727:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry (732ms)
+  ✓  4 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:791:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary (609ms)
+  ✘  5 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:832:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry (1.5s)
+  -  6 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:989:1 › T-PL035-SOURCE-REGISTER-02 PL035: owner can inspect source authority, scope, cost and coverage in one private disclosure
+(node:80911) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  7 [webkit-desktop] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth (5.8s)
+
+
+  1) [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:832:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: getByRole('region', { name: 'Cross-check an Amazon archive' }).locator('.source-coverage-form')
+      357 pixels (ratio 0.01 of all image pixels) are different.
+
+      Snapshot: purchase-source-coverage-form.png
+
+    Call log:
+      - Expect "toHaveScreenshot(purchase-source-coverage-form.png)" getByRole('region', { name: 'Cross-check an Amazon archive' }).locator('.source-coverage-form') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for getByRole('region', { name: 'Cross-check an Amazon archive' }).locator('.source-coverage-form')
+        - locator resolved to <form class="source-coverage-form">…</form>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - 357 pixels (ratio 0.01 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for getByRole('region', { name: 'Cross-check an Amazon archive' }).locator('.source-coverage-form')
+        - locator resolved to <form class="source-coverage-form">…</form>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - 357 pixels (ratio 0.01 of all image pixels) are different.
+
+
+      980 |   });
+      981 |   await expect(coverageForm).toBeInViewport();
+    > 982 |   await expect(coverageForm).toHaveScreenshot("purchase-source-coverage-form.png", { animations: "disabled", caret: "hide" });
+          |                              ^
+      983 |   await expect(reportSummary).toHaveScreenshot("purchase-source-coverage-summary.png", { animations: "disabled", caret: "hide" });
+      984 |   await expect(coverage.locator(".source-coverage-differences")).toHaveScreenshot("purchase-source-coverage-differences.png", { animations: "disabled", caret: "hide" });
+      985 |   await activateControl(page, coverage.getByRole("button", { name: "Hide differences" }), testInfo.project.name);
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/gmail-import-review.spec.mjs:982:30
+
+    attachment #1: purchase-source-coverage-form (image/png) ───────────────────────────────────────
+    Expected: tests/e2e/gmail-import-review.spec.mjs-snapshots/purchase-source-coverage-form-webkit-desktop-darwin.png
+    Received: evidence/playwright-results/webkit-desktop/gmail-import-review-T-PL05-b0619-routine-date-or-order-entry-webkit-desktop/purchase-source-coverage-form-actual.png
+    Diff:     evidence/playwright-results/webkit-desktop/gmail-import-review-T-PL05-b0619-routine-date-or-order-entry-webkit-desktop/purchase-source-coverage-form-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/gmail-import-review-T-PL05-b0619-routine-date-or-order-entry-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/gmail-import-review-T-PL05-b0619-routine-date-or-order-entry-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop/gmail-import-review-T-PL05-b0619-routine-date-or-order-entry-webkit-desktop/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/gmail-import-review-T-PL05-b0619-routine-date-or-order-entry-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/gmail-import-review-T-PL05-b0619-routine-date-or-order-entry-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit-desktop] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: 'No Gmail connection' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: 'No Gmail connection' }) with timeout 5000ms
+      - waiting for getByRole('heading', { name: 'No Gmail connection' })
+
+
+      53 |   await page.goto('/integrations');
+      54 |   await Promise.all([gmailStatusLoaded, gmailImportsLoaded]);
+    > 55 |   await expect(page.getByRole('heading', { name: 'No Gmail connection' })).toBeVisible();
+         |                                                                            ^
+      56 |   await expect(page.getByRole('heading', { name: 'No matching messages imported' })).toBeVisible();
+      57 |   const connector = page.getByTestId('outlook-connector');
+      58 |   await expect(connector.getByRole('heading', { name: 'Outlook Inbox' })).toBeVisible();
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/outlook-connector.spec.mjs:55:76
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-webkit-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:832:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry
+    [webkit-desktop] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth
+  1 did not run
+  4 passed (16.7s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer] (node:81136) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:81135) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:4083
+[WebServer] - Network:       http://127.0.0.1:4083
+[WebServer] ✓ Ready in 87ms
+[WebServer] ✓ Running next.config.ts took 18ms
+
+Running 7 tests using 1 worker
+
+(node:81139) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:429:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (2.4s)
+  ✓  2 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:595:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen (2.8s)
+  ✓  3 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:727:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry (538ms)
+  ✓  4 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:791:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary (404ms)
+  ✓  5 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:832:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry (1.3s)
+  ✓  6 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:989:1 › T-PL035-SOURCE-REGISTER-02 PL035: owner can inspect source authority, scope, cost and coverage in one private disclosure (438ms)
+  ✘  7 [chromium-mobile] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth (5.5s)
+
+
+  1) [chromium-mobile] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: 'No Gmail connection' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: 'No Gmail connection' }) with timeout 5000ms
+      - waiting for getByRole('heading', { name: 'No Gmail connection' })
+
+
+      53 |   await page.goto('/integrations');
+      54 |   await Promise.all([gmailStatusLoaded, gmailImportsLoaded]);
+    > 55 |   await expect(page.getByRole('heading', { name: 'No Gmail connection' })).toBeVisible();
+         |                                                                            ^
+      56 |   await expect(page.getByRole('heading', { name: 'No matching messages imported' })).toBeVisible();
+      57 |   const connector = page.getByTestId('outlook-connector');
+      58 |   await expect(connector.getByRole('heading', { name: 'Outlook Inbox' })).toBeVisible();
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/outlook-connector.spec.mjs:55:76
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-mobile/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-chromium-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-mobile] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth
+  6 passed (15.5s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer] (node:81278) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:81277) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:4093
+[WebServer] - Network:       http://127.0.0.1:4093
+[WebServer] ✓ Ready in 62ms
+[WebServer] ✓ Running next.config.ts took 17ms
+
+Running 7 tests using 1 worker
+
+(node:81282) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:429:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (2.1s)
+  ✓  2 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:595:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen (2.5s)
+  ✓  3 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:727:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry (661ms)
+  ✓  4 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:791:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary (525ms)
+  ✓  5 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:832:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry (1.2s)
+  ✓  6 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:989:1 › T-PL035-SOURCE-REGISTER-02 PL035: owner can inspect source authority, scope, cost and coverage in one private disclosure (513ms)
+  ✘  7 [webkit-mobile] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth (5.5s)
+
+
+  1) [webkit-mobile] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: 'No Gmail connection' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: 'No Gmail connection' }) with timeout 5000ms
+      - waiting for getByRole('heading', { name: 'No Gmail connection' })
+
+
+      53 |   await page.goto('/integrations');
+      54 |   await Promise.all([gmailStatusLoaded, gmailImportsLoaded]);
+    > 55 |   await expect(page.getByRole('heading', { name: 'No Gmail connection' })).toBeVisible();
+         |                                                                            ^
+      56 |   await expect(page.getByRole('heading', { name: 'No matching messages imported' })).toBeVisible();
+      57 |   const connector = page.getByTestId('outlook-connector');
+      58 |   await expect(connector.getByRole('heading', { name: 'Outlook Inbox' })).toBeVisible();
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/outlook-connector.spec.mjs:55:76
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-mobile/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-webkit-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-mobile/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-mobile] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth
+  6 passed (15.1s)

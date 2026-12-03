@@ -1,0 +1,71 @@
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:60456) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:60681) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 3.6s
+[WebServer] ✓ Running next.config.ts took 122ms
+[WebServer]
+[WebServer]  GET / 307 in 4.0s (next.js: 152ms, application-code: 3.8s)
+[WebServer]  GET /login 200 in 172ms (next.js: 133ms, application-code: 39ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 526ms (next.js: 104ms, application-code: 421ms)
+[WebServer] (node:61814) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 7.0s (next.js: 6.8s, application-code: 119ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 129ms (next.js: 8ms, application-code: 121ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 91ms (next.js: 1.1ms, application-code: 90ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 91ms (next.js: 0.7ms, application-code: 91ms)
+
+Running 1 test using 1 worker
+
+[WebServer] (node:62157) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:62300) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ✓ Finished filesystem cache database compaction in 12.3s
+  ✘  1 [webkit-desktop] › tests/e2e/wallet-closure.spec.mjs:184:1 › CX013: a changed closed account keeps its late refund linked without reopening lifecycle (2.2m)
+
+
+  1) [webkit-desktop] › tests/e2e/wallet-closure.spec.mjs:184:1 › CX013: a changed closed account keeps its late refund linked without reopening lifecycle
+
+    Test timeout of 120000ms exceeded.
+
+    Error: page.goto: Test timeout of 120000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:3100/wallet/closure", waiting until "load"
+
+
+      13 |
+      14 | async function openPrivateClosureReview(page) {
+    > 15 |   await page.goto('/wallet/closure');
+         |              ^
+      16 |   if (await page.getByRole('heading', { name: 'Sign in', exact: true }).count()) {
+      17 |     await page.getByLabel('Email').fill('owner@familyos.test');
+      18 |     await page.getByLabel('Password').fill('Synthetic-Local-Only-Password-001!');
+        at openPrivateClosureReview ($OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-closure.spec.mjs:15:14)
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-closure.spec.mjs:186:9
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/wallet-closure-CX013-a-cha-b6cec-without-reopening-lifecycle-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop/wallet-closure-CX013-a-cha-b6cec-without-reopening-lifecycle-webkit-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/wallet-closure-CX013-a-cha-b6cec-without-reopening-lifecycle-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/wallet-closure-CX013-a-cha-b6cec-without-reopening-lifecycle-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-desktop] › tests/e2e/wallet-closure.spec.mjs:184:1 › CX013: a changed closed account keeps its late refund linked without reopening lifecycle

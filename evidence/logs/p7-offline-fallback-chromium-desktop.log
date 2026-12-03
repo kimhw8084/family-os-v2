@@ -1,0 +1,39 @@
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3127
+[WebServer]
+[WebServer] (node:70657) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:70658) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3127
+[WebServer] - Network:       http://127.0.0.1:3127
+[WebServer] ✓ Ready in 179ms
+[WebServer] ✓ Running next.config.ts took 18ms
+[WebServer]
+[WebServer] (node:70663) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 526ms (next.js: 100ms, application-code: 425ms)
+[WebServer]  GET /login 200 in 19ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 167ms (next.js: 68ms, application-code: 99ms)
+[WebServer] (node:70675) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 603ms (next.js: 545ms, application-code: 58ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 1.7ms, application-code: 55ms)
+[WebServer] (node:70677) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 0.4ms, application-code: 57ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.4ms, application-code: 53ms)
+
+Running 1 test using 1 worker
+
+(node:70680) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 200 in 22ms (next.js: 0.9ms, application-code: 21ms)
+[WebServer]  GET / 200 in 21ms (next.js: 0.4ms, application-code: 20ms)
+  ✓  1 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:88:3 › Family OS screen contracts › offline navigation shows a generic private-data-unavailable page (641ms)
+
+  1 passed (5.0s)

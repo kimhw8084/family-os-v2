@@ -1,0 +1,24 @@
+✔ PL001, PL002, PL003: private household, bound single-use invite, expiry, and session revocation (43.762542ms)
+✔ PL006, PL007, PL008, PL010, PL012: private-by-default record sharing, field allowlist, scoped grant, expiry via revoke, and 404 concealment (15.671417ms)
+✔ PL003, PL010: every entity lookup rechecks active membership and session epoch (6.355375ms)
+✔ PL014, PL022: member removal transfers open action metadata and revokes the former member grants (10.934542ms)
+✔ PL002, PL006, PL010, PL013: household admin views are scoped and invitation tokens are shown once then revocable (10.19425ms)
+✔ PL079, PL086: foreign keys, scoped indexes, and append-only audit history are enforced (6.105542ms)
+✔ PL086: database files and their parent directories are owner-only, with symlink and hard-link paths rejected (17.987583ms)
+✔ W-PERSIST-001: create, read, update, replay, and stale writes use encrypted payloads and stable versions (49.104792ms)
+✔ W-PERSIST-008 / PL086: wallet persistence uses the real platform AES-GCM cryptor and owner-bound AAD (12.344667ms)
+✔ W-PERSIST-002: records start private and household summary sharing returns only the owner-approved summary (8.9095ms)
+✔ W-PERSIST-003: full-record grants are checked on each read and stop working when revoked (9.5815ms)
+✔ W-PERSIST-009 / PL007: member-scoped summary grants expose only the approved fields and revoke immediately (8.255417ms)
+✔ W-PERSIST-004: revoked membership and foreign-household lookups cannot read or write the record (7.089417ms)
+✔ W-PERSIST-005: prohibited financial identifiers, credentials, malformed shapes, and oversized values fail before persistence (10.492333ms)
+✔ W-PERSIST-006: authenticated context binds purpose, household, owner, record, and schema version (14.142167ms)
+✔ W-PERSIST-007: migration constraints accept only the platform encrypted envelope and records are retained (8.668208ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 227.812417

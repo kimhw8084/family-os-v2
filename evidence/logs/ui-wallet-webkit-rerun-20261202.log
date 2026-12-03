@@ -1,0 +1,586 @@
+
+=== Playwright webkit-desktop / wallet-benefits-spec with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:63213) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:63227) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 164ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer]  GET /login 200 in 116ms (next.js: 41ms, application-code: 75ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 399ms (next.js: 70ms, application-code: 329ms)
+[WebServer]  POST /api/v1/household/invites 201 in 18ms (next.js: 13ms, application-code: 6ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:63297) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 574ms (next.js: 519ms, application-code: 54ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 1.7ms, application-code: 54ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:63339) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.3ms, application-code: 53ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 52ms (next.js: 0.3ms, application-code: 52ms)
+
+Running 1 test using 1 worker
+
+(node:63364) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Initial browser cookie names: [{"name":"family-os.session_token","domain":"127.0.0.1","secure":false,"sameSite":"Strict"}]
+[WebServer]  POST /api/v1/wallet/records 201 in 33ms (next.js: 14ms, application-code: 19ms)
+[WebServer]  POST /api/v1/wallet/benefits 422 in 18ms (next.js: 13ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/benefits 400 in 7ms (next.js: 0.3ms, application-code: 7ms)
+Wallet route auth cookie: {"present":true,"domain":"127.0.0.1","secure":false,"sameSite":"Strict"}
+[WebServer] (node:63441) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/benefits 200 in 493ms (next.js: 372ms, application-code: 120ms)
+[WebServer]  GET /manifest.webmanifest 200 in 15ms (next.js: 9ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 13ms (next.js: 0.5ms, application-code: 13ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 11ms (next.js: 0.3ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 8ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 11ms (next.js: 5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 11ms (next.js: 0.4ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 9ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 12ms (next.js: 0.5ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 8ms (next.js: 0.6ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 11ms (next.js: 0.4ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 10ms (next.js: 0.3ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 6ms (next.js: 0.7ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=200 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 400 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 7ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/benefits 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 404 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /api/v1/wallet/benefits 401 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage 401 in 1.5ms (next.js: 0.3ms, application-code: 1.2ms)
+[WebServer]  POST /api/v1/wallet/benefits 401 in 1.7ms (next.js: 0.3ms, application-code: 1.4ms)
+[WebServer]  POST /api/auth/sign-in/email 200 in 56ms (next.js: 1.7ms, application-code: 54ms)
+[WebServer]  GET /api/v1/wallet/benefits 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 404 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/benefits 404 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/benefits 403 in 1.8ms (next.js: 0.3ms, application-code: 1.4ms)
+[WebServer] (node:63522) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-desktop] › tests/e2e/wallet-benefits.spec.mjs:77:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed (2.8s)
+
+  1 passed (5.5s)
+
+=== Playwright webkit-desktop / wallet-rewards-spec with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:63600) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:63613) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 143ms
+[WebServer] ✓ Running next.config.ts took 16ms
+[WebServer]
+[WebServer]  GET /login 200 in 115ms (next.js: 41ms, application-code: 74ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 345ms (next.js: 68ms, application-code: 277ms)
+[WebServer]  POST /api/v1/household/invites 201 in 18ms (next.js: 12ms, application-code: 6ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:63676) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 572ms (next.js: 518ms, application-code: 55ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 1.7ms, application-code: 54ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:63717) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.3ms, application-code: 54ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 52ms (next.js: 0.3ms, application-code: 52ms)
+
+Running 1 test using 1 worker
+
+(node:63732) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/rewards 200 in 21ms (next.js: 13ms, application-code: 8ms)
+[WebServer]  POST /api/v1/wallet/rewards 400 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/rewards 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/rewards 403 in 1.5ms (next.js: 0.3ms, application-code: 1.2ms)
+[WebServer]  POST /api/v1/wallet/rewards 422 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /api/v1/wallet/rewards 401 in 1.6ms (next.js: 0.3ms, application-code: 1.3ms)
+[WebServer]  POST /api/v1/wallet/rewards 401 in 1.9ms (next.js: 0.3ms, application-code: 1.5ms)
+[WebServer]  GET /wallet/rewards 200 in 168ms (next.js: 59ms, application-code: 109ms)
+[WebServer]  GET /manifest.webmanifest 200 in 11ms (next.js: 8ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 7ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 5ms (next.js: 0.6ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/rewards 201 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 7ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/rewards 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/rewards 201 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/rewards 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/rewards 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /wallet/rewards 200 in 22ms (next.js: 0.4ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 12ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  POST /api/v1/wallet/rewards 201 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/rewards 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 17ms (next.js: 13ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/rewards 400 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /wallet/rewards 200 in 21ms (next.js: 0.3ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.6ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/rewards 201 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 6ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/rewards 200 in 8ms (next.js: 1.3ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/rewards 409 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/rewards 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/rewards 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /api/v1/wallet/rewards 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/auth/sign-in/email 200 in 56ms (next.js: 2.0ms, application-code: 54ms)
+[WebServer]  GET /api/v1/wallet/rewards 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/rewards 404 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /api/v1/wallet/rewards 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:63922) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-desktop] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private (3.2s)
+
+  1 passed (5.8s)
+
+=== Playwright webkit-desktop / wallet-eligibility-renewals-spec with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:64039) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:64045) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 145ms
+[WebServer] ✓ Running next.config.ts took 16ms
+[WebServer]
+[WebServer]  GET /login 200 in 113ms (next.js: 40ms, application-code: 73ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 377ms (next.js: 68ms, application-code: 309ms)
+[WebServer]  POST /api/v1/household/invites 201 in 18ms (next.js: 12ms, application-code: 6ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:64090) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 579ms (next.js: 527ms, application-code: 52ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 1.6ms, application-code: 51ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:64091) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 48ms (next.js: 0.3ms, application-code: 48ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 47ms (next.js: 0.3ms, application-code: 47ms)
+
+Running 1 test using 1 worker
+
+(node:64092) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 33ms (next.js: 14ms, application-code: 19ms)
+[WebServer]  POST /api/v1/wallet/eligibility/applications 201 in 17ms (next.js: 12ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/eligibility/applications 400 in 2ms (next.js: 0.3ms, application-code: 1.8ms)
+[WebServer]  POST /api/v1/wallet/eligibility/evaluations 201 in 18ms (next.js: 12ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/eligibility/evaluations 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/eligibility/evaluations 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/renewals 201 in 16ms (next.js: 12ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/eligibility 401 in 13ms (next.js: 12ms, application-code: 1.8ms)
+[WebServer]  GET /api/v1/wallet/renewals 401 in 1.5ms (next.js: 0.3ms, application-code: 1.2ms)
+[WebServer]  POST /api/v1/wallet/eligibility/applications 401 in 1.6ms (next.js: 0.3ms, application-code: 1.3ms)
+[WebServer]  POST /api/v1/wallet/renewals 401 in 1.6ms (next.js: 0.3ms, application-code: 1.3ms)
+[WebServer]  POST /api/v1/wallet/renewals 403 in 1.2ms (next.js: 0.2ms, application-code: 1.0ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 1.7ms, application-code: 52ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:64104) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:64105) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records/6d47d20c-4a2c-405a-b78a-fef0dcbf77c4 404 in 519ms (next.js: 514ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/renewals 404 in 2ms (next.js: 0.3ms, application-code: 2.0ms)
+[WebServer]  GET /wallet/eligibility 200 in 180ms (next.js: 59ms, application-code: 121ms)
+[WebServer]  GET /manifest.webmanifest 200 in 11ms (next.js: 7ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 10ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 6ms (next.js: 0.8ms, application-code: 5ms)
+[WebServer]  GET /wallet/renewals 200 in 24ms (next.js: 2ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 8ms (next.js: 0.7ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+  ✘  1 [webkit-desktop] › tests/e2e/wallet-eligibility-renewals.spec.ts:52:1 › W-T-R006/R036/R047/R063/R168/R418/R442/R444/R587: private sourced velocity review and owner-only renewal review (2.0s)
+
+
+  1) [webkit-desktop] › tests/e2e/wallet-eligibility-renewals.spec.ts:52:1 › W-T-R006/R036/R047/R063/R168/R418/R442/R444/R587: private sourced velocity review and owner-only renewal review
+
+    ReferenceError: activateControl is not defined
+
+      194 |   }
+      195 |   await expect(form.getByLabel("Exact fee")).toBeHidden();
+    > 196 |   await activateControl(page, evidenceSections.nth(0).locator("summary"), testInfo.project.name);
+          |   ^
+      197 |   await expect(evidenceSections.nth(0)).toHaveAttribute("open", "");
+      198 |   await expect(form.getByLabel("Exact fee")).toBeVisible();
+      199 |   await activateControl(page, evidenceSections.nth(0).locator("summary"), testInfo.project.name);
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/wallet-eligibility-renewals.spec.ts:196:3
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-wallet-eligibility-renewals-spec/wallet-eligibility-renewal-0c3ee-d-owner-only-renewal-review-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-wallet-eligibility-renewals-spec/wallet-eligibility-renewal-0c3ee-d-owner-only-renewal-review-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop-wallet-eligibility-renewals-spec/wallet-eligibility-renewal-0c3ee-d-owner-only-renewal-review-webkit-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-wallet-eligibility-renewals-spec/wallet-eligibility-renewal-0c3ee-d-owner-only-renewal-review-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop-wallet-eligibility-renewals-spec/wallet-eligibility-renewal-0c3ee-d-owner-only-renewal-review-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-desktop] › tests/e2e/wallet-eligibility-renewals.spec.ts:52:1 › W-T-R006/R036/R047/R063/R168/R418/R442/R444/R587: private sourced velocity review and owner-only renewal review
+
+=== Playwright webkit-mobile / wallet-benefits-spec with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3110
+[WebServer]
+[WebServer] (node:64138) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:64144) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 132ms
+[WebServer] ✓ Running next.config.ts took 14ms
+[WebServer]
+[WebServer]  GET /login 200 in 112ms (next.js: 40ms, application-code: 72ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 329ms (next.js: 73ms, application-code: 256ms)
+[WebServer]  POST /api/v1/household/invites 201 in 18ms (next.js: 12ms, application-code: 6ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer] (node:64149) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 563ms (next.js: 508ms, application-code: 55ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 1.7ms, application-code: 51ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:64151) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 48ms (next.js: 0.3ms, application-code: 48ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.3ms, application-code: 1.9ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.3ms, application-code: 1.9ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 48ms (next.js: 0.3ms, application-code: 47ms)
+
+Running 1 test using 1 worker
+
+(node:64152) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Initial browser cookie names: [{"name":"family-os.session_token","domain":"127.0.0.1","secure":false,"sameSite":"Strict"}]
+[WebServer]  POST /api/v1/wallet/records 201 in 32ms (next.js: 14ms, application-code: 18ms)
+[WebServer]  POST /api/v1/wallet/benefits 422 in 17ms (next.js: 13ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits 400 in 7ms (next.js: 0.3ms, application-code: 6ms)
+Wallet route auth cookie: {"present":true,"domain":"127.0.0.1","secure":false,"sameSite":"Strict"}
+[WebServer] (node:64166) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/benefits 200 in 457ms (next.js: 342ms, application-code: 116ms)
+[WebServer]  GET /manifest.webmanifest 200 in 11ms (next.js: 7ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 11ms (next.js: 0.5ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 9ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 12ms (next.js: 5ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 6ms (next.js: 0.9ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 12ms (next.js: 0.4ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 9ms (next.js: 0.6ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.6ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/benefits 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 11ms (next.js: 0.5ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 9ms (next.js: 0.7ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 9ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 19ms (next.js: 0.5ms, application-code: 19ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 12ms (next.js: 0.5ms, application-code: 12ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 7ms (next.js: 0.7ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=200 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 400 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 3ms (next.js: 0.2ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /api/v1/wallet/benefits 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 404 in 2ms (next.js: 0.3ms, application-code: 2.0ms)
+[WebServer]  GET /api/v1/wallet/benefits 401 in 1.5ms (next.js: 0.3ms, application-code: 1.2ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage 401 in 1.2ms (next.js: 0.2ms, application-code: 1.0ms)
+[WebServer]  POST /api/v1/wallet/benefits 401 in 1.2ms (next.js: 0.2ms, application-code: 1.0ms)
+[WebServer]  POST /api/auth/sign-in/email 200 in 52ms (next.js: 1.6ms, application-code: 51ms)
+[WebServer]  GET /api/v1/wallet/benefits 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 404 in 2ms (next.js: 0.3ms, application-code: 2.0ms)
+[WebServer]  POST /api/v1/wallet/benefits 404 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/benefits 403 in 1.7ms (next.js: 0.3ms, application-code: 1.4ms)
+[WebServer] (node:64170) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-mobile] › tests/e2e/wallet-benefits.spec.mjs:77:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed (2.3s)
+
+  1 passed (4.8s)
+
+=== Playwright webkit-mobile / wallet-rewards-spec with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3110
+[WebServer]
+[WebServer] (node:64200) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:64206) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 136ms
+[WebServer] ✓ Running next.config.ts took 15ms
+[WebServer]
+[WebServer]  GET /login 200 in 113ms (next.js: 40ms, application-code: 74ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 363ms (next.js: 70ms, application-code: 293ms)
+[WebServer]  POST /api/v1/household/invites 201 in 19ms (next.js: 13ms, application-code: 6ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:64215) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 587ms (next.js: 536ms, application-code: 51ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 1.7ms, application-code: 52ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:64216) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 51ms (next.js: 0.3ms, application-code: 51ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 47ms (next.js: 0.3ms, application-code: 47ms)
+
+Running 1 test using 1 worker
+
+(node:64217) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/rewards 200 in 23ms (next.js: 15ms, application-code: 8ms)
+[WebServer]  POST /api/v1/wallet/rewards 400 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/rewards 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/rewards 403 in 1.8ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer]  POST /api/v1/wallet/rewards 422 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/rewards 401 in 1.7ms (next.js: 0.3ms, application-code: 1.4ms)
+[WebServer]  POST /api/v1/wallet/rewards 401 in 1.5ms (next.js: 0.3ms, application-code: 1.2ms)
+[WebServer]  GET /wallet/rewards 200 in 166ms (next.js: 61ms, application-code: 104ms)
+[WebServer]  GET /manifest.webmanifest 200 in 11ms (next.js: 8ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 4ms (next.js: 0.7ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/rewards 201 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 7ms (next.js: 0.8ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/rewards 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/rewards 201 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/rewards 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/rewards 201 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /wallet/rewards 200 in 20ms (next.js: 0.3ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 8ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  POST /api/v1/wallet/rewards 201 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/rewards 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 17ms (next.js: 12ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/rewards 400 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /wallet/rewards 200 in 20ms (next.js: 0.3ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 8ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/rewards 201 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/rewards 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/rewards 409 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/rewards 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/rewards 201 in 2ms (next.js: 0.2ms, application-code: 2.0ms)
+[WebServer]  GET /api/v1/wallet/rewards 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-in/email 200 in 53ms (next.js: 1.8ms, application-code: 51ms)
+[WebServer]  GET /api/v1/wallet/rewards 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/rewards 404 in 2ms (next.js: 0.3ms, application-code: 1.9ms)
+[WebServer]  GET /api/v1/wallet/rewards 200 in 1.9ms (next.js: 0.2ms, application-code: 1.6ms)
+[WebServer] (node:64233) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-mobile] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private (2.8s)
+
+  1 passed (5.3s)
+
+=== Playwright webkit-mobile / wallet-eligibility-renewals-spec with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3110
+[WebServer]
+[WebServer] (node:64265) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:64271) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 140ms
+[WebServer] ✓ Running next.config.ts took 15ms
+[WebServer]
+[WebServer]  GET /login 200 in 110ms (next.js: 39ms, application-code: 71ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 335ms (next.js: 74ms, application-code: 261ms)
+[WebServer]  POST /api/v1/household/invites 201 in 18ms (next.js: 12ms, application-code: 6ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:64277) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 574ms (next.js: 520ms, application-code: 54ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 1.6ms, application-code: 52ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:64280) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 49ms (next.js: 0.3ms, application-code: 49ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.3ms, application-code: 2.0ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 50ms (next.js: 0.3ms, application-code: 50ms)
+
+Running 1 test using 1 worker
+
+(node:64281) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 33ms (next.js: 13ms, application-code: 19ms)
+[WebServer]  POST /api/v1/wallet/eligibility/applications 201 in 18ms (next.js: 13ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/eligibility/applications 400 in 2ms (next.js: 0.3ms, application-code: 1.8ms)
+[WebServer]  POST /api/v1/wallet/eligibility/evaluations 201 in 18ms (next.js: 12ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/eligibility/evaluations 201 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/eligibility/evaluations 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/renewals 201 in 17ms (next.js: 12ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/eligibility 401 in 14ms (next.js: 12ms, application-code: 1.9ms)
+[WebServer]  GET /api/v1/wallet/renewals 401 in 1.5ms (next.js: 0.3ms, application-code: 1.2ms)
+[WebServer]  POST /api/v1/wallet/eligibility/applications 401 in 1.5ms (next.js: 0.3ms, application-code: 1.2ms)
+[WebServer]  POST /api/v1/wallet/renewals 401 in 1.6ms (next.js: 0.3ms, application-code: 1.3ms)
+[WebServer]  POST /api/v1/wallet/renewals 403 in 1.5ms (next.js: 0.3ms, application-code: 1.2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 1.6ms, application-code: 52ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:64294) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:64295) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records/12f59272-1eb5-4727-9185-2a98f36a76dc 404 in 514ms (next.js: 510ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 2ms (next.js: 0.3ms, application-code: 1.9ms)
+[WebServer]  POST /api/v1/wallet/renewals 404 in 2ms (next.js: 0.3ms, application-code: 1.8ms)
+[WebServer]  GET /wallet/eligibility 200 in 171ms (next.js: 61ms, application-code: 110ms)
+[WebServer]  GET /manifest.webmanifest 200 in 12ms (next.js: 8ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 9ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /wallet/renewals 200 in 29ms (next.js: 2ms, application-code: 27ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 8ms (next.js: 0.5ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 6ms (next.js: 0.6ms, application-code: 6ms)
+  ✘  1 [webkit-mobile] › tests/e2e/wallet-eligibility-renewals.spec.ts:52:1 › W-T-R006/R036/R047/R063/R168/R418/R442/R444/R587: private sourced velocity review and owner-only renewal review (1.9s)
+
+
+  1) [webkit-mobile] › tests/e2e/wallet-eligibility-renewals.spec.ts:52:1 › W-T-R006/R036/R047/R063/R168/R418/R442/R444/R587: private sourced velocity review and owner-only renewal review
+
+    ReferenceError: activateControl is not defined
+
+      184 |   if (testInfo.project.name.endsWith("mobile")) {
+      185 |     const annualFee = evidenceSections.nth(0);
+    > 186 |     await activateControl(page, annualFee.locator("summary"), testInfo.project.name);
+          |     ^
+      187 |     const amountInput = form.getByLabel("Exact fee");
+      188 |     const amount = await amountInput.boundingBox();
+      189 |     const container = await annualFee.boundingBox();
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/wallet-eligibility-renewals.spec.ts:186:5
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile-wallet-eligibility-renewals-spec/wallet-eligibility-renewal-0c3ee-d-owner-only-renewal-review-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile-wallet-eligibility-renewals-spec/wallet-eligibility-renewal-0c3ee-d-owner-only-renewal-review-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-mobile-wallet-eligibility-renewals-spec/wallet-eligibility-renewal-0c3ee-d-owner-only-renewal-review-webkit-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile-wallet-eligibility-renewals-spec/wallet-eligibility-renewal-0c3ee-d-owner-only-renewal-review-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-mobile-wallet-eligibility-renewals-spec/wallet-eligibility-renewal-0c3ee-d-owner-only-renewal-review-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-mobile] › tests/e2e/wallet-eligibility-renewals.spec.ts:52:1 › W-T-R006/R036/R047/R063/R168/R418/R442/R444/R587: private sourced velocity review and owner-only renewal review

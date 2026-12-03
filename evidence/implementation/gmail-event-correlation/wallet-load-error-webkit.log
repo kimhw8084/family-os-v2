@@ -1,0 +1,46 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --project=webkit-desktop tests/e2e/screen-contracts.spec.ts --grep renewal and closure keep --workers=1
+
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:75044) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:75046) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 141ms
+[WebServer] ✓ Running next.config.ts took 16ms
+[WebServer]
+[WebServer]  GET / 307 in 383ms (next.js: 97ms, application-code: 285ms)
+[WebServer]  GET /login 200 in 20ms (next.js: 2ms, application-code: 18ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 162ms (next.js: 68ms, application-code: 94ms)
+[WebServer] (node:75143) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 561ms (next.js: 503ms, application-code: 57ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 1.8ms, application-code: 54ms)
+[WebServer] (node:75185) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.4ms, application-code: 53ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.4ms, application-code: 53ms)
+
+Running 1 test using 1 worker
+
+(node:75203) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/renewals 200 in 40ms (next.js: 3ms, application-code: 37ms)
+[WebServer]  GET /manifest.webmanifest 200 in 12ms (next.js: 8ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 16ms (next.js: 11ms, application-code: 4ms)
+[WebServer] (node:75286) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/closure 200 in 317ms (next.js: 292ms, application-code: 25ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.8ms)
+  ✓  1 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:112:3 › Family OS screen contracts › renewal and closure keep dependent forms hidden when private account data fails to load (1.6s)
+
+  1 passed (4.4s)

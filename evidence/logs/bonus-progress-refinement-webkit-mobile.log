@@ -1,0 +1,39 @@
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer] (node:31013) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:31012) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 85ms
+[WebServer] ✓ Running next.config.ts took 16ms
+
+Running 2 tests using 1 worker
+
+(node:31025) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-mobile] › tests/e2e/wallet-bonuses.spec.ts:103:1 › W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists privately and stays exact (902ms)
+  ✘  2 [webkit-mobile] › tests/e2e/wallet-bonuses.spec.ts:248:1 › W-T-R067/R068/R071/R075 — owner reviews an existing refund without changing its purchase or amount (8.4m)
+
+
+  1) [webkit-mobile] › tests/e2e/wallet-bonuses.spec.ts:248:1 › W-T-R067/R068/R071/R075 — owner reviews an existing refund without changing its purchase or amount
+
+    Test timeout of 30000ms exceeded while setting up "page".
+
+    Error Context: evidence/playwright-results/webkit-mobile/wallet-bonuses-W-T-R067-R0-dfa79-ging-its-purchase-or-amount-webkit-mobile/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/wallet-bonuses-W-T-R067-R0-dfa79-ging-its-purchase-or-amount-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-mobile/wallet-bonuses-W-T-R067-R0-dfa79-ging-its-purchase-or-amount-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  Slow test file: [webkit-mobile] › tests/e2e/wallet-bonuses.spec.ts (8.5m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  1 failed
+    [webkit-mobile] › tests/e2e/wallet-bonuses.spec.ts:248:1 › W-T-R067/R068/R071/R075 — owner reviews an existing refund without changing its purchase or amount
+  1 passed (8.5m)

@@ -4,7 +4,7 @@ import { applyVersionedCommand } from '../commands/index.mjs';
 import { parseEnvelope, serializeEnvelope } from '../crypto/index.mjs';
 import { inspectEmailArtifactRetention, normalizeAmazonGmailCandidate } from '../importers/index.mjs';
 import { parseAuthorizedMicrosoftGraphMessageIsolated } from '../importers/process.mjs';
-import { changeConnectorState, createImportBatch, createSourceAccount, registerConnector } from '../sources/index.mjs';
+import { createImportBatch, createSourceAccount, registerConnector } from '../sources/index.mjs';
 import { createMicrosoftGraphReadOnlyClient, MicrosoftGraphMailError } from './microsoft-graph-readonly.mjs';
 
 export const MICROSOFT_GRAPH_MAIL_SCOPE = 'Mail.Read';
@@ -192,7 +192,7 @@ async function exchangeToken(fetchImpl, config, params, timeoutMs) {
   } finally { bytes.fill(0); }
   if (!response.ok) {
     const code = typeof payload.error === 'string' && SAFE_CODE.test(payload.error) ? payload.error.toLowerCase() : 'provider_error';
-    throw new MicrosoftGraphOAuthError('microsoft_oauth_' + code, { status: response.status === 429 || response.status >= 500 ? 503 : 400 });
+    throw new MicrosoftGraphOAuthError('microsoft_oauth_' + code, { status: response.status >= 500 ? 503 : 400 });
   }
   return payload;
 }
@@ -445,36 +445,24 @@ export function createMicrosoftGraphOAuthService(db, {
     row.encrypted_token_bundle_json = envelope;
   }
 
-  function setSourceHealth(principal, row, state, now, { leaseId = null } = {}) {
-    if (!['consented', 'stale', 'degraded', 'revoked', 'blocked'].includes(state)) return false;
+  function setSourceHealth(principal, row, state, now) {
+    if (!['consented', 'stale', 'degraded', 'revoked', 'blocked'].includes(state) || row.connector_status === state) return;
     try {
-      const update = db.transaction(() => {
-        const current = connectorQuery(db, principal, row.connector_id);
-        const disclosureRecord = disclosure(db, principal, current.connector_id);
-        const reauthorizationPending = state === 'stale' && current.credential_status === 'reauthorization_required';
-        if ((!reauthorizationPending && current.credential_status !== 'connected') ||
-            current.connector_status === 'revoked' || current.connector_status === 'blocked' || current.enabled !== 1 ||
-            !activeConsent(db, principal, current.connector_ref) ||
-            disclosureRecord?.disclosure_version !== MICROSOFT_GRAPH_DISCLOSURE_VERSION ||
-            (leaseId !== null && !reauthorizationPending && current.poll_lease_id !== leaseId) ||
-            current.connector_status === state) {
-          return {
-            authorized: current.credential_status === 'connected' || reauthorizationPending,
-            changed: false,
-          };
-        }
-        changeConnectorState(db, principal, current.connector_id, {
-          expectedVersion: current.connector_version,
-          clientActionId: 'outlook_' + sha256(current.connector_id + ':' + current.connector_version + ':' + state).slice(0, 32),
-          state,
-          now,
-        });
-        return { authorized: true, changed: true };
+      applyVersionedCommand(db, principal, {
+        entityRef: row.connector_ref,
+        expectedVersion: row.connector_version,
+        clientActionId: 'outlook_' + sha256(row.connector_id + ':' + row.connector_version + ':' + state).slice(0, 32),
+        actionType: 'source.connector_state_changed',
+        eventType: 'source.coverage_changed',
+        now,
+        eventPayload: { source_ref: row.connector_id, status: state },
+      }, ({ db: tx }) => {
+        tx.prepare('UPDATE source_connectors SET status = ?, last_attempt_at = ?, updated_at = ? WHERE connector_id = ?')
+          .run(state, now, now, row.connector_id);
+        return { result: { connectorId: row.connector_id, status: state } };
       });
-      return update.immediate();
     } catch {
       // A best-effort health transition must not hide the original provider result.
-      return { authorized: false, changed: false };
     }
   }
 
@@ -1378,34 +1366,11 @@ export function createMicrosoftGraphOAuthService(db, {
           setSourceHealth(principal, current, 'stale', at);
           throw new MicrosoftGraphOAuthError('microsoft_reauthorization_required', { status: 401 });
         }
-        if (error instanceof MicrosoftGraphOAuthError && error.status >= 500 && error.code.startsWith('microsoft_oauth_')) {
-          const current = connectorQuery(db, principal, row.connector_id);
-          try { assertAuthorized(db, principal, current, leaseId); }
-          catch (authorizationError) {
-            if (authorizationError instanceof MicrosoftGraphSourceError && authorizationError.code === 'authorization_revoked') {
-              return { state: 'authorization_changed', ...counts, coverage: 'unknown' };
-            }
-            throw authorizationError;
-          }
-          const health = setSourceHealth(principal, current, 'degraded', at, { leaseId });
-          if (!health.authorized) return { state: 'authorization_changed', ...counts, coverage: 'unknown' };
-          counts.errors += 1;
-          return { state: 'degraded', ...counts, errorCode: error.code, coverage: 'unknown' };
-        }
         if (error instanceof MicrosoftGraphOAuthError) throw error;
         if (error instanceof MicrosoftGraphMailError) {
           if (error.code === 'provider_rate_limited') counts.errors += 1;
           else counts.errors += 1;
-          const current = connectorQuery(db, principal, row.connector_id);
-          try { assertAuthorized(db, principal, current, leaseId); }
-          catch (authorizationError) {
-            if (authorizationError instanceof MicrosoftGraphSourceError && authorizationError.code === 'authorization_revoked') {
-              return { state: 'authorization_changed', ...counts, coverage: 'unknown' };
-            }
-            throw authorizationError;
-          }
-          const health = setSourceHealth(principal, current, 'degraded', at, { leaseId });
-          if (!health.authorized) return { state: 'authorization_changed', ...counts, coverage: 'unknown' };
+          setSourceHealth(principal, connectorQuery(db, principal, row.connector_id), 'degraded', at);
           return { state: 'degraded', ...counts, errorCode: error.code, retryAfterMs: error.retryAfterMs, coverage: 'unknown' };
         }
         throw error;

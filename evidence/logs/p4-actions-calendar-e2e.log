@@ -1,0 +1,92 @@
+> node tools/run-e2e.mjs --project=chromium-desktop --project=webkit-desktop --project=chromium-mobile --project=webkit-mobile tests/e2e/actions-calendar.spec.ts
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3142
+[WebServer]
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3142
+[WebServer] - Network:       http://127.0.0.1:3142
+[WebServer] ✓ Ready in 221ms
+[WebServer] ✓ Running next.config.ts took 71ms
+[WebServer]
+[WebServer]  GET / 307 in 241ms (next.js: 92ms, application-code: 149ms)
+[WebServer]  GET /login 200 in 20ms (next.js: 2ms, application-code: 18ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 180ms (next.js: 68ms, application-code: 111ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 544ms (next.js: 463ms, application-code: 81ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 64ms (next.js: 2ms, application-code: 62ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 60ms (next.js: 0.5ms, application-code: 60ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 0.4ms, application-code: 57ms)
+Running 4 tests using 4 workers
+[WebServer]  GET /api/v1/actions 200 in 119ms (next.js: 40ms, application-code: 80ms)
+[WebServer]  GET /api/v1/actions 200 in 4ms (next.js: 0.7ms, application-code: 4ms)
+[WebServer]  GET /api/v1/calendar 200 in 57ms (next.js: 10ms, application-code: 47ms)
+[WebServer]  GET /api/v1/calendar 200 in 6ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/actions 401 in 8ms (next.js: 0.8ms, application-code: 7ms)
+[WebServer]  GET /api/v1/actions 401 in 4ms (next.js: 0.7ms, application-code: 3ms)
+[WebServer]  GET /api/v1/calendar 401 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /api/v1/calendar 401 in 1.7ms (next.js: 0.3ms, application-code: 1.5ms)
+[WebServer]  GET /api/v1/actions 200 in 14ms (next.js: 1.8ms, application-code: 12ms)
+[WebServer]  GET /api/v1/actions 200 in 10ms (next.js: 1.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/calendar 200 in 8ms (next.js: 0.8ms, application-code: 7ms)
+[WebServer]  GET /api/v1/calendar 200 in 7ms (next.js: 0.7ms, application-code: 6ms)
+[WebServer]  GET /api/v1/actions 401 in 6ms (next.js: 0.9ms, application-code: 5ms)
+[WebServer]  GET /api/v1/actions 401 in 5ms (next.js: 1.0ms, application-code: 4ms)
+[WebServer]  GET /api/v1/calendar 401 in 7ms (next.js: 1.0ms, application-code: 6ms)
+[WebServer]  GET /api/v1/calendar 401 in 4ms (next.js: 1.0ms, application-code: 3ms)
+[WebServer]  POST /api/v1/actions/57871e85-8a59-4e9a-aa10-4b3a4511aa63/transition 401 in 619ms (next.js: 603ms, application-code: 15ms)
+[WebServer]  POST /api/v1/actions/53f652dd-31cc-415c-860a-413ff47a790f/transition 401 in 603ms (next.js: 587ms, application-code: 16ms)
+[WebServer]  POST /api/v1/actions/0e22c25b-4b91-424d-9a9d-d3650b741c3a/transition 401 in 603ms (next.js: 586ms, application-code: 16ms)
+[WebServer]  POST /api/v1/actions/1f26065b-813d-42db-957a-83e2699dcdf0/transition 401 in 602ms (next.js: 586ms, application-code: 17ms)
+[WebServer]  GET /actions 200 in 97ms (next.js: 3ms, application-code: 94ms)
+[WebServer]  GET /actions 200 in 80ms (next.js: 0.7ms, application-code: 80ms)
+[WebServer]  GET /actions 200 in 49ms (next.js: 0.4ms, application-code: 48ms)
+[WebServer]  GET /actions 200 in 65ms (next.js: 0.4ms, application-code: 65ms)
+[WebServer]  GET /manifest.webmanifest 200 in 77ms (next.js: 44ms, application-code: 32ms)
+[WebServer]  GET /manifest.webmanifest 200 in 20ms (next.js: 0.9ms, application-code: 19ms)
+[WebServer]  GET /api/v1/actions 200 in 78ms (next.js: 8ms, application-code: 71ms)
+[WebServer]  GET /api/v1/actions 200 in 64ms (next.js: 3ms, application-code: 61ms)
+[WebServer]  GET /api/v1/actions 200 in 59ms (next.js: 0.5ms, application-code: 58ms)
+[WebServer]  GET /api/v1/actions 200 in 60ms (next.js: 0.8ms, application-code: 60ms)
+[WebServer]  GET /api/v1/actions 200 in 54ms (next.js: 3ms, application-code: 52ms)
+[WebServer]  GET /api/v1/actions 200 in 36ms (next.js: 3ms, application-code: 33ms)
+[WebServer]  GET /api/v1/actions 200 in 25ms (next.js: 0.5ms, application-code: 25ms)
+[WebServer]  GET /api/v1/actions 200 in 10ms (next.js: 0.8ms, application-code: 9ms)
+[WebServer]  GET /calendar 200 in 145ms (next.js: 3ms, application-code: 142ms)
+[WebServer]  GET /calendar 200 in 128ms (next.js: 0.4ms, application-code: 127ms)
+[WebServer]  GET /calendar 200 in 116ms (next.js: 0.5ms, application-code: 116ms)
+[WebServer]  GET /calendar 200 in 93ms (next.js: 0.5ms, application-code: 93ms)
+[WebServer]  GET /manifest.webmanifest 200 in 25ms (next.js: 1.6ms, application-code: 23ms)
+[WebServer]  GET /manifest.webmanifest 200 in 54ms (next.js: 0.6ms, application-code: 53ms)
+[WebServer]  GET /api/v1/calendar 200 in 36ms (next.js: 1.1ms, application-code: 35ms)
+[WebServer]  GET /api/v1/calendar 200 in 58ms (next.js: 1.1ms, application-code: 57ms)
+[WebServer]  GET /api/v1/calendar 200 in 76ms (next.js: 1.3ms, application-code: 75ms)
+[WebServer]  GET /api/v1/calendar 200 in 69ms (next.js: 0.9ms, application-code: 68ms)
+[WebServer]  GET /api/v1/calendar 200 in 74ms (next.js: 1.4ms, application-code: 73ms)
+[WebServer]  GET /api/v1/calendar 200 in 66ms (next.js: 1.0ms, application-code: 65ms)
+[WebServer]  GET /api/v1/calendar 200 in 34ms (next.js: 3ms, application-code: 32ms)
+[WebServer]  GET /api/v1/calendar 200 in 13ms (next.js: 1.5ms, application-code: 11ms)
+  ✓  2 [chromium-desktop] › tests/e2e/actions-calendar.spec.ts:6:1 › PL017-PL020, PL031-PL032, PL056-PL058, PL070: scoped action and calendar screens load on every browser surface (3.7s)
+  ✓  1 [webkit-mobile] › tests/e2e/actions-calendar.spec.ts:6:1 › PL017-PL020, PL031-PL032, PL056-PL058, PL070: scoped action and calendar screens load on every browser surface (3.6s)
+  ✓  4 [webkit-desktop] › tests/e2e/actions-calendar.spec.ts:6:1 › PL017-PL020, PL031-PL032, PL056-PL058, PL070: scoped action and calendar screens load on every browser surface (3.6s)
+  ✓  3 [chromium-mobile] › tests/e2e/actions-calendar.spec.ts:6:1 › PL017-PL020, PL031-PL032, PL056-PL058, PL070: scoped action and calendar screens load on every browser surface (3.8s)
+  4 passed (7.4s)
+[WebServer] (node:9165) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:9167) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:9181) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:9194) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:9203) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:9207) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9208) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9209) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9206) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:9247) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)

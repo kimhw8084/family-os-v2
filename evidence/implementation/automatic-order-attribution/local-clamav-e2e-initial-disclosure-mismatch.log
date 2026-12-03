@@ -1,0 +1,584 @@
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:62791) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:62812) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 178ms
+[WebServer] ✓ Running next.config.ts took 21ms
+[WebServer]
+[WebServer]  GET / 307 in 400ms (next.js: 107ms, application-code: 293ms)
+[WebServer]  GET /login 200 in 23ms (next.js: 2ms, application-code: 20ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 176ms (next.js: 73ms, application-code: 103ms)
+[WebServer] (node:63058) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 590ms (next.js: 527ms, application-code: 63ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 60ms (next.js: 1.8ms, application-code: 58ms)
+[WebServer] (node:63160) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 0.5ms, application-code: 57ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 0.5ms, application-code: 58ms)
+
+Running 2 tests using 1 worker
+
+(node:63198) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:63257) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 333ms (next.js: 296ms, application-code: 37ms)
+[WebServer]  GET /api/v1/imports 200 in 24ms (next.js: 17ms, application-code: 8ms)
+[WebServer]  GET /api/v1/imports 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+  ✘  1 [chromium-desktop] › tests/local-e2e/amazon-export-local-scanner.spec.ts:29:1 › PR005, PL047: installed ClamAV scans a synthetic Amazon export before exact preview and owner review (31.5s)
+(node:64610) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 26ms (next.js: 2ms, application-code: 24ms)
+[WebServer] (node:64616) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/imports 200 in 7ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer]  GET /api/v1/imports 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+  ✘  2 [chromium-desktop] › tests/local-e2e/amazon-export-local-scanner.spec.ts:110:1 › PL047, PL086: installed ClamAV quarantines EICAR test content inside an archive and keeps every order unreadable (31.5s)
+
+
+  1) [chromium-desktop] › tests/local-e2e/amazon-export-local-scanner.spec.ts:29:1 › PR005, PL047: installed ClamAV scans a synthetic Amazon export before exact preview and owner review
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.waitForResponse: Test timeout of 30000ms exceeded.
+
+      48 |   await page.goto("/inbox");
+      49 |   await page.locator("#order-file").setInputFiles({ name: "synthetic-shopping-history.zip", mimeType: "application/zip", buffer: archive });
+    > 50 |   const uploadPromise = page.waitForResponse((response) => response.url().endsWith("/api/v1/imports") && response.request().method() === "POST");
+         |                              ^
+      51 |   await page.getByRole("button", { name: "Upload private order file" }).click();
+      52 |   const uploadResponse = await uploadPromise;
+      53 |   expect(uploadResponse.status()).toBe(201);
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/local-e2e/amazon-export-local-scanner.spec.ts:50:30
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Upload private order file' })
+
+
+      49 |   await page.locator("#order-file").setInputFiles({ name: "synthetic-shopping-history.zip", mimeType: "application/zip", buffer: archive });
+      50 |   const uploadPromise = page.waitForResponse((response) => response.url().endsWith("/api/v1/imports") && response.request().method() === "POST");
+    > 51 |   await page.getByRole("button", { name: "Upload private order file" }).click();
+         |                                                                         ^
+      52 |   const uploadResponse = await uploadPromise;
+      53 |   expect(uploadResponse.status()).toBe(201);
+      54 |   const uploaded = await uploadResponse.json();
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/local-e2e/amazon-export-local-scanner.spec.ts:51:73
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/local-scanner/amazon-export-local-scanne-58634-ct-preview-and-owner-review-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/local-scanner/amazon-export-local-scanne-58634-ct-preview-and-owner-review-chromium-desktop/error-context.md
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/local-scanner/amazon-export-local-scanne-58634-ct-preview-and-owner-review-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/local-scanner/amazon-export-local-scanne-58634-ct-preview-and-owner-review-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/local-scanner/amazon-export-local-scanne-58634-ct-preview-and-owner-review-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium-desktop] › tests/local-e2e/amazon-export-local-scanner.spec.ts:110:1 › PL047, PL086: installed ClamAV quarantines EICAR test content inside an archive and keeps every order unreadable
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.waitForResponse: Test timeout of 30000ms exceeded.
+
+      118 |   await page.goto("/inbox");
+      119 |   await page.locator("#order-file").setInputFiles({ name: "synthetic-quarantine-test.zip", mimeType: "application/zip", buffer: archive });
+    > 120 |   const uploadPromise = page.waitForResponse((response) => response.url().endsWith("/api/v1/imports") && response.request().method() === "POST");
+          |                              ^
+      121 |   await page.getByRole("button", { name: "Upload private order file" }).click();
+      122 |   const uploadResponse = await uploadPromise;
+      123 |   expect(uploadResponse.status()).toBe(201);
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/local-e2e/amazon-export-local-scanner.spec.ts:120:30
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Upload private order file' })
+
+
+      119 |   await page.locator("#order-file").setInputFiles({ name: "synthetic-quarantine-test.zip", mimeType: "application/zip", buffer: archive });
+      120 |   const uploadPromise = page.waitForResponse((response) => response.url().endsWith("/api/v1/imports") && response.request().method() === "POST");
+    > 121 |   await page.getByRole("button", { name: "Upload private order file" }).click();
+          |                                                                         ^
+      122 |   const uploadResponse = await uploadPromise;
+      123 |   expect(uploadResponse.status()).toBe(201);
+      124 |   const uploaded = await uploadResponse.json();
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/local-e2e/amazon-export-local-scanner.spec.ts:121:73
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/local-scanner/amazon-export-local-scanne-ee783-eeps-every-order-unreadable-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/local-scanner/amazon-export-local-scanne-ee783-eeps-every-order-unreadable-chromium-desktop/error-context.md
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/local-scanner/amazon-export-local-scanne-ee783-eeps-every-order-unreadable-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/local-scanner/amazon-export-local-scanne-ee783-eeps-every-order-unreadable-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/local-scanner/amazon-export-local-scanne-ee783-eeps-every-order-unreadable-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium-desktop] › tests/local-e2e/amazon-export-local-scanner.spec.ts:29:1 › PR005, PL047: installed ClamAV scans a synthetic Amazon export before exact preview and owner review
+    [chromium-desktop] › tests/local-e2e/amazon-export-local-scanner.spec.ts:110:1 › PL047, PL086: installed ClamAV quarantines EICAR test content inside an archive and keeps every order unreadable
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3110
+[WebServer]
+[WebServer] (node:67294) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:67301) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 153ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer]  GET / 307 in 361ms (next.js: 95ms, application-code: 265ms)
+[WebServer]  GET /login 200 in 19ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 157ms (next.js: 66ms, application-code: 90ms)
+[WebServer] (node:67394) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 568ms (next.js: 513ms, application-code: 55ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 2ms, application-code: 56ms)
+[WebServer] (node:67396) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.4ms, application-code: 52ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.4ms, application-code: 53ms)
+
+Running 2 tests using 1 worker
+
+(node:67397) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:67411) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 343ms (next.js: 309ms, application-code: 34ms)
+[WebServer]  GET /manifest.webmanifest 200 in 11ms (next.js: 8ms, application-code: 4ms)
+[WebServer]  GET /api/v1/imports 200 in 24ms (next.js: 16ms, application-code: 8ms)
+[WebServer]  GET /api/v1/imports 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+  ✘  1 [webkit-desktop] › tests/local-e2e/amazon-export-local-scanner.spec.ts:29:1 › PR005, PL047: installed ClamAV scans a synthetic Amazon export before exact preview and owner review (31.5s)
+(node:67924) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 33ms (next.js: 3ms, application-code: 31ms)
+[WebServer] (node:68056) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /manifest.webmanifest 200 in 6ms (next.js: 1.0ms, application-code: 5ms)
+[WebServer]  GET /api/v1/imports 200 in 7ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /api/v1/imports 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+  ✘  2 [webkit-desktop] › tests/local-e2e/amazon-export-local-scanner.spec.ts:110:1 › PL047, PL086: installed ClamAV quarantines EICAR test content inside an archive and keeps every order unreadable (31.4s)
+
+
+  1) [webkit-desktop] › tests/local-e2e/amazon-export-local-scanner.spec.ts:29:1 › PR005, PL047: installed ClamAV scans a synthetic Amazon export before exact preview and owner review
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.waitForResponse: Test timeout of 30000ms exceeded.
+
+      48 |   await page.goto("/inbox");
+      49 |   await page.locator("#order-file").setInputFiles({ name: "synthetic-shopping-history.zip", mimeType: "application/zip", buffer: archive });
+    > 50 |   const uploadPromise = page.waitForResponse((response) => response.url().endsWith("/api/v1/imports") && response.request().method() === "POST");
+         |                              ^
+      51 |   await page.getByRole("button", { name: "Upload private order file" }).click();
+      52 |   const uploadResponse = await uploadPromise;
+      53 |   expect(uploadResponse.status()).toBe(201);
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/local-e2e/amazon-export-local-scanner.spec.ts:50:30
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Upload private order file' })
+
+
+      49 |   await page.locator("#order-file").setInputFiles({ name: "synthetic-shopping-history.zip", mimeType: "application/zip", buffer: archive });
+      50 |   const uploadPromise = page.waitForResponse((response) => response.url().endsWith("/api/v1/imports") && response.request().method() === "POST");
+    > 51 |   await page.getByRole("button", { name: "Upload private order file" }).click();
+         |                                                                         ^
+      52 |   const uploadResponse = await uploadPromise;
+      53 |   expect(uploadResponse.status()).toBe(201);
+      54 |   const uploaded = await uploadResponse.json();
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/local-e2e/amazon-export-local-scanner.spec.ts:51:73
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/local-scanner/amazon-export-local-scanne-58634-ct-preview-and-owner-review-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/local-scanner/amazon-export-local-scanne-58634-ct-preview-and-owner-review-webkit-desktop/error-context.md
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/local-scanner/amazon-export-local-scanne-58634-ct-preview-and-owner-review-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/local-scanner/amazon-export-local-scanne-58634-ct-preview-and-owner-review-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/local-scanner/amazon-export-local-scanne-58634-ct-preview-and-owner-review-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit-desktop] › tests/local-e2e/amazon-export-local-scanner.spec.ts:110:1 › PL047, PL086: installed ClamAV quarantines EICAR test content inside an archive and keeps every order unreadable
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.waitForResponse: Test timeout of 30000ms exceeded.
+
+      118 |   await page.goto("/inbox");
+      119 |   await page.locator("#order-file").setInputFiles({ name: "synthetic-quarantine-test.zip", mimeType: "application/zip", buffer: archive });
+    > 120 |   const uploadPromise = page.waitForResponse((response) => response.url().endsWith("/api/v1/imports") && response.request().method() === "POST");
+          |                              ^
+      121 |   await page.getByRole("button", { name: "Upload private order file" }).click();
+      122 |   const uploadResponse = await uploadPromise;
+      123 |   expect(uploadResponse.status()).toBe(201);
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/local-e2e/amazon-export-local-scanner.spec.ts:120:30
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Upload private order file' })
+
+
+      119 |   await page.locator("#order-file").setInputFiles({ name: "synthetic-quarantine-test.zip", mimeType: "application/zip", buffer: archive });
+      120 |   const uploadPromise = page.waitForResponse((response) => response.url().endsWith("/api/v1/imports") && response.request().method() === "POST");
+    > 121 |   await page.getByRole("button", { name: "Upload private order file" }).click();
+          |                                                                         ^
+      122 |   const uploadResponse = await uploadPromise;
+      123 |   expect(uploadResponse.status()).toBe(201);
+      124 |   const uploaded = await uploadResponse.json();
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/local-e2e/amazon-export-local-scanner.spec.ts:121:73
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/local-scanner/amazon-export-local-scanne-ee783-eeps-every-order-unreadable-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/local-scanner/amazon-export-local-scanne-ee783-eeps-every-order-unreadable-webkit-desktop/error-context.md
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/local-scanner/amazon-export-local-scanne-ee783-eeps-every-order-unreadable-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/local-scanner/amazon-export-local-scanne-ee783-eeps-every-order-unreadable-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/local-scanner/amazon-export-local-scanne-ee783-eeps-every-order-unreadable-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [webkit-desktop] › tests/local-e2e/amazon-export-local-scanner.spec.ts:29:1 › PR005, PL047: installed ClamAV scans a synthetic Amazon export before exact preview and owner review
+    [webkit-desktop] › tests/local-e2e/amazon-export-local-scanner.spec.ts:110:1 › PL047, PL086: installed ClamAV quarantines EICAR test content inside an archive and keeps every order unreadable
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3120
+[WebServer]
+[WebServer] (node:70449) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:70450) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 151ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer]  GET / 307 in 350ms (next.js: 92ms, application-code: 257ms)
+[WebServer]  GET /login 200 in 18ms (next.js: 2ms, application-code: 16ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 176ms (next.js: 71ms, application-code: 105ms)
+[WebServer] (node:70477) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 606ms (next.js: 519ms, application-code: 87ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 83ms (next.js: 3ms, application-code: 81ms)
+[WebServer] (node:70528) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 94ms (next.js: 0.8ms, application-code: 94ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 61ms (next.js: 1.0ms, application-code: 60ms)
+
+Running 2 tests using 1 worker
+
+(node:70558) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:70599) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 349ms (next.js: 308ms, application-code: 41ms)
+[WebServer]  GET /api/v1/imports 200 in 28ms (next.js: 18ms, application-code: 9ms)
+[WebServer]  GET /api/v1/imports 200 in 4ms (next.js: 0.6ms, application-code: 3ms)
+  ✘  1 [chromium-mobile] › tests/local-e2e/amazon-export-local-scanner.spec.ts:29:1 › PR005, PL047: installed ClamAV scans a synthetic Amazon export before exact preview and owner review (31.2s)
+(node:73395) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 36ms (next.js: 3ms, application-code: 33ms)
+[WebServer] (node:73439) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/imports 200 in 14ms (next.js: 0.8ms, application-code: 13ms)
+[WebServer]  GET /api/v1/imports 200 in 8ms (next.js: 1.2ms, application-code: 7ms)
+  ✘  2 [chromium-mobile] › tests/local-e2e/amazon-export-local-scanner.spec.ts:110:1 › PL047, PL086: installed ClamAV quarantines EICAR test content inside an archive and keeps every order unreadable (31.2s)
+
+
+  1) [chromium-mobile] › tests/local-e2e/amazon-export-local-scanner.spec.ts:29:1 › PR005, PL047: installed ClamAV scans a synthetic Amazon export before exact preview and owner review
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.waitForResponse: Test timeout of 30000ms exceeded.
+
+      48 |   await page.goto("/inbox");
+      49 |   await page.locator("#order-file").setInputFiles({ name: "synthetic-shopping-history.zip", mimeType: "application/zip", buffer: archive });
+    > 50 |   const uploadPromise = page.waitForResponse((response) => response.url().endsWith("/api/v1/imports") && response.request().method() === "POST");
+         |                              ^
+      51 |   await page.getByRole("button", { name: "Upload private order file" }).click();
+      52 |   const uploadResponse = await uploadPromise;
+      53 |   expect(uploadResponse.status()).toBe(201);
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/local-e2e/amazon-export-local-scanner.spec.ts:50:30
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Upload private order file' })
+
+
+      49 |   await page.locator("#order-file").setInputFiles({ name: "synthetic-shopping-history.zip", mimeType: "application/zip", buffer: archive });
+      50 |   const uploadPromise = page.waitForResponse((response) => response.url().endsWith("/api/v1/imports") && response.request().method() === "POST");
+    > 51 |   await page.getByRole("button", { name: "Upload private order file" }).click();
+         |                                                                         ^
+      52 |   const uploadResponse = await uploadPromise;
+      53 |   expect(uploadResponse.status()).toBe(201);
+      54 |   const uploaded = await uploadResponse.json();
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/local-e2e/amazon-export-local-scanner.spec.ts:51:73
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/local-scanner/amazon-export-local-scanne-58634-ct-preview-and-owner-review-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/local-scanner/amazon-export-local-scanne-58634-ct-preview-and-owner-review-chromium-mobile/error-context.md
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/local-scanner/amazon-export-local-scanne-58634-ct-preview-and-owner-review-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/local-scanner/amazon-export-local-scanne-58634-ct-preview-and-owner-review-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/local-scanner/amazon-export-local-scanne-58634-ct-preview-and-owner-review-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium-mobile] › tests/local-e2e/amazon-export-local-scanner.spec.ts:110:1 › PL047, PL086: installed ClamAV quarantines EICAR test content inside an archive and keeps every order unreadable
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.waitForResponse: Test timeout of 30000ms exceeded.
+
+      118 |   await page.goto("/inbox");
+      119 |   await page.locator("#order-file").setInputFiles({ name: "synthetic-quarantine-test.zip", mimeType: "application/zip", buffer: archive });
+    > 120 |   const uploadPromise = page.waitForResponse((response) => response.url().endsWith("/api/v1/imports") && response.request().method() === "POST");
+          |                              ^
+      121 |   await page.getByRole("button", { name: "Upload private order file" }).click();
+      122 |   const uploadResponse = await uploadPromise;
+      123 |   expect(uploadResponse.status()).toBe(201);
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/local-e2e/amazon-export-local-scanner.spec.ts:120:30
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Upload private order file' })
+
+
+      119 |   await page.locator("#order-file").setInputFiles({ name: "synthetic-quarantine-test.zip", mimeType: "application/zip", buffer: archive });
+      120 |   const uploadPromise = page.waitForResponse((response) => response.url().endsWith("/api/v1/imports") && response.request().method() === "POST");
+    > 121 |   await page.getByRole("button", { name: "Upload private order file" }).click();
+          |                                                                         ^
+      122 |   const uploadResponse = await uploadPromise;
+      123 |   expect(uploadResponse.status()).toBe(201);
+      124 |   const uploaded = await uploadResponse.json();
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/local-e2e/amazon-export-local-scanner.spec.ts:121:73
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/local-scanner/amazon-export-local-scanne-ee783-eeps-every-order-unreadable-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/local-scanner/amazon-export-local-scanne-ee783-eeps-every-order-unreadable-chromium-mobile/error-context.md
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/local-scanner/amazon-export-local-scanne-ee783-eeps-every-order-unreadable-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/local-scanner/amazon-export-local-scanne-ee783-eeps-every-order-unreadable-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/local-scanner/amazon-export-local-scanne-ee783-eeps-every-order-unreadable-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium-mobile] › tests/local-e2e/amazon-export-local-scanner.spec.ts:29:1 › PR005, PL047: installed ClamAV scans a synthetic Amazon export before exact preview and owner review
+    [chromium-mobile] › tests/local-e2e/amazon-export-local-scanner.spec.ts:110:1 › PL047, PL086: installed ClamAV quarantines EICAR test content inside an archive and keeps every order unreadable
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3130
+[WebServer]
+[WebServer] (node:74490) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:74491) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 191ms
+[WebServer] ✓ Running next.config.ts took 19ms
+[WebServer]
+[WebServer]  GET / 307 in 520ms (next.js: 117ms, application-code: 402ms)
+[WebServer]  GET /login 200 in 27ms (next.js: 3ms, application-code: 24ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 215ms (next.js: 90ms, application-code: 125ms)
+[WebServer] (node:74512) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 696ms (next.js: 639ms, application-code: 57ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 1.8ms, application-code: 54ms)
+[WebServer] (node:74513) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 0.4ms, application-code: 54ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.4ms, application-code: 53ms)
+
+Running 2 tests using 1 worker
+
+(node:74514) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:74535) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 420ms (next.js: 388ms, application-code: 32ms)
+[WebServer]  GET /manifest.webmanifest 200 in 13ms (next.js: 9ms, application-code: 4ms)
+[WebServer]  GET /api/v1/imports 200 in 28ms (next.js: 16ms, application-code: 12ms)
+[WebServer]  GET /api/v1/imports 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+  ✘  1 [webkit-mobile] › tests/local-e2e/amazon-export-local-scanner.spec.ts:29:1 › PR005, PL047: installed ClamAV scans a synthetic Amazon export before exact preview and owner review (31.2s)
+(node:77036) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 34ms (next.js: 3ms, application-code: 31ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 1.4ms, application-code: 4ms)
+[WebServer] (node:77074) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/imports 200 in 14ms (next.js: 0.8ms, application-code: 14ms)
+[WebServer]  GET /api/v1/imports 200 in 7ms (next.js: 1.6ms, application-code: 5ms)
+  ✘  2 [webkit-mobile] › tests/local-e2e/amazon-export-local-scanner.spec.ts:110:1 › PL047, PL086: installed ClamAV quarantines EICAR test content inside an archive and keeps every order unreadable (31.3s)
+
+
+  1) [webkit-mobile] › tests/local-e2e/amazon-export-local-scanner.spec.ts:29:1 › PR005, PL047: installed ClamAV scans a synthetic Amazon export before exact preview and owner review
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.waitForResponse: Test timeout of 30000ms exceeded.
+
+      48 |   await page.goto("/inbox");
+      49 |   await page.locator("#order-file").setInputFiles({ name: "synthetic-shopping-history.zip", mimeType: "application/zip", buffer: archive });
+    > 50 |   const uploadPromise = page.waitForResponse((response) => response.url().endsWith("/api/v1/imports") && response.request().method() === "POST");
+         |                              ^
+      51 |   await page.getByRole("button", { name: "Upload private order file" }).click();
+      52 |   const uploadResponse = await uploadPromise;
+      53 |   expect(uploadResponse.status()).toBe(201);
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/local-e2e/amazon-export-local-scanner.spec.ts:50:30
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Upload private order file' })
+
+
+      49 |   await page.locator("#order-file").setInputFiles({ name: "synthetic-shopping-history.zip", mimeType: "application/zip", buffer: archive });
+      50 |   const uploadPromise = page.waitForResponse((response) => response.url().endsWith("/api/v1/imports") && response.request().method() === "POST");
+    > 51 |   await page.getByRole("button", { name: "Upload private order file" }).click();
+         |                                                                         ^
+      52 |   const uploadResponse = await uploadPromise;
+      53 |   expect(uploadResponse.status()).toBe(201);
+      54 |   const uploaded = await uploadResponse.json();
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/local-e2e/amazon-export-local-scanner.spec.ts:51:73
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/local-scanner/amazon-export-local-scanne-58634-ct-preview-and-owner-review-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/local-scanner/amazon-export-local-scanne-58634-ct-preview-and-owner-review-webkit-mobile/error-context.md
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/local-scanner/amazon-export-local-scanne-58634-ct-preview-and-owner-review-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/local-scanner/amazon-export-local-scanne-58634-ct-preview-and-owner-review-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/local-scanner/amazon-export-local-scanne-58634-ct-preview-and-owner-review-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit-mobile] › tests/local-e2e/amazon-export-local-scanner.spec.ts:110:1 › PL047, PL086: installed ClamAV quarantines EICAR test content inside an archive and keeps every order unreadable
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.waitForResponse: Test timeout of 30000ms exceeded.
+
+      118 |   await page.goto("/inbox");
+      119 |   await page.locator("#order-file").setInputFiles({ name: "synthetic-quarantine-test.zip", mimeType: "application/zip", buffer: archive });
+    > 120 |   const uploadPromise = page.waitForResponse((response) => response.url().endsWith("/api/v1/imports") && response.request().method() === "POST");
+          |                              ^
+      121 |   await page.getByRole("button", { name: "Upload private order file" }).click();
+      122 |   const uploadResponse = await uploadPromise;
+      123 |   expect(uploadResponse.status()).toBe(201);
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/local-e2e/amazon-export-local-scanner.spec.ts:120:30
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Upload private order file' })
+
+
+      119 |   await page.locator("#order-file").setInputFiles({ name: "synthetic-quarantine-test.zip", mimeType: "application/zip", buffer: archive });
+      120 |   const uploadPromise = page.waitForResponse((response) => response.url().endsWith("/api/v1/imports") && response.request().method() === "POST");
+    > 121 |   await page.getByRole("button", { name: "Upload private order file" }).click();
+          |                                                                         ^
+      122 |   const uploadResponse = await uploadPromise;
+      123 |   expect(uploadResponse.status()).toBe(201);
+      124 |   const uploaded = await uploadResponse.json();
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/local-e2e/amazon-export-local-scanner.spec.ts:121:73
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/local-scanner/amazon-export-local-scanne-ee783-eeps-every-order-unreadable-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/local-scanner/amazon-export-local-scanne-ee783-eeps-every-order-unreadable-webkit-mobile/error-context.md
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/local-scanner/amazon-export-local-scanne-ee783-eeps-every-order-unreadable-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/local-scanner/amazon-export-local-scanne-ee783-eeps-every-order-unreadable-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/local-scanner/amazon-export-local-scanne-ee783-eeps-every-order-unreadable-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [webkit-mobile] › tests/local-e2e/amazon-export-local-scanner.spec.ts:29:1 › PR005, PL047: installed ClamAV scans a synthetic Amazon export before exact preview and owner review
+    [webkit-mobile] › tests/local-e2e/amazon-export-local-scanner.spec.ts:110:1 › PL047, PL086: installed ClamAV quarantines EICAR test content inside an archive and keeps every order unreadable

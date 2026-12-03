@@ -1,0 +1,80 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs tests/e2e/private-imports.spec.mjs --grep=T-PL047-HTTP --workers=1
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer] (node:40945) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:40944) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 148ms
+[WebServer] ✓ Running next.config.ts took 86ms
+
+Running 1 test using 1 worker
+
+(node:41114) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-desktop] › tests/e2e/private-imports.spec.mjs:9:1 › T-PL047-HTTP: authenticated import rejects MIME types without an allowed parser (521ms)
+
+  1 passed (3.1s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer] (node:41240) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:41239) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 94ms
+[WebServer] ✓ Running next.config.ts took 19ms
+
+Running 1 test using 1 worker
+
+(node:41380) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-desktop] › tests/e2e/private-imports.spec.mjs:9:1 › T-PL047-HTTP: authenticated import rejects MIME types without an allowed parser (800ms)
+
+  1 passed (3.0s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer] (node:41538) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:41537) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 73ms
+[WebServer] ✓ Running next.config.ts took 16ms
+
+Running 1 test using 1 worker
+
+(node:41690) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-mobile] › tests/e2e/private-imports.spec.mjs:9:1 › T-PL047-HTTP: authenticated import rejects MIME types without an allowed parser (474ms)
+
+  1 passed (2.1s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer] (node:41818) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:41817) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 94ms
+[WebServer] ✓ Running next.config.ts took 28ms
+
+Running 1 test using 1 worker
+
+(node:41989) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-mobile] › tests/e2e/private-imports.spec.mjs:9:1 › T-PL047-HTTP: authenticated import rejects MIME types without an allowed parser (1.1s)
+
+  1 passed (3.3s)

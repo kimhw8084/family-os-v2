@@ -1,0 +1,278 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs tests/e2e/wallet-ledger.spec.mjs
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer] (node:30521) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:30520) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 59ms
+[WebServer] ✓ Running next.config.ts took 14ms
+
+Running 2 tests using 2 workers
+
+(node:30540) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:30541) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium-desktop] › tests/e2e/wallet-ledger.spec.mjs:248:1 › CX004: wallet source failures stay distinct from empty or retained stale records (721ms)
+  ✓  2 [chromium-desktop] › tests/e2e/wallet-ledger.spec.mjs:75:1 › CX004/CX030/CX031: private ledger separates categories and recalculates corrections without erasing history (1.4s)
+
+
+  1) [chromium-desktop] › tests/e2e/wallet-ledger.spec.mjs:248:1 › CX004: wallet source failures stay distinct from empty or retained stale records
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('alert')
+    Expected substring: "Showing the last loaded totals and history, which may be stale."
+    Error: strict mode violation: getByRole('alert') resolved to 2 elements:
+        1) <p role="alert" class="wallet-load-error">Refresh failed. Showing the last loaded totals an…</p> aka getByText('Refresh failed. Showing the')
+        2) <div role="alert" aria-live="assertive" id="__next-route-announcer__"></div> aka locator('[id="__next-route-announcer__"]')
+
+    Call log:
+      - Expect "toContainText" getByRole('alert') with timeout 5000ms
+      - waiting for getByRole('alert')
+        - locator resolved to <div role="alert" aria-live="assertive" id="__next-route-announcer__"></div>
+        - unexpected value ""
+
+
+      272 |     failLedgerRequests = true;
+      273 |     await activateControl(page, page.getByRole("button", { name: "Refresh", exact: true }), testInfo.project.name);
+    > 274 |     await expect(page.getByRole("alert")).toContainText("Showing the last loaded totals and history, which may be stale.");
+          |                                           ^
+      275 |     await expect(page.getByRole("heading", { name: "No wallet ledger events" })).toHaveCount(0);
+      276 |   } finally {
+      277 |     await page.unroute("**/api/v1/wallet/ledger**", interceptLedger);
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-ledger.spec.mjs:274:43
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/wallet-ledger-CX004-wallet-2610b-y-or-retained-stale-records-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/wallet-ledger-CX004-wallet-2610b-y-or-retained-stale-records-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/wallet-ledger-CX004-wallet-2610b-y-or-retained-stale-records-chromium-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/wallet-ledger-CX004-wallet-2610b-y-or-retained-stale-records-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/wallet-ledger-CX004-wallet-2610b-y-or-retained-stale-records-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-desktop] › tests/e2e/wallet-ledger.spec.mjs:248:1 › CX004: wallet source failures stay distinct from empty or retained stale records
+  1 passed (2.9s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer] (node:30562) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:30561) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 57ms
+[WebServer] ✓ Running next.config.ts took 14ms
+
+Running 2 tests using 2 workers
+
+(node:30563) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:30564) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-desktop] › tests/e2e/wallet-ledger.spec.mjs:75:1 › CX004/CX030/CX031: private ledger separates categories and recalculates corrections without erasing history (1.9s)
+  ✘  2 [webkit-desktop] › tests/e2e/wallet-ledger.spec.mjs:248:1 › CX004: wallet source failures stay distinct from empty or retained stale records (6.2s)
+
+
+  1) [webkit-desktop] › tests/e2e/wallet-ledger.spec.mjs:248:1 › CX004: wallet source failures stay distinct from empty or retained stale records
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('alert')
+    Expected substring: "Showing the last loaded totals and history, which may be stale."
+    Received string:    ""
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" getByRole('alert') with timeout 5000ms
+      - waiting for getByRole('alert')
+        14 × locator resolved to <div role="alert" aria-live="assertive" id="__next-route-announcer__"></div>
+           - unexpected value ""
+
+
+      272 |     failLedgerRequests = true;
+      273 |     await activateControl(page, page.getByRole("button", { name: "Refresh", exact: true }), testInfo.project.name);
+    > 274 |     await expect(page.getByRole("alert")).toContainText("Showing the last loaded totals and history, which may be stale.");
+          |                                           ^
+      275 |     await expect(page.getByRole("heading", { name: "No wallet ledger events" })).toHaveCount(0);
+      276 |   } finally {
+      277 |     await page.unroute("**/api/v1/wallet/ledger**", interceptLedger);
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-ledger.spec.mjs:274:43
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/wallet-ledger-CX004-wallet-2610b-y-or-retained-stale-records-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/wallet-ledger-CX004-wallet-2610b-y-or-retained-stale-records-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop/wallet-ledger-CX004-wallet-2610b-y-or-retained-stale-records-webkit-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/wallet-ledger-CX004-wallet-2610b-y-or-retained-stale-records-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/wallet-ledger-CX004-wallet-2610b-y-or-retained-stale-records-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-desktop] › tests/e2e/wallet-ledger.spec.mjs:248:1 › CX004: wallet source failures stay distinct from empty or retained stale records
+  1 passed (7.6s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer] (node:30617) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:30616) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 57ms
+[WebServer] ✓ Running next.config.ts took 14ms
+
+Running 2 tests using 2 workers
+
+(node:30618) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:30619) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium-mobile] › tests/e2e/wallet-ledger.spec.mjs:248:1 › CX004: wallet source failures stay distinct from empty or retained stale records (617ms)
+  ✓  2 [chromium-mobile] › tests/e2e/wallet-ledger.spec.mjs:75:1 › CX004/CX030/CX031: private ledger separates categories and recalculates corrections without erasing history (1.3s)
+
+
+  1) [chromium-mobile] › tests/e2e/wallet-ledger.spec.mjs:248:1 › CX004: wallet source failures stay distinct from empty or retained stale records
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('alert')
+    Expected substring: "Showing the last loaded totals and history, which may be stale."
+    Error: strict mode violation: getByRole('alert') resolved to 2 elements:
+        1) <p role="alert" class="wallet-load-error">Refresh failed. Showing the last loaded totals an…</p> aka getByText('Refresh failed. Showing the')
+        2) <div role="alert" aria-live="assertive" id="__next-route-announcer__"></div> aka locator('[id="__next-route-announcer__"]')
+
+    Call log:
+      - Expect "toContainText" getByRole('alert') with timeout 5000ms
+      - waiting for getByRole('alert')
+        - locator resolved to <div role="alert" aria-live="assertive" id="__next-route-announcer__"></div>
+        - unexpected value ""
+
+
+      272 |     failLedgerRequests = true;
+      273 |     await activateControl(page, page.getByRole("button", { name: "Refresh", exact: true }), testInfo.project.name);
+    > 274 |     await expect(page.getByRole("alert")).toContainText("Showing the last loaded totals and history, which may be stale.");
+          |                                           ^
+      275 |     await expect(page.getByRole("heading", { name: "No wallet ledger events" })).toHaveCount(0);
+      276 |   } finally {
+      277 |     await page.unroute("**/api/v1/wallet/ledger**", interceptLedger);
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-ledger.spec.mjs:274:43
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/wallet-ledger-CX004-wallet-2610b-y-or-retained-stale-records-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/wallet-ledger-CX004-wallet-2610b-y-or-retained-stale-records-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-mobile/wallet-ledger-CX004-wallet-2610b-y-or-retained-stale-records-chromium-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/wallet-ledger-CX004-wallet-2610b-y-or-retained-stale-records-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile/wallet-ledger-CX004-wallet-2610b-y-or-retained-stale-records-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-mobile] › tests/e2e/wallet-ledger.spec.mjs:248:1 › CX004: wallet source failures stay distinct from empty or retained stale records
+  1 passed (2.6s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer] (node:30639) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:30638) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 57ms
+[WebServer] ✓ Running next.config.ts took 14ms
+
+Running 2 tests using 2 workers
+
+(node:30718) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:30717) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-mobile] › tests/e2e/wallet-ledger.spec.mjs:75:1 › CX004/CX030/CX031: private ledger separates categories and recalculates corrections without erasing history (1.6s)
+  ✘  2 [webkit-mobile] › tests/e2e/wallet-ledger.spec.mjs:248:1 › CX004: wallet source failures stay distinct from empty or retained stale records (6.0s)
+
+
+  1) [webkit-mobile] › tests/e2e/wallet-ledger.spec.mjs:248:1 › CX004: wallet source failures stay distinct from empty or retained stale records
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('alert')
+    Expected substring: "Showing the last loaded totals and history, which may be stale."
+    Received string:    ""
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" getByRole('alert') with timeout 5000ms
+      - waiting for getByRole('alert')
+        14 × locator resolved to <div role="alert" aria-live="assertive" id="__next-route-announcer__"></div>
+           - unexpected value ""
+
+
+      272 |     failLedgerRequests = true;
+      273 |     await activateControl(page, page.getByRole("button", { name: "Refresh", exact: true }), testInfo.project.name);
+    > 274 |     await expect(page.getByRole("alert")).toContainText("Showing the last loaded totals and history, which may be stale.");
+          |                                           ^
+      275 |     await expect(page.getByRole("heading", { name: "No wallet ledger events" })).toHaveCount(0);
+      276 |   } finally {
+      277 |     await page.unroute("**/api/v1/wallet/ledger**", interceptLedger);
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-ledger.spec.mjs:274:43
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/wallet-ledger-CX004-wallet-2610b-y-or-retained-stale-records-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/wallet-ledger-CX004-wallet-2610b-y-or-retained-stale-records-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-mobile/wallet-ledger-CX004-wallet-2610b-y-or-retained-stale-records-webkit-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/wallet-ledger-CX004-wallet-2610b-y-or-retained-stale-records-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-mobile/wallet-ledger-CX004-wallet-2610b-y-or-retained-stale-records-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-mobile] › tests/e2e/wallet-ledger.spec.mjs:248:1 › CX004: wallet source failures stay distinct from empty or retained stale records
+  1 passed (7.4s)

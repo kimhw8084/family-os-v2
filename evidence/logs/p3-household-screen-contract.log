@@ -1,0 +1,37 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --project=webkit-desktop --workers=1 tests/e2e/screen-contracts.spec.ts -g renders /household
+
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3113
+[WebServer]
+[WebServer] (node:54453) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:54454) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3113
+[WebServer] - Network:       http://127.0.0.1:3113
+[WebServer] ✓ Ready in 203ms
+[WebServer] ✓ Running next.config.ts took 67ms
+[WebServer]
+[WebServer] (node:54463) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 212ms (next.js: 78ms, application-code: 134ms)
+[WebServer]  GET /login 200 in 18ms (next.js: 2ms, application-code: 16ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 142ms (next.js: 50ms, application-code: 92ms)
+
+Running 1 test using 1 worker
+
+(node:54469) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:54487) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /household 200 in 291ms (next.js: 266ms, application-code: 25ms)
+[WebServer]  GET /manifest.webmanifest 200 in 12ms (next.js: 8ms, application-code: 4ms)
+[WebServer]  GET /api/v1/household 200 in 15ms (next.js: 8ms, application-code: 8ms)
+[WebServer]  GET /api/v1/household 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+  ✓  1 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /household (1.5s)
+
+  1 passed (4.3s)

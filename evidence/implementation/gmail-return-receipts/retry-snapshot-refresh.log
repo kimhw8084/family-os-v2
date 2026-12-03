@@ -1,0 +1,23 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --update-snapshots=all --project=chromium-mobile tests/e2e/gmail-import-review.spec.mjs --grep=T-PL038-GMAIL-AUTO-03 --workers=1
+
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer] (node:58871) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:58869) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 63ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 1 test using 1 worker
+
+(node:59056) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:510:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry (1.3s)
+
+  1 passed (3.3s)

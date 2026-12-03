@@ -1,0 +1,471 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs tests/e2e/household-overview.spec.ts tests/e2e/actions-calendar.spec.ts tests/e2e/wallet-benefits.spec.mjs tests/e2e/wallet-rewards.spec.mjs tests/e2e/wallet-eligibility-renewals.spec.ts
+
+
+=== Playwright chromium-desktop / household-overview-spec with isolated synthetic data ===
+[WebServer] (node:40003) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:40001) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 302ms
+[WebServer] ✓ Running next.config.ts took 848ms
+
+Running 5 tests using 1 worker
+
+(node:40296) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-desktop] › tests/e2e/household-overview.spec.ts:20:1 › W-T-R002: overview reloads private card inventory and source state from persisted APIs (19.6s)
+  ✓  2 [chromium-desktop] › tests/e2e/household-overview.spec.ts:86:1 › W-T-R002: source-empty overview puts automatic setup before zero-value metrics (22.4s)
+  ✓  3 [chromium-desktop] › tests/e2e/household-overview.spec.ts:166:1 › PL017/PL056: empty Action Inbox keeps source setup primary and omits an idle refresh control (30.6s)
+  ✘  4 [chromium-desktop] › tests/e2e/household-overview.spec.ts:194:1 › W-T-R002: a failed wallet read stays unavailable instead of becoming zero (41.6s)
+(node:43264) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  5 [chromium-desktop] › tests/e2e/household-overview.spec.ts:207:1 › W-T-R002: untrusted action links cannot navigate the dashboard off origin (1.0m)
+
+
+  1) [chromium-desktop] › tests/e2e/household-overview.spec.ts:194:1 › W-T-R002: a failed wallet read stays unavailable instead of becoming zero
+
+    Test timeout of 30000ms exceeded.
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-household-overview-spec/household-overview-W-T-R00-9baa3-le-instead-of-becoming-zero-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop-household-overview-spec/household-overview-W-T-R00-9baa3-le-instead-of-becoming-zero-chromium-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-household-overview-spec/household-overview-W-T-R00-9baa3-le-instead-of-becoming-zero-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop-household-overview-spec/household-overview-W-T-R00-9baa3-le-instead-of-becoming-zero-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium-desktop] › tests/e2e/household-overview.spec.ts:207:1 › W-T-R002: untrusted action links cannot navigate the dashboard off origin
+
+    Test timeout of 30000ms exceeded.
+
+    Test timeout of 30000ms exceeded.
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator: getByRole('region', { name: 'Next actions' }).getByRole('link', { name: 'Review', exact: true })
+    Expected: "/actions"
+    Error: Test ended.
+
+    Call log:
+      - Expect "toHaveAttribute" getByRole('region', { name: 'Next actions' }).getByRole('link', { name: 'Review', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Next actions' }).getByRole('link', { name: 'Review', exact: true })
+      - Test ended.
+
+
+      226 |   const actions = page.getByRole("region", { name: "Next actions" });
+      227 |   const review = actions.getByRole("link", { name: "Review", exact: true });
+    > 228 |   await expect(review).toHaveAttribute("href", "/actions");
+          |                        ^
+      229 |   await review.click();
+      230 |   await expect(page).toHaveURL(/\/actions$/);
+      231 |   expect(new URL(page.url()).origin).toBe(origin);
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/household-overview.spec.ts:228:24
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-household-overview-spec/household-overview-W-T-R00-12bff-te-the-dashboard-off-origin-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop-household-overview-spec/household-overview-W-T-R00-12bff-te-the-dashboard-off-origin-chromium-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-household-overview-spec/household-overview-W-T-R00-12bff-te-the-dashboard-off-origin-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop-household-overview-spec/household-overview-W-T-R00-12bff-te-the-dashboard-off-origin-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium-desktop] › tests/e2e/household-overview.spec.ts:194:1 › W-T-R002: a failed wallet read stays unavailable instead of becoming zero
+    [chromium-desktop] › tests/e2e/household-overview.spec.ts:207:1 › W-T-R002: untrusted action links cannot navigate the dashboard off origin
+  3 passed (3.7m)
+
+=== Playwright chromium-desktop / actions-calendar-spec with isolated synthetic data ===
+[WebServer] (node:44408) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:44407) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 554ms
+[WebServer] ✓ Running next.config.ts took 699ms
+
+Running 1 test using 1 worker
+
+(node:44637) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-desktop] › tests/e2e/actions-calendar.spec.ts:6:1 › PL017-PL020, PL031-PL032, PL056-PL058, PL070: scoped action and calendar screens load on every browser surface (16.4s)
+
+  1 passed (28.6s)
+
+=== Playwright chromium-desktop / wallet-benefits-spec with isolated synthetic data ===
+[WebServer] (node:45340) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:45339) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 320ms
+[WebServer] ✓ Running next.config.ts took 76ms
+
+Running 1 test using 1 worker
+
+(node:45569) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Initial browser cookie names: [{"name":"family-os.session_token","domain":"127.0.0.1","secure":false,"sameSite":"Strict"}]
+Wallet route auth cookie: {"present":true,"domain":"127.0.0.1","secure":false,"sameSite":"Strict"}
+  ✘  1 [chromium-desktop] › tests/e2e/wallet-benefits.spec.mjs:77:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed (1.9m)
+
+
+  1) [chromium-desktop] › tests/e2e/wallet-benefits.spec.mjs:77:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed
+
+    Test timeout of 90000ms exceeded.
+
+    Error: locator.selectOption: Test timeout of 90000ms exceeded.
+    Call log:
+      - waiting for locator('.wallet-benefits-workspace details.wallet-manual-entry').first().locator('form.wallet-form').getByLabel('Benefit scope')
+        - locator resolved to <select name="scope">…</select>
+
+
+      160 |   await benefitForm.getByLabel("Reset cadence").selectOption("monthly");
+      161 |   await benefitForm.getByLabel("Issuer or account timezone").fill("America/Chicago");
+    > 162 |   await benefitForm.getByLabel("Benefit scope").selectOption("account");
+          |                                                 ^
+      163 |   await benefitForm.locator('[name="enrollmentRequirement"]').selectOption("not_required");
+      164 |   await benefitForm.getByLabel("Private evidence reference").fill(artifactRef);
+      165 |   await benefitForm.getByLabel("Source label (optional)").fill("Synthetic private card benefit attachment");
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/wallet-benefits.spec.mjs:162:49
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-wallet-benefits-spec/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-wallet-benefits-spec/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop-wallet-benefits-spec/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-chromium-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-wallet-benefits-spec/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop-wallet-benefits-spec/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-desktop] › tests/e2e/wallet-benefits.spec.mjs:77:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed
+
+=== Playwright chromium-desktop / wallet-rewards-spec with isolated synthetic data ===
+[WebServer] (node:49101) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:49099) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 3.1s
+[WebServer] ✓ Running next.config.ts took 3.0s
+
+Running 1 test using 1 worker
+
+(node:50135) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium-desktop] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private (1.8m)
+
+
+  1) [chromium-desktop] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private
+
+    Test timeout of 90000ms exceeded.
+
+    Error: locator.click: Test timeout of 90000ms exceeded.
+    Call log:
+      - waiting for locator('.wallet-rewards-workspace details.wallet-manual-entry').nth(1).locator('summary')
+        - locator resolved to <summary>Record an owner-reviewed balance</summary>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+
+
+       at ../helpers/activate-control.ts:46
+
+      44 |     await locator.press("Enter");
+      45 |   } else {
+    > 46 |     await locator.click();
+         |                   ^
+      47 |   }
+      48 | }
+      49 |
+        at activateControl ($OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/helpers/activate-control.ts:46:19)
+        at openOwnerEntry ($OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/wallet-rewards.spec.mjs:72:9)
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/wallet-rewards.spec.mjs:173:23
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop-wallet-rewards-spec/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-desktop] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private
+
+=== Playwright chromium-desktop / wallet-eligibility-renewals-spec with isolated synthetic data ===
+[WebServer] (node:52894) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:52893) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 444ms
+[WebServer] ✓ Running next.config.ts took 646ms
+
+Running 1 test using 1 worker
+
+(node:53533) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 2026-12-02T07:13:33.910Z ERROR [Better Auth]: Failed to create user SqliteError: database is locked
+[WebServer]     at t2.executeQuery (apps/web/.next/server/chunks/1npn_@better-auth_kysely-adapter_dist_index_mjs_0ast_uq-ai623._.js:7:1278)
+[WebServer]     at <unknown> (apps/web/.next/server/chunks/1npn_@better-auth_kysely-adapter_dist_index_mjs_0ast_uq-ai623._.js:1:40134)
+[WebServer]     at #k (apps/web/.next/server/chunks/1npn_@better-auth_kysely-adapter_dist_index_mjs_0ast_uq-ai623._.js:1:32398)
+[WebServer]     at eX.provideConnection (apps/web/.next/server/chunks/1npn_@better-auth_kysely-adapter_dist_index_mjs_0ast_uq-ai623._.js:1:32331)
+[WebServer]     at eU.provideConnection (apps/web/.next/server/chunks/1npn_@better-auth_kysely-adapter_dist_index_mjs_0ast_uq-ai623._.js:1:28720)
+[WebServer]     at ta.provideConnection (apps/web/.next/server/chunks/1npn_@better-auth_kysely-adapter_dist_index_mjs_0ast_uq-ai623._.js:1:40088)
+[WebServer]     at eU.provideConnection (apps/web/.next/server/chunks/1npn_@better-auth_kysely-adapter_dist_index_mjs_0ast_uq-ai623._.js:1:28720)
+[WebServer]     at ta.executeQuery (apps/web/.next/server/chunks/1npn_@better-auth_kysely-adapter_dist_index_mjs_0ast_uq-ai623._.js:1:40217) {
+[WebServer]   code: 'SQLITE_BUSY_SNAPSHOT'
+[WebServer] }
+  ✘  1 [chromium-desktop] › tests/e2e/wallet-eligibility-renewals.spec.ts:52:1 › W-T-R006/R036/R047/R063/R168/R418/R442/R444/R587: private sourced velocity review and owner-only renewal review (29.8s)
+
+
+  1) [chromium-desktop] › tests/e2e/wallet-eligibility-renewals.spec.ts:52:1 › W-T-R006/R036/R047/R063/R168/R418/R442/R444/R587: private sourced velocity review and owner-only renewal review
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 422
+
+      144 |       data: { inviteToken: invite.token, name: "Synthetic Wallet Member", email: memberEmail, password: "Synthetic-Wallet-Member-001!" },
+      145 |     });
+    > 146 |     expect(signup.status()).toBe(200);
+          |                             ^
+      147 |     const privateEligibility = await member.get("/api/v1/wallet/eligibility");
+      148 |     expect(privateEligibility.status()).toBe(200);
+      149 |     expect(await privateEligibility.json()).toMatchObject({ applications: [], assessments: [], liveIssuerSource: "not_connected" });
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/wallet-eligibility-renewals.spec.ts:146:29
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-wallet-eligibility-renewals-spec/wallet-eligibility-renewal-0c3ee-d-owner-only-renewal-review-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-wallet-eligibility-renewals-spec/wallet-eligibility-renewal-0c3ee-d-owner-only-renewal-review-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop-wallet-eligibility-renewals-spec/wallet-eligibility-renewal-0c3ee-d-owner-only-renewal-review-chromium-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-wallet-eligibility-renewals-spec/wallet-eligibility-renewal-0c3ee-d-owner-only-renewal-review-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop-wallet-eligibility-renewals-spec/wallet-eligibility-renewal-0c3ee-d-owner-only-renewal-review-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-desktop] › tests/e2e/wallet-eligibility-renewals.spec.ts:52:1 › W-T-R006/R036/R047/R063/R168/R418/R442/R444/R587: private sourced velocity review and owner-only renewal review
+
+=== Playwright webkit-desktop / household-overview-spec with isolated synthetic data ===
+[WebServer] (node:54959) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:54958) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 1164ms
+[WebServer] ✓ Running next.config.ts took 271ms
+
+Running 5 tests using 1 worker
+
+(node:55562) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [webkit-desktop] › tests/e2e/household-overview.spec.ts:20:1 › W-T-R002: overview reloads private card inventory and source state from persisted APIs (46.0s)
+(node:57009) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 [webkit-desktop] › tests/e2e/household-overview.spec.ts:86:1 › W-T-R002: source-empty overview puts automatic setup before zero-value metrics (54.5s)
+(node:58230) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  3 [webkit-desktop] › tests/e2e/household-overview.spec.ts:166:1 › PL017/PL056: empty Action Inbox keeps source setup primary and omits an idle refresh control (24.8s)
+(node:59319) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  4 [webkit-desktop] › tests/e2e/household-overview.spec.ts:194:1 › W-T-R002: a failed wallet read stays unavailable instead of becoming zero (46.6s)
+(node:60434) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  5 [webkit-desktop] › tests/e2e/household-overview.spec.ts:207:1 › W-T-R002: untrusted action links cannot navigate the dashboard off origin (22.1s)
+
+
+  1) [webkit-desktop] › tests/e2e/household-overview.spec.ts:20:1 › W-T-R002: overview reloads private card inventory and source state from persisted APIs
+
+    Test timeout of 30000ms exceeded while setting up "page".
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-household-overview-spec/household-overview-W-T-R00-7cb3e-e-state-from-persisted-APIs-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop-household-overview-spec/household-overview-W-T-R00-7cb3e-e-state-from-persisted-APIs-webkit-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-household-overview-spec/household-overview-W-T-R00-7cb3e-e-state-from-persisted-APIs-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop-household-overview-spec/household-overview-W-T-R00-7cb3e-e-state-from-persisted-APIs-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit-desktop] › tests/e2e/household-overview.spec.ts:86:1 › W-T-R002: source-empty overview puts automatic setup before zero-value metrics
+
+    Test timeout of 30000ms exceeded while setting up "page".
+
+    Error Context: evidence/playwright-results/webkit-desktop-household-overview-spec/household-overview-W-T-R00-5a9a0-p-before-zero-value-metrics-webkit-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-household-overview-spec/household-overview-W-T-R00-5a9a0-p-before-zero-value-metrics-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop-household-overview-spec/household-overview-W-T-R00-5a9a0-p-before-zero-value-metrics-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [webkit-desktop] › tests/e2e/household-overview.spec.ts:166:1 › PL017/PL056: empty Action Inbox keeps source setup primary and omits an idle refresh control
+
+    Error: browserContext.newPage: Target page, context or browser has been closed
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-household-overview-spec/household-overview-PL017-P-633f8-its-an-idle-refresh-control-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop-household-overview-spec/household-overview-PL017-P-633f8-its-an-idle-refresh-control-webkit-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-household-overview-spec/household-overview-PL017-P-633f8-its-an-idle-refresh-control-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop-household-overview-spec/household-overview-PL017-P-633f8-its-an-idle-refresh-control-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [webkit-desktop] › tests/e2e/household-overview.spec.ts:194:1 › W-T-R002: a failed wallet read stays unavailable instead of becoming zero
+
+    Test timeout of 30000ms exceeded while setting up "page".
+
+    Error Context: evidence/playwright-results/webkit-desktop-household-overview-spec/household-overview-W-T-R00-9baa3-le-instead-of-becoming-zero-webkit-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-household-overview-spec/household-overview-W-T-R00-9baa3-le-instead-of-becoming-zero-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop-household-overview-spec/household-overview-W-T-R00-9baa3-le-instead-of-becoming-zero-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [webkit-desktop] › tests/e2e/household-overview.spec.ts:207:1 › W-T-R002: untrusted action links cannot navigate the dashboard off origin
+
+    Error: browserContext.newPage: Target page, context or browser has been closed
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-household-overview-spec/household-overview-W-T-R00-12bff-te-the-dashboard-off-origin-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop-household-overview-spec/household-overview-W-T-R00-12bff-te-the-dashboard-off-origin-webkit-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-household-overview-spec/household-overview-W-T-R00-12bff-te-the-dashboard-off-origin-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop-household-overview-spec/household-overview-W-T-R00-12bff-te-the-dashboard-off-origin-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5 failed
+    [webkit-desktop] › tests/e2e/household-overview.spec.ts:20:1 › W-T-R002: overview reloads private card inventory and source state from persisted APIs
+    [webkit-desktop] › tests/e2e/household-overview.spec.ts:86:1 › W-T-R002: source-empty overview puts automatic setup before zero-value metrics
+    [webkit-desktop] › tests/e2e/household-overview.spec.ts:166:1 › PL017/PL056: empty Action Inbox keeps source setup primary and omits an idle refresh control
+    [webkit-desktop] › tests/e2e/household-overview.spec.ts:194:1 › W-T-R002: a failed wallet read stays unavailable instead of becoming zero
+    [webkit-desktop] › tests/e2e/household-overview.spec.ts:207:1 › W-T-R002: untrusted action links cannot navigate the dashboard off origin
+
+=== Playwright webkit-desktop / actions-calendar-spec with isolated synthetic data ===
+[WebServer] (node:61250) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:61249) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 537ms
+[WebServer] ✓ Running next.config.ts took 157ms
+
+Running 1 test using 1 worker
+
+(node:61488) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [webkit-desktop] › tests/e2e/actions-calendar.spec.ts:6:1 › PL017-PL020, PL031-PL032, PL056-PL058, PL070: scoped action and calendar screens load on every browser surface (36.5s)
+
+
+  1) [webkit-desktop] › tests/e2e/actions-calendar.spec.ts:6:1 › PL017-PL020, PL031-PL032, PL056-PL058, PL070: scoped action and calendar screens load on every browser surface
+
+    Test timeout of 30000ms exceeded while setting up "page".
+
+    Error Context: evidence/playwright-results/webkit-desktop-actions-calendar-spec/actions-calendar-PL017-PL0-bef8d-ad-on-every-browser-surface-webkit-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-actions-calendar-spec/actions-calendar-PL017-PL0-bef8d-ad-on-every-browser-surface-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop-actions-calendar-spec/actions-calendar-PL017-PL0-bef8d-ad-on-every-browser-surface-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-desktop] › tests/e2e/actions-calendar.spec.ts:6:1 › PL017-PL020, PL031-PL032, PL056-PL058, PL070: scoped action and calendar screens load on every browser surface
+
+=== Playwright webkit-desktop / wallet-benefits-spec with isolated synthetic data ===
+[WebServer] (node:62970) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:62969) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 1283ms
+[WebServer] ✓ Running next.config.ts took 4.2s
+
+Running 1 test using 1 worker

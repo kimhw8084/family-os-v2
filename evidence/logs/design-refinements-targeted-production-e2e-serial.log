@@ -1,0 +1,92 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --workers=1 --grep PR139|W-T-R067|PR098 / PR101 / PR103 --update-snapshots
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer] (node:5454) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:5453) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 54ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 4 tests using 1 worker
+
+(node:5464) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-desktop] › tests/e2e/purchase-returns.spec.mjs:667:1 › PR098 / PR101 / PR103: a private trip plan keeps unknown route eligibility visible and opens one package in Return Mode (665ms)
+  ✓  2 [chromium-desktop] › tests/e2e/wallet-bonuses.spec.ts:103:1 › W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists privately and stays exact (426ms)
+  ✓  3 [chromium-desktop] › tests/e2e/wallet-bonuses.spec.ts:239:1 › W-T-R067/R068/R071/R075 — owner reviews an existing refund without changing its purchase or amount (485ms)
+  ✓  4 [chromium-desktop] › tests/e2e/wallet-closure.spec.mjs:175:1 › CX013 / PR139: closed-card refund stays unresolved and owner can persist issuer follow-up history (1.6s)
+
+  4 passed (4.8s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer] (node:5513) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:5512) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 55ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 4 tests using 1 worker
+
+(node:5517) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-desktop] › tests/e2e/purchase-returns.spec.mjs:667:1 › PR098 / PR101 / PR103: a private trip plan keeps unknown route eligibility visible and opens one package in Return Mode (985ms)
+  ✓  2 [webkit-desktop] › tests/e2e/wallet-bonuses.spec.ts:103:1 › W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists privately and stays exact (614ms)
+  ✓  3 [webkit-desktop] › tests/e2e/wallet-bonuses.spec.ts:239:1 › W-T-R067/R068/R071/R075 — owner reviews an existing refund without changing its purchase or amount (757ms)
+  ✓  4 [webkit-desktop] › tests/e2e/wallet-closure.spec.mjs:175:1 › CX013 / PR139: closed-card refund stays unresolved and owner can persist issuer follow-up history (1.8s)
+
+  4 passed (5.8s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer] (node:5556) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:5555) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 54ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 4 tests using 1 worker
+
+(node:5562) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-mobile] › tests/e2e/purchase-returns.spec.mjs:667:1 › PR098 / PR101 / PR103: a private trip plan keeps unknown route eligibility visible and opens one package in Return Mode (783ms)
+  ✓  2 [chromium-mobile] › tests/e2e/wallet-bonuses.spec.ts:103:1 › W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists privately and stays exact (454ms)
+  ✓  3 [chromium-mobile] › tests/e2e/wallet-bonuses.spec.ts:239:1 › W-T-R067/R068/R071/R075 — owner reviews an existing refund without changing its purchase or amount (524ms)
+  ✓  4 [chromium-mobile] › tests/e2e/wallet-closure.spec.mjs:175:1 › CX013 / PR139: closed-card refund stays unresolved and owner can persist issuer follow-up history (1.9s)
+
+  4 passed (5.3s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer] (node:5611) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:5610) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 54ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 4 tests using 1 worker
+
+(node:5615) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-mobile] › tests/e2e/purchase-returns.spec.mjs:667:1 › PR098 / PR101 / PR103: a private trip plan keeps unknown route eligibility visible and opens one package in Return Mode (899ms)
+  ✓  2 [webkit-mobile] › tests/e2e/wallet-bonuses.spec.ts:103:1 › W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists privately and stays exact (499ms)
+  ✓  3 [webkit-mobile] › tests/e2e/wallet-bonuses.spec.ts:239:1 › W-T-R067/R068/R071/R075 — owner reviews an existing refund without changing its purchase or amount (581ms)
+  ✓  4 [webkit-mobile] › tests/e2e/wallet-closure.spec.mjs:175:1 › CX013 / PR139: closed-card refund stays unresolved and owner can persist issuer follow-up history (1.6s)
+
+  4 passed (5.3s)

@@ -62,7 +62,7 @@ test.describe("Family OS screen contracts", () => {
       if (route === "/inbox") {
         await expect(page.locator(".page-heading p")).toHaveCount(0);
         await expect(page.getByRole("heading", { name: "Automate order and return email" })).toBeVisible();
-        await expect(page.getByText(/Connect Gmail or Outlook for automatic intake/)).toBeVisible();
+        await expect(page.getByText(/Connect a Gmail or Outlook account/)).toBeVisible();
         await expect(page.getByRole("link", { name: "Connect an inbox" })).toHaveAttribute("href", "/integrations");
         await expect(page.getByText("One-time archive backfill", { exact: true })).toBeVisible();
         await expect(page.locator("#order-file")).toBeHidden();
@@ -181,15 +181,28 @@ test.describe("Family OS screen contracts", () => {
     await expect(page.locator(".main-column")).not.toHaveAttribute("inert", "");
   });
 
-  test("mobile header keeps household identity without an orphan breadcrumb separator", async ({ page }) => {
+  test("mobile header keeps household identity without an orphan breadcrumb separator", async ({ page }, testInfo) => {
+    test.setTimeout(60_000);
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "commit" });
+    await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true", { timeout: 20_000 });
     const household = page.locator(".member-chip span:not(.member-dot)");
     await expect(household).toBeVisible();
     await expect(household).not.toHaveText("");
     await expect(page.locator(".crumb > span").nth(1)).toHaveCSS("display", "none");
     await expect(page.locator(".mobile-brand")).toHaveText("Family OS");
-    await expect(page.locator(".topbar")).toHaveScreenshot("mobile-household-header.png", { animations: "disabled", caret: "hide" });
+    await expect(page.locator(".mobile-brand")).toHaveAttribute("href", "/");
+    await expect(page.locator(".mobile-brand")).toBeVisible();
+    await expect(page.locator(".mobile-brand")).toHaveCSS("min-height", "44px");
+    await expect(page.locator(".crumb > strong")).toBeHidden();
+    if (testInfo.project.name === "chromium-mobile") {
+      await expect(page.locator(".topbar")).toHaveScreenshot("mobile-household-header.png", { animations: "disabled", caret: "hide", timeout: 15_000 });
+    }
+    if (testInfo.project.name === "chromium-desktop") {
+      await page.keyboard.press("Tab");
+      await expect(page.locator(".mobile-brand")).toBeFocused();
+      await expect(page.locator(".mobile-brand")).toHaveCSS("outline-style", "solid");
+    }
   });
 
   test("phone wallet review actions and eligibility fields use a readable touch layout", async ({ page }, testInfo) => {

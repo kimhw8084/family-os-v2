@@ -1,0 +1,902 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --project=chromium-desktop --project=webkit-desktop --project=chromium-mobile --project=webkit-mobile tests/e2e/screen-contracts.spec.ts --grep captures all required screen shells --workers=1
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:90478) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:90480) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 166ms
+[WebServer] ✓ Running next.config.ts took 54ms
+[WebServer]
+[WebServer] (node:90491) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 400ms (next.js: 94ms, application-code: 306ms)
+[WebServer]  GET /login 200 in 18ms (next.js: 2ms, application-code: 16ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 155ms (next.js: 65ms, application-code: 90ms)
+[WebServer] (node:90494) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 569ms (next.js: 517ms, application-code: 52ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 1.8ms, application-code: 51ms)
+[WebServer] (node:90496) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 50ms (next.js: 0.4ms, application-code: 49ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 49ms (next.js: 0.4ms, application-code: 48ms)
+
+Running 1 test using 1 worker
+
+(node:90497) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 200 in 31ms (next.js: 0.7ms, application-code: 30ms)
+[WebServer]  GET /actions 200 in 22ms (next.js: 2ms, application-code: 20ms)
+[WebServer]  GET /api/v1/actions 200 in 16ms (next.js: 9ms, application-code: 7ms)
+[WebServer]  GET /api/v1/actions 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /calendar 200 in 23ms (next.js: 2.0ms, application-code: 21ms)
+[WebServer]  GET /api/v1/calendar 200 in 39ms (next.js: 9ms, application-code: 30ms)
+[WebServer]  GET /api/v1/calendar 200 in 27ms (next.js: 0.2ms, application-code: 27ms)
+[WebServer] (node:90510) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 305ms (next.js: 283ms, application-code: 22ms)
+[WebServer]  GET /api/v1/imports 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/imports 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /orders 200 in 24ms (next.js: 1.5ms, application-code: 22ms)
+[WebServer] (node:90513) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 20ms (next.js: 11ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /orders/synthetic-order 200 in 23ms (next.js: 1.8ms, application-code: 22ms)
+[WebServer] (node:90535) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /decisions 200 in 21ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer] (node:90537) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /returns 200 in 22ms (next.js: 1.7ms, application-code: 21ms)
+[WebServer] (node:90538) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/returns 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /returns/synthetic-return 200 in 22ms (next.js: 1.7ms, application-code: 20ms)
+[WebServer] (node:90543) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /returns/trips 200 in 20ms (next.js: 2ms, application-code: 18ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 15ms (next.js: 9ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 4ms (next.js: 0.2ms, application-code: 3ms)
+[WebServer] (node:90551) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 284ms (next.js: 265ms, application-code: 19ms)
+[WebServer]  GET /refunds 200 in 24ms (next.js: 2ms, application-code: 21ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 16ms (next.js: 9ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 2ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /exceptions 200 in 21ms (next.js: 1.7ms, application-code: 20ms)
+[WebServer] (node:90559) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /purchases/history 200 in 21ms (next.js: 1.8ms, application-code: 20ms)
+[WebServer] (node:90592) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /purchases/analytics 200 in 24ms (next.js: 1.5ms, application-code: 23ms)
+[WebServer] (node:90619) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 23ms (next.js: 1.6ms, application-code: 21ms)
+[WebServer] (node:90622) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 31ms (next.js: 10ms, application-code: 21ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 18ms (next.js: 10ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /household 200 in 23ms (next.js: 1.6ms, application-code: 21ms)
+[WebServer] (node:90626) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/household 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/household 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /search 200 in 21ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer] (node:90631) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/today 200 in 22ms (next.js: 1.7ms, application-code: 20ms)
+[WebServer] (node:90633) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet 200 in 22ms (next.js: 1.7ms, application-code: 20ms)
+[WebServer] (node:90638) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 18ms (next.js: 10ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 2ms (next.js: 0.4ms, application-code: 2.0ms)
+[WebServer]  GET /wallet/bonuses 200 in 23ms (next.js: 1.7ms, application-code: 21ms)
+[WebServer] (node:90640) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 2ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /wallet/calendar 200 in 24ms (next.js: 1.9ms, application-code: 22ms)
+[WebServer] (node:90642) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/roadmap 200 in 21ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer] (node:90645) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/analytics 200 in 22ms (next.js: 1.6ms, application-code: 21ms)
+[WebServer] (node:90647) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 9ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 15ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 2ms (next.js: 0.3ms, application-code: 1.9ms)
+[WebServer]  GET /wallet/offers 200 in 21ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer] (node:90670) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/rewards 200 in 28ms (next.js: 2ms, application-code: 25ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 18ms (next.js: 11ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /wallet/members/synthetic-member 200 in 23ms (next.js: 1.8ms, application-code: 21ms)
+[WebServer] (node:90893) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/synthetic-card 200 in 21ms (next.js: 1.7ms, application-code: 19ms)
+[WebServer] (node:90969) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/benefits 200 in 25ms (next.js: 1.7ms, application-code: 23ms)
+[WebServer] (node:91086) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 36ms (next.js: 11ms, application-code: 25ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 22ms (next.js: 11ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 7ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /wallet/expirations 200 in 24ms (next.js: 1.7ms, application-code: 22ms)
+[WebServer] (node:91175) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/renewals 200 in 24ms (next.js: 2ms, application-code: 22ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 19ms (next.js: 11ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /wallet/closure 200 in 35ms (next.js: 3ms, application-code: 31ms)
+[WebServer] (node:91425) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/closure 200 in 27ms (next.js: 17ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 6ms (next.js: 0.8ms, application-code: 5ms)
+[WebServer]  GET /wallet/eligibility 200 in 32ms (next.js: 2ms, application-code: 30ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 26ms (next.js: 19ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /wallet/gift-wallet 200 in 23ms (next.js: 1.8ms, application-code: 21ms)
+[WebServer] (node:91654) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/subscriptions 200 in 22ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer] (node:91740) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/claims 200 in 22ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer] (node:91872) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/payments 200 in 26ms (next.js: 1.6ms, application-code: 24ms)
+[WebServer] (node:91979) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/bank-bonuses 200 in 22ms (next.js: 2ms, application-code: 20ms)
+[WebServer] (node:92045) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/transactions 200 in 22ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer] (node:92155) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/offer-history 200 in 21ms (next.js: 1.7ms, application-code: 20ms)
+[WebServer] (node:92270) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/losses 200 in 25ms (next.js: 1.7ms, application-code: 23ms)
+[WebServer] (node:92402) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/actions 200 in 19ms (next.js: 1.6ms, application-code: 18ms)
+[WebServer] (node:92476) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/sources 200 in 25ms (next.js: 1.6ms, application-code: 23ms)
+[WebServer] (node:92543) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/concierge 200 in 20ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer] (node:92626) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/settings 200 in 21ms (next.js: 1.7ms, application-code: 19ms)
+[WebServer] (node:92672) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:145:3 › Family OS screen contracts › captures all required screen shells for this browser and viewport (33.0s)
+
+  1 passed (36.5s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3110
+[WebServer]
+[WebServer] (node:92760) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:92768) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 166ms
+[WebServer] ✓ Running next.config.ts took 19ms
+[WebServer]
+[WebServer] (node:92818) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 352ms (next.js: 100ms, application-code: 253ms)
+[WebServer]  GET /login 200 in 20ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 158ms (next.js: 65ms, application-code: 93ms)
+[WebServer] (node:92891) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 548ms (next.js: 491ms, application-code: 57ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 1.8ms, application-code: 54ms)
+[WebServer] (node:92927) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.4ms, application-code: 53ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.4ms, application-code: 52ms)
+
+Running 1 test using 1 worker
+
+(node:92933) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 200 in 29ms (next.js: 0.8ms, application-code: 28ms)
+[WebServer]  GET /manifest.webmanifest 200 in 12ms (next.js: 8ms, application-code: 4ms)
+[WebServer]  GET /actions 200 in 25ms (next.js: 2ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.6ms, application-code: 1.6ms)
+[WebServer]  GET /api/v1/actions 200 in 19ms (next.js: 11ms, application-code: 8ms)
+[WebServer]  GET /api/v1/actions 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /calendar 200 in 28ms (next.js: 2ms, application-code: 26ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 2ms)
+[WebServer]  GET /api/v1/calendar 200 in 22ms (next.js: 11ms, application-code: 11ms)
+[WebServer]  GET /api/v1/calendar 200 in 9ms (next.js: 0.3ms, application-code: 8ms)
+[WebServer] (node:93140) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 370ms (next.js: 344ms, application-code: 26ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 2.0ms)
+[WebServer]  GET /api/v1/imports 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/imports 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /orders 200 in 25ms (next.js: 1.6ms, application-code: 23ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.9ms)
+[WebServer] (node:93204) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 17ms (next.js: 11ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /orders/synthetic-order 200 in 22ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer] (node:93255) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /decisions 200 in 21ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.7ms)
+[WebServer] (node:93298) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /returns 200 in 23ms (next.js: 1.5ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 8ms (next.js: 1.0ms, application-code: 7ms)
+[WebServer] (node:93326) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/returns 200 in 19ms (next.js: 11ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 3ms (next.js: 0.6ms, application-code: 3ms)
+[WebServer]  GET /returns/synthetic-return 200 in 21ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.8ms)
+[WebServer] (node:93375) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /returns/trips 200 in 21ms (next.js: 2ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.6ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 2ms (next.js: 0.3ms, application-code: 1.9ms)
+[WebServer] (node:93423) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 337ms (next.js: 319ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2.0ms (next.js: 0.5ms, application-code: 1.5ms)
+[WebServer]  GET /refunds 200 in 31ms (next.js: 2.0ms, application-code: 29ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.7ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 5ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 2ms (next.js: 0.2ms, application-code: 2ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 16ms (next.js: 9ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 2ms (next.js: 0.3ms, application-code: 1.8ms)
+[WebServer]  GET /exceptions 200 in 20ms (next.js: 1.8ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2.0ms (next.js: 0.5ms, application-code: 1.5ms)
+[WebServer] (node:93429) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /purchases/history 200 in 30ms (next.js: 1.5ms, application-code: 28ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.7ms)
+[WebServer] (node:93430) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /purchases/analytics 200 in 20ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer] (node:93431) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 22ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 2ms)
+[WebServer] (node:93460) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 35ms (next.js: 12ms, application-code: 24ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 21ms (next.js: 10ms, application-code: 11ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 6ms (next.js: 0.6ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /household 200 in 20ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2.0ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer] (node:93461) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/household 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/household 200 in 6ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /search 200 in 27ms (next.js: 1.6ms, application-code: 25ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.7ms, application-code: 1.8ms)
+[WebServer] (node:93462) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/today 200 in 20ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.5ms)
+[WebServer] (node:93469) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet 200 in 21ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.9ms)
+[WebServer] (node:93471) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 17ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /wallet/bonuses 200 in 21ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer] (node:93472) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 17ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /wallet/calendar 200 in 25ms (next.js: 1.5ms, application-code: 23ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 2ms)
+[WebServer] (node:93492) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/roadmap 200 in 20ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+[WebServer] (node:93493) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/analytics 200 in 22ms (next.js: 1.8ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.7ms, application-code: 1.5ms)
+[WebServer] (node:93495) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 7ms (next.js: 0.6ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 17ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /wallet/offers 200 in 20ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer] (node:93499) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/rewards 200 in 25ms (next.js: 2ms, application-code: 23ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2.0ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 18ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /wallet/members/synthetic-member 200 in 20ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2.0ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer] (node:93500) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/synthetic-card 200 in 20ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.7ms, application-code: 1.4ms)
+[WebServer] (node:93504) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/benefits 200 in 22ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2.0ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer] (node:93507) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 34ms (next.js: 11ms, application-code: 24ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 20ms (next.js: 11ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /wallet/expirations 200 in 23ms (next.js: 1.5ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.7ms)
+[WebServer] (node:93508) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/renewals 200 in 22ms (next.js: 2ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 16ms (next.js: 10ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 2.0ms (next.js: 0.3ms, application-code: 1.7ms)
+[WebServer]  GET /wallet/closure 200 in 22ms (next.js: 1.8ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.9ms)
+[WebServer] (node:93519) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/closure 200 in 17ms (next.js: 11ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /wallet/eligibility 200 in 24ms (next.js: 2ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 9ms (next.js: 0.6ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 2ms (next.js: 0.3ms, application-code: 1.8ms)
+[WebServer]  GET /wallet/gift-wallet 200 in 20ms (next.js: 1.6ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.6ms, application-code: 2ms)
+[WebServer] (node:93524) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/subscriptions 200 in 19ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+[WebServer] (node:93527) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/claims 200 in 20ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer] (node:93529) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/payments 200 in 19ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.8ms, application-code: 1.8ms)
+[WebServer] (node:93533) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/bank-bonuses 200 in 21ms (next.js: 1.7ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.7ms, application-code: 2ms)
+[WebServer] (node:93536) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/transactions 200 in 20ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+[WebServer] (node:93537) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/offer-history 200 in 21ms (next.js: 1.7ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2.0ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer] (node:93540) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/losses 200 in 19ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer] (node:93541) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/actions 200 in 23ms (next.js: 1.6ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.8ms)
+[WebServer] (node:93543) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/sources 200 in 19ms (next.js: 1.4ms, application-code: 17ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.7ms, application-code: 1.6ms)
+[WebServer] (node:93547) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/concierge 200 in 19ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.6ms)
+[WebServer] (node:93549) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/settings 200 in 19ms (next.js: 1.4ms, application-code: 17ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.9ms, application-code: 3ms)
+[WebServer] (node:93550) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:145:3 › Family OS screen contracts › captures all required screen shells for this browser and viewport (32.5s)
+
+  1 passed (35.7s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3120
+[WebServer]
+[WebServer] (node:93584) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:93585) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 158ms
+[WebServer] ✓ Running next.config.ts took 18ms
+[WebServer]
+[WebServer] (node:93590) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 353ms (next.js: 106ms, application-code: 247ms)
+[WebServer]  GET /login 200 in 19ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 155ms (next.js: 65ms, application-code: 91ms)
+[WebServer] (node:93647) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 562ms (next.js: 509ms, application-code: 53ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 1.8ms, application-code: 53ms)
+[WebServer] (node:93649) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 52ms (next.js: 0.4ms, application-code: 51ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 50ms (next.js: 0.4ms, application-code: 49ms)
+
+Running 1 test using 1 worker
+
+(node:93650) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 200 in 34ms (next.js: 0.8ms, application-code: 34ms)
+[WebServer]  GET /actions 200 in 22ms (next.js: 2ms, application-code: 20ms)
+[WebServer]  GET /api/v1/actions 200 in 17ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  GET /api/v1/actions 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /calendar 200 in 28ms (next.js: 2ms, application-code: 25ms)
+[WebServer]  GET /api/v1/calendar 200 in 24ms (next.js: 11ms, application-code: 13ms)
+[WebServer]  GET /api/v1/calendar 200 in 10ms (next.js: 0.3ms, application-code: 9ms)
+[WebServer] (node:93744) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 391ms (next.js: 363ms, application-code: 28ms)
+[WebServer]  GET /api/v1/imports 200 in 19ms (next.js: 12ms, application-code: 7ms)
+[WebServer]  GET /api/v1/imports 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /orders 200 in 37ms (next.js: 1.8ms, application-code: 35ms)
+[WebServer] (node:93926) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 17ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /orders/synthetic-order 200 in 24ms (next.js: 1.7ms, application-code: 23ms)
+[WebServer] (node:94028) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /decisions 200 in 23ms (next.js: 1.6ms, application-code: 21ms)
+[WebServer] (node:94153) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /returns 200 in 25ms (next.js: 1.6ms, application-code: 23ms)
+[WebServer] (node:94277) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/returns 200 in 18ms (next.js: 11ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /returns/synthetic-return 200 in 23ms (next.js: 1.7ms, application-code: 21ms)
+[WebServer] (node:94409) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /returns/trips 200 in 23ms (next.js: 2ms, application-code: 21ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 18ms (next.js: 10ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:94676) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 353ms (next.js: 333ms, application-code: 21ms)
+[WebServer]  GET /refunds 200 in 22ms (next.js: 2ms, application-code: 20ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 18ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /exceptions 200 in 22ms (next.js: 1.9ms, application-code: 20ms)
+[WebServer] (node:94949) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /purchases/history 200 in 22ms (next.js: 1.5ms, application-code: 21ms)
+[WebServer] (node:95070) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /purchases/analytics 200 in 25ms (next.js: 1.7ms, application-code: 23ms)
+[WebServer] (node:95182) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 23ms (next.js: 1.5ms, application-code: 22ms)
+[WebServer] (node:95302) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 33ms (next.js: 11ms, application-code: 22ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 19ms (next.js: 10ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 5ms (next.js: 0.6ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /household 200 in 24ms (next.js: 1.7ms, application-code: 22ms)
+[WebServer] (node:95430) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/household 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/household 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /search 200 in 21ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer] (node:95520) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/today 200 in 22ms (next.js: 1.5ms, application-code: 21ms)
+[WebServer] (node:95609) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet 200 in 21ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer] (node:95644) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 20ms (next.js: 11ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 5ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /wallet/bonuses 200 in 22ms (next.js: 1.6ms, application-code: 21ms)
+[WebServer] (node:95699) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 17ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /wallet/calendar 200 in 24ms (next.js: 1.7ms, application-code: 22ms)
+[WebServer] (node:95763) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/roadmap 200 in 21ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer] (node:95810) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/analytics 200 in 22ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer] (node:95850) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 9ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 16ms (next.js: 11ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /wallet/offers 200 in 20ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer] (node:95900) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/rewards 200 in 26ms (next.js: 2ms, application-code: 23ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 17ms (next.js: 11ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /wallet/members/synthetic-member 200 in 22ms (next.js: 1.7ms, application-code: 20ms)
+[WebServer] (node:96022) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/synthetic-card 200 in 21ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer] (node:96057) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/benefits 200 in 22ms (next.js: 1.6ms, application-code: 21ms)
+[WebServer] (node:96102) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 33ms (next.js: 10ms, application-code: 23ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 21ms (next.js: 10ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /wallet/expirations 200 in 23ms (next.js: 1.4ms, application-code: 21ms)
+[WebServer] (node:96162) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/renewals 200 in 25ms (next.js: 2ms, application-code: 23ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 16ms (next.js: 11ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /wallet/closure 200 in 22ms (next.js: 1.7ms, application-code: 20ms)
+[WebServer] (node:96263) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/closure 200 in 19ms (next.js: 11ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /wallet/eligibility 200 in 28ms (next.js: 2ms, application-code: 26ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /wallet/gift-wallet 200 in 21ms (next.js: 1.8ms, application-code: 19ms)
+[WebServer] (node:96376) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/subscriptions 200 in 21ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer] (node:96381) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/claims 200 in 20ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer] (node:96392) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/payments 200 in 20ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer] (node:96395) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/bank-bonuses 200 in 20ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer] (node:96399) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/transactions 200 in 19ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer] (node:96401) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/offer-history 200 in 22ms (next.js: 1.6ms, application-code: 21ms)
+[WebServer] (node:96404) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/losses 200 in 19ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer] (node:96408) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/actions 200 in 22ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer] (node:96410) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/sources 200 in 19ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer] (node:96416) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/concierge 200 in 21ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer] (node:96420) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/settings 200 in 20ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer] (node:96421) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:145:3 › Family OS screen contracts › captures all required screen shells for this browser and viewport (34.5s)
+
+  1 passed (37.5s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3130
+[WebServer]
+[WebServer] (node:96449) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:96450) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 156ms
+[WebServer] ✓ Running next.config.ts took 18ms
+[WebServer]
+[WebServer] (node:96452) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 338ms (next.js: 96ms, application-code: 242ms)
+[WebServer]  GET /login 200 in 19ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 155ms (next.js: 63ms, application-code: 91ms)
+[WebServer] (node:96456) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 561ms (next.js: 506ms, application-code: 55ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 1.7ms, application-code: 53ms)
+[WebServer] (node:96464) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 51ms (next.js: 0.4ms, application-code: 51ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 51ms (next.js: 0.4ms, application-code: 51ms)
+
+Running 1 test using 1 worker
+
+(node:96465) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 200 in 36ms (next.js: 0.8ms, application-code: 35ms)
+[WebServer]  GET /manifest.webmanifest 200 in 12ms (next.js: 8ms, application-code: 4ms)
+[WebServer]  GET /actions 200 in 23ms (next.js: 2ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.8ms)
+[WebServer]  GET /api/v1/actions 200 in 19ms (next.js: 11ms, application-code: 8ms)
+[WebServer]  GET /api/v1/actions 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /calendar 200 in 26ms (next.js: 2ms, application-code: 24ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/calendar 200 in 23ms (next.js: 12ms, application-code: 11ms)
+[WebServer]  GET /api/v1/calendar 200 in 8ms (next.js: 0.3ms, application-code: 8ms)
+[WebServer] (node:96483) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 349ms (next.js: 326ms, application-code: 23ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.6ms)
+[WebServer]  GET /api/v1/imports 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/imports 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /orders 200 in 33ms (next.js: 1.7ms, application-code: 31ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 1.4ms, application-code: 3ms)
+[WebServer] (node:96489) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 18ms (next.js: 12ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /orders/synthetic-order 200 in 22ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2.0ms (next.js: 0.5ms, application-code: 1.5ms)
+[WebServer] (node:96510) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /decisions 200 in 20ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.6ms, application-code: 2ms)
+[WebServer] (node:96512) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /returns 200 in 24ms (next.js: 1.7ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer] (node:96514) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/returns 200 in 17ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /returns/synthetic-return 200 in 24ms (next.js: 1.7ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer] (node:96518) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /returns/trips 200 in 22ms (next.js: 2ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.9ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 17ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:96531) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 291ms (next.js: 272ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer]  GET /refunds 200 in 21ms (next.js: 2ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.9ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 3ms (next.js: 0.2ms, application-code: 3ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 2ms (next.js: 0.3ms, application-code: 1.8ms)
+[WebServer]  GET /exceptions 200 in 24ms (next.js: 1.7ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.6ms)
+[WebServer] (node:96542) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /purchases/history 200 in 21ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.8ms)
+[WebServer] (node:96544) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /purchases/analytics 200 in 20ms (next.js: 1.7ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.3ms, application-code: 1.7ms)
+[WebServer] (node:96547) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 22ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer] (node:96548) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 31ms (next.js: 11ms, application-code: 21ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 18ms (next.js: 9ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 6ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /household 200 in 26ms (next.js: 1.6ms, application-code: 24ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.6ms)
+[WebServer] (node:96549) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/household 200 in 17ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  GET /api/v1/household 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /search 200 in 20ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.5ms)
+[WebServer] (node:96553) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/today 200 in 34ms (next.js: 1.7ms, application-code: 33ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer] (node:96556) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet 200 in 21ms (next.js: 1.7ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+[WebServer] (node:96557) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /wallet/bonuses 200 in 24ms (next.js: 1.6ms, application-code: 23ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer] (node:96560) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 19ms (next.js: 10ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 6ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /wallet/calendar 200 in 20ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.9ms)
+[WebServer] (node:96561) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/roadmap 200 in 21ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+[WebServer] (node:96565) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/analytics 200 in 21ms (next.js: 1.4ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer] (node:96566) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 2ms (next.js: 0.3ms, application-code: 1.9ms)
+[WebServer]  GET /wallet/offers 200 in 19ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2.0ms (next.js: 0.5ms, application-code: 1.5ms)
+[WebServer] (node:96568) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/rewards 200 in 28ms (next.js: 3ms, application-code: 26ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.8ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 2ms (next.js: 0.3ms, application-code: 1.9ms)
+[WebServer]  GET /wallet/members/synthetic-member 200 in 22ms (next.js: 1.8ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 0.9ms, application-code: 4ms)
+[WebServer] (node:96657) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/synthetic-card 200 in 22ms (next.js: 1.5ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer] (node:96737) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/benefits 200 in 23ms (next.js: 1.5ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.9ms, application-code: 2ms)
+[WebServer] (node:96868) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 7ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 36ms (next.js: 11ms, application-code: 25ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 21ms (next.js: 11ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /wallet/expirations 200 in 26ms (next.js: 1.7ms, application-code: 24ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.8ms)
+[WebServer] (node:96962) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/renewals 200 in 26ms (next.js: 2ms, application-code: 24ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 2.0ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 17ms (next.js: 11ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /wallet/closure 200 in 22ms (next.js: 1.6ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.5ms)
+[WebServer] (node:97203) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/closure 200 in 19ms (next.js: 10ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /wallet/eligibility 200 in 26ms (next.js: 2ms, application-code: 24ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.6ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 17ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /wallet/gift-wallet 200 in 25ms (next.js: 1.7ms, application-code: 23ms)
+[WebServer]  GET /manifest.webmanifest 200 in 6ms (next.js: 0.9ms, application-code: 5ms)
+[WebServer] (node:97435) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/subscriptions 200 in 23ms (next.js: 2.0ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer] (node:97554) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/claims 200 in 21ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.9ms)
+[WebServer] (node:97659) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/payments 200 in 21ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.7ms, application-code: 2ms)
+[WebServer] (node:97727) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/bank-bonuses 200 in 21ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+[WebServer] (node:97850) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/transactions 200 in 21ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.9ms, application-code: 2ms)
+[WebServer] (node:97960) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/offer-history 200 in 21ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer] (node:98075) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/losses 200 in 19ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.6ms)
+[WebServer] (node:98162) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/actions 200 in 24ms (next.js: 1.5ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2.0ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer] (node:98250) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/sources 200 in 21ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer] (node:98336) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/concierge 200 in 24ms (next.js: 1.5ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer] (node:98426) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/settings 200 in 22ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.8ms)
+[WebServer] (node:98507) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:145:3 › Family OS screen contracts › captures all required screen shells for this browser and viewport (31.7s)
+
+  1 passed (34.7s)

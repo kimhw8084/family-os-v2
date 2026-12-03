@@ -1,0 +1,88 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --grep T-PL054-COVERAGE-02 --update-snapshots --workers=1
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:41626) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:41633) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 182ms
+[WebServer] ✓ Running next.config.ts took 18ms
+[WebServer] ⨯ Another next dev server is already running.
+[WebServer]
+[WebServer] - Local:        http://127.0.0.1:3110
+[WebServer] - PID:          27098
+[WebServer] - Dir:          $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/apps/web
+[WebServer] - Log:          .next/dev/logs/next-development.log
+[WebServer]
+[WebServer] You can access the existing server at http://127.0.0.1:3110,
+[WebServer] or run kill 27098 to stop it and start a new one.
+[WebServer] [WebServer]
+Error: Process from config.webServer was not able to start. Exit code: 1
+
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+Error: http://127.0.0.1:3110 is already used, make sure that nothing is running on the port/url or set reuseExistingServer:true in config.webServer.
+
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3120
+[WebServer]
+[WebServer] (node:41676) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:41678) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 151ms
+[WebServer] ✓ Running next.config.ts took 16ms
+[WebServer] ⨯ Another next dev server is already running.
+[WebServer]
+[WebServer] - Local:        http://127.0.0.1:3110
+[WebServer] - PID:          27098
+[WebServer] - Dir:          $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/apps/web
+[WebServer] - Log:          .next/dev/logs/next-development.log
+[WebServer]
+[WebServer] You can access the existing server at http://127.0.0.1:3110,
+[WebServer] or run kill 27098 to stop it and start a new one.
+[WebServer]
+Error: Process from config.webServer was not able to start. Exit code: 1
+
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3130
+[WebServer]
+[WebServer] (node:41827) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:41840) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 162ms
+[WebServer] ✓ Running next.config.ts took 16ms
+[WebServer] ⨯ Another next dev server is already running.
+[WebServer]
+[WebServer] - Local:        http://127.0.0.1:3110
+[WebServer] - PID:          27098
+[WebServer] - Dir:          $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/apps/web
+[WebServer] - Log:          .next/dev/logs/next-development.log
+[WebServer]
+[WebServer] You can access the existing server at http://127.0.0.1:3110,
+[WebServer] or run kill 27098 to stop it and start a new one.
+[WebServer]
+Error: Process from config.webServer was not able to start. Exit code: 1

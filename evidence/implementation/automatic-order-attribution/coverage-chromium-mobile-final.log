@@ -1,0 +1,55 @@
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:95588) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:95611) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 169ms
+[WebServer] ✓ Running next.config.ts took 19ms
+[WebServer]
+[WebServer] (node:95737) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 552ms (next.js: 109ms, application-code: 442ms)
+[WebServer]  GET /login 200 in 21ms (next.js: 2ms, application-code: 19ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 177ms (next.js: 72ms, application-code: 105ms)
+[WebServer] (node:95904) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 621ms (next.js: 552ms, application-code: 70ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 67ms (next.js: 2ms, application-code: 65ms)
+[WebServer] (node:95978) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 61ms (next.js: 0.7ms, application-code: 60ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 59ms (next.js: 0.5ms, application-code: 59ms)
+
+Running 1 test using 1 worker
+
+(node:96045) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:96178) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 399ms (next.js: 352ms, application-code: 47ms)
+[WebServer]  POST /api/v1/purchases/coverage 403 in 22ms (next.js: 17ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 22ms (next.js: 13ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 39ms (next.js: 12ms, application-code: 27ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 29ms (next.js: 0.5ms, application-code: 29ms)
+[WebServer]  GET /inbox 200 in 29ms (next.js: 1.8ms, application-code: 27ms)
+[WebServer] (node:96239) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/imports 200 in 30ms (next.js: 14ms, application-code: 17ms)
+[WebServer]  GET /api/v1/imports 200 in 12ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /integrations 200 in 53ms (next.js: 0.4ms, application-code: 52ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 16ms (next.js: 1.1ms, application-code: 15ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 13ms (next.js: 0.6ms, application-code: 13ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 8ms (next.js: 0.6ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+  ✓  1 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:515:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry (2.6s)
+
+  1 passed (7.0s)

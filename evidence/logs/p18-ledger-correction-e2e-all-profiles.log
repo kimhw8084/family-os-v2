@@ -1,0 +1,336 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs tests/e2e/wallet-ledger.spec.mjs
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:23652) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:23654) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 236ms
+[WebServer] ✓ Running next.config.ts took 69ms
+[WebServer]
+[WebServer] (node:23659) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 706ms (next.js: 113ms, application-code: 592ms)
+[WebServer]  GET /login 200 in 19ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 207ms (next.js: 91ms, application-code: 116ms)
+[WebServer] (node:23690) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 638ms (next.js: 575ms, application-code: 63ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 59ms (next.js: 1.9ms, application-code: 57ms)
+[WebServer] (node:23695) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 0.4ms, application-code: 58ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 59ms (next.js: 0.4ms, application-code: 59ms)
+
+Running 1 test using 1 worker
+
+(node:23697) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 19ms (next.js: 10ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/ledger 200 in 15ms (next.js: 10ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/ledger 400 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/ledger 400 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:23715) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/analytics 200 in 408ms (next.js: 363ms, application-code: 46ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 17ms (next.js: 0.5ms, application-code: 16ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 14ms (next.js: 0.5ms, application-code: 13ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 8ms (next.js: 0.5ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 8ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/ledger 409 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /wallet/analytics 200 in 56ms (next.js: 2ms, application-code: 53ms)
+[WebServer] (node:23725) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 17ms (next.js: 0.8ms, application-code: 17ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 7ms (next.js: 0.8ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 12ms (next.js: 0.5ms, application-code: 12ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=200 200 in 8ms (next.js: 0.6ms, application-code: 7ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 9ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /wallet/analytics 200 in 46ms (next.js: 0.5ms, application-code: 46ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 17ms (next.js: 0.8ms, application-code: 16ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 16ms (next.js: 0.5ms, application-code: 16ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 10ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 8ms (next.js: 0.6ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=200 200 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/ledger 401 in 1.9ms (next.js: 0.3ms, application-code: 1.5ms)
+[WebServer]  POST /api/v1/wallet/ledger 401 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-in/email 200 in 60ms (next.js: 1.8ms, application-code: 58ms)
+[WebServer]  GET /api/v1/wallet/ledger 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/ledger 404 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:23728) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-desktop] › tests/e2e/wallet-ledger.spec.mjs:67:1 › CX004/CX030/CX031: private ledger separates categories and recalculates corrections without erasing history (2.3s)
+
+  1 passed (6.6s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3110
+[WebServer]
+[WebServer] (node:23767) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:23772) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 185ms
+[WebServer] ✓ Running next.config.ts took 19ms
+[WebServer]
+[WebServer] (node:23789) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 406ms (next.js: 133ms, application-code: 273ms)
+[WebServer]  GET /login 200 in 22ms (next.js: 2ms, application-code: 20ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 174ms (next.js: 71ms, application-code: 104ms)
+[WebServer] (node:23808) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 661ms (next.js: 596ms, application-code: 65ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 60ms (next.js: 1.7ms, application-code: 58ms)
+[WebServer] (node:23812) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 59ms (next.js: 0.7ms, application-code: 59ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 0.4ms, application-code: 56ms)
+
+Running 1 test using 1 worker
+
+(node:23814) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 35ms (next.js: 22ms, application-code: 13ms)
+[WebServer]  GET /api/v1/wallet/ledger 200 in 18ms (next.js: 11ms, application-code: 7ms)
+[WebServer]  POST /api/v1/wallet/ledger 400 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/ledger 400 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer] (node:23853) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/analytics 200 in 418ms (next.js: 385ms, application-code: 32ms)
+[WebServer]  GET /manifest.webmanifest 200 in 16ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 21ms (next.js: 1.3ms, application-code: 19ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 15ms (next.js: 1.5ms, application-code: 13ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 10ms (next.js: 1.8ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 43ms (next.js: 4ms, application-code: 38ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 30ms (next.js: 6ms, application-code: 23ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 14ms (next.js: 1.0ms, application-code: 13ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 12ms (next.js: 2ms, application-code: 9ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/ledger 409 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /wallet/analytics 200 in 45ms (next.js: 2ms, application-code: 43ms)
+[WebServer]  GET /manifest.webmanifest 200 in 8ms (next.js: 0.8ms, application-code: 7ms)
+[WebServer] (node:23868) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 40ms (next.js: 1.1ms, application-code: 39ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 37ms (next.js: 2ms, application-code: 35ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 23ms (next.js: 0.7ms, application-code: 22ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 8ms (next.js: 0.7ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=200 200 in 9ms (next.js: 0.5ms, application-code: 8ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /wallet/analytics 200 in 27ms (next.js: 0.4ms, application-code: 27ms)
+[WebServer]  GET /manifest.webmanifest 200 in 6ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 24ms (next.js: 0.7ms, application-code: 23ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 16ms (next.js: 0.8ms, application-code: 16ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 14ms (next.js: 0.9ms, application-code: 13ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=200 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/ledger 401 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer]  POST /api/v1/wallet/ledger 401 in 5ms (next.js: 0.6ms, application-code: 4ms)
+[WebServer]  POST /api/auth/sign-in/email 200 in 85ms (next.js: 2ms, application-code: 82ms)
+[WebServer]  GET /api/v1/wallet/ledger 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/ledger 404 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:23872) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-desktop] › tests/e2e/wallet-ledger.spec.mjs:67:1 › CX004/CX030/CX031: private ledger separates categories and recalculates corrections without erasing history (3.9s)
+
+  1 passed (7.9s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3120
+[WebServer]
+[WebServer] (node:23910) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:23911) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 194ms
+[WebServer] ✓ Running next.config.ts took 22ms
+[WebServer]
+[WebServer] (node:23915) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 406ms (next.js: 127ms, application-code: 279ms)
+[WebServer]  GET /login 200 in 21ms (next.js: 2ms, application-code: 19ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 210ms (next.js: 84ms, application-code: 126ms)
+[WebServer] (node:23924) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 616ms (next.js: 555ms, application-code: 61ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 60ms (next.js: 2ms, application-code: 58ms)
+[WebServer] (node:23936) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 60ms (next.js: 0.5ms, application-code: 59ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 0.4ms, application-code: 55ms)
+
+Running 1 test using 1 worker
+
+(node:23937) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 23ms (next.js: 12ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/ledger 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/ledger 400 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/ledger 400 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer] (node:23951) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/analytics 200 in 381ms (next.js: 354ms, application-code: 26ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 10ms (next.js: 0.7ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 7ms (next.js: 0.3ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 11ms (next.js: 0.8ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 9ms (next.js: 1.3ms, application-code: 8ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 5ms (next.js: 0.6ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 6ms (next.js: 0.6ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 6ms (next.js: 0.6ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 5ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/ledger 409 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /wallet/analytics 200 in 25ms (next.js: 1.8ms, application-code: 24ms)
+[WebServer] (node:23956) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 17ms (next.js: 0.8ms, application-code: 16ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 12ms (next.js: 1.1ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 11ms (next.js: 0.4ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.7ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=200 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /wallet/analytics 200 in 27ms (next.js: 0.5ms, application-code: 26ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 20ms (next.js: 0.7ms, application-code: 19ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 13ms (next.js: 0.6ms, application-code: 12ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 11ms (next.js: 0.4ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 10ms (next.js: 1.0ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=200 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/ledger 401 in 2ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer]  POST /api/v1/wallet/ledger 401 in 2ms (next.js: 0.3ms, application-code: 1.8ms)
+[WebServer]  POST /api/auth/sign-in/email 200 in 62ms (next.js: 1.7ms, application-code: 60ms)
+[WebServer]  GET /api/v1/wallet/ledger 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/ledger 404 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:23960) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-mobile] › tests/e2e/wallet-ledger.spec.mjs:67:1 › CX004/CX030/CX031: private ledger separates categories and recalculates corrections without erasing history (2.5s)
+
+  1 passed (6.0s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3130
+[WebServer]
+[WebServer] (node:24021) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:24039) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 209ms
+[WebServer] ✓ Running next.config.ts took 20ms
+[WebServer]
+[WebServer] (node:24045) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:24047) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 417ms (next.js: 128ms, application-code: 290ms)
+[WebServer]  GET /login 200 in 22ms (next.js: 2ms, application-code: 20ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 200ms (next.js: 81ms, application-code: 118ms)
+[WebServer] (node:24056) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 659ms (next.js: 596ms, application-code: 63ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 62ms (next.js: 1.7ms, application-code: 60ms)
+[WebServer] (node:24060) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 63ms (next.js: 0.5ms, application-code: 62ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 60ms (next.js: 0.5ms, application-code: 60ms)
+
+Running 1 test using 1 worker
+
+(node:24088) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 31ms (next.js: 18ms, application-code: 13ms)
+[WebServer]  GET /api/v1/wallet/ledger 200 in 19ms (next.js: 13ms, application-code: 7ms)
+[WebServer]  POST /api/v1/wallet/ledger 400 in 4ms (next.js: 0.7ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/ledger 400 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:24135) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/analytics 200 in 450ms (next.js: 419ms, application-code: 31ms)
+[WebServer]  GET /manifest.webmanifest 200 in 33ms (next.js: 18ms, application-code: 15ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 39ms (next.js: 0.7ms, application-code: 38ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 34ms (next.js: 0.5ms, application-code: 34ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 26ms (next.js: 1.5ms, application-code: 25ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 15ms (next.js: 1.2ms, application-code: 14ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 9ms (next.js: 0.8ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 11ms (next.js: 0.6ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 9ms (next.js: 0.5ms, application-code: 8ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 6ms (next.js: 0.8ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 6ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 7ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 7ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/ledger 409 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /wallet/analytics 200 in 38ms (next.js: 2ms, application-code: 36ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 1.2ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 60ms (next.js: 3ms, application-code: 57ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 49ms (next.js: 1.3ms, application-code: 48ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 29ms (next.js: 1.8ms, application-code: 27ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 22ms (next.js: 0.5ms, application-code: 22ms)
+[WebServer] (node:24165) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/ledger?limit=200 200 in 8ms (next.js: 0.5ms, application-code: 8ms)
+[WebServer]  POST /api/v1/wallet/ledger 201 in 6ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /wallet/analytics 200 in 24ms (next.js: 0.4ms, application-code: 23ms)
+[WebServer]  GET /manifest.webmanifest 200 in 8ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 47ms (next.js: 0.5ms, application-code: 46ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 36ms (next.js: 0.5ms, application-code: 35ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 20ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 15ms (next.js: 4ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=200 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/ledger 401 in 1.7ms (next.js: 0.3ms, application-code: 1.4ms)
+[WebServer]  POST /api/v1/wallet/ledger 401 in 2ms (next.js: 0.3ms, application-code: 1.7ms)
+[WebServer]  POST /api/auth/sign-in/email 200 in 80ms (next.js: 1.8ms, application-code: 78ms)
+[WebServer]  GET /api/v1/wallet/ledger 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/ledger 404 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:24167) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-mobile] › tests/e2e/wallet-ledger.spec.mjs:67:1 › CX004/CX030/CX031: private ledger separates categories and recalculates corrections without erasing history (3.0s)
+
+  1 passed (6.8s)

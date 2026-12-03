@@ -1,0 +1,108 @@
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:70557) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:70594) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 2.2s
+[WebServer] ✓ Running next.config.ts took 470ms
+[WebServer]
+[WebServer] ○ Compiling / ...
+[WebServer]  GET / 307 in 14.2s (next.js: 1941ms, application-code: 12.2s)
+[WebServer]  GET /login 200 in 151ms (next.js: 38ms, application-code: 114ms)
+[WebServer] ○ Compiling /api/v1/bootstrap ...
+[WebServer]  POST /api/v1/bootstrap 200 in 12.6s (next.js: 10.5s, application-code: 2.1s)
+[WebServer] (node:72439) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 14.3s (next.js: 13.5s, application-code: 831ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 178ms (next.js: 9ms, application-code: 169ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 260ms (next.js: 0.7ms, application-code: 259ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 243ms (next.js: 0.6ms, application-code: 242ms)
+
+Running 1 test using 1 worker
+
+[WebServer] (node:72839) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:72842) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ○ Compiling /api/v1/wallet/records ...
+[WebServer]  POST /api/v1/wallet/records 201 in 3.0s (next.js: 85ms, application-code: 3.0s)
+[WebServer] (node:73623) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records/81fd2286-3f03-4d90-ab5c-c65323847384 200 in 15.0s (next.js: 14.8s, application-code: 209ms)
+[WebServer]  PATCH /api/v1/wallet/records/81fd2286-3f03-4d90-ab5c-c65323847384 200 in 61ms (next.js: 4ms, application-code: 57ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 497ms (next.js: 182ms, application-code: 315ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 240ms (next.js: 0.8ms, application-code: 240ms)
+[WebServer]  GET /api/v1/wallet/records/5a6c7103-dbf1-48b8-a553-f59f3096b796 200 in 1486ms (next.js: 6ms, application-code: 1480ms)
+[WebServer] (node:74112) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  PATCH /api/v1/wallet/records/5a6c7103-dbf1-48b8-a553-f59f3096b796 200 in 1665ms (next.js: 13ms, application-code: 1653ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 249ms (next.js: 4ms, application-code: 244ms)
+[WebServer] ○ Compiling /api/v1/wallet/closure ...
+[WebServer]  GET /api/v1/wallet/closure 200 in 1094ms (next.js: 404ms, application-code: 689ms)
+[WebServer]  GET /api/v1/wallet/records/81fd2286-3f03-4d90-ab5c-c65323847384 200 in 498ms (next.js: 20ms, application-code: 478ms)
+[WebServer] ○ Compiling /[...segments] ...
+[WebServer] (node:74842) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/closure 200 in 14.1s
+  ✘  1 [chromium-desktop] › tests/e2e/wallet-closure.spec.mjs:173:1 › CX013: a changed closed account keeps its late refund linked without reopening lifecycle (1.3m)
+
+
+  1) [chromium-desktop] › tests/e2e/wallet-closure.spec.mjs:173:1 › CX013: a changed closed account keeps its late refund linked without reopening lifecycle
+
+    Test timeout of 60000ms exceeded.
+
+    Error: page.goto: net::ERR_ABORTED; maybe frame was detached?
+    Call log:
+      - navigating to "http://127.0.0.1:3100/wallet/closure", waiting until "domcontentloaded"
+
+
+      238 |   expect(finalAccount.data).toMatchObject({ lifecycle: 'closed', productId: `Synthetic changed product ${testInfo.project.name}` });
+      239 |
+    > 240 |   await page.goto('/wallet/closure', { waitUntil: 'domcontentloaded' });
+          |              ^
+      241 |   const accountSelector = page.getByLabel('Card account');
+      242 |   await accountSelector.selectOption(accountRef);
+      243 |   await page.getByTestId('closure-account-lifecycle').evaluate((element) => element.scrollIntoView({ block: 'center' }));
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-closure.spec.mjs:240:14
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/wallet-closure-CX013-a-cha-b6cec-without-reopening-lifecycle-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/wallet-closure-CX013-a-cha-b6cec-without-reopening-lifecycle-chromium-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/wallet-closure-CX013-a-cha-b6cec-without-reopening-lifecycle-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/wallet-closure-CX013-a-cha-b6cec-without-reopening-lifecycle-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-desktop] › tests/e2e/wallet-closure.spec.mjs:173:1 › CX013: a changed closed account keeps its late refund linked without reopening lifecycle
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3110
+[WebServer]
+[WebServer] (node:75419) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:75504) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 3.8s
+[WebServer] ✓ Running next.config.ts took 472ms
+[WebServer]
+[WebServer] ○ Compiling / ...

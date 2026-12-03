@@ -1,0 +1,83 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --project=chromium-desktop --project=webkit-desktop --project=chromium-mobile --project=webkit-mobile tests/e2e/gmail-import-review.spec.mjs tests/e2e/outlook-connector.spec.mjs --workers=1
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer] (node:7772) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:7771) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:4153
+[WebServer] - Network:       http://127.0.0.1:4153
+[WebServer] ✓ Ready in 90ms
+[WebServer] ✓ Running next.config.ts took 20ms
+
+Running 7 tests using 1 worker
+
+(node:7875) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:429:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (2.1s)
+  ✓  2 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:595:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen (2.5s)
+  ✓  3 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:727:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry (496ms)
+  ✓  4 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:791:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary (346ms)
+  ✓  5 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:832:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry (1.1s)
+  ✓  6 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:989:1 › T-PL035-SOURCE-REGISTER-02 PL035: owner can inspect source authority, scope, cost and coverage in one private disclosure (404ms)
+  ✓  7 [chromium-desktop] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth (791ms)
+
+  7 passed (10.0s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer] (node:8233) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:8232) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:4163
+[WebServer] - Network:       http://127.0.0.1:4163
+[WebServer] ✓ Ready in 58ms
+[WebServer] ✓ Running next.config.ts took 17ms
+
+Running 7 tests using 1 worker
+
+(node:8234) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:429:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (2.2s)
+  ✓  2 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:595:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen (3.1s)
+  ✓  3 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:727:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry (686ms)
+  ✓  4 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:791:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary (578ms)
+  ✓  5 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:832:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry (1.3s)
+  ✓  6 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:989:1 › T-PL035-SOURCE-REGISTER-02 PL035: owner can inspect source authority, scope, cost and coverage in one private disclosure (642ms)
+  ✓  7 [webkit-desktop] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth (999ms)
+
+  7 passed (11.4s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+Error: http://127.0.0.1:4173/login is already used, make sure that nothing is running on the port/url or set reuseExistingServer:true in config.webServer.
+
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer] (node:8310) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:8309) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:4183
+[WebServer] - Network:       http://127.0.0.1:4183
+[WebServer] ✓ Ready in 89ms
+[WebServer] ✓ Running next.config.ts took 18ms
+
+Running 7 tests using 1 worker
+
+(node:8317) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:429:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (2.0s)
+  ✓  2 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:595:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen (2.5s)
+  ✓  3 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:727:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry (653ms)
+  ✓  4 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:791:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary (508ms)
+  ✓  5 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:832:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry (1.2s)
+  ✓  6 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:989:1 › T-PL035-SOURCE-REGISTER-02 PL035: owner can inspect source authority, scope, cost and coverage in one private disclosure (544ms)
+  ✓  7 [webkit-mobile] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth (893ms)
+
+  7 passed (10.5s)

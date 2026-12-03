@@ -1,0 +1,45 @@
+✔ PR033, PR034 and PR035 decision edits use optimistic versions and separate units (0.925708ms)
+✔ PR036 batch decision validates all rows before returning a mutation set (0.123292ms)
+✔ PR063 and PR066 return intent is persisted as intent and never submits a merchant action (0.151ms)
+✔ PR044 missing item deadline stays unknown; generic guidance stays an estimate (1.033333ms)
+✔ PR048 and PR059 keep request and drop-off date-only obligations distinct when timezone is unknown (0.129625ms)
+✔ PR044, PR055 and PR059 higher-priority conflicting authorization dates remain disputed (0.080916ms)
+✔ PR047, PR056 and PR058 exact policy offsets preserve date basis and use calendar dates (0.119958ms)
+✔ PR046 eligibility remains unknown or estimated without exact verified item evidence (0.111333ms)
+✔ PR013 largest-remainder allocation matches an independent cents oracle (7.772791ms)
+✔ PR013 ties use stable IDs and unknown bases remain unknown (0.193709ms)
+✔ PR013 allocation properties preserve cents, bounds and permutation invariance (2.962ms)
+✔ PR010 identical quantity units receive stable, exact allocations (0.163958ms)
+✔ PR012 and PR023 keep missing components unknown and report total conflicts (0.281708ms)
+✔ PR022 repeated source is idempotent and another source attaches to the same order (1.568875ms)
+✔ PR021 and PR023 conflicting correction is preserved as an exception, not overwritten (0.116834ms)
+✔ PR003, PR024 and PR025 coverage is verified only against an expected inventory (0.096667ms)
+✔ PR126, PR128, PR130, PR134, PR135: posted refunds remain separate from merchant notice and partial balance (4.635333ms)
+✔ PR127 and PR151 a verified deduction changes expected net, while known cash/noncash components stay separate (0.408208ms)
+✔ PR131 and PR134 support split observations, reject duplicate source transactions and over-allocation (0.272917ms)
+✔ PR132, PR133 and PR149 an advance refund is posted before physical completion, then reversal reopens it (0.20825ms)
+✔ Refund matching proposes evidence-based candidates without auto-confirmation (0.457167ms)
+✔ CX005 and CX006 independent $6,150 minus $350 oracle; return forecast does not change confirmed spend (0.914542ms)
+✔ CX008 a bonus shortfall never blocks a legitimate owner return intent (0.288083ms)
+✔ CX011 closure review exposes unresolved obligations and never assumes forfeiture (0.100542ms)
+✔ CX003 purchase event replay is idempotent and its projection carries references, not principal (0.155833ms)
+✔ PR063, PR066 and PR068 owner submission remains separate from merchant authorization (1.014917ms)
+✔ PR069, PR070 and PR079 require an owner-selected evidenced method before making a package (0.174875ms)
+✔ PR073 and PR080 terminal authorization invalidates access; no fabricated QR is accepted (0.299959ms)
+✔ PR109, PR110 and PR116 human drop-off assertion cannot be upgraded without source evidence (0.190292ms)
+✔ PR113, PR115 and PR124 receipts are linked to one package and tracking corrections retain history (0.963125ms)
+✔ Trip optimizer uses evidenced authorization/location pairs and groups stops without merging packages (12.5155ms)
+✔ PR082, PR089 and PR090 unknown eligibility, hours or deadline cannot enter the feasible set (0.25225ms)
+✔ Authorized method availability window is mandatory for a return-trip assignment (0.263875ms)
+✔ trip feasibility requires provenance for confirmed deadline, opening hours and manual route estimates (0.42775ms)
+✔ PR079 trip readiness requires an owner-selected method while a route remains a proposal (0.267166ms)
+✔ PR081 optimizer ignores a location method that is absent from the merchant authorization (0.193333ms)
+✔ PR093 and PR096 returns a nondominated route choice and stops on its work bound (1.12825ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 196.878666

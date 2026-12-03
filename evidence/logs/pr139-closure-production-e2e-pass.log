@@ -1,0 +1,80 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs tests/e2e/wallet-closure.spec.mjs --grep CX013
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer] (node:45270) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:45269) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 85ms
+[WebServer] ✓ Running next.config.ts took 54ms
+
+Running 1 test using 1 worker
+
+(node:45366) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-desktop] › tests/e2e/wallet-closure.spec.mjs:174:1 › CX013 / PR139: closed-card refund stays unresolved and owner can persist issuer follow-up history (2.0s)
+
+  1 passed (3.8s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer] (node:45424) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:45423) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 56ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 1 test using 1 worker
+
+(node:45428) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-desktop] › tests/e2e/wallet-closure.spec.mjs:174:1 › CX013 / PR139: closed-card refund stays unresolved and owner can persist issuer follow-up history (2.2s)
+
+  1 passed (3.6s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer] (node:45455) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:45454) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 55ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 1 test using 1 worker
+
+(node:45460) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-mobile] › tests/e2e/wallet-closure.spec.mjs:174:1 › CX013 / PR139: closed-card refund stays unresolved and owner can persist issuer follow-up history (2.0s)
+
+  1 passed (3.4s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer] (node:45474) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:45473) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 60ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 1 test using 1 worker
+
+(node:45478) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-mobile] › tests/e2e/wallet-closure.spec.mjs:174:1 › CX013 / PR139: closed-card refund stays unresolved and owner can persist issuer follow-up history (2.0s)
+
+  1 passed (3.4s)

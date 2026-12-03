@@ -1,0 +1,786 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs tests/e2e/gmail-import-review.spec.mjs tests/e2e/outlook-connector.spec.mjs --workers=1
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 5783
+[WebServer]
+[WebServer] (node:41877) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:41883) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:5783
+[WebServer] - Network:       http://127.0.0.1:5783
+[WebServer] ✓ Ready in 163ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer]  GET /login 200 in 120ms (next.js: 43ms, application-code: 77ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 370ms (next.js: 71ms, application-code: 299ms)
+[WebServer] (node:41887) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 617ms (next.js: 557ms, application-code: 60ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 62ms (next.js: 1.6ms, application-code: 60ms)
+[WebServer] (node:41888) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 0.6ms, application-code: 57ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.4ms, application-code: 54ms)
+
+Running 7 tests using 1 worker
+
+(node:41889) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 17ms (next.js: 12ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 16ms (next.js: 12ms, application-code: 5ms)
+[WebServer] (node:41900) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 528ms (next.js: 394ms, application-code: 134ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.6ms, application-code: 3ms)
+[WebServer]  GET /api/v1/session 200 in 20ms (next.js: 12ms, application-code: 8ms)
+[WebServer]  GET /api/v1/session 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 52ms (next.js: 12ms, application-code: 40ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 41ms (next.js: 12ms, application-code: 29ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 25ms (next.js: 12ms, application-code: 14ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 9ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 19ms (next.js: 13ms, application-code: 7ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:41901) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/9b3a5306-759b-4aac-8cc7-31c76726a240 200 in 565ms (next.js: 559ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 5ms (next.js: 0.6ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/b20f8d12-3d9f-41d4-a1c7-1244b3366cec 200 in 4ms (next.js: 1.6ms, application-code: 3ms)
+[WebServer] (node:41910) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:430:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (3.3s)
+[WebServer]  GET /integrations 200 in 27ms (next.js: 1.6ms, application-code: 26ms)
+[WebServer] (node:41913) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/session 200 in 18ms (next.js: 0.5ms, application-code: 17ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 15ms (next.js: 0.4ms, application-code: 14ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 14ms (next.js: 0.9ms, application-code: 13ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 11ms (next.js: 0.6ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 8ms (next.js: 0.6ms, application-code: 7ms)
+[WebServer]  GET /api/v1/session 200 in 15ms (next.js: 0.9ms, application-code: 14ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 12ms (next.js: 0.8ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 10ms (next.js: 0.5ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 10ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 8ms (next.js: 0.3ms, application-code: 7ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 6ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 4ms (next.js: 0.6ms, application-code: 3ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 201 in 19ms (next.js: 13ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /integrations 200 in 25ms (next.js: 1.6ms, application-code: 23ms)
+[WebServer] (node:41919) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/session 200 in 19ms (next.js: 0.5ms, application-code: 19ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 18ms (next.js: 0.3ms, application-code: 17ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 18ms (next.js: 0.4ms, application-code: 18ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 16ms (next.js: 0.5ms, application-code: 16ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 9ms (next.js: 0.3ms, application-code: 9ms)
+[WebServer]  GET /api/v1/session 200 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 9ms (next.js: 0.5ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 8ms (next.js: 0.3ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 10ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /orders?reviewRef=87f3d9b8-00f4-4138-942c-2eb0fb2f145e 200 in 11ms (next.js: 2ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 6ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:41920) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:41921) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews/87f3d9b8-00f4-4138-942c-2eb0fb2f145e 200 in 548ms (next.js: 538ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/reviews/87f3d9b8-00f4-4138-942c-2eb0fb2f145e 200 in 534ms (next.js: 524ms, application-code: 10ms)
+[WebServer] (node:41922) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews/87f3d9b8-00f4-4138-942c-2eb0fb2f145e/orders/91b32170-41f9-4d49-ba08-371ed24fd68d/items 200 in 562ms (next.js: 557ms, application-code: 6ms)
+  ✘  2 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:596:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen (8.5s)
+  -  3 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:733:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry
+  -  4 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:797:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary
+  -  5 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:838:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry
+  -  6 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:995:1 › T-PL035-SOURCE-REGISTER-02 PL035: owner can inspect source authority, scope, cost and coverage in one private disclosure
+(node:42807) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+  ✘  7 [chromium-desktop] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth (198ms)
+
+
+  1) [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:596:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('region', { name: 'Automatically matched mailbox updates' }).getByTestId('purchase-lifecycle-matching-observations')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('region', { name: 'Automatically matched mailbox updates' }).getByTestId('purchase-lifecycle-matching-observations') with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Automatically matched mailbox updates' }).getByTestId('purchase-lifecycle-matching-observations')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      660 |   await expect(lifecycleTimeline).toContainText("Nov 26, 2026");
+      661 |   const matchingReceipt = lifecycleTimeline.getByTestId("purchase-lifecycle-matching-observations");
+    > 662 |   await expect(matchingReceipt).toHaveCount(1);
+          |                                 ^
+      663 |   await expect(matchingReceipt).toContainText("2 matching messages · Gmail + Outlook");
+      664 |   await expect(matchingReceipt.locator(".purchase-lifecycle-event-title strong")).toHaveCount(1);
+      665 |   await activateControl(page, matchingReceipt.getByText("Review 2 separate source records"), testInfo.project.name);
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/gmail-import-review.spec.mjs:662:33
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-chromium-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium-desktop] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      18 |   });
+      19 |   expect(status.connectors.every((source) => source.status === 'revoked' && source.amazonAccountMapping?.state !== 'active'))
+    > 20 |     .toBe(true, 'the owner may retain revoked source history, but no source can remain connected or mapped');
+         |      ^
+      21 |
+      22 |   const anonymous = await playwright.request.newContext({ baseURL: origin, storageState: { cookies: [], origins: [] } });
+      23 |   try {
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/outlook-connector.spec.mjs:20:6
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-chromium-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:596:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen
+    [chromium-desktop] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth
+  4 did not run
+  1 passed (16.4s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 5793
+[WebServer]
+[WebServer] (node:42987) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:43018) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:5793
+[WebServer] - Network:       http://127.0.0.1:5793
+[WebServer] ✓ Ready in 182ms
+[WebServer] ✓ Running next.config.ts took 20ms
+[WebServer]
+[WebServer]  GET /login 200 in 126ms (next.js: 45ms, application-code: 81ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 372ms (next.js: 80ms, application-code: 291ms)
+[WebServer] (node:43307) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 625ms (next.js: 563ms, application-code: 62ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 60ms (next.js: 1.8ms, application-code: 59ms)
+[WebServer] (node:43413) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 60ms (next.js: 0.5ms, application-code: 60ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 59ms (next.js: 0.5ms, application-code: 59ms)
+
+Running 7 tests using 1 worker
+
+(node:43495) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 19ms (next.js: 13ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 17ms (next.js: 13ms, application-code: 5ms)
+[WebServer] (node:43733) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 552ms (next.js: 409ms, application-code: 143ms)
+[WebServer]  GET /manifest.webmanifest 200 in 13ms (next.js: 8ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 26ms (next.js: 0.5ms, application-code: 26ms)
+[WebServer]  GET /api/v1/session 200 in 22ms (next.js: 13ms, application-code: 9ms)
+[WebServer]  GET /api/v1/session 200 in 20ms (next.js: 0.4ms, application-code: 20ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 55ms (next.js: 13ms, application-code: 43ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 38ms (next.js: 13ms, application-code: 25ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 23ms (next.js: 13ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 12ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 9ms (next.js: 0.5ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 8ms (next.js: 0.8ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 27ms (next.js: 14ms, application-code: 14ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 11ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer] (node:43860) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/0e776f7a-ca01-4cf0-81a8-5a6355b113f3 200 in 550ms (next.js: 543ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 8ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 4ms (next.js: 0.6ms, application-code: 3ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/38e75506-e8b9-402e-8dbb-51ab03124580 200 in 5ms (next.js: 1.6ms, application-code: 3ms)
+[WebServer] (node:43948) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:430:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (4.2s)
+[WebServer]  GET /integrations 200 in 26ms (next.js: 1.6ms, application-code: 24ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.6ms)
+[WebServer] (node:43999) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/session 200 in 17ms (next.js: 0.4ms, application-code: 16ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 19ms (next.js: 0.4ms, application-code: 19ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 15ms (next.js: 0.9ms, application-code: 14ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 11ms (next.js: 0.3ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 9ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/session 200 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 13ms (next.js: 0.3ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 13ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 10ms (next.js: 0.7ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 8ms (next.js: 0.3ms, application-code: 8ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 201 in 19ms (next.js: 13ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 3ms (next.js: 0.2ms, application-code: 3ms)
+[WebServer]  GET /integrations 200 in 26ms (next.js: 1.6ms, application-code: 24ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 2ms)
+[WebServer] (node:44048) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/session 200 in 10ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 9ms (next.js: 0.6ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 15ms (next.js: 0.4ms, application-code: 15ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 13ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 9ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/session 200 in 9ms (next.js: 0.5ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 8ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 14ms (next.js: 0.4ms, application-code: 14ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 11ms (next.js: 0.6ms, application-code: 11ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 7ms (next.js: 0.8ms, application-code: 6ms)
+[WebServer]  GET /orders?reviewRef=1aca781c-74b5-4165-96c6-db18a8ff1f3c 200 in 11ms (next.js: 0.9ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 10ms (next.js: 0.6ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 6ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer] (node:44071) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews/1aca781c-74b5-4165-96c6-db18a8ff1f3c 200 in 559ms (next.js: 547ms, application-code: 12ms)
+[WebServer]  GET /api/v1/purchases/reviews/1aca781c-74b5-4165-96c6-db18a8ff1f3c 200 in 544ms (next.js: 533ms, application-code: 12ms)
+[WebServer] (node:44127) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews/1aca781c-74b5-4165-96c6-db18a8ff1f3c/orders/d8c446c1-2a66-409c-9641-6c4ed50cb009/items 200 in 548ms (next.js: 541ms, application-code: 6ms)
+  ✘  2 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:596:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen (8.8s)
+  -  3 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:733:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry
+  -  4 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:797:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary
+  -  5 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:838:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry
+  -  6 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:995:1 › T-PL035-SOURCE-REGISTER-02 PL035: owner can inspect source authority, scope, cost and coverage in one private disclosure
+(node:44572) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 4ms (next.js: 0.6ms, application-code: 3ms)
+  ✘  7 [webkit-desktop] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth (456ms)
+
+
+  1) [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:596:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('region', { name: 'Automatically matched mailbox updates' }).getByTestId('purchase-lifecycle-matching-observations')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('region', { name: 'Automatically matched mailbox updates' }).getByTestId('purchase-lifecycle-matching-observations') with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Automatically matched mailbox updates' }).getByTestId('purchase-lifecycle-matching-observations')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      660 |   await expect(lifecycleTimeline).toContainText("Nov 26, 2026");
+      661 |   const matchingReceipt = lifecycleTimeline.getByTestId("purchase-lifecycle-matching-observations");
+    > 662 |   await expect(matchingReceipt).toHaveCount(1);
+          |                                 ^
+      663 |   await expect(matchingReceipt).toContainText("2 matching messages · Gmail + Outlook");
+      664 |   await expect(matchingReceipt.locator(".purchase-lifecycle-event-title strong")).toHaveCount(1);
+      665 |   await activateControl(page, matchingReceipt.getByText("Review 2 separate source records"), testInfo.project.name);
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/gmail-import-review.spec.mjs:662:33
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-webkit-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit-desktop] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      18 |   });
+      19 |   expect(status.connectors.every((source) => source.status === 'revoked' && source.amazonAccountMapping?.state !== 'active'))
+    > 20 |     .toBe(true, 'the owner may retain revoked source history, but no source can remain connected or mapped');
+         |      ^
+      21 |
+      22 |   const anonymous = await playwright.request.newContext({ baseURL: origin, storageState: { cookies: [], origins: [] } });
+      23 |   try {
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/outlook-connector.spec.mjs:20:6
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-webkit-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:596:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen
+    [webkit-desktop] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth
+  4 did not run
+  1 passed (17.6s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 5803
+[WebServer]
+[WebServer] (node:44646) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:44652) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:5803
+[WebServer] - Network:       http://127.0.0.1:5803
+[WebServer] ✓ Ready in 181ms
+[WebServer] ✓ Running next.config.ts took 21ms
+[WebServer]
+[WebServer]  GET /login 200 in 115ms (next.js: 41ms, application-code: 74ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 374ms (next.js: 71ms, application-code: 303ms)
+[WebServer] (node:44661) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 620ms (next.js: 561ms, application-code: 59ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 1.6ms, application-code: 56ms)
+[WebServer] (node:44662) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 0.5ms, application-code: 57ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.4ms, application-code: 54ms)
+
+Running 7 tests using 1 worker
+
+(node:44664) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 17ms (next.js: 12ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 16ms (next.js: 12ms, application-code: 4ms)
+[WebServer] (node:44675) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 512ms (next.js: 380ms, application-code: 132ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 40ms (next.js: 0.6ms, application-code: 39ms)
+[WebServer]  GET /api/v1/session 200 in 70ms (next.js: 12ms, application-code: 58ms)
+[WebServer]  GET /api/v1/session 200 in 57ms (next.js: 0.3ms, application-code: 57ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 55ms (next.js: 12ms, application-code: 43ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 39ms (next.js: 12ms, application-code: 26ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 23ms (next.js: 12ms, application-code: 11ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 10ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 11ms (next.js: 0.3ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 10ms (next.js: 0.3ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 8ms (next.js: 0.3ms, application-code: 8ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 22ms (next.js: 15ms, application-code: 8ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:44676) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/23d7bc28-a34d-41e8-a82a-0880e7de2b54 200 in 565ms (next.js: 560ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/a97ca877-cf63-42d0-8905-a0dacb1bed8b 200 in 4ms (next.js: 1.6ms, application-code: 3ms)
+[WebServer] (node:44680) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:430:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (3.9s)
+[WebServer]  GET /integrations 200 in 27ms (next.js: 1.6ms, application-code: 26ms)
+[WebServer] (node:44686) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/session 200 in 23ms (next.js: 0.7ms, application-code: 22ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 20ms (next.js: 0.6ms, application-code: 20ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 15ms (next.js: 0.4ms, application-code: 15ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 10ms (next.js: 0.9ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 6ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/session 200 in 12ms (next.js: 0.4ms, application-code: 11ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 11ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 10ms (next.js: 0.3ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 9ms (next.js: 0.3ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 7ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 201 in 18ms (next.js: 13ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 3ms (next.js: 0.2ms, application-code: 3ms)
+[WebServer]  GET /integrations 200 in 25ms (next.js: 1.5ms, application-code: 23ms)
+[WebServer] (node:44688) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/session 200 in 14ms (next.js: 0.5ms, application-code: 13ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 15ms (next.js: 0.6ms, application-code: 15ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 16ms (next.js: 0.3ms, application-code: 16ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 15ms (next.js: 0.4ms, application-code: 15ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 9ms (next.js: 0.3ms, application-code: 8ms)
+[WebServer]  GET /api/v1/session 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 15ms (next.js: 0.4ms, application-code: 14ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 13ms (next.js: 0.2ms, application-code: 13ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 11ms (next.js: 0.3ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /orders?reviewRef=bd534d79-14c0-46ca-a9c7-10b76529c0a8 200 in 11ms (next.js: 2ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 6ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer] (node:44689) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:44690) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews/bd534d79-14c0-46ca-a9c7-10b76529c0a8 200 in 550ms (next.js: 540ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/reviews/bd534d79-14c0-46ca-a9c7-10b76529c0a8 200 in 535ms (next.js: 525ms, application-code: 11ms)
+[WebServer] (node:44694) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews/bd534d79-14c0-46ca-a9c7-10b76529c0a8/orders/c36b342c-0033-4ccc-982e-0b90fac4a58b/items 200 in 567ms (next.js: 562ms, application-code: 5ms)
+  ✘  2 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:596:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen (8.7s)
+  -  3 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:733:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry
+  -  4 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:797:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary
+  -  5 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:838:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry
+  -  6 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:995:1 › T-PL035-SOURCE-REGISTER-02 PL035: owner can inspect source authority, scope, cost and coverage in one private disclosure
+(node:44779) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+  ✘  7 [chromium-mobile] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth (202ms)
+
+
+  1) [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:596:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('region', { name: 'Automatically matched mailbox updates' }).getByTestId('purchase-lifecycle-matching-observations')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('region', { name: 'Automatically matched mailbox updates' }).getByTestId('purchase-lifecycle-matching-observations') with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Automatically matched mailbox updates' }).getByTestId('purchase-lifecycle-matching-observations')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      660 |   await expect(lifecycleTimeline).toContainText("Nov 26, 2026");
+      661 |   const matchingReceipt = lifecycleTimeline.getByTestId("purchase-lifecycle-matching-observations");
+    > 662 |   await expect(matchingReceipt).toHaveCount(1);
+          |                                 ^
+      663 |   await expect(matchingReceipt).toContainText("2 matching messages · Gmail + Outlook");
+      664 |   await expect(matchingReceipt.locator(".purchase-lifecycle-event-title strong")).toHaveCount(1);
+      665 |   await activateControl(page, matchingReceipt.getByText("Review 2 separate source records"), testInfo.project.name);
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/gmail-import-review.spec.mjs:662:33
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-mobile/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-chromium-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium-mobile] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      18 |   });
+      19 |   expect(status.connectors.every((source) => source.status === 'revoked' && source.amazonAccountMapping?.state !== 'active'))
+    > 20 |     .toBe(true, 'the owner may retain revoked source history, but no source can remain connected or mapped');
+         |      ^
+      21 |
+      22 |   const anonymous = await playwright.request.newContext({ baseURL: origin, storageState: { cookies: [], origins: [] } });
+      23 |   try {
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/outlook-connector.spec.mjs:20:6
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-mobile/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-chromium-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:596:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen
+    [chromium-mobile] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth
+  4 did not run
+  1 passed (16.6s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 5813
+[WebServer]
+[WebServer] (node:44819) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:44825) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:5813
+[WebServer] - Network:       http://127.0.0.1:5813
+[WebServer] ✓ Ready in 160ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer]  GET /login 200 in 119ms (next.js: 41ms, application-code: 79ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 354ms (next.js: 85ms, application-code: 269ms)
+[WebServer] (node:44829) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 614ms (next.js: 555ms, application-code: 59ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 1.6ms, application-code: 56ms)
+[WebServer] (node:44830) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 0.5ms, application-code: 57ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 0.4ms, application-code: 54ms)
+
+Running 7 tests using 1 worker
+
+(node:44833) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 17ms (next.js: 12ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 16ms (next.js: 12ms, application-code: 5ms)
+[WebServer] (node:44847) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 516ms (next.js: 382ms, application-code: 134ms)
+[WebServer]  GET /manifest.webmanifest 200 in 12ms (next.js: 8ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 39ms (next.js: 0.5ms, application-code: 38ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 51ms (next.js: 12ms, application-code: 39ms)
+[WebServer]  GET /api/v1/session 200 in 57ms (next.js: 12ms, application-code: 45ms)
+[WebServer]  GET /api/v1/session 200 in 41ms (next.js: 0.3ms, application-code: 41ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 39ms (next.js: 12ms, application-code: 27ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 24ms (next.js: 13ms, application-code: 11ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 14ms (next.js: 0.4ms, application-code: 13ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 12ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 26ms (next.js: 0.7ms, application-code: 26ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 23ms (next.js: 0.4ms, application-code: 23ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 19ms (next.js: 13ms, application-code: 6ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer] (node:44851) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/4c0832df-a853-42a5-af90-f465b05466d2 200 in 562ms (next.js: 556ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/f6830546-3e6f-43f4-80a4-8bf6d9a01fc1 200 in 4ms (next.js: 1.6ms, application-code: 3ms)
+[WebServer] (node:44858) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:430:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (3.4s)
+[WebServer]  GET /integrations 200 in 25ms (next.js: 1.7ms, application-code: 24ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.6ms, application-code: 1.7ms)
+[WebServer] (node:44864) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/session 200 in 15ms (next.js: 0.6ms, application-code: 14ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 17ms (next.js: 0.5ms, application-code: 16ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 13ms (next.js: 0.5ms, application-code: 13ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 10ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 9ms (next.js: 0.3ms, application-code: 9ms)
+[WebServer]  GET /api/v1/session 200 in 7ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 12ms (next.js: 0.3ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 12ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 10ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 7ms (next.js: 0.3ms, application-code: 7ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 3ms (next.js: 0.9ms, application-code: 3ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 201 in 19ms (next.js: 13ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /integrations 200 in 27ms (next.js: 1.6ms, application-code: 26ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer] (node:44868) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/session 200 in 12ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 15ms (next.js: 0.5ms, application-code: 14ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 16ms (next.js: 0.3ms, application-code: 16ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 13ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/session 200 in 5ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 13ms (next.js: 0.4ms, application-code: 13ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 13ms (next.js: 0.5ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 11ms (next.js: 0.3ms, application-code: 11ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 11ms (next.js: 0.5ms, application-code: 11ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 10ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 5ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /orders?reviewRef=6d0e620c-1326-472c-b371-ac9985133ef6 200 in 10ms (next.js: 0.8ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 4ms (next.js: 0.2ms, application-code: 4ms)
+[WebServer] (node:44869) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews/6d0e620c-1326-472c-b371-ac9985133ef6 200 in 566ms (next.js: 553ms, application-code: 13ms)
+[WebServer]  GET /api/v1/purchases/reviews/6d0e620c-1326-472c-b371-ac9985133ef6 200 in 553ms (next.js: 540ms, application-code: 13ms)
+[WebServer] (node:44872) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews/6d0e620c-1326-472c-b371-ac9985133ef6/orders/d0bc5dcd-b200-4dec-8c9f-eddd05811208/items 200 in 555ms (next.js: 549ms, application-code: 6ms)
+  ✘  2 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:596:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen (8.5s)
+  -  3 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:733:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry
+  -  4 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:797:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary
+  -  5 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:838:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry
+  -  6 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:995:1 › T-PL035-SOURCE-REGISTER-02 PL035: owner can inspect source authority, scope, cost and coverage in one private disclosure
+(node:45225) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+  ✘  7 [webkit-mobile] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth (461ms)
+
+
+  1) [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:596:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('region', { name: 'Automatically matched mailbox updates' }).getByTestId('purchase-lifecycle-matching-observations')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('region', { name: 'Automatically matched mailbox updates' }).getByTestId('purchase-lifecycle-matching-observations') with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Automatically matched mailbox updates' }).getByTestId('purchase-lifecycle-matching-observations')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      660 |   await expect(lifecycleTimeline).toContainText("Nov 26, 2026");
+      661 |   const matchingReceipt = lifecycleTimeline.getByTestId("purchase-lifecycle-matching-observations");
+    > 662 |   await expect(matchingReceipt).toHaveCount(1);
+          |                                 ^
+      663 |   await expect(matchingReceipt).toContainText("2 matching messages · Gmail + Outlook");
+      664 |   await expect(matchingReceipt.locator(".purchase-lifecycle-event-title strong")).toHaveCount(1);
+      665 |   await activateControl(page, matchingReceipt.getByText("Review 2 separate source records"), testInfo.project.name);
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/gmail-import-review.spec.mjs:662:33
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-mobile/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-webkit-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-mobile/gmail-import-review-T-PR00-023a8-etails-on-the-Orders-screen-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit-mobile] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      18 |   });
+      19 |   expect(status.connectors.every((source) => source.status === 'revoked' && source.amazonAccountMapping?.state !== 'active'))
+    > 20 |     .toBe(true, 'the owner may retain revoked source history, but no source can remain connected or mapped');
+         |      ^
+      21 |
+      22 |   const anonymous = await playwright.request.newContext({ baseURL: origin, storageState: { cookies: [], origins: [] } });
+      23 |   try {
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/outlook-connector.spec.mjs:20:6
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-mobile/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-webkit-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-mobile/outlook-connector-T-PL093--2a573--the-owner-configures-OAuth-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:596:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen
+    [webkit-mobile] › tests/e2e/outlook-connector.spec.mjs:9:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth
+  4 did not run
+  1 passed (16.0s)

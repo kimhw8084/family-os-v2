@@ -1,0 +1,84 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --workers=1 --project=chromium-desktop --project=webkit-desktop --project=chromium-mobile --project=webkit-mobile --grep=PR098|PR101 --update-snapshots
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer] (node:3189) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:3188) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 64ms
+[WebServer] ✓ Running next.config.ts took 16ms
+
+Running 2 tests using 1 worker
+
+(node:3448) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-desktop] › tests/e2e/purchase-returns.spec.mjs:667:1 › PR098 / PR101 / PR103: a private trip plan keeps unknown route eligibility visible and opens one package in Return Mode (776ms)
+  ✓  2 [chromium-desktop] › tests/e2e/purchase-returns.spec.mjs:691:1 › PR101 / PR104: Return Mode displays only the exact clean owner-imported artifact through its private original-byte endpoint (560ms)
+
+  2 passed (3.4s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer] (node:3807) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:3806) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3140
+[WebServer] - Network:       http://127.0.0.1:3140
+[WebServer] ✓ Ready in 61ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 2 tests using 1 worker
+
+(node:4000) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-desktop] › tests/e2e/purchase-returns.spec.mjs:667:1 › PR098 / PR101 / PR103: a private trip plan keeps unknown route eligibility visible and opens one package in Return Mode (1.2s)
+  ✓  2 [webkit-desktop] › tests/e2e/purchase-returns.spec.mjs:691:1 › PR101 / PR104: Return Mode displays only the exact clean owner-imported artifact through its private original-byte endpoint (700ms)
+
+  2 passed (3.7s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer] (node:4447) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:4446) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3150
+[WebServer] - Network:       http://127.0.0.1:3150
+[WebServer] ✓ Ready in 59ms
+[WebServer] ✓ Running next.config.ts took 14ms
+
+Running 2 tests using 1 worker
+
+(node:4614) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-mobile] › tests/e2e/purchase-returns.spec.mjs:667:1 › PR098 / PR101 / PR103: a private trip plan keeps unknown route eligibility visible and opens one package in Return Mode (721ms)
+  ✓  2 [chromium-mobile] › tests/e2e/purchase-returns.spec.mjs:691:1 › PR101 / PR104: Return Mode displays only the exact clean owner-imported artifact through its private original-byte endpoint (568ms)
+
+  2 passed (3.0s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer] (node:4790) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:4789) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3160
+[WebServer] - Network:       http://127.0.0.1:3160
+[WebServer] ✓ Ready in 59ms
+[WebServer] ✓ Running next.config.ts took 16ms
+
+Running 2 tests using 1 worker
+
+(node:4879) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-mobile] › tests/e2e/purchase-returns.spec.mjs:667:1 › PR098 / PR101 / PR103: a private trip plan keeps unknown route eligibility visible and opens one package in Return Mode (855ms)
+  ✓  2 [webkit-mobile] › tests/e2e/purchase-returns.spec.mjs:691:1 › PR101 / PR104: Return Mode displays only the exact clean owner-imported artifact through its private original-byte endpoint (565ms)
+
+  2 passed (3.1s)

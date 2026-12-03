@@ -1,0 +1,29 @@
+✔ PL099, PL100: worker health is durable and the idle worker stops cleanly (38.611875ms)
+✔ PL017, PL077, PL099: worker periodically projects new action events and inbox reads remain idempotent (114.178459ms)
+✔ T-PL038-GMAIL-WORKER-01 PL038, PL093, PL099: optional Gmail service configuration fails closed on missing or mismatched origin (45.816833ms)
+✔ T-PL038-GMAIL-WORKER-02 PL038, PL093, PL099: Gmail worker ticks are bounded, serialized, and persisted across restarts (205.103291ms)
+✔ T-PL038-GMAIL-WORKER-03 PL038, PL093, PL099: revoked consent and disabled configuration never invoke the injected Gmail service (100.502708ms)
+✔ T-PL038-GMAIL-WORKER-04 PL038, PL093, PL099: only the latest accepted Gmail disclosure version authorizes polling (62.586917ms)
+✔ PL086, PL099: worker fails closed on a missing keyring before creating its data directory or database (0.6665ms)
+✔ CX005, CX011, CX012, CX026, CX027 — owner-confirmed allocations become encrypted, replay-safe bonus postings and persistent closure blockers (149.114458ms)
+✔ CX005, CX012, CX027 — unlinked purchase or non-clean evidence leaves closure open without creating bonus activity (223.7565ms)
+✔ CX005, CX012 — a fully reversed posted refund removes its unresolved bonus posting without closing the refund obligation (151.029042ms)
+✔ CX005 — replay-resistant worker refuses to project owner-private purchase data after owner role is downgraded (104.587666ms)
+✔ PR126, PR128, PR130, PR134, PR135: posted refunds remain separate from merchant notice and partial balance (1.466667ms)
+✔ PR127 and PR151 a verified deduction changes expected net, while known cash/noncash components stay separate (0.324708ms)
+✔ PR131 and PR134 support split observations, reject duplicate source transactions and over-allocation (0.223125ms)
+✔ PR132, PR133 and PR149 an advance refund is posted before physical completion, then reversal reopens it (0.181916ms)
+✔ Refund matching proposes evidence-based candidates without auto-confirmation (0.121916ms)
+✔ CX005 and CX006 independent $6,150 minus $350 oracle; return forecast does not change confirmed spend (0.17375ms)
+✔ CX005 — owner-evidence refund projection targets only the linked eligible bonus purchase and preserves principal as negative activity (2.708333ms)
+✔ CX008 a bonus shortfall never blocks a legitimate owner return intent (0.532208ms)
+✔ CX011 closure review exposes unresolved obligations and never assumes forfeiture (0.2905ms)
+✔ CX003 purchase event replay is idempotent and its projection carries references, not principal (0.530833ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1031.0775

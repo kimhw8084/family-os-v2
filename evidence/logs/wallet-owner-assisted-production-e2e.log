@@ -1,0 +1,99 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs tests/e2e/wallet-benefits.spec.mjs tests/e2e/wallet-rewards.spec.mjs --workers=1
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer] (node:6619) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:6618) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 67ms
+[WebServer] ✓ Running next.config.ts took 15ms
+SyntaxError: $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-benefits.spec.mjs: Identifier 'screenshotDirectory' has already been declared. (296:8)
+
+   at wallet-benefits.spec.mjs:296
+
+  294 |   expect(crossOrigin.status()).toBe(403);
+  295 |   expect(createdBenefitBody.result.version).toBeGreaterThan(0);
+> 296 |   const screenshotDirectory = join(process.cwd(), "evidence", "screens");
+      |         ^
+  297 |   await mkdir(screenshotDirectory, { recursive: true });
+  298 |   await page.screenshot({ path: join(screenshotDirectory, "wallet-benefit-reversal-" + testInfo.project.name + ".png"), fullPage: !testInfo.project.name.endsWith("mobile") });
+  299 | });
+    at eval (<anonymous>:1:1)
+
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer] (node:6854) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:6853) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 63ms
+[WebServer] ✓ Running next.config.ts took 24ms
+SyntaxError: $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-benefits.spec.mjs: Identifier 'screenshotDirectory' has already been declared. (296:8)
+
+   at wallet-benefits.spec.mjs:296
+
+  294 |   expect(crossOrigin.status()).toBe(403);
+  295 |   expect(createdBenefitBody.result.version).toBeGreaterThan(0);
+> 296 |   const screenshotDirectory = join(process.cwd(), "evidence", "screens");
+      |         ^
+  297 |   await mkdir(screenshotDirectory, { recursive: true });
+  298 |   await page.screenshot({ path: join(screenshotDirectory, "wallet-benefit-reversal-" + testInfo.project.name + ".png"), fullPage: !testInfo.project.name.endsWith("mobile") });
+  299 | });
+    at eval (<anonymous>:1:1)
+
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer] (node:7085) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:7083) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 62ms
+[WebServer] ✓ Running next.config.ts took 15ms
+SyntaxError: $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-benefits.spec.mjs: Identifier 'screenshotDirectory' has already been declared. (296:8)
+
+   at wallet-benefits.spec.mjs:296
+
+  294 |   expect(crossOrigin.status()).toBe(403);
+  295 |   expect(createdBenefitBody.result.version).toBeGreaterThan(0);
+> 296 |   const screenshotDirectory = join(process.cwd(), "evidence", "screens");
+      |         ^
+  297 |   await mkdir(screenshotDirectory, { recursive: true });
+  298 |   await page.screenshot({ path: join(screenshotDirectory, "wallet-benefit-reversal-" + testInfo.project.name + ".png"), fullPage: !testInfo.project.name.endsWith("mobile") });
+  299 | });
+    at eval (<anonymous>:1:1)
+
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer] (node:7299) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:7298) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 64ms
+[WebServer] ✓ Running next.config.ts took 15ms
+SyntaxError: $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-benefits.spec.mjs: Identifier 'screenshotDirectory' has already been declared. (296:8)
+
+   at wallet-benefits.spec.mjs:296
+
+  294 |   expect(crossOrigin.status()).toBe(403);
+  295 |   expect(createdBenefitBody.result.version).toBeGreaterThan(0);
+> 296 |   const screenshotDirectory = join(process.cwd(), "evidence", "screens");
+      |         ^
+  297 |   await mkdir(screenshotDirectory, { recursive: true });
+  298 |   await page.screenshot({ path: join(screenshotDirectory, "wallet-benefit-reversal-" + testInfo.project.name + ".png"), fullPage: !testInfo.project.name.endsWith("mobile") });
+  299 | });
+    at eval (<anonymous>:1:1)

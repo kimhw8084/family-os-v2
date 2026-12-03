@@ -8,10 +8,10 @@ test('T-PR002-ORDERS-EMPTY: lead an empty order workspace with automatic intake 
   await expect(page.locator('#main-content')).toHaveAttribute('data-app-hydrated', 'true');
   const empty = page.getByTestId('purchase-orders-empty');
   await expect(empty.getByRole('heading', { name: 'No imported orders to review' })).toBeVisible();
-  await expect(empty).toContainText('Connect Gmail or Outlook to automatically capture supported Amazon and retailer order, delivery, return and refund messages.');
+  await expect(empty).toContainText('Connect a Gmail or Outlook account');
   await expect(empty.getByRole('link', { name: 'Connect an inbox' })).toHaveAttribute('href', '/integrations');
   await expect(empty.getByRole('link', { name: 'One-time backfill' })).toHaveAttribute('href', '/inbox#archive-backfill');
-  await expect(empty).toContainText('Source coverage stays unknown until each inbox period is reconciled; return eligibility needs item-level evidence.');
+  await expect(empty).toContainText('Source coverage remains unknown');
 
   if (testInfo.project.name.endsWith('mobile')) {
     await page.setViewportSize({ width: 320, height: 740 });

@@ -1,0 +1,80 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs tests/e2e/purchase-returns.spec.mjs --grep PR011
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer] (node:84696) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:84695) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 293ms
+[WebServer] ✓ Running next.config.ts took 121ms
+
+Running 1 test using 1 worker
+
+(node:84777) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-desktop] › tests/e2e/purchase-returns.spec.mjs:524:1 › T-PR011-ITEM-DETAILS-UI-01 / T-PR007/PR008/PR009 plus PR033, PR034, PR035, PR038, PR042, PR044, PR055, PR056, PR057, PR063, PR064: sourced product details and order identity stay distinct while timing tasks surface (2.1s)
+
+  1 passed (5.2s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer] (node:84881) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:84880) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 165ms
+[WebServer] ✓ Running next.config.ts took 31ms
+
+Running 1 test using 1 worker
+
+(node:84945) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-desktop] › tests/e2e/purchase-returns.spec.mjs:524:1 › T-PR011-ITEM-DETAILS-UI-01 / T-PR007/PR008/PR009 plus PR033, PR034, PR035, PR038, PR042, PR044, PR055, PR056, PR057, PR063, PR064: sourced product details and order identity stay distinct while timing tasks surface (2.9s)
+
+  1 passed (5.6s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer] (node:85077) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:85076) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 136ms
+[WebServer] ✓ Running next.config.ts took 21ms
+
+Running 1 test using 1 worker
+
+(node:85129) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-mobile] › tests/e2e/purchase-returns.spec.mjs:524:1 › T-PR011-ITEM-DETAILS-UI-01 / T-PR007/PR008/PR009 plus PR033, PR034, PR035, PR038, PR042, PR044, PR055, PR056, PR057, PR063, PR064: sourced product details and order identity stay distinct while timing tasks surface (3.1s)
+
+  1 passed (6.0s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer] (node:85296) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:85295) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 330ms
+[WebServer] ✓ Running next.config.ts took 62ms
+
+Running 1 test using 1 worker
+
+(node:85300) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-mobile] › tests/e2e/purchase-returns.spec.mjs:524:1 › T-PR011-ITEM-DETAILS-UI-01 / T-PR007/PR008/PR009 plus PR033, PR034, PR035, PR038, PR042, PR044, PR055, PR056, PR057, PR063, PR064: sourced product details and order identity stay distinct while timing tasks surface (2.0s)
+
+  1 passed (4.7s)

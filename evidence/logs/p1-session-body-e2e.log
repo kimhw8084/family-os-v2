@@ -1,0 +1,38 @@
+> node tools/run-e2e.mjs --grep oversized household selection bodies --workers=2
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 253ms
+[WebServer] ✓ Running next.config.ts took 69ms
+[WebServer]
+[WebServer]  GET / 307 in 242ms (next.js: 107ms, application-code: 136ms)
+[WebServer]  GET /login 200 in 23ms (next.js: 2ms, application-code: 20ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 162ms (next.js: 61ms, application-code: 100ms)
+Running 4 tests using 2 workers
+[WebServer]  POST /api/v1/session 413 in 12ms (next.js: 7ms, application-code: 5ms)
+[WebServer]  POST /api/v1/session 413 in 2ms (next.js: 0.5ms, application-code: 1.9ms)
+  ✓  2 [webkit-desktop] › tests/e2e/auth-boundary.spec.ts:115:1 › PL010: oversized household selection bodies are rejected before JSON parsing (41ms)
+  ✓  1 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:115:1 › PL010: oversized household selection bodies are rejected before JSON parsing (44ms)
+[WebServer]  POST /api/v1/session 413 in 5ms (next.js: 0.6ms, application-code: 4ms)
+[WebServer]  POST /api/v1/session 413 in 2ms (next.js: 0.5ms, application-code: 1.9ms)
+  ✓  4 [webkit-mobile] › tests/e2e/auth-boundary.spec.ts:115:1 › PL010: oversized household selection bodies are rejected before JSON parsing (23ms)
+  ✓  3 [chromium-mobile] › tests/e2e/auth-boundary.spec.ts:115:1 › PL010: oversized household selection bodies are rejected before JSON parsing (25ms)
+  4 passed (3.4s)
+[WebServer] (node:77810) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:77811) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:77840) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:77847) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:77848) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:77850) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:77849) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)

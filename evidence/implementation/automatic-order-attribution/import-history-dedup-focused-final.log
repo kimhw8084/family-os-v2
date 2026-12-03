@@ -1,0 +1,52 @@
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3300
+[WebServer]
+[WebServer] (node:66212) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:66220) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3300
+[WebServer] - Network:       http://127.0.0.1:3300
+[WebServer] ✓ Ready in 173ms
+[WebServer] ✓ Running next.config.ts took 56ms
+[WebServer]
+[WebServer]  GET / 307 in 606ms (next.js: 103ms, application-code: 502ms)
+[WebServer]  GET /login 200 in 21ms (next.js: 2ms, application-code: 18ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 162ms (next.js: 67ms, application-code: 96ms)
+[WebServer] (node:66396) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 571ms (next.js: 513ms, application-code: 58ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 1.7ms, application-code: 55ms)
+[WebServer] (node:66421) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.5ms, application-code: 53ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.4ms, application-code: 54ms)
+
+Running 1 test using 1 worker
+
+(node:66456) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:66486) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 355ms (next.js: 320ms, application-code: 35ms)
+[WebServer]  GET /api/v1/imports 200 in 27ms (next.js: 18ms, application-code: 8ms)
+[WebServer]  GET /api/v1/imports 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/v1/imports 201 in 13ms (next.js: 0.5ms, application-code: 12ms)
+[WebServer]  GET /api/v1/imports 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:66536) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/imports/5231cdc2-faef-401a-ae2f-556e6fa25ffa/scan 200 in 523ms (next.js: 516ms, application-code: 7ms)
+[WebServer]  GET /api/v1/imports 200 in 3ms (next.js: 0.6ms, application-code: 3ms)
+[WebServer]  GET /api/v1/imports 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /orders 200 in 25ms (next.js: 1.8ms, application-code: 23ms)
+[WebServer] (node:66573) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-desktop] › tests/e2e/private-imports.spec.mjs:107:1 › PL086, PR022: authorized CSV upload persists privately and remains blocked without an available scanner (2.1s)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 5ms (next.js: 0.8ms, application-code: 4ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 21ms (next.js: 12ms, application-code: 9ms)
+
+  1 passed (6.3s)

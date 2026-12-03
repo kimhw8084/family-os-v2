@@ -1,0 +1,230 @@
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:98648) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:98652) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 195ms
+[WebServer] ✓ Running next.config.ts took 75ms
+[WebServer]
+[WebServer] (node:98686) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 405ms (next.js: 101ms, application-code: 304ms)
+[WebServer]  GET /login 200 in 19ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 169ms (next.js: 70ms, application-code: 98ms)
+[WebServer] (node:98769) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 557ms (next.js: 500ms, application-code: 58ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 1.7ms, application-code: 55ms)
+[WebServer] (node:98810) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.4ms, application-code: 54ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.4ms, application-code: 53ms)
+
+Running 1 test using 1 worker
+
+(node:98822) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 28ms (next.js: 14ms, application-code: 13ms)
+[WebServer] (node:98853) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records/bf6b3cb6-a274-4ec7-91d4-325574e27ab9 200 in 528ms (next.js: 522ms, application-code: 6ms)
+[WebServer]  PATCH /api/v1/wallet/records/bf6b3cb6-a274-4ec7-91d4-325574e27ab9 200 in 11ms (next.js: 2.0ms, application-code: 9ms)
+[WebServer] (node:98898) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 18ms (next.js: 11ms, application-code: 7ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records/127e86d8-1b0e-46f6-ac2d-61a8bd4f5c1c 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  PATCH /api/v1/wallet/records/127e86d8-1b0e-46f6-ac2d-61a8bd4f5c1c 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 16ms (next.js: 11ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/records/bf6b3cb6-a274-4ec7-91d4-325574e27ab9 200 in 4ms (next.js: 1.7ms, application-code: 3ms)
+[WebServer] (node:98932) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:98936) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/closure 200 in 324ms (next.js: 296ms, application-code: 28ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 11ms (next.js: 0.7ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 7ms (next.js: 0.5ms, application-code: 7ms)
+  ✓  1 [chromium-desktop] › tests/e2e/wallet-closure.spec.mjs:172:1 › CX013: a changed closed account keeps its late refund linked without reopening lifecycle (2.4s)
+
+  1 passed (6.0s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3110
+[WebServer]
+[WebServer] (node:99022) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:99031) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 149ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer] (node:99065) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:99070) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 387ms (next.js: 101ms, application-code: 287ms)
+[WebServer]  GET /login 200 in 19ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 158ms (next.js: 63ms, application-code: 95ms)
+[WebServer] (node:99113) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 558ms (next.js: 505ms, application-code: 52ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 1.7ms, application-code: 51ms)
+[WebServer] (node:99117) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 50ms (next.js: 0.4ms, application-code: 49ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 51ms (next.js: 0.4ms, application-code: 51ms)
+
+Running 1 test using 1 worker
+
+(node:99118) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 23ms (next.js: 11ms, application-code: 12ms)
+[WebServer] (node:99134) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records/f480863c-6f99-40f8-8e2e-e97e91f8f9b0 200 in 542ms (next.js: 535ms, application-code: 6ms)
+[WebServer]  PATCH /api/v1/wallet/records/f480863c-6f99-40f8-8e2e-e97e91f8f9b0 200 in 10ms (next.js: 2ms, application-code: 7ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 17ms (next.js: 10ms, application-code: 6ms)
+[WebServer] (node:99136) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records/85d1b2af-f43f-4bb8-949c-8ad7afb5d799 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  PATCH /api/v1/wallet/records/85d1b2af-f43f-4bb8-949c-8ad7afb5d799 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 15ms (next.js: 10ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/records/f480863c-6f99-40f8-8e2e-e97e91f8f9b0 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:99139) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/closure 200 in 322ms (next.js: 295ms, application-code: 27ms)
+[WebServer]  GET /manifest.webmanifest 200 in 11ms (next.js: 7ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 13ms (next.js: 0.8ms, application-code: 12ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 8ms (next.js: 0.4ms, application-code: 7ms)
+  ✓  1 [webkit-desktop] › tests/e2e/wallet-closure.spec.mjs:172:1 › CX013: a changed closed account keeps its late refund linked without reopening lifecycle (2.3s)
+
+  1 passed (5.1s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3120
+[WebServer]
+[WebServer] (node:99170) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:99171) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 143ms
+[WebServer] ✓ Running next.config.ts took 19ms
+[WebServer]
+[WebServer] (node:99174) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 346ms (next.js: 94ms, application-code: 253ms)
+[WebServer]  GET /login 200 in 19ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 153ms (next.js: 63ms, application-code: 90ms)
+[WebServer] (node:99177) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 566ms (next.js: 514ms, application-code: 53ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 1.7ms, application-code: 52ms)
+[WebServer] (node:99178) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 52ms (next.js: 0.4ms, application-code: 51ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 48ms (next.js: 0.4ms, application-code: 48ms)
+
+Running 1 test using 1 worker
+
+(node:99179) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 18ms (next.js: 11ms, application-code: 8ms)
+[WebServer] (node:99191) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records/6d2d2b51-f399-483e-9612-0f65840c306e 200 in 516ms (next.js: 510ms, application-code: 5ms)
+[WebServer]  PATCH /api/v1/wallet/records/6d2d2b51-f399-483e-9612-0f65840c306e 200 in 6ms (next.js: 1.7ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 17ms (next.js: 11ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer] (node:99196) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records/902b6bc9-aca0-454a-ae22-d8de723cc11e 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  PATCH /api/v1/wallet/records/902b6bc9-aca0-454a-ae22-d8de723cc11e 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 15ms (next.js: 10ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/records/6d2d2b51-f399-483e-9612-0f65840c306e 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:99199) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/closure 200 in 318ms (next.js: 291ms, application-code: 26ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 6ms (next.js: 0.8ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+  ✓  1 [chromium-mobile] › tests/e2e/wallet-closure.spec.mjs:172:1 › CX013: a changed closed account keeps its late refund linked without reopening lifecycle (1.7s)
+
+  1 passed (4.4s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3130
+[WebServer]
+[WebServer] (node:99231) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:99234) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 137ms
+[WebServer] ✓ Running next.config.ts took 15ms
+[WebServer]
+[WebServer] (node:99236) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 341ms (next.js: 95ms, application-code: 246ms)
+[WebServer]  GET /login 200 in 18ms (next.js: 2.0ms, application-code: 16ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 151ms (next.js: 61ms, application-code: 89ms)
+[WebServer] (node:99237) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 557ms (next.js: 499ms, application-code: 57ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 1.6ms, application-code: 52ms)
+[WebServer] (node:99239) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 52ms (next.js: 0.4ms, application-code: 51ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 49ms (next.js: 0.4ms, application-code: 49ms)
+
+Running 1 test using 1 worker
+
+(node:99243) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 18ms (next.js: 10ms, application-code: 8ms)
+[WebServer] (node:99255) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records/677bf876-f906-4cb6-b582-0ca5f7bc647a 200 in 511ms (next.js: 505ms, application-code: 5ms)
+[WebServer]  PATCH /api/v1/wallet/records/677bf876-f906-4cb6-b582-0ca5f7bc647a 200 in 9ms (next.js: 1.6ms, application-code: 7ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 17ms (next.js: 10ms, application-code: 6ms)
+[WebServer] (node:99256) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records/eeaad990-0128-471f-b03d-fb68f2e4cf05 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  PATCH /api/v1/wallet/records/eeaad990-0128-471f-b03d-fb68f2e4cf05 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 15ms (next.js: 10ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/records/677bf876-f906-4cb6-b582-0ca5f7bc647a 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:99259) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/closure 200 in 394ms (next.js: 361ms, application-code: 32ms)
+[WebServer]  GET /manifest.webmanifest 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 12ms (next.js: 0.7ms, application-code: 12ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 10ms (next.js: 0.4ms, application-code: 10ms)
+  ✓  1 [webkit-mobile] › tests/e2e/wallet-closure.spec.mjs:172:1 › CX013: a changed closed account keeps its late refund linked without reopening lifecycle (2.0s)
+
+  1 passed (4.6s)

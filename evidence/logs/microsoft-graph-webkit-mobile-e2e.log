@@ -1,0 +1,61 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs tests/e2e/outlook-connector.spec.mjs --project=webkit-mobile
+
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:97717) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:97718) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 160ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer] (node:97721) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /login 200 in 96ms (next.js: 40ms, application-code: 55ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 331ms (next.js: 69ms, application-code: 262ms)
+[WebServer] (node:97725) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 610ms (next.js: 550ms, application-code: 60ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 1.9ms, application-code: 57ms)
+[WebServer] (node:97726) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 59ms (next.js: 0.5ms, application-code: 59ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 0.4ms, application-code: 55ms)
+
+Running 1 test using 1 worker
+
+(node:97727) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 17ms (next.js: 12ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 401 in 2ms (next.js: 0.5ms, application-code: 1.7ms)
+[WebServer]  POST /api/v1/connectors/microsoft-graph 401 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer]  POST /api/v1/connectors/microsoft-graph 403 in 2.0ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer]  POST /api/v1/connectors/microsoft-graph 503 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:97741) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 471ms (next.js: 378ms, application-code: 94ms)
+[WebServer]  GET /manifest.webmanifest 200 in 15ms (next.js: 7ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 6ms (next.js: 0.7ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 53ms (next.js: 13ms, application-code: 40ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 37ms (next.js: 12ms, application-code: 25ms)
+[WebServer]  GET /api/v1/session 200 in 20ms (next.js: 12ms, application-code: 8ms)
+[WebServer]  GET /api/v1/session 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 20ms (next.js: 12ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/microsoft-graph 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 19ms (next.js: 12ms, application-code: 7ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✓  1 [webkit-mobile] › tests/e2e/outlook-connector.spec.mjs:8:1 › T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled until the owner configures OAuth (3.2s)
+
+  1 passed (7.1s)

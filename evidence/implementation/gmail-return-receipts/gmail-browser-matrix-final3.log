@@ -1,0 +1,388 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --project=chromium-desktop --project=webkit-desktop --project=chromium-mobile --project=webkit-mobile tests/e2e/gmail-disclosure.spec.ts tests/e2e/gmail-import-review.spec.mjs --workers=1
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer] (node:72431) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:72430) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 72ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 7 tests using 1 worker
+
+(node:72541) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-desktop] › tests/e2e/gmail-disclosure.spec.ts:8:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent (1.3s)
+  ✓  2 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:247:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (1.8s)
+  ✓  3 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:412:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen (1.6s)
+  ✓  4 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:510:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry (581ms)
+  ✘  5 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:573:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary (577ms)
+  -  6 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:613:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry
+  -  7 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:765:1 › T-PL035-SOURCE-REGISTER-02 PL035: owner can inspect source authority, scope, cost and coverage in one private disclosure
+
+
+  1) [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:573:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.import-card[data-import-batch-id="49adec52-852c-461e-9ddf-e10de553e599"]').locator('.import-card-summary')
+      699 pixels (ratio 0.02 of all image pixels) are different.
+
+      Snapshot: gmail-automatic-review-direct-link.png
+
+    Call log:
+      - Expect "toHaveScreenshot(gmail-automatic-review-direct-link.png)" locator('.import-card[data-import-batch-id="49adec52-852c-461e-9ddf-e10de553e599"]').locator('.import-card-summary') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.import-card[data-import-batch-id="49adec52-852c-461e-9ddf-e10de553e599"]').locator('.import-card-summary')
+        - locator resolved to <div class="import-card-summary">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - 699 pixels (ratio 0.02 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.import-card[data-import-batch-id="49adec52-852c-461e-9ddf-e10de553e599"]').locator('.import-card-summary')
+        - locator resolved to <div class="import-card-summary">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - 699 pixels (ratio 0.02 of all image pixels) are different.
+
+
+      608 |   });
+      609 |   await expect(summary).toBeInViewport();
+    > 610 |   await expect(summary).toHaveScreenshot("gmail-automatic-review-direct-link.png", { animations: "disabled", caret: "hide" });
+          |                         ^
+      611 | });
+      612 |
+      613 | test("T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry", async ({ page }, testInfo) => {
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-import-review.spec.mjs:610:25
+
+    attachment #1: gmail-automatic-review-direct-link (image/png) ──────────────────────────────────
+    Expected: tests/e2e/gmail-import-review.spec.mjs-snapshots/gmail-automatic-review-direct-link-chromium-desktop-darwin.png
+    Received: evidence/playwright-results/chromium-desktop/gmail-import-review-T-PL03-6c8bc-ble-from-the-import-summary-chromium-desktop/gmail-automatic-review-direct-link-actual.png
+    Diff:     evidence/playwright-results/chromium-desktop/gmail-import-review-T-PL03-6c8bc-ble-from-the-import-summary-chromium-desktop/gmail-automatic-review-direct-link-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/gmail-import-review-T-PL03-6c8bc-ble-from-the-import-summary-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/gmail-import-review-T-PL03-6c8bc-ble-from-the-import-summary-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/gmail-import-review-T-PL03-6c8bc-ble-from-the-import-summary-chromium-desktop/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/gmail-import-review-T-PL03-6c8bc-ble-from-the-import-summary-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/gmail-import-review-T-PL03-6c8bc-ble-from-the-import-summary-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:573:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary
+  2 did not run
+  4 passed (8.0s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer] (node:72602) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:72601) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 63ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 7 tests using 1 worker
+
+(node:72607) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-desktop] › tests/e2e/gmail-disclosure.spec.ts:8:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent (1.8s)
+  ✓  2 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:247:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (1.8s)
+  ✓  3 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:412:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen (2.1s)
+  ✘  4 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:510:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry (788ms)
+  -  5 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:573:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary
+  -  6 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:613:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry
+  -  7 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:765:1 › T-PL035-SOURCE-REGISTER-02 PL035: owner can inspect source authority, scope, cost and coverage in one private disclosure
+
+
+  1) [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:510:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.import-card[data-import-batch-id="d95abc80-2631-41f4-9e60-044007a68f9e"]').locator('.import-card-summary')
+      Expected an image 992px by 70px, received 992px by 69px.
+
+      Snapshot: gmail-automatic-retry-summary.png
+
+    Call log:
+      - Expect "toHaveScreenshot(gmail-automatic-retry-summary.png)" locator('.import-card[data-import-batch-id="d95abc80-2631-41f4-9e60-044007a68f9e"]').locator('.import-card-summary') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.import-card[data-import-batch-id="d95abc80-2631-41f4-9e60-044007a68f9e"]').locator('.import-card-summary')
+        - locator resolved to <div class="import-card-summary">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - Expected an image 992px by 70px, received 992px by 69px.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.import-card[data-import-batch-id="d95abc80-2631-41f4-9e60-044007a68f9e"]').locator('.import-card-summary')
+        - locator resolved to <div class="import-card-summary">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - Expected an image 992px by 70px, received 992px by 69px.
+
+
+      555 |   });
+      556 |   await expect(retrySummary).toBeInViewport();
+    > 557 |   await expect(retrySummary).toHaveScreenshot("gmail-automatic-retry-summary.png", { animations: "disabled", caret: "hide", maxDiffPixelRatio: 0.015 });
+          |                              ^
+      558 |   await activateControl(page, card.getByRole("button", { name: "Show preview" }), testInfo.project.name);
+      559 |   await expect(card.getByRole("button", { name: "Create purchase review" })).toHaveCount(0);
+      560 |   await expect(card.getByRole("link", { name: "Open purchase review in Orders" }).or(card.getByText("No action needed while the automatic retry is queued."))).toBeVisible();
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-import-review.spec.mjs:557:30
+
+    attachment #1: gmail-automatic-retry-summary (image/png) ───────────────────────────────────────
+    Expected: tests/e2e/gmail-import-review.spec.mjs-snapshots/gmail-automatic-retry-summary-webkit-desktop-darwin.png
+    Received: evidence/playwright-results/webkit-desktop/gmail-import-review-T-PL03-056db-requesting-routine-re-entry-webkit-desktop/gmail-automatic-retry-summary-actual.png
+    Diff:     evidence/playwright-results/webkit-desktop/gmail-import-review-T-PL03-056db-requesting-routine-re-entry-webkit-desktop/gmail-automatic-retry-summary-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/gmail-import-review-T-PL03-056db-requesting-routine-re-entry-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/gmail-import-review-T-PL03-056db-requesting-routine-re-entry-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop/gmail-import-review-T-PL03-056db-requesting-routine-re-entry-webkit-desktop/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/gmail-import-review-T-PL03-056db-requesting-routine-re-entry-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/gmail-import-review-T-PL03-056db-requesting-routine-re-entry-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:510:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry
+  3 did not run
+  3 passed (8.5s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer] (node:72745) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:72744) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 64ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 7 tests using 1 worker
+
+(node:72748) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-mobile] › tests/e2e/gmail-disclosure.spec.ts:8:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent (1.3s)
+  ✓  2 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:247:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (2.0s)
+  ✓  3 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:412:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen (1.9s)
+  ✘  4 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:510:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry (634ms)
+  -  5 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:573:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary
+  -  6 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:613:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry
+  -  7 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:765:1 › T-PL035-SOURCE-REGISTER-02 PL035: owner can inspect source authority, scope, cost and coverage in one private disclosure
+
+
+  1) [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:510:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.import-card[data-import-batch-id="7a0e40b2-d633-4883-b967-3615043317d2"]').locator('.import-card-summary')
+      Expected an image 362px by 92px, received 362px by 91px.
+
+      Snapshot: gmail-automatic-retry-summary.png
+
+    Call log:
+      - Expect "toHaveScreenshot(gmail-automatic-retry-summary.png)" locator('.import-card[data-import-batch-id="7a0e40b2-d633-4883-b967-3615043317d2"]').locator('.import-card-summary') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.import-card[data-import-batch-id="7a0e40b2-d633-4883-b967-3615043317d2"]').locator('.import-card-summary')
+        - locator resolved to <div class="import-card-summary">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - Expected an image 362px by 92px, received 362px by 91px.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.import-card[data-import-batch-id="7a0e40b2-d633-4883-b967-3615043317d2"]').locator('.import-card-summary')
+        - locator resolved to <div class="import-card-summary">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - Expected an image 362px by 92px, received 362px by 91px.
+
+
+      555 |   });
+      556 |   await expect(retrySummary).toBeInViewport();
+    > 557 |   await expect(retrySummary).toHaveScreenshot("gmail-automatic-retry-summary.png", { animations: "disabled", caret: "hide", maxDiffPixelRatio: 0.015 });
+          |                              ^
+      558 |   await activateControl(page, card.getByRole("button", { name: "Show preview" }), testInfo.project.name);
+      559 |   await expect(card.getByRole("button", { name: "Create purchase review" })).toHaveCount(0);
+      560 |   await expect(card.getByRole("link", { name: "Open purchase review in Orders" }).or(card.getByText("No action needed while the automatic retry is queued."))).toBeVisible();
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-import-review.spec.mjs:557:30
+
+    attachment #1: gmail-automatic-retry-summary (image/png) ───────────────────────────────────────
+    Expected: tests/e2e/gmail-import-review.spec.mjs-snapshots/gmail-automatic-retry-summary-chromium-mobile-darwin.png
+    Received: evidence/playwright-results/chromium-mobile/gmail-import-review-T-PL03-056db-requesting-routine-re-entry-chromium-mobile/gmail-automatic-retry-summary-actual.png
+    Diff:     evidence/playwright-results/chromium-mobile/gmail-import-review-T-PL03-056db-requesting-routine-re-entry-chromium-mobile/gmail-automatic-retry-summary-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/gmail-import-review-T-PL03-056db-requesting-routine-re-entry-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/gmail-import-review-T-PL03-056db-requesting-routine-re-entry-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-mobile/gmail-import-review-T-PL03-056db-requesting-routine-re-entry-chromium-mobile/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/gmail-import-review-T-PL03-056db-requesting-routine-re-entry-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile/gmail-import-review-T-PL03-056db-requesting-routine-re-entry-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:510:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry
+  3 did not run
+  3 passed (7.6s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer] (node:72795) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:72794) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 60ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 7 tests using 1 worker
+
+(node:72799) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-mobile] › tests/e2e/gmail-disclosure.spec.ts:8:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent (1.3s)
+  ✓  2 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:247:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (1.4s)
+  ✓  3 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:412:1 › T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR022, PR028: automatic Gmail review preserves exact item details on the Orders screen (1.6s)
+  ✘  4 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:510:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry (700ms)
+  -  5 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:573:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary
+  -  6 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:613:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry
+  -  7 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:765:1 › T-PL035-SOURCE-REGISTER-02 PL035: owner can inspect source authority, scope, cost and coverage in one private disclosure
+
+
+  1) [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:510:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.import-card[data-import-batch-id="4d795a59-ffc9-44ba-ae69-945959a1e341"]').locator('.import-card-summary')
+      Expected an image 362px by 91px, received 362px by 90px. 632 pixels (ratio 0.02 of all image pixels) are different.
+
+      Snapshot: gmail-automatic-retry-summary.png
+
+    Call log:
+      - Expect "toHaveScreenshot(gmail-automatic-retry-summary.png)" locator('.import-card[data-import-batch-id="4d795a59-ffc9-44ba-ae69-945959a1e341"]').locator('.import-card-summary') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.import-card[data-import-batch-id="4d795a59-ffc9-44ba-ae69-945959a1e341"]').locator('.import-card-summary')
+        - locator resolved to <div class="import-card-summary">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - Expected an image 362px by 91px, received 362px by 90px. 632 pixels (ratio 0.02 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.import-card[data-import-batch-id="4d795a59-ffc9-44ba-ae69-945959a1e341"]').locator('.import-card-summary')
+        - locator resolved to <div class="import-card-summary">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - Expected an image 362px by 91px, received 362px by 90px. 632 pixels (ratio 0.02 of all image pixels) are different.
+
+
+      555 |   });
+      556 |   await expect(retrySummary).toBeInViewport();
+    > 557 |   await expect(retrySummary).toHaveScreenshot("gmail-automatic-retry-summary.png", { animations: "disabled", caret: "hide", maxDiffPixelRatio: 0.015 });
+          |                              ^
+      558 |   await activateControl(page, card.getByRole("button", { name: "Show preview" }), testInfo.project.name);
+      559 |   await expect(card.getByRole("button", { name: "Create purchase review" })).toHaveCount(0);
+      560 |   await expect(card.getByRole("link", { name: "Open purchase review in Orders" }).or(card.getByText("No action needed while the automatic retry is queued."))).toBeVisible();
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-import-review.spec.mjs:557:30
+
+    attachment #1: gmail-automatic-retry-summary (image/png) ───────────────────────────────────────
+    Expected: tests/e2e/gmail-import-review.spec.mjs-snapshots/gmail-automatic-retry-summary-webkit-mobile-darwin.png
+    Received: evidence/playwright-results/webkit-mobile/gmail-import-review-T-PL03-056db-requesting-routine-re-entry-webkit-mobile/gmail-automatic-retry-summary-actual.png
+    Diff:     evidence/playwright-results/webkit-mobile/gmail-import-review-T-PL03-056db-requesting-routine-re-entry-webkit-mobile/gmail-automatic-retry-summary-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/gmail-import-review-T-PL03-056db-requesting-routine-re-entry-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/gmail-import-review-T-PL03-056db-requesting-routine-re-entry-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-mobile/gmail-import-review-T-PL03-056db-requesting-routine-re-entry-webkit-mobile/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/gmail-import-review-T-PL03-056db-requesting-routine-re-entry-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-mobile/gmail-import-review-T-PL03-056db-requesting-routine-re-entry-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:510:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry
+  3 did not run
+  3 passed (6.9s)

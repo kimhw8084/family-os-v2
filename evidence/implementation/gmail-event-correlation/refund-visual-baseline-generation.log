@@ -1,0 +1,198 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --project=chromium-desktop --project=webkit-desktop --project=chromium-mobile --project=webkit-mobile tests/e2e/purchase-returns.spec.mjs --grep PR126 --update-snapshots --workers=1
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:8116) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:8117) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 177ms
+[WebServer] ✓ Running next.config.ts took 54ms
+[WebServer]
+[WebServer] (node:8122) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 383ms (next.js: 94ms, application-code: 289ms)
+[WebServer]  GET /login 200 in 19ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 156ms (next.js: 65ms, application-code: 91ms)
+[WebServer] (node:8123) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 584ms (next.js: 526ms, application-code: 58ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 67ms (next.js: 2ms, application-code: 65ms)
+[WebServer] (node:8128) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.5ms, application-code: 53ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 52ms (next.js: 0.4ms, application-code: 52ms)
+
+Running 1 test using 1 worker
+
+(node:8133) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /refunds 200 in 35ms (next.js: 2ms, application-code: 33ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 16ms (next.js: 11ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 18ms (next.js: 9ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 6ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+A snapshot doesn't exist at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/purchase-returns.spec.mjs-snapshots/refund-prerequisite-empty-chromium-desktop-darwin.png, writing actual.
+[WebServer] (node:8149) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /orders 200 in 294ms (next.js: 283ms, application-code: 11ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 15ms (next.js: 9ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✓  1 [chromium-desktop] › tests/e2e/purchase-returns.spec.mjs:352:1 › PR126: empty refund workflow shows the exact next step instead of a blocked form (1.9s)
+
+  1 passed (5.8s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3110
+[WebServer]
+[WebServer] (node:8175) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:8176) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 132ms
+[WebServer] ✓ Running next.config.ts took 14ms
+[WebServer]
+[WebServer] (node:8178) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 336ms (next.js: 94ms, application-code: 242ms)
+[WebServer]  GET /login 200 in 19ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 155ms (next.js: 64ms, application-code: 92ms)
+[WebServer] (node:8187) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 563ms (next.js: 508ms, application-code: 55ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 1.7ms, application-code: 54ms)
+[WebServer] (node:8203) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 51ms (next.js: 0.4ms, application-code: 51ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.4ms, application-code: 53ms)
+
+Running 1 test using 1 worker
+
+(node:8209) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /refunds 200 in 37ms (next.js: 3ms, application-code: 34ms)
+[WebServer]  GET /manifest.webmanifest 200 in 15ms (next.js: 9ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 37ms (next.js: 12ms, application-code: 25ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 22ms (next.js: 9ms, application-code: 13ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+A snapshot doesn't exist at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/purchase-returns.spec.mjs-snapshots/refund-prerequisite-empty-webkit-desktop-darwin.png, writing actual.
+[WebServer] (node:8226) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /orders 200 in 336ms (next.js: 324ms, application-code: 12ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 16ms (next.js: 10ms, application-code: 6ms)
+  ✓  1 [webkit-desktop] › tests/e2e/purchase-returns.spec.mjs:352:1 › PR126: empty refund workflow shows the exact next step instead of a blocked form (2.2s)
+
+  1 passed (4.9s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3120
+[WebServer]
+[WebServer] (node:8251) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:8253) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 133ms
+[WebServer] ✓ Running next.config.ts took 14ms
+[WebServer]
+[WebServer] (node:8256) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 332ms (next.js: 93ms, application-code: 238ms)
+[WebServer]  GET /login 200 in 18ms (next.js: 2ms, application-code: 16ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 152ms (next.js: 61ms, application-code: 91ms)
+[WebServer] (node:8257) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 557ms (next.js: 502ms, application-code: 55ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 1.7ms, application-code: 52ms)
+[WebServer] (node:8260) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 52ms (next.js: 0.4ms, application-code: 51ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 51ms (next.js: 0.4ms, application-code: 51ms)
+
+Running 1 test using 1 worker
+
+(node:8261) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /refunds 200 in 32ms (next.js: 2ms, application-code: 30ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 39ms (next.js: 12ms, application-code: 27ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 21ms (next.js: 10ms, application-code: 11ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+A snapshot doesn't exist at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/purchase-returns.spec.mjs-snapshots/refund-prerequisite-empty-chromium-mobile-darwin.png, writing actual.
+[WebServer] (node:8281) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /orders 200 in 305ms (next.js: 294ms, application-code: 11ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 15ms (next.js: 9ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✓  1 [chromium-mobile] › tests/e2e/purchase-returns.spec.mjs:352:1 › PR126: empty refund workflow shows the exact next step instead of a blocked form (1.6s)
+
+  1 passed (4.2s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3130
+[WebServer]
+[WebServer] (node:8317) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:8318) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 132ms
+[WebServer] ✓ Running next.config.ts took 14ms
+[WebServer]
+[WebServer] (node:8320) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 330ms (next.js: 93ms, application-code: 236ms)
+[WebServer]  GET /login 200 in 18ms (next.js: 2ms, application-code: 16ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 164ms (next.js: 64ms, application-code: 100ms)
+[WebServer] (node:8342) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 569ms (next.js: 514ms, application-code: 55ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 1.7ms, application-code: 53ms)
+[WebServer] (node:8345) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 51ms (next.js: 0.4ms, application-code: 51ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.4ms, application-code: 52ms)
+
+Running 1 test using 1 worker
+
+(node:8347) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /refunds 200 in 42ms (next.js: 2ms, application-code: 40ms)
+[WebServer]  GET /manifest.webmanifest 200 in 12ms (next.js: 7ms, application-code: 4ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 33ms (next.js: 10ms, application-code: 23ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 20ms (next.js: 9ms, application-code: 11ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 6ms (next.js: 0.3ms, application-code: 6ms)
+A snapshot doesn't exist at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/purchase-returns.spec.mjs-snapshots/refund-prerequisite-empty-webkit-mobile-darwin.png, writing actual.
+[WebServer] (node:8378) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /orders 200 in 285ms (next.js: 275ms, application-code: 11ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 17ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+  ✓  1 [webkit-mobile] › tests/e2e/purchase-returns.spec.mjs:352:1 › PR126: empty refund workflow shows the exact next step instead of a blocked form (1.7s)
+
+  1 passed (4.4s)

@@ -1,0 +1,41 @@
+(node:26632) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://$OWNER_HOME/.codex/worktrees/familyos-wallet-purchase-effects/family-os/apps/web/lib/action-http.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to $OWNER_HOME/.codex/worktrees/familyos-wallet-purchase-effects/family-os/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ PL017, PL018, PL056, PL057: action projection is persistent, generic and leaves unsupported timing unknown (34.111792ms)
+✔ PL056: unknown source deadline creates one owner verification action and replay is idempotent (18.917042ms)
+✔ PL010, PL056: a same-household deadline event with the wrong owner is rejected before projection (18.903583ms)
+✔ PL017, PL018, PL031, PL032, PL057, PL058, PL070: calendar filters safely and preserves conflicting source deadlines (35.370125ms)
+✔ PL017, PL018, PL019, PL020: owner and assignee can interact without exposing private subject or asserting verification (24.901459ms)
+✔ PL017, PL019, PL025, PL027: verified-session action APIs enforce origin, scope, idempotency and stale versions (42.283333ms)
+✔ PL007, PL010, PL017: revoked action grant and stale membership conceal old action links (21.052125ms)
+✔ PL019: delegation requires explicit sharing and owner authority (20.339208ms)
+(node:26633) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://$OWNER_HOME/.codex/worktrees/familyos-wallet-purchase-effects/family-os/apps/web/lib/purchase-refund-http.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to $OWNER_HOME/.codex/worktrees/familyos-wallet-purchase-effects/family-os/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ PR022 — same clean source hash creates one owner-private import review with encrypted observations and explicit stale/unknown provenance (29.317666ms)
+✔ PR009 / PR010 / PR026 / Q7 — stable owner-scoped keyset pages traverse 10,000 orders and 50,000 unit observations without truncation (4684.358333ms)
+ℹ synthetic persisted AES-GCM import + complete order traversal: 4040ms on v26.13.0; normalized serialized payload=5735192 bytes
+✔ PR022 / PL086 — purchase repository stores real AES-GCM envelopes and binds decryption to owner, household, record, and purpose (27.120334ms)
+✔ PR035 / PR063 / PR066 — owner confirms an order, records a versioned one-unit decision, and prepares an internal return intent only (22.217792ms)
+✔ PR042 / PR044 / PR055 / PR056 — item deadline evidence is owner-private, versioned, append-only, and never self-verifies (25.667459ms)
+✔ PR022 — reject malformed provenance and do not accept artifacts outside the active owner household scope (17.415875ms)
+✔ PR022 — refuse credential and raw QR/label fields before persistence (17.908ms)
+✔ PR035 — order rejection reason is encrypted and child item decisions stay blocked until owner confirmation (18.347666ms)
+✔ PR067 / PR069 / PR070 — persist owner-reported merchant options and versioned explicit method selection (21.693417ms)
+✔ PR109 / PR110 / PR111 / PR113 / PR124 — package checklist, receipt reference, and tracking correction stay owner-asserted (26.221ms)
+✔ PR098 / PR101 / PR104 — trip assignment requires explicit sharing, infeasible routes stay unknown, and Return Mode rechecks the exact private artifact expiry/retention (40.379875ms)
+✔ PR126 / PR127 / PR135 — owner refund expectation is encrypted, idempotent, and keeps merchant and bank timing unknown (23.457459ms)
+✔ PR128 / PR130 / PR134 / CX003 — owner-posted partial refund needs evidence, source identity stays private, and replay does not double count (35.932167ms)
+✔ PR131 / PR133 / PR149 — duplicate source transactions are disputed; full advance refund reversal reopens the amount (28.841334ms)
+✔ PR133 — a partial linked reversal remains disputed until its allocation is evidenced (23.116375ms)
+✔ PR126 / PR130 — authenticated refund routes are no-store, same-origin, and hide another owner’s records (20.831458ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5352.977209

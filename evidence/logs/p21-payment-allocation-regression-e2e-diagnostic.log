@@ -1,0 +1,222 @@
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:40027) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:40032) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 627ms
+[WebServer] ✓ Running next.config.ts took 603ms
+[WebServer]
+[WebServer] ○ Compiling / ...
+[WebServer]  GET / 307 in 3.2s (next.js: 385ms, application-code: 2.8s)
+[WebServer]  GET /login 200 in 66ms (next.js: 29ms, application-code: 37ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 620ms (next.js: 200ms, application-code: 420ms)
+[WebServer] (node:40744) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 13.3s (next.js: 13.1s, application-code: 213ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 86ms (next.js: 3ms, application-code: 83ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 155ms (next.js: 0.5ms, application-code: 155ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 497ms (next.js: 0.5ms, application-code: 496ms)
+
+Running 3 tests using 1 worker
+
+[WebServer] (node:41021) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:41111) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ✓ Finished filesystem cache database compaction in 26.3s
+[WebServer]  GET /api/v1/wallet/ledger 200 in 582ms (next.js: 231ms, application-code: 351ms)
+[WebServer] (node:41878) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /orders 200 in 2.7s (next.js: 2.6s, application-code: 105ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 394ms (next.js: 144ms, application-code: 250ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 31ms (next.js: 0.8ms, application-code: 30ms)
+[WebServer] (node:42094) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews/940e063c-f720-40be-8dee-c90788a9788c 200 in 6.5s (next.js: 4.7s, application-code: 1824ms)
+  ✘  1 [chromium-desktop] › tests/e2e/purchase-returns.spec.mjs:352:1 › CX001 / CX002: owner links a confirmed purchase to a posted Wallet payment without duplicating Wallet totals (21.8s)
+(node:42414) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /orders 200 in 1588ms (next.js: 351ms, application-code: 1237ms)
+[WebServer] (node:43191) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 [chromium-desktop] › tests/e2e/purchase-returns.spec.mjs:389:1 › PR033, PR034, PR035, PR042, PR044, PR055, PR056, PR063, PR064: owner records per-unit outcome and reason with an unverified cited date (41.9s)
+(node:43963) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 4.8s (next.js: 4.1s, application-code: 711ms)
+  ✘  3 [chromium-desktop] › tests/e2e/wallet-ledger.spec.mjs:80:1 › CX004/CX030/CX031: private ledger separates categories and recalculates corrections without erasing history (44.8s)
+
+
+  1) [chromium-desktop] › tests/e2e/purchase-returns.spec.mjs:352:1 › CX001 / CX002: owner links a confirmed purchase to a posted Wallet payment without duplicating Wallet totals
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('.import-card').filter({ hasText: '1 orders · 2 item units' }).locator('.order-card').filter({ hasText: 'SYN-DECISION-1e36ece7' })
+    Expected substring: "pending review"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" locator('.import-card').filter({ hasText: '1 orders · 2 item units' }).locator('.order-card').filter({ hasText: 'SYN-DECISION-1e36ece7' }) with timeout 5000ms
+      - waiting for locator('.import-card').filter({ hasText: '1 orders · 2 item units' }).locator('.order-card').filter({ hasText: 'SYN-DECISION-1e36ece7' })
+
+
+      359 |   await activate(review.getByRole('button', { name: 'Review items' }), testInfo.project.name);
+      360 |   const order = review.locator('.order-card').filter({ hasText: fixture.orderId });
+    > 361 |   await expect(order).toContainText('pending review');
+          |                       ^
+      362 |   const confirmResponse = page.waitForResponse((response) => response.url().endsWith(`/api/v1/purchases/orders/${fixture.orderRef}/confirm`));
+      363 |   await activate(order.getByRole('button', { name: 'Confirm imported order' }), testInfo.project.name);
+      364 |   expect((await confirmResponse).status()).toBe(200);
+        at $OWNER_HOME/.codex/worktrees/familyos-wallet-purchase-effects/family-os/tests/e2e/purchase-returns.spec.mjs:361:23
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/purchase-returns-CX001-CX0-f0149-t-duplicating-Wallet-totals-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/purchase-returns-CX001-CX0-f0149-t-duplicating-Wallet-totals-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/purchase-returns-CX001-CX0-f0149-t-duplicating-Wallet-totals-chromium-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/purchase-returns-CX001-CX0-f0149-t-duplicating-Wallet-totals-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/purchase-returns-CX001-CX0-f0149-t-duplicating-Wallet-totals-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium-desktop] › tests/e2e/purchase-returns.spec.mjs:389:1 › PR033, PR034, PR035, PR042, PR044, PR055, PR056, PR063, PR064: owner records per-unit outcome and reason with an unverified cited date
+
+    Test timeout of 30000ms exceeded.
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('.import-card').filter({ hasText: 'SYN-DECISION-1f95cc6f' })
+    Expected substring: "1 orders · 2 item units"
+    Error: Test timeout of 30000ms exceeded.
+
+    Call log:
+      - Expect "toContainText" locator('.import-card').filter({ hasText: 'SYN-DECISION-1f95cc6f' }) with timeout 5000ms
+      - waiting for locator('.import-card').filter({ hasText: 'SYN-DECISION-1f95cc6f' })
+      - Test timeout of 30000ms exceeded.
+
+
+      391 |   await page.goto('/orders');
+      392 |   const review = page.locator('.import-card').filter({ hasText: fixture.orderId });
+    > 393 |   await expect(review).toContainText('1 orders · 2 item units');
+          |                        ^
+      394 |   await activate(review.getByRole('button', { name: 'Review items' }), testInfo.project.name);
+      395 |   const order = review.locator('.order-card').filter({ hasText: fixture.orderId });
+      396 |   await expect(order).toContainText('pending review');
+        at $OWNER_HOME/.codex/worktrees/familyos-wallet-purchase-effects/family-os/tests/e2e/purchase-returns.spec.mjs:393:24
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/purchase-returns-PR033-PR0-c78cb-th-an-unverified-cited-date-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/purchase-returns-PR033-PR0-c78cb-th-an-unverified-cited-date-chromium-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/purchase-returns-PR033-PR0-c78cb-th-an-unverified-cited-date-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/purchase-returns-PR033-PR0-c78cb-th-an-unverified-cited-date-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium-desktop] › tests/e2e/wallet-ledger.spec.mjs:80:1 › CX004/CX030/CX031: private ledger separates categories and recalculates corrections without erasing history
+
+    Test timeout of 30000ms exceeded.
+
+    Error: apiRequestContext.get: Request context disposed.
+    Call log:
+      - → GET http://127.0.0.1:3100/api/v1/wallet/ledger
+        - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36
+        - accept: */*
+        - accept-encoding: gzip,deflate,br
+        - cookie: family-os.session_token=aylTKtC7IbSJUyNZIi9e2MyJSIJeBci2.o7xzZZXIm4dF79WioVLMtsYVyYCz2eTepCi%2Ffk4GaBA%3D
+
+
+      86 |   expect(account.status()).toBe(201);
+      87 |
+    > 88 |   const initial = await request.get("/api/v1/wallet/ledger");
+         |                                 ^
+      89 |   expect(initial.status()).toBe(200);
+      90 |   const workspace = await initial.json();
+      91 |   expect(workspace.sourceCoverage).toBe("owner_entered_only");
+        at $OWNER_HOME/.codex/worktrees/familyos-wallet-purchase-effects/family-os/tests/e2e/wallet-ledger.spec.mjs:88:33
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/wallet-ledger-CX004-CX030--8bd49-ons-without-erasing-history-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/wallet-ledger-CX004-CX030--8bd49-ons-without-erasing-history-chromium-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/wallet-ledger-CX004-CX030--8bd49-ons-without-erasing-history-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/wallet-ledger-CX004-CX030--8bd49-ons-without-erasing-history-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3 failed
+    [chromium-desktop] › tests/e2e/purchase-returns.spec.mjs:352:1 › CX001 / CX002: owner links a confirmed purchase to a posted Wallet payment without duplicating Wallet totals
+    [chromium-desktop] › tests/e2e/purchase-returns.spec.mjs:389:1 › PR033, PR034, PR035, PR042, PR044, PR055, PR056, PR063, PR064: owner records per-unit outcome and reason with an unverified cited date
+    [chromium-desktop] › tests/e2e/wallet-ledger.spec.mjs:80:1 › CX004/CX030/CX031: private ledger separates categories and recalculates corrections without erasing history
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3110
+[WebServer]
+[WebServer] (node:45642) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:45664) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 1674ms
+[WebServer] ✓ Running next.config.ts took 914ms
+[WebServer]
+[WebServer] ○ Compiling / ...
+[WebServer]  GET / 307 in 8.8s (next.js: 472ms, application-code: 8.3s)
+[WebServer]  GET /login 200 in 323ms (next.js: 105ms, application-code: 218ms)
+[WebServer] ○ Compiling /api/v1/bootstrap ...
+[WebServer]  POST /api/v1/bootstrap 200 in 1047ms (next.js: 646ms, application-code: 401ms)
+[WebServer] (node:46636) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 6.5s (next.js: 6.3s, application-code: 119ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 88ms (next.js: 4ms, application-code: 84ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 78ms (next.js: 0.5ms, application-code: 77ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 174ms (next.js: 0.6ms, application-code: 174ms)
+
+Running 3 tests using 1 worker
+
+[WebServer] (node:46808) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:46841) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ○ Compiling /api/v1/wallet/ledger ...
+[WebServer]  GET /api/v1/wallet/ledger 200 in 391ms (next.js: 222ms, application-code: 169ms)
+[WebServer] ○ Compiling /[...segments] ...
+  ✘  1 [webkit-desktop] › tests/e2e/purchase-returns.spec.mjs:352:1 › CX001 / CX002: owner links a confirmed purchase to a posted Wallet payment without duplicating Wallet totals (42.2s)
+(node:48260) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:49430) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /orders 200 in 7.3s
+  ✘  2 [webkit-desktop] › tests/e2e/purchase-returns.spec.mjs:389:1 › PR033, PR034, PR035, PR042, PR044, PR055, PR056, PR063, PR064: owner records per-unit outcome and reason with an unverified cited date (48.7s)
+(node:49976) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)

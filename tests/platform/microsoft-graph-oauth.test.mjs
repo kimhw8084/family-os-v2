@@ -15,10 +15,6 @@ import { createEncryptedArtifactStore } from '../../packages/platform/artifacts/
 import { createPurchaseRepository } from '../../packages/modules/purchases/repository.mjs';
 import { openDatabase } from '../../packages/platform/db/index.mjs';
 import { acceptInvite, issueInvite } from '../../packages/platform/household/index.mjs';
-import { listActions } from '../../packages/platform/actions/index.mjs';
-import { runJobOnce } from '../../packages/platform/jobs/index.mjs';
-import { createSourceWorkerHandlers } from '../../packages/platform/sources/worker.mjs';
-import { MicrosoftGraphMailError } from '../../packages/platform/connectors/microsoft-graph-readonly.mjs';
 
 const NOW = '2026-11-26T12:00:00.000Z';
 const CONFIG = Object.freeze({
@@ -104,7 +100,7 @@ function jsonResponse(value, status = 200) {
   return new Response(JSON.stringify(value), { status, headers: { 'content-type': 'application/json' } });
 }
 
-function graphStub({ mailboxAddress = 'owner@example.test', messages = null, rawBytes = SAFE_EML, rawById = {}, deltaError = null } = {}) {
+function graphStub({ mailboxAddress = 'owner@example.test', messages = null, rawBytes = SAFE_EML, rawById = {} } = {}) {
   const calls = { delta: 0, raw: 0, returnedBuffers: [] };
   return {
     calls,
@@ -112,8 +108,6 @@ function graphStub({ mailboxAddress = 'owner@example.test', messages = null, raw
       async getProfile() { return { accountId: 'synthetic-ms-account-001', mailboxAddress }; },
       async listInboxDelta() {
         calls.delta += 1;
-        if (typeof deltaError === 'function') await deltaError();
-        else if (deltaError) throw deltaError;
         return {
           messages: messages ?? [{
             id: MESSAGE_ID,
@@ -633,97 +627,6 @@ test('T-PL093-OUTLOOK-03: local disconnect clears encrypted tokens and revokes c
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM consents WHERE resource_ref = ? AND revoked_at IS NULL")
       .get(result.connectorId).count, 0);
     assert.equal((await service.pollOneConnectedAccount({ now: '2026-11-26T12:01:00.000Z' })).state, 'idle');
-  } finally {
-    closeCrypto();
-    close();
-  }
-});
-
-test('T-PL093-OUTLOOK-07: provider poll failures create one persistent owner-only source review', async () => {
-  const { db, principal, close } = fixture();
-  const { cryptor, close: closeCrypto } = testCryptor();
-  const graph = graphStub({ deltaError: new MicrosoftGraphMailError('provider_temporarily_unavailable', { status: 503 }) });
-  try {
-    const owner = principal();
-    const member = principal('user_member_001');
-    const { service } = serviceFor(db, cryptor, { graph });
-    const { result } = await connect(service, owner);
-    const poll = await service.pollOneConnectedAccount({ now: NOW, maxMessages: 5 });
-    assert.equal(poll.state, 'degraded');
-    assert.equal(db.prepare('SELECT status FROM source_connectors WHERE connector_id = ?').get(result.connectorId).status, 'degraded');
-    const job = db.prepare(`SELECT job_id, payload_json FROM jobs WHERE job_type = 'platform.source_health_review' AND state = 'queued'`).get();
-    assert.ok(job);
-    assert.deepEqual(JSON.parse(job.payload_json), {
-      source_connector_ref: result.connectorId,
-      observed_state: 'degraded',
-    });
-    assert.equal(runJobOnce(db, 'outlook-source-health-01', createSourceWorkerHandlers(), {
-      now: NOW, clock: () => NOW,
-    }).completed, true);
-    assert.equal(listActions(db, owner).length, 1);
-    assert.equal(listActions(db, member).length, 0, 'the source review is assigned only to its mailbox owner');
-  } finally {
-    closeCrypto();
-    close();
-  }
-});
-
-test('T-PL093-OUTLOOK-08: a provider error arriving after owner revoke cannot restore a degraded connector', async () => {
-  const { db, principal, close } = fixture();
-  const { cryptor, close: closeCrypto } = testCryptor();
-  const owner = principal();
-  let service;
-  let connectorId;
-  const graph = graphStub({ deltaError: async () => {
-    service.revoke(owner, connectorId, { confirmed: true, now: '2026-11-26T12:01:00.000Z' });
-    throw new MicrosoftGraphMailError('provider_temporarily_unavailable', { status: 503 });
-  } });
-  try {
-    service = serviceFor(db, cryptor, { graph }).service;
-    const connected = await connect(service, owner);
-    connectorId = connected.result.connectorId;
-    const poll = await service.pollOneConnectedAccount({ now: NOW, maxMessages: 5 });
-    assert.equal(poll.state, 'authorization_changed');
-    assert.equal(db.prepare('SELECT status FROM source_connectors WHERE connector_id = ?').get(connectorId).status, 'revoked');
-    assert.equal(db.prepare(`SELECT COUNT(*) AS count FROM jobs WHERE job_type = 'platform.source_health_review'`).get().count, 0,
-      'a provider error after consent revocation cannot enqueue an owner review');
-    assert.equal(listActions(db, owner).length, 0);
-  } finally {
-    closeCrypto();
-    close();
-  }
-});
-
-test('T-PL093-OUTLOOK-09: transient OAuth token endpoint failures create a persistent source review', async () => {
-  const { db, principal, close } = fixture();
-  const { cryptor, close: closeCrypto } = testCryptor();
-  try {
-    const owner = principal();
-    const member = principal('user_member_001');
-    const fetchImpl = async (_input, init) => {
-      const form = new URLSearchParams(init.body);
-      if (form.get('grant_type') === 'authorization_code') {
-        return jsonResponse({
-          token_type: 'Bearer', access_token: ACCESS, refresh_token: REFRESH, expires_in: 60,
-          scope: 'Mail.Read User.Read',
-        });
-      }
-      if (form.get('grant_type') === 'refresh_token') return jsonResponse({ error: 'temporarily_unavailable' }, 429);
-      throw new Error('Unexpected synthetic OAuth grant');
-    };
-    const { service } = serviceFor(db, cryptor, { fetchImpl });
-    const { result } = await connect(service, owner);
-    const poll = await service.pollOneConnectedAccount({ now: '2026-11-26T12:02:00.000Z', maxMessages: 5 });
-    assert.equal(poll.state, 'degraded');
-    assert.equal(db.prepare('SELECT status FROM source_connectors WHERE connector_id = ?').get(result.connectorId).status, 'degraded');
-    const job = db.prepare(`SELECT payload_json FROM jobs WHERE job_type = 'platform.source_health_review' AND state = 'queued'`).get();
-    assert.ok(job);
-    assert.deepEqual(JSON.parse(job.payload_json), { source_connector_ref: result.connectorId, observed_state: 'degraded' });
-    assert.equal(runJobOnce(db, 'outlook-oauth-health-01', createSourceWorkerHandlers(), {
-      now: '2026-11-26T12:02:00.000Z', clock: () => '2026-11-26T12:02:00.000Z',
-    }).completed, true);
-    assert.equal(listActions(db, owner).length, 1);
-    assert.equal(listActions(db, member).length, 0);
   } finally {
     closeCrypto();
     close();

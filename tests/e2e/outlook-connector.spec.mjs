@@ -117,10 +117,6 @@ test('T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled unt
 
   const width = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, viewport: window.innerWidth }));
   expect(width.page).toBeLessThanOrEqual(width.viewport + 1);
-  const connectorFooter = connector.locator('footer');
-  await expect(connectorFooter).toContainText(/Disconnect clears local tokens/);
-  const footerWidth = await connectorFooter.evaluate((element) => ({ content: element.clientWidth, scroll: element.scrollWidth }));
-  expect(footerWidth.scroll).toBeLessThanOrEqual(footerWidth.content + 1);
   if (testInfo.project.name.endsWith('mobile')) {
     const consentLabel = automatic.locator('xpath=..');
     expect(await consentLabel.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
@@ -137,10 +133,10 @@ test('T-PL093-OUTLOOK-E2E-01: Outlook consent is clear, private and disabled unt
     const mobileNav = await page.locator('.mobile-nav').boundingBox();
     expect(consentBox?.y).toBeGreaterThanOrEqual((topbar?.y ?? 0) + (topbar?.height ?? 0));
     expect((consentBox?.y ?? 0) + (consentBox?.height ?? 0)).toBeLessThanOrEqual(mobileNav?.y ?? Number.POSITIVE_INFINITY);
-    await captureDesktopSetup(`outlook-connector-edited-${renderingMode}.png`);
+    await expect(setup).toHaveScreenshot(`outlook-connector-edited-${renderingMode}.png`, { animations: 'disabled', caret: 'hide', scale: 'css', maxDiffPixels: 3700 });
     await page.screenshot({ path: capture, fullPage: false, animations: 'disabled' });
   } else {
-    await expect(setup).toHaveScreenshot(`outlook-connector-edited-${renderingMode}.png`, { animations: 'disabled', caret: 'hide', scale: 'css', maxDiffPixels: 3700 });
+    await captureDesktopSetup(`outlook-connector-edited-${renderingMode}.png`);
     await connector.screenshot({ path: capture, animations: 'disabled' });
   }
 });

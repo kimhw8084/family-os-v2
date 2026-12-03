@@ -1,0 +1,48 @@
+✔ T-PL093-OUTLOOK-01 PL093: owner consent and PKCE gate a least-privilege Microsoft mailbox connection (77.948334ms)
+✔ T-PL038-OUTLOOK-AUTO-01 PR002, PR022: Inbox delta automatically creates one encrypted unverified purchase review (222.210875ms)
+✔ T-PL093-OUTLOOK-04: a denied or failed OAuth attempt is cleaned up so the owner can retry (116.874417ms)
+✔ T-PL093-OUTLOOK-05: sender suffix lookalikes never cause message MIME retrieval (85.064083ms)
+✔ T-PL093-OUTLOOK-02 S011: member mailbox records remain private and local revoke stops the worker (219.7255ms)
+✔ T-PL093-OUTLOOK-03: local disconnect clears encrypted tokens and revokes connector consent (72.888042ms)
+✔ T-PL-GRAPH-01 PL source adapter: reads only the authorized profile fields and normalizes identity privately (15.2935ms)
+✔ T-PL-GRAPH-02 PL source adapter: reads a bounded Inbox delta page and preserves only an opaque Graph cursor (1.267375ms)
+✔ T-PL-GRAPH-03 PL source adapter: follows exactly one same-host delta cursor per call (0.464708ms)
+✔ T-PL-GRAPH-04 PL source adapter: rejects untrusted hosts, paths, and malformed cursor links before fetching (0.37425ms)
+✔ T-PL-GRAPH-05 PL source adapter: rejects provider-returned cursors outside the fixed Graph Inbox path (0.474583ms)
+✔ T-PL-GRAPH-06 PL source adapter: retrieves one encoded RFC822 message using a read-only fixed-host request (0.453834ms)
+✔ T-PL-GRAPH-07 PL source adapter: token, identity, message ID, page size, and timeout configuration are bounded (0.333375ms)
+✔ T-PL-GRAPH-08 PL source adapter: maps revoked scope and provider failures to safe codes without body or token leakage (0.482542ms)
+✔ T-PL-GRAPH-09 PL source adapter: enforces response caps for advertised and streamed MIME payloads (0.536ms)
+✔ T-PL-GRAPH-10 PL source adapter: times out safely and makes repeated reads with identical GET targets (0.367792ms)
+✔ T-PL047-01: a restricted child parser returns exact statement values and unknown source coverage (129.600583ms)
+✔ T-PL047-02: owner Amazon archives parse in the child process with per-unit amounts and unknown eligibility (121.827917ms)
+✔ T-PL047-03: MIME, operation, input size and malformed archive boundaries fail closed (113.486042ms)
+✔ T-PL047-04: Gmail parsing is isolated, bounded to EML, and keeps sender identity unverified (131.810125ms)
+✔ T-PL047-08: Microsoft Graph message parsing is isolated and keeps extracted return facts unknown (124.346125ms)
+✔ T-PL047-05: a parser child that exceeds its wall deadline is killed and releases capacity (45.281291ms)
+▶ T-PL047-06: RSS breaches and resource-monitor failure terminate the child closed
+  ✔ rss limit (6.947709ms)
+  ✔ rss monitor failure (6.883792ms)
+✔ T-PL047-06: RSS breaches and resource-monitor failure terminate the child closed (14.50275ms)
+✔ T-PL047-07: overloaded parser capacity and wait queues reject deterministically (23.11675ms)
+✔ PL099, PL100: worker health is durable and the idle worker stops cleanly (73.199083ms)
+✔ worker process remains alive while idle between polls (648.408375ms)
+✔ PR037: persistent worker invokes bounded return-decision scheduling on each tick (67.473875ms)
+✔ T-PL041-WORKER-01: persistent worker retries owner-deleted source cleanup and records a safe backlog state (63.063125ms)
+✔ PL017, PL077, PL099: worker periodically projects new action events and inbox reads remain idempotent (64.889083ms)
+✔ T-PL068 PL068: overdue work and private action projection recover once after worker outage and restart (117.8865ms)
+✔ T-PL038-GMAIL-WORKER-01 PL038, PL093, PL099: optional Gmail service configuration fails closed on missing or mismatched origin (92.918875ms)
+✔ T-PL093-OUTLOOK-WORKER-01: optional Outlook OAuth is disabled on missing or mismatched configuration (66.749333ms)
+✔ T-PL093-OUTLOOK-WORKER-02: Outlook polling is private, consent-gated and serialized across worker restarts (154.72975ms)
+✔ T-PL038-GMAIL-WORKER-02 PL038, PL093, PL099: Gmail worker ticks are bounded, serialized, and persisted across restarts (187.754584ms)
+✔ T-PL038-GMAIL-WORKER-03 PL038, PL093, PL099: revoked consent and disabled configuration never invoke the injected Gmail service (119.180708ms)
+✔ T-PL038-GMAIL-WORKER-04 PL038, PL093, PL099: only the latest accepted Gmail disclosure version authorizes polling (87.438417ms)
+✔ PL086, PL099: worker fails closed on a missing keyring before creating its data directory or database (0.4755ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3220.807583

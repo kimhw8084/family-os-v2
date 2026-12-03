@@ -1,0 +1,23 @@
+✔ PLAID-RENEWAL-CANDIDATE-01: only explicit posted credit-account annual-fee debits produce an unverified review signal (0.911708ms)
+✔ PLAID-AMOUNT-01: source money is normalized with currency minor units and exact independent oracle values (11.16525ms)
+✔ PLAID-CLIENT-01: bounded REST transport uses a fixed Plaid Production origin and never leaks provider errors (10.589417ms)
+✔ PLAID-SYNC-01: pagination restarts from the original cursor after a provider mutation and commits a complete batch (0.202709ms)
+✔ PLAID-LINK-SYNC-01: synthetic Hosted Link persists encrypted issuer observations, applies idempotent deltas, and disconnects safely (88.57175ms)
+✔ PLAID-LINK-02: unfinished Hosted Link is a persisted state and does not create a source or consume the Item slot (56.642916ms)
+✔ PLAID-SLOT-01: session completion without an Item releases only its reservation (55.649292ms)
+✔ owner application validation fixes the member identity and preserves undated history as unknown input (0.781167ms)
+✔ eligibility uses exact rolling-window boundary and only the specified issuer/status/role (1.402333ms)
+✔ eligibility stays unknown with incomplete history, unconfirmed source, future source, or undated countable application (0.250584ms)
+✔ eligibility marks an out-of-effective-period rule stale and malformed or foreign-member entries cannot yield eligible (0.139459ms)
+✔ renewal net-value matches independent integer-minor oracle and never emits a retain/close action (0.5025ms)
+✔ renewal evidence degrades to estimated, stale, or unknown and blocks false readiness (0.220459ms)
+✔ issuer fee candidates retain a private owner-scoped reference and cannot confirm without an owner assertion (0.222167ms)
+✔ renewal readiness requires the manual obligations review and exact date (0.188833ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 275.368084

@@ -1,0 +1,50 @@
+
+=== Playwright webkit-mobile / wallet-benefits-spec with isolated synthetic data ===
+[WebServer] (node:91652) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:91651) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3150
+[WebServer] - Network:       http://127.0.0.1:3150
+[WebServer] ✓ Ready in 1305ms
+[WebServer] ✓ Running next.config.ts took 441ms
+
+Running 1 test using 1 worker
+
+(node:91917) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [webkit-mobile] › tests/e2e/wallet-benefits.spec.mjs:77:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed (42.2s)
+
+
+  1) [webkit-mobile] › tests/e2e/wallet-benefits.spec.mjs:77:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed
+
+    Test timeout of 30000ms exceeded.
+
+    Error: Timeout 7000ms exceeded while waiting on the predicate
+
+      129 |   const main = page.locator("#main-content");
+      130 |   await expect.poll(async () => ({ hydrated: await main.getAttribute("data-app-hydrated"), browserErrors }), { timeout: 7000 })
+    > 131 |     .toEqual({ hydrated: "true", browserErrors: [] });
+          |      ^
+      132 |   await expect(page.getByRole("heading", { name: "Benefits" })).toBeVisible();
+      133 |   await expect(page.locator(".sidebar .nav-link[aria-current='page']")).toHaveCount(1);
+      134 |   await expect(page.locator(".sidebar .nav-link[aria-current='page']")).toHaveAttribute("href", "/wallet/benefits");
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/wallet-benefits.spec.mjs:131:6
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile-wallet-benefits-spec/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-mobile-wallet-benefits-spec/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-webkit-mobile/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile-wallet-benefits-spec/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-mobile-wallet-benefits-spec/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-mobile] › tests/e2e/wallet-benefits.spec.mjs:77:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed

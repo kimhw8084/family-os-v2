@@ -1,0 +1,69 @@
+
+=== Playwright webkit-mobile / wallet-benefits-spec with isolated synthetic data ===
+[WebServer] (node:71596) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:71595) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 379ms
+[WebServer] ✓ Running next.config.ts took 211ms
+
+Running 1 test using 1 worker
+
+(node:71862) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [webkit-mobile] › tests/e2e/wallet-benefits.spec.mjs:77:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed (1.0m)
+
+
+  1) [webkit-mobile] › tests/e2e/wallet-benefits.spec.mjs:77:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed
+
+    Test timeout of 30000ms exceeded.
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.screenshot: Test ended.
+    Call log:
+      - taking page screenshot
+      - waiting for fonts to load...
+      - fonts loaded
+
+
+      131 |   const sourceFirstScreenshotDirectory = "evidence/screens";
+      132 |   await mkdir(sourceFirstScreenshotDirectory, { recursive: true });
+    > 133 |   await page.screenshot({ path: `${sourceFirstScreenshotDirectory}/wallet-benefit-overview-${testInfo.project.name}.png` });
+          |              ^
+      134 |   await expect(page.locator(".wallet-benefits-workspace")).toHaveScreenshot("source-first-benefits-workspace.png", { animations: "disabled", caret: "hide", scale: "css" });
+      135 |   await activateControl(page, benefitDisclosure.locator("summary"), testInfo.project.name);
+      136 |   await expect(benefitDisclosure).toHaveAttribute("open", "");
+        at $OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/wallet-benefits.spec.mjs:133:14
+
+    Error Context: evidence/playwright-results/webkit-mobile-wallet-benefits-spec/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-webkit-mobile/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile-wallet-benefits-spec/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-mobile-wallet-benefits-spec/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-mobile] › tests/e2e/wallet-benefits.spec.mjs:77:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed
+
+=== Playwright webkit-mobile / wallet-rewards-spec with isolated synthetic data ===
+[WebServer] (node:73537) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:73536) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 724ms
+[WebServer] ✓ Running next.config.ts took 308ms
+
+Running 1 test using 1 worker
+
+(node:73998) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)

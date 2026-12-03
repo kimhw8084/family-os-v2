@@ -1,0 +1,54 @@
+> NEXT_TELEMETRY_DISABLED=1 next build apps/web
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.ts took 51ms
+  Creating an optimized production build ...
+> Build error occurred
+Error: Turbopack build failed with 2 errors:
+./node_modules/better-sqlite3-multiple-ciphers/lib/binding.js:34:26
+Error: Module not found: Can't resolve ('/ROOT/node_modules/better-sqlite3-multiple-ciphers/build/Debug/better_sqlite3.node' | '/ROOT/node_modules/better-sqlite3-multiple-ciphers/build/Release/better_sqlite3.node')
+  [90m32 |[0m 	}
+  [90m33 |[0m 	[36mif[0m (fs.existsSync(filename)) {
+[31m[1m>[0m [90m34 |[0m 		[36mreturn[0m [33mDEFAULT_ADDON[0m = require(filename);
+  [90m   |[0m                        [31m[1m^^^^^^^^^^^^^^^^^[0m
+  [90m35 |[0m 	}
+  [90m36 |[0m
+  [90m37 |[0m 	[90m// If nothing was compiled, try to find the binding as a prebuilt binary.[0m
+Import traces:
+  App Route:
+    ./node_modules/better-sqlite3-multiple-ciphers/lib/binding.js
+    ./node_modules/better-sqlite3-multiple-ciphers/lib/index.js
+    ./packages/platform/db/index.mjs
+    ./apps/web/lib/runtime.mjs
+    ./apps/web/app/api/v1/session/route.ts
+  Server Component:
+    ./node_modules/better-sqlite3-multiple-ciphers/lib/binding.js
+    ./node_modules/better-sqlite3-multiple-ciphers/lib/index.js
+    ./packages/platform/db/index.mjs
+    ./apps/web/lib/runtime.mjs
+    ./apps/web/app/(private)/layout.tsx
+https://nextjs.org/docs/messages/module-not-found
+./node_modules/better-sqlite3-multiple-ciphers/lib/binding.js:38:25
+Error: Module not found: Can't resolve ('/ROOT/node_modules/better-sqlite3-multiple-ciphers/prebuilds/' <dynamic> '-arm64.node' | '/ROOT/node_modules/better-sqlite3-multiple-ciphers/prebuilds' <dynamic> '-arm64.node' | 'null' | '/ROOT/node_modules/better-sqlite3-multiple-ciphers/build/Debug/better_sqlite3.node' | '/ROOT/node_modules/better-sqlite3-multiple-ciphers/build/Release/better_sqlite3.node')
+  [90m36 |[0m
+  [90m37 |[0m 	[90m// If nothing was compiled, try to find the binding as a prebuilt binary.[0m
+[31m[1m>[0m [90m38 |[0m 	[36mreturn[0m [33mDEFAULT_ADDON[0m = require(getPrebuildPath() || filename);
+  [90m   |[0m                        [31m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m39 |[0m }
+  [90m40 |[0m
+  [90m41 |[0m [36mfunction[0m getPrebuildPath() {
+Import traces:
+  App Route:
+    ./node_modules/better-sqlite3-multiple-ciphers/lib/binding.js
+    ./node_modules/better-sqlite3-multiple-ciphers/lib/index.js
+    ./packages/platform/db/index.mjs
+    ./apps/web/lib/runtime.mjs
+    ./apps/web/app/api/v1/session/route.ts
+  Server Component:
+    ./node_modules/better-sqlite3-multiple-ciphers/lib/binding.js
+    ./node_modules/better-sqlite3-multiple-ciphers/lib/index.js
+    ./packages/platform/db/index.mjs
+    ./apps/web/lib/runtime.mjs
+    ./apps/web/app/(private)/layout.tsx
+https://nextjs.org/docs/messages/module-not-found
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)

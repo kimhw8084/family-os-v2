@@ -1,0 +1,375 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs tests/e2e/wallet-bonuses.spec.ts
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:76532) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:76533) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 162ms
+[WebServer] ✓ Running next.config.ts took 18ms
+[WebServer]
+[WebServer] (node:76540) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 376ms (next.js: 108ms, application-code: 269ms)
+[WebServer]  GET /login 200 in 20ms (next.js: 2ms, application-code: 18ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 169ms (next.js: 69ms, application-code: 100ms)
+[WebServer] (node:76543) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 619ms (next.js: 556ms, application-code: 63ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 59ms (next.js: 1.9ms, application-code: 57ms)
+[WebServer] (node:76545) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 0.4ms, application-code: 57ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 0.4ms, application-code: 55ms)
+
+Running 2 tests using 2 workers
+
+(node:76546) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:76547) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 21ms (next.js: 12ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 6ms (next.js: 0.6ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 401 in 2ms (next.js: 0.5ms, application-code: 1.9ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 401 in 2ms (next.js: 0.4ms, application-code: 1.8ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 403 in 1.9ms (next.js: 0.3ms, application-code: 1.6ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 64ms (next.js: 1.6ms, application-code: 63ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 6ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 4ms (next.js: 0.6ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 404 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer] (node:76565) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 8ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 8ms (next.js: 0.3ms, application-code: 8ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 401 in 2ms (next.js: 0.4ms, application-code: 1.9ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.2ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:76568) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/bonuses 200 in 396ms (next.js: 348ms, application-code: 48ms)
+[WebServer]  GET /wallet/bonuses 200 in 374ms (next.js: 326ms, application-code: 48ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 16ms (next.js: 0.4ms, application-code: 15ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 27ms (next.js: 0.5ms, application-code: 27ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 26ms (next.js: 0.4ms, application-code: 26ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 26ms (next.js: 0.4ms, application-code: 26ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 25ms (next.js: 11ms, application-code: 14ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 10ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 7ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 7ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 200 in 5ms (next.js: 0.3ms, application-code: 4ms)
+  ✓  2 [chromium-desktop] › tests/e2e/wallet-bonuses.spec.ts:100:1 › W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists privately and stays exact (1.2s)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 15ms (next.js: 0.6ms, application-code: 14ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 8ms (next.js: 0.9ms, application-code: 8ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 409 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 400 in 2ms (next.js: 0.3ms, application-code: 1.9ms)
+  ✓  1 [chromium-desktop] › tests/e2e/wallet-bonuses.spec.ts:226:1 › W-T-R067/R068/R071/R075 — owner reviews an existing refund without changing its purchase or amount (1.4s)
+
+  2 passed (4.4s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3110
+[WebServer]
+[WebServer] (node:76613) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:76614) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 161ms
+[WebServer] ✓ Running next.config.ts took 16ms
+[WebServer]
+[WebServer] (node:76618) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 355ms (next.js: 110ms, application-code: 245ms)
+[WebServer]  GET /login 200 in 20ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 175ms (next.js: 70ms, application-code: 104ms)
+[WebServer] (node:76623) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 618ms (next.js: 558ms, application-code: 60ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 1.7ms, application-code: 56ms)
+[WebServer] (node:76627) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 0.5ms, application-code: 56ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 0.4ms, application-code: 55ms)
+
+Running 2 tests using 2 workers
+
+(node:76628) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:76629) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 19ms (next.js: 11ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 5ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 401 in 3ms (next.js: 0.6ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 401 in 2ms (next.js: 0.4ms, application-code: 1.8ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 403 in 1.8ms (next.js: 0.3ms, application-code: 1.5ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 64ms (next.js: 1.8ms, application-code: 62ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 404 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer] (node:76645) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 9ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 10ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 401 in 2ms (next.js: 0.4ms, application-code: 1.8ms)
+[WebServer] (node:76651) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/bonuses 200 in 408ms (next.js: 363ms, application-code: 45ms)
+[WebServer]  GET /wallet/bonuses 200 in 369ms (next.js: 324ms, application-code: 45ms)
+[WebServer]  GET /manifest.webmanifest 200 in 29ms (next.js: 10ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 0.9ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 46ms (next.js: 1.9ms, application-code: 44ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 38ms (next.js: 0.8ms, application-code: 37ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 26ms (next.js: 12ms, application-code: 14ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 13ms (next.js: 0.4ms, application-code: 13ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 21ms (next.js: 0.5ms, application-code: 20ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 19ms (next.js: 0.5ms, application-code: 19ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 16ms (next.js: 0.4ms, application-code: 15ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 14ms (next.js: 0.3ms, application-code: 14ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 5ms (next.js: 0.8ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 12ms (next.js: 0.4ms, application-code: 12ms)
+  ✓  2 [webkit-desktop] › tests/e2e/wallet-bonuses.spec.ts:100:1 › W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists privately and stays exact (1.5s)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 200 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 8ms (next.js: 1.1ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 5ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 409 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 400 in 2ms (next.js: 0.3ms, application-code: 2ms)
+  ✓  1 [webkit-desktop] › tests/e2e/wallet-bonuses.spec.ts:226:1 › W-T-R067/R068/R071/R075 — owner reviews an existing refund without changing its purchase or amount (1.9s)
+
+  2 passed (4.8s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3120
+[WebServer]
+[WebServer] (node:76693) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:76695) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 175ms
+[WebServer] ✓ Running next.config.ts took 18ms
+[WebServer]
+[WebServer] (node:76702) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 348ms (next.js: 105ms, application-code: 243ms)
+[WebServer]  GET /login 200 in 19ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 166ms (next.js: 68ms, application-code: 98ms)
+[WebServer] (node:76703) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 606ms (next.js: 545ms, application-code: 62ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 63ms (next.js: 1.9ms, application-code: 61ms)
+[WebServer] (node:76707) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 0.5ms, application-code: 57ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 0.4ms, application-code: 56ms)
+
+Running 2 tests using 2 workers
+
+(node:76709) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:76708) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 22ms (next.js: 12ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 6ms (next.js: 0.6ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 10ms (next.js: 0.5ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 401 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 401 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 9ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 403 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer] 2026-11-27T23:07:39.630Z ERROR [Better Auth]: Failed to create user SqliteError: database is locked
+[WebServer]     at async inviteSignup (apps/web/lib/auth-http.ts:108:20)
+[WebServer]     at async handle (apps/web/app/api/auth/[...all]/route.ts:9:12)
+[WebServer]   106 |   const invite = inspectInviteForEmail(runtime.db, { token: inviteToken, email: credentials.email });
+[WebServer]   107 |   if (!invite) return json(400, { error: "invalid_invitation" });
+[WebServer] > 108 |   const response = await runtime.auth.handler(authRequest(request, credentials));
+[WebServer]       |                    ^
+[WebServer]   109 |   if (!response.ok) return safeResponse(response);
+[WebServer]   110 |   const session = await privateSession(runtime, setCookies(response));
+[WebServer]   111 |   if (!session?.user?.id || !session.session?.id) return json(502, { error: "session_creation_failed" }); {
+[WebServer]   code: 'SQLITE_BUSY_SNAPSHOT'
+[WebServer] }
+[WebServer] 2026-11-27T23:07:39.757Z ERROR [Better Auth]: Failed to create user SqliteError: database is locked
+[WebServer]     at async inviteSignup (apps/web/lib/auth-http.ts:108:20)
+[WebServer]     at async handle (apps/web/app/api/auth/[...all]/route.ts:9:12)
+[WebServer]   106 |   const invite = inspectInviteForEmail(runtime.db, { token: inviteToken, email: credentials.email });
+[WebServer]   107 |   if (!invite) return json(400, { error: "invalid_invitation" });
+[WebServer] > 108 |   const response = await runtime.auth.handler(authRequest(request, credentials));
+[WebServer]       |                    ^
+[WebServer]   109 |   if (!response.ok) return safeResponse(response);
+[WebServer]   110 |   const session = await privateSession(runtime, setCookies(response));
+[WebServer]   111 |   if (!session?.user?.id || !session.session?.id) return json(502, { error: "session_creation_failed" }); {
+[WebServer]   code: 'SQLITE_BUSY_SNAPSHOT'
+[WebServer] }
+[WebServer] (node:76726) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 422 in 190ms (next.js: 1.7ms, application-code: 188ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 180ms (next.js: 0.3ms, application-code: 179ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 401 in 2ms (next.js: 0.5ms, application-code: 2ms)
+  ✘  2 [chromium-mobile] › tests/e2e/wallet-bonuses.spec.ts:100:1 › W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists privately and stays exact (313ms)
+[WebServer] (node:76729) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/bonuses 200 in 345ms (next.js: 321ms, application-code: 25ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 29ms (next.js: 0.4ms, application-code: 28ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 27ms (next.js: 0.3ms, application-code: 27ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 23ms (next.js: 9ms, application-code: 13ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 9ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 6ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 409 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 400 in 2ms (next.js: 0.3ms, application-code: 2ms)
+  ✓  1 [chromium-mobile] › tests/e2e/wallet-bonuses.spec.ts:226:1 › W-T-R067/R068/R071/R075 — owner reviews an existing refund without changing its purchase or amount (1.6s)
+
+
+  1) [chromium-mobile] › tests/e2e/wallet-bonuses.spec.ts:100:1 › W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists privately and stays exact
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 422
+
+      131 |       data: { inviteToken: invite.token, name: "Synthetic Bonus Member", email: invite.email, password: "Synthetic-Bonus-Member-001!" },
+      132 |     });
+    > 133 |     expect(signup.status()).toBe(200);
+          |                             ^
+      134 |     const privateOffers = await member.request.get("/api/v1/wallet/bonus-progress");
+      135 |     expect(privateOffers.status()).toBe(200);
+      136 |     expect(await privateOffers.json()).toMatchObject({ offers: [], sourceCoverage: "unknown", liveSource: "not_connected" });
+        at $OWNER_HOME/.codex/worktrees/familyos-wallet-purchase-effects/family-os/tests/e2e/wallet-bonuses.spec.ts:133:29
+
+    Error Context: evidence/playwright-results/chromium-mobile/wallet-bonuses-W-T-R067-R0-bb178-s-privately-and-stays-exact-chromium-mobile/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/wallet-bonuses-W-T-R067-R0-bb178-s-privately-and-stays-exact-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile/wallet-bonuses-W-T-R067-R0-bb178-s-privately-and-stays-exact-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-mobile] › tests/e2e/wallet-bonuses.spec.ts:100:1 › W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists privately and stays exact
+  1 passed (4.7s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3130
+[WebServer]
+[WebServer] (node:76766) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:76767) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 159ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer] (node:76774) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 357ms (next.js: 108ms, application-code: 249ms)
+[WebServer]  GET /login 200 in 21ms (next.js: 3ms, application-code: 18ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 171ms (next.js: 70ms, application-code: 102ms)
+[WebServer] (node:76775) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 623ms (next.js: 559ms, application-code: 64ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 1.6ms, application-code: 56ms)
+[WebServer] (node:76782) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 0.4ms, application-code: 57ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 0.4ms, application-code: 55ms)
+
+Running 2 tests using 2 workers
+
+(node:76783) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:76784) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 20ms (next.js: 11ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 401 in 2ms (next.js: 0.5ms, application-code: 1.7ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 401 in 1.9ms (next.js: 0.3ms, application-code: 1.6ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 403 in 2.0ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 62ms (next.js: 1.6ms, application-code: 60ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 404 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 6ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer] (node:76804) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 10ms (next.js: 0.7ms, application-code: 9ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 9ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 401 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:76809) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/bonuses 200 in 405ms (next.js: 362ms, application-code: 44ms)
+[WebServer]  GET /wallet/bonuses 200 in 278ms (next.js: 235ms, application-code: 44ms)
+[WebServer]  GET /manifest.webmanifest 200 in 20ms (next.js: 12ms, application-code: 8ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 2ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 36ms (next.js: 0.8ms, application-code: 35ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 30ms (next.js: 0.5ms, application-code: 30ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 22ms (next.js: 11ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 12ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 12ms (next.js: 0.4ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 10ms (next.js: 0.5ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 6ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 6ms (next.js: 0.7ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 9ms (next.js: 0.6ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 6ms (next.js: 0.8ms, application-code: 6ms)
+  ✓  1 [webkit-mobile] › tests/e2e/wallet-bonuses.spec.ts:100:1 › W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists privately and stays exact (1.3s)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 200 in 5ms (next.js: 0.8ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 5ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 409 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 400 in 2ms (next.js: 0.3ms, application-code: 2ms)
+  ✓  2 [webkit-mobile] › tests/e2e/wallet-bonuses.spec.ts:226:1 › W-T-R067/R068/R071/R075 — owner reviews an existing refund without changing its purchase or amount (1.6s)
+
+  2 passed (4.6s)

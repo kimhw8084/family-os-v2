@@ -1,0 +1,122 @@
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:72826) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:72827) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 220ms
+[WebServer] ✓ Running next.config.ts took 71ms
+[WebServer]
+[WebServer]  GET / 307 in 660ms (next.js: 125ms, application-code: 534ms)
+[WebServer]  GET /login 200 in 19ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 187ms (next.js: 78ms, application-code: 109ms)
+[WebServer] (node:72838) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 578ms (next.js: 524ms, application-code: 54ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 1.6ms, application-code: 54ms)
+[WebServer] (node:72839) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.4ms, application-code: 53ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 52ms (next.js: 0.4ms, application-code: 52ms)
+
+Running 1 test using 1 worker
+
+(node:72841) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:72855) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 495ms (next.js: 462ms, application-code: 32ms)
+[WebServer]  POST /api/v1/purchases/coverage 403 in 29ms (next.js: 18ms, application-code: 11ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 18ms (next.js: 11ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 27ms (next.js: 13ms, application-code: 15ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 11ms (next.js: 1.0ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /inbox 200 in 32ms (next.js: 2ms, application-code: 29ms)
+[WebServer] (node:72859) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/imports 200 in 75ms (next.js: 23ms, application-code: 52ms)
+[WebServer]  GET /api/v1/imports 200 in 44ms (next.js: 1.2ms, application-code: 43ms)
+[WebServer]  GET /integrations 200 in 49ms (next.js: 0.7ms, application-code: 48ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 19ms (next.js: 1.0ms, application-code: 18ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 13ms (next.js: 0.8ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 9ms (next.js: 0.9ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+  ✘  1 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:515:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry (2.8s)
+
+
+  1) [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:515:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: getByRole('region', { name: 'Cross-check an Amazon archive' }).locator('.source-coverage-form')
+      Expected an image 950px by 116px, received 950px by 115px. 603 pixels (ratio 0.01 of all image pixels) are different.
+
+      Snapshot: purchase-source-coverage-form.png
+
+    Call log:
+      - Expect "toHaveScreenshot(purchase-source-coverage-form.png)" getByRole('region', { name: 'Cross-check an Amazon archive' }).locator('.source-coverage-form') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for getByRole('region', { name: 'Cross-check an Amazon archive' }).locator('.source-coverage-form')
+        - locator resolved to <form class="source-coverage-form">…</form>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - Expected an image 950px by 116px, received 950px by 115px. 603 pixels (ratio 0.01 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for getByRole('region', { name: 'Cross-check an Amazon archive' }).locator('.source-coverage-form')
+        - locator resolved to <form class="source-coverage-form">…</form>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - Expected an image 950px by 116px, received 950px by 115px. 603 pixels (ratio 0.01 of all image pixels) are different.
+
+
+      651 |   // tall page section also captures sticky navigation while Playwright scrolls
+      652 |   // it into view, which made the baseline depend on unrelated viewport chrome.
+    > 653 |   await expect(coverage.locator(".source-coverage-form")).toHaveScreenshot("purchase-source-coverage-form.png", { animations: "disabled", caret: "hide" });
+          |                                                           ^
+      654 |   await expect(coverage.locator(".source-coverage-report")).toHaveScreenshot("purchase-source-coverage-report-row.png", { animations: "disabled", caret: "hide" });
+      655 |   await expect(coverage.locator(".source-coverage-differences")).toHaveScreenshot("purchase-source-coverage-differences.png", { animations: "disabled", caret: "hide" });
+      656 |   await activateControl(page, coverage.getByRole("button", { name: "Hide differences" }), testInfo.project.name);
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-import-review.spec.mjs:653:59
+
+    attachment #1: purchase-source-coverage-form (image/png) ───────────────────────────────────────
+    Expected: tests/e2e/gmail-import-review.spec.mjs-snapshots/purchase-source-coverage-form-chromium-desktop-darwin.png
+    Received: evidence/playwright-results/chromium-desktop/gmail-import-review-T-PL05-b0619-routine-date-or-order-entry-chromium-desktop/purchase-source-coverage-form-actual.png
+    Diff:     evidence/playwright-results/chromium-desktop/gmail-import-review-T-PL05-b0619-routine-date-or-order-entry-chromium-desktop/purchase-source-coverage-form-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/gmail-import-review-T-PL05-b0619-routine-date-or-order-entry-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/gmail-import-review-T-PL05-b0619-routine-date-or-order-entry-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/gmail-import-review-T-PL05-b0619-routine-date-or-order-entry-chromium-desktop/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/gmail-import-review-T-PL05-b0619-routine-date-or-order-entry-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/gmail-import-review-T-PL05-b0619-routine-date-or-order-entry-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:515:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry

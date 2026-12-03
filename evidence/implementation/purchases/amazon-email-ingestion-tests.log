@@ -1,0 +1,287 @@
+> tsc --noEmit -p apps/web/tsconfig.json
+> NEXT_TELEMETRY_DISABLED=1 next build apps/web
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.ts took 59ms
+  Creating an optimized production build ...
+✓ Compiled successfully in 598ms
+  Running TypeScript ...
+  Finished TypeScript in 1081ms ...
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/8) ...
+  Generating static pages using 11 workers (2/8)
+  Generating static pages using 11 workers (4/8)
+  Generating static pages using 11 workers (6/8)
+✓ Generating static pages using 11 workers (8/8) in 73ms
+  Finalizing page optimization ...
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ƒ /[...segments]
+├ ƒ /actions
+├ ƒ /api/auth/[...all]
+├ ƒ /api/connectors/google-gmail/callback
+├ ƒ /api/v1/actions
+├ ƒ /api/v1/actions/[actionId]/transition
+├ ƒ /api/v1/bootstrap
+├ ƒ /api/v1/calendar
+├ ƒ /api/v1/connectors/google-gmail
+├ ƒ /api/v1/connectors/google-gmail/imports
+├ ƒ /api/v1/connectors/google-gmail/imports/[importBatchId]
+├ ƒ /api/v1/household
+├ ƒ /api/v1/household/invites
+├ ƒ /api/v1/household/invites/[inviteId]/revoke
+├ ƒ /api/v1/household/members/[membershipId]/revoke
+├ ƒ /api/v1/household/records/[entityRef]/grants
+├ ƒ /api/v1/household/records/[entityRef]/grants/[grantId]/revoke
+├ ƒ /api/v1/imports
+├ ƒ /api/v1/imports/[batchId]/preview
+├ ƒ /api/v1/imports/[batchId]/scan
+├ ƒ /api/v1/purchases/items/[itemRef]/decision
+├ ƒ /api/v1/purchases/orders/[orderRef]/confirm
+├ ƒ /api/v1/purchases/refunds
+├ ƒ /api/v1/purchases/refunds/allocations
+├ ƒ /api/v1/purchases/refunds/expectations
+├ ƒ /api/v1/purchases/refunds/observations
+├ ƒ /api/v1/purchases/return-packages/[packageRef]/events
+├ ƒ /api/v1/purchases/returns
+├ ƒ /api/v1/purchases/returns/[caseRef]/method
+├ ƒ /api/v1/purchases/returns/[caseRef]/packages
+├ ƒ /api/v1/purchases/reviews
+├ ƒ /api/v1/purchases/reviews/[reviewRef]
+├ ƒ /api/v1/purchases/reviews/[reviewRef]/orders/[orderRef]/items
+├ ƒ /api/v1/purchases/trips
+├ ƒ /api/v1/purchases/trips/[tripRef]
+├ ƒ /api/v1/purchases/trips/[tripRef]/acknowledge
+├ ƒ /api/v1/purchases/trips/[tripRef]/packages/[packageRef]/artifact
+├ ƒ /api/v1/purchases/trips/[tripRef]/packages/[packageRef]/mode
+├ ƒ /api/v1/session
+├ ƒ /api/v1/wallet/benefits
+├ ƒ /api/v1/wallet/benefits/usage
+├ ƒ /api/v1/wallet/bonus-progress
+├ ƒ /api/v1/wallet/eligibility
+├ ƒ /api/v1/wallet/eligibility/applications
+├ ƒ /api/v1/wallet/eligibility/evaluations
+├ ƒ /api/v1/wallet/records
+├ ƒ /api/v1/wallet/records/[recordRef]
+├ ƒ /api/v1/wallet/renewals
+├ ƒ /api/v1/wallet/rewards
+├ ○ /apple-icon.png
+├ ƒ /calendar
+├ ○ /icon.svg
+├ ○ /join
+├ ○ /login
+├ ○ /manifest.webmanifest
+├ ƒ /refunds
+├ ƒ /returns/trips
+├ ƒ /returns/trips/[tripRef]/mode
+├ ƒ /select-household
+├ ○ /setup
+├ ƒ /wallet/eligibility
+├ ƒ /wallet/renewals
+└ ƒ /wallet/rewards
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+✔ T-PL-FI-001: CSV rows use explicit column mappings, exact minor units, row provenance, and unknown coverage (2.866459ms)
+✔ T-PL-FI-002: missing or malformed CSV evidence remains unknown and unsupported locale dates are rejected (0.251291ms)
+✔ T-PL-FI-003: malformed, duplicate-header, and excessive CSV inputs fail with safe codes (30.101292ms)
+✔ T-PL-FI-004: OFX and QFX parsing preserves exact signed amounts and hashes source transaction IDs (2.339875ms)
+✔ T-PL-FI-005: OFX with unrecognized dates or absent currency never substitutes a date or zero amount (0.192917ms)
+✔ T-PL-FI-006: duplicated OFX FITID within one file is not counted twice and conflicts stay visible (0.24075ms)
+✔ T-PL-FI-007: EML extracts only narrow preview facts and never authenticates sender headers (2.708416ms)
+✔ T-PL-AMZ-EMAIL-001: supported Amazon order confirmation patterns produce owner-only sourced candidates with explicit unknown fields (1.532292ms)
+✔ T-PL-AMZ-EMAIL-002: sender-only claims, template drift, ambiguous and malformed fields stay rejected or unknown (0.716917ms)
+✔ T-PL-FI-008: EML HTML scripts and remote resources are never executed or returned (0.605ms)
+✔ T-PL-FI-009: PDF text rows need explicit interpretation and produce sourced candidates only (38.1225ms)
+✔ T-PL-FI-010: scanned or unfamiliar PDFs remain review-only instead of becoming empty confirmed statements (1.809458ms)
+✔ T-PL-FI-011: unsupported inputs are routed to owner review with no invented fields (0.101167ms)
+✔ T-PL-FI-012: import functions require safe source evidence metadata and supported format selection (1.045416ms)
+✔ T-PL-FI-013: ISO currency minor-unit scales are deterministic and excess decimals remain unknown (1.051292ms)
+✔ T-PL093-GMAIL-OAUTH-01 PL038, PL093: owner config, explicit consent and owner role gate OAuth before any connector row exists (22.297042ms)
+✔ T-PL093-GMAIL-DISCLOSURE-02 PL038, PL093: a superseded disclosure blocks callback exchange and background mailbox polling (21.283125ms)
+✔ T-PL093-GMAIL-OAUTH-02 PL038, PL093: state cookie, PKCE, one-time callback and exact gmail.readonly scope protect encrypted tokens (15.601458ms)
+✔ T-PL038-GMAIL-INGEST-01 PL036, PL038, PL093: bounded owner polling creates encrypted previews and one private review action per Gmail message (24.02025ms)
+✔ T-PL036-GMAIL-INBOX-01 PL036: imported email review history uses owner-scoped stable keyset pages (21.582542ms)
+✔ T-PL093-GMAIL-OAUTH-03 PL093: an invalid refresh grant clears local OAuth state and requests owner reauthorization (15.374208ms)
+✔ T-PL093-GMAIL-OAUTH-04 PL038, PL093: explicit revoke clears local tokens, disables polling and records provider outcome (14.899708ms)
+✔ T-PL093-GMAIL-OAUTH-07 PL093: provider revocation is retry-safe while local access stops immediately (15.345917ms)
+✔ T-PL093-GMAIL-OAUTH-05 PL038, PL093: widened scopes are rejected and provider grant is revoked without persisting a token (13.179333ms)
+✔ T-PL093-GMAIL-OAUTH-06 PL093: encrypted payload context mismatch, expired state and poll bounds fail closed (12.836333ms)
+✔ T-PL093-GMAIL-OAUTH-08 PL093: oversized token response is bounded before JSON parsing or token persistence (12.838583ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 402.78075
+> node tools/run-e2e.mjs tests/e2e/gmail-import-review.spec.mjs --project=chromium-desktop --workers=1
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3112
+[WebServer]
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3112
+[WebServer] - Network:       http://127.0.0.1:3112
+[WebServer] ✓ Ready in 174ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer]  GET / 307 in 361ms (next.js: 100ms, application-code: 261ms)
+[WebServer]  GET /login 200 in 20ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 171ms (next.js: 70ms, application-code: 101ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 623ms (next.js: 560ms, application-code: 62ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 59ms (next.js: 1.7ms, application-code: 58ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 63ms (next.js: 0.9ms, application-code: 62ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 0.4ms, application-code: 57ms)
+Running 1 test using 1 worker
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 15ms (next.js: 10ms, application-code: 5ms)
+[WebServer]  GET /integrations 200 in 382ms (next.js: 356ms, application-code: 25ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 27ms (next.js: 0.8ms, application-code: 26ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 25ms (next.js: 0.3ms, application-code: 25ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 19ms (next.js: 10ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/bb5d41c9-c5fe-4eae-8db4-244b30c47ae7 200 in 557ms (next.js: 551ms, application-code: 5ms)
+  ✓  1 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:95:1 › T-PL036-GMAIL-INBOX-01 PL036, PL043-PL045: owner can review an encrypted email preview without creating confirmed order facts (2.0s)
+  1 passed (6.0s)
+[WebServer] (node:26149) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26151) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26158) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26163) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:26183) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26204) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26214) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+> node tools/run-e2e.mjs tests/e2e/gmail-import-review.spec.mjs --project=webkit-desktop --workers=1
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3112
+[WebServer]
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3112
+[WebServer] - Network:       http://127.0.0.1:3112
+[WebServer] ✓ Ready in 176ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer]  GET / 307 in 365ms (next.js: 102ms, application-code: 263ms)
+[WebServer]  GET /login 200 in 23ms (next.js: 2ms, application-code: 21ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 169ms (next.js: 70ms, application-code: 98ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 609ms (next.js: 548ms, application-code: 61ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 59ms (next.js: 1.6ms, application-code: 57ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 0.4ms, application-code: 56ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 0.4ms, application-code: 57ms)
+Running 1 test using 1 worker
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 15ms (next.js: 10ms, application-code: 5ms)
+[WebServer]  GET /integrations 200 in 422ms (next.js: 391ms, application-code: 31ms)
+[WebServer]  GET /manifest.webmanifest 200 in 12ms (next.js: 8ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 7ms (next.js: 0.7ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 19ms (next.js: 11ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/fd7b7f2f-ce73-4528-ac51-a3c34c33a57e 200 in 573ms (next.js: 567ms, application-code: 6ms)
+  ✓  1 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:95:1 › T-PL036-GMAIL-INBOX-01 PL036, PL043-PL045: owner can review an encrypted email preview without creating confirmed order facts (2.5s)
+  1 passed (6.0s)
+[WebServer] (node:26326) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26327) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26331) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26336) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:26339) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26353) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26355) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+> node tools/run-e2e.mjs tests/e2e/gmail-import-review.spec.mjs --project=chromium-mobile --workers=1
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3112
+[WebServer]
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3112
+[WebServer] - Network:       http://127.0.0.1:3112
+[WebServer] ✓ Ready in 177ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer]  GET / 307 in 358ms (next.js: 98ms, application-code: 260ms)
+[WebServer]  GET /login 200 in 20ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 162ms (next.js: 65ms, application-code: 98ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 605ms (next.js: 544ms, application-code: 61ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 62ms (next.js: 1.7ms, application-code: 60ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 0.4ms, application-code: 57ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 0.4ms, application-code: 55ms)
+Running 1 test using 1 worker
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 15ms (next.js: 10ms, application-code: 5ms)
+[WebServer]  GET /integrations 200 in 424ms (next.js: 399ms, application-code: 25ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 21ms (next.js: 0.7ms, application-code: 20ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 21ms (next.js: 0.5ms, application-code: 20ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 18ms (next.js: 10ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/9674c8d2-90af-491b-af30-47eaa152491d 200 in 552ms (next.js: 546ms, application-code: 6ms)
+  ✓  1 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:95:1 › T-PL036-GMAIL-INBOX-01 PL036, PL043-PL045: owner can review an encrypted email preview without creating confirmed order facts (2.2s)
+  1 passed (5.7s)
+[WebServer] (node:26437) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26438) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26444) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26446) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:26449) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26464) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26467) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+> node tools/run-e2e.mjs tests/e2e/gmail-import-review.spec.mjs --project=webkit-mobile --workers=1
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3112
+[WebServer]
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3112
+[WebServer] - Network:       http://127.0.0.1:3112
+[WebServer] ✓ Ready in 176ms
+[WebServer] ✓ Running next.config.ts took 18ms
+[WebServer]
+[WebServer]  GET / 307 in 604ms (next.js: 101ms, application-code: 504ms)
+[WebServer]  GET /login 200 in 28ms (next.js: 4ms, application-code: 25ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 190ms (next.js: 76ms, application-code: 114ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 623ms (next.js: 563ms, application-code: 61ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 65ms (next.js: 1.8ms, application-code: 63ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 62ms (next.js: 0.5ms, application-code: 61ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 0.4ms, application-code: 57ms)
+Running 1 test using 1 worker
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 22ms (next.js: 13ms, application-code: 9ms)
+[WebServer]  GET /integrations 200 in 564ms (next.js: 521ms, application-code: 42ms)
+[WebServer]  GET /manifest.webmanifest 200 in 25ms (next.js: 12ms, application-code: 14ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 16ms (next.js: 0.7ms, application-code: 15ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 11ms (next.js: 1.3ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 21ms (next.js: 10ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/409bb692-7d85-4ab5-a112-abc59c69db9a 200 in 1022ms (next.js: 1010ms, application-code: 12ms)
+  ✓  1 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:95:1 › T-PL036-GMAIL-INBOX-01 PL036, PL043-PL045: owner can review an encrypted email preview without creating confirmed order facts (3.4s)
+  1 passed (7.4s)
+[WebServer] (node:26623) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26624) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26634) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26637) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:26639) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26687) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26706) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)

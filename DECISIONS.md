@@ -1,16 +1,768 @@
-# Family OS v2 decisions
+# Decisions
 
-Updated: 2026-12-01.
+## ADR-001: One private application with a persistent worker
 
-- Deliver through independently qualified R1, R2, and R3 releases while preserving all 971 original IDs, 638 wallet IDs, 45 screen contracts, and the original full-release verifier.
-- Keep 177 R2/R3 IDs deferred from R1 but open in the final scope.
-- Run browser workflows against a production build and isolated synthetic household databases. Do not count a mock or fixture as live integration coverage.
-- Keep source coverage, merchant return windows, eligibility, and freshness unknown until exact provenance supports them. Keep manual/import fallbacks for missing authorized sources.
-- Never store bank or retailer passwords, bypass authentication, incur paid service/API costs, submit external financial/merchant actions, or publish live household records, QR codes, labels, logs, or backups.
-- Continue the Nova monochrome system. Empty source states prioritize one automatic source action and one quieter fallback, with concise explicit unknowns and item-level evidence requirements.
-- The owner explicitly requested reviewed synthetic-safe code and evidence be pushed to the public GitHub `main`. Keep private/runtime data out of public commits and verify every push SHA against `refs/heads/main`.
-- ADR-088 (2026-12-01): In CSS modules, target shared global utility classes with an explicit global selector or a literal class-token attribute; bare local `.button` selectors are rewritten and can silently restyle a global button. Protect primary-action contrast with a WCAG small-text assertion and capture the source-empty composition per browser/viewport profile.
-- ADR-089 (2026-12-01): Keep keyboard focus rings on the shared Nova `--focus` token and capture them in their page context. A control-only crop can hide whether the ring contrasts with the surrounding surface, so the regression baseline includes the focused action region.
+- Status: accepted as the implementation direction; security qualification remains open.
+- Use one TypeScript application and one SQLite database on a single private host, plus a separately started worker. Keep wallet and purchase modules behind shared services and a single migration authority.
+- Preserve the binding Nova screen contracts. Build the visual system with locally bundled OSS components and local assets; do not load fonts, product images, scripts, or analytics from a third party at runtime.
+- SQLite uses the pinned authenticated-encryption build, WAL, foreign keys, explicit transactions, scoped indexes, and an outbox written in the same transaction as domain changes. The database must still reside on a host volume whose encryption state is verified. Backups are separately encrypted and restore-tested.
+- Keep the PWA service worker limited to versioned public shell files. Private API responses, evidence, uploads, QR codes, and labels are network-only and never persisted in web storage or notification payloads.
+- Reasons: matches the single-host architecture, provides offline-free core operation without a paid service, keeps worker operation independent of browser sessions, and simplifies private backup/recovery. The deployment host and encryption checks remain an open qualification item.
+- References: the Next.js self-host/PWA guides, SQLite and better-sqlite3 project docs, and the supplied `master/ARCHITECTURE.md`.
+
+## ADR-002: Candidate wallet application not adopted wholesale
+
+- Status: accepted.
+- Evaluated `nociza/crdits` at commit `6411f8e1cd3795095dffb9e587198cb4e2ed3ba4` under its MIT code license. Its 94 unit tests, 2 render tests, 11-card catalog validation, and build passed on Node 26.13.0. `npm audit` reports 16 advisories in its current lockfile, including 1 critical and 4 high; the UI uses a beta Next compatibility layer, and its local wallet model is not the required household-scoped schema.
+- Do not copy its application, dependency graph, or unqualified card data. Domain behavior and tests may inform independent implementations only after the inputs and expected results are independently checked against the supplied contract.
+- The audit evidence and other candidate decisions are recorded in `evidence/p0/OSS-EVALUATION.md`.
+
+## ADR-003: Public catalogs are suggestions, not account truth
+
+- Status: accepted.
+- Public card catalogs may support owner-reviewed product discovery only. They cannot establish a member's issuer eligibility, targeted offer, account terms, return deadline, delivery, drop-off eligibility, or financial posting.
+- Keep field-level source, version, retrieved/verified time, effective dates, confidence, and coverage. Unknown or stale values remain unknown or stale. Official or account-specific evidence is required for material decisions.
+- OpenCard DB code is MIT; its data is CC BY 4.0 and card artwork remains issuer-owned. Do not redistribute artwork or mark all data verified. The bonus-feed repository is a discovery mirror without an adequate source contract for live eligibility.
+
+## ADR-004: Better Auth sessions are scoped to one live household membership
+
+- Status: accepted for the engineering implementation; production security qualification remains open.
+- Pin Better Auth and its passkey plugin to 1.7.28 and use the maintained Better Auth SQLite adapter against the shared platform database. Passwords require 14–128 characters; server sessions expire after seven days, do not use a browser-readable session cache, and use HttpOnly/SameSite Strict cookies with Secure enabled on HTTPS.
+- Restrict writes to the configured origin and reject oversized authentication/bootstrap bodies. Public registration is closed at the route boundary: an email-bound single-use household invite is required, except for first-owner setup using a mode-0600, one-time token file outside the checkout. Store only Family OS authentication credentials; never ask for financial or merchant credentials.
+- Store a server-side session-to-household selection with the membership session epoch. A verified identity auto-selects only when it has one active membership; multiple memberships require explicit selection. Every private page and API resolves the Better Auth session and rechecks active membership/epoch; request-supplied user or household identity is never authoritative.
+- Keep local data outside the checkout, owner-only on disk, and PWA cache limited to public versioned assets. SQLite page, journal, and WAL encryption is provided by the pinned multiple-ciphers driver; deploy still requires an owner-controlled encrypted volume, separately encrypted backups, and verified key lifecycle.
+- Evidence: `packages/platform/auth/`, `apps/web/lib/`, `apps/web/app/api/`, `tests/platform/auth-session.test.mjs`, `tests/e2e/auth-boundary.spec.ts`, and `evidence/logs/p1-auth-screen-e2e.log`.
+
+## ADR-005: Amazon and mailbox ingestion stay account-authorized and coverage-qualified
+
+- Status: accepted for engineering direction; no real household source has been authorized or connected.
+- Do not scrape Amazon pages, collect retailer passwords, or treat browser/account access as an API. The current Amazon Data Portability docs list marketplace transaction support for nine European countries and do not list the United States. Amazon's US privacy notice says complete order history is accessible in Amazon Services, but does not establish a stable export format or an order-history API. Therefore the US Amazon adapter remains an owner-authorized email/import pipeline with official account review as a fallback; source coverage stays unknown until reconciled against that owner's account evidence.
+- An optional Gmail adapter may use user-consented OAuth read access only. `gmail.readonly` is currently a restricted scope; local project ownership, account audience, verification exception, token duration, data handling and any security assessment requirements must be checked for the actual deployment. The adapter must never send, modify, delete, or forward mail. An exported `.eml`/statement upload remains available without Google OAuth.
+- API use must remain on Google's no-cost Standard Tier. Do not enroll the household in a Scaled Tier, attach billing, or claim zero-cost operation if the actual configuration changes. Keep OAuth tokens encrypted and private, provide immediate revocation, and disable/flag the adapter on expiry or missing scopes.
+- Public docs are not owner-account evidence. A connected source is `AUTHORIZED` only after explicit grant; `VERIFIED` coverage additionally requires comparing ingested IDs, dates, and supported fields against a known complete owner export. See `evidence/source-research/2026-11-26-source-paths.md`.
+
+## ADR-067: Add optional Outlook Inbox event ingestion through Graph
+
+- Status: accepted; local OAuth, private persistence, automatic unverified purchase-review path, responsive integration UI, and persistent worker are implemented and synthetically tested. Owner app registration, mailbox authorization, provider consent removal, policy/license review, and live coverage remain unqualified.
+- Use delegated Microsoft Graph Mail.Read with authorization-code + PKCE, poll only the Inbox delta collection, and retain coverage as unknown. Sender filtering is an application-side reduction in MIME fetches, not a narrower OAuth permission.
+- Start with no sender rule selected. Require the account holder to add a verified sender before connection; keep automatic purchase-review creation as a separate opt-in that starts unchecked. The interface reports unknown coverage and avoids unqualified source-cost claims.
+- Keep lifecycle evidence as a second, independent default-off consent. After a clean local artifact scan, supported order/shipping/return/refund and explicit carrier-receipt candidates may be retained as `unverified`; exact same-source order and package matching is diagnostic only and has no canonical purchase, return, wallet or refund effects. Show both consent states, read freshness and indexed message counts in the owner-private source register.
+- Use the existing encrypted payload and isolated MIME parser; no Microsoft SDK or paid API dependency is added. Graph read/delta calls are absent from the current metered API list, but owner-hosting and mailbox subscription costs remain separate.
+- Do not treat inbox email as complete Amazon buyer history or issuer transactions; do not infer deadlines, methods, delivery, acceptance, or refunds. Local disconnect must immediately erase tokens; Microsoft consent removal may require the account holder's Microsoft settings.
+- Research: evidence/source-research/2026-12-01-microsoft-graph-outlook-mail.md. Implementation evidence: `evidence/implementation/microsoft-graph/qualification.md`; `evidence/implementation/microsoft-graph-outlook/qualification-event-capture.md`; `evidence/implementation/coverage-reconciliation/source-register.md`; migration `0038_outlook_automatic_event_observations.sql`; `packages/platform/connectors/microsoft-graph-oauth.mjs`; `packages/platform/sources/coverage-view.mjs`; `apps/web/lib/microsoft-graph-http.ts`; `apps/worker/index.mjs`.
+
+## ADR-068: Qualify a read-only Plaid free-Trial transaction source
+
+- Status: accepted for an optional adapter; implementation and owner account eligibility remain open. No Plaid account, production Item, connection, data request or cost has been created.
+- Prefer Plaid's currently documented US/Canada Trial only when the actual account holder verifies their team is eligible, accepts Plaid's current standard MSA themselves, and remains on Trial. Require explicit consent and hard-stop at ten created Items. Do not offer or invoke a paid upgrade, and disable the source if Trial status cannot be established. A removed Item does not free a Trial slot.
+- Use Hosted Link plus `link/token/get` after a private-app return instead of the unversioned Plaid Web SDK or a public webhook. Use Node's built-in `fetch` for a bounded fixed-host read adapter; do not add the optional MIT SDK unless later implementation needs justify a pinned release.
+- Ingest only owner-authorized transaction observations and minimal account identity under the private source owner. Coverage remains unknown until account and period inventories reconcile. This source does not establish card application history, bonus eligibility, statement completeness, benefits, closure obligations, retailer orders, return eligibility, or refunds. No transfers or financial writes are requested.
+- Research: `evidence/source-research/2026-12-01-plaid-free-trial-credit-transactions.md`. Current eligibility, Item ceiling, unsupported accounts, and transaction freshness must be rechecked at owner onboarding.
+
+## ADR-006: Application payload keys are explicit local files and fail closed
+
+- Status: accepted for engineering; disk, backup, and live deployment protection remain unqualified.
+- Both the web runtime and persistent worker load only key IDs listed in `FAMILY_OS_KEY_IDS`, with `FAMILY_OS_ACTIVE_KEY_ID` selecting the payload write key, `FAMILY_OS_DATABASE_KEY_ID` selecting the database root key, and `FAMILY_OS_KEY_DIRECTORY` selecting the owner-only key directory. Missing, unsafe, or mismatched key files stop startup before SQLite opens.
+- Key creation is a separate owner operation (`npm run keys:create`) and is never triggered by application startup. Authentication secrets are not used to derive or replace payload keys. Synthetic e2e runs provision a throwaway key in their private temporary directory.
+- Purchase repository integration tests use the actual AES-256-GCM cryptor and assert ciphertext-only persistence plus household/owner/record/purpose context binding. HKDF separates the database key from the payload key. Key creation is explicit; the database key cannot change without an explicit rekey procedure.
+- Rationale: this makes the existing repository crypto contract usable without silently creating or deriving a key. POSIX mode checks are appropriate for the current Node single-host deployment and fail closed on unsupported platforms.
+
+## ADR-007: Encrypt SQLite pages and journals with the pinned multiple-ciphers build
+
+- Status: adopted and locally tested; independent cryptographic audit, cross-platform qualification, key rotation, and migration from any existing plaintext database remain open.
+- Replace the unencrypted `better-sqlite3` package with `better-sqlite3-multiple-ciphers@13.2.0` (MIT), compatible with the existing synchronous API and Node 26 runtime. Use the library's documented default SQLeet authenticated cipher. Derive a dedicated 32-byte database key from a separate owner-only key file using HKDF-SHA-256, and apply it before any database read or write. Continue setting `temp_store=MEMORY`, WAL, `secure_delete`, and owner-only file permissions.
+- Disk database opens require the key and fail closed for wrong keys or pre-existing plaintext files; in-memory databases remain test fixtures only. The library documents encryption of database and journal files while leaving bytes 16–23 of the database header unencrypted; the owner-controlled encrypted volume remains required.
+- Evidence: exact package lock, zero full/production npm audit findings, and tests assert page/WAL ciphertext, correct-key reopen, wrong-key failure, no-key rejection, worker fail-closed startup, and the full existing migration/auth suite. Current driver release metadata lists Node 22+ prebuilds; the upstream encryption docs identify SQLeet as their recommended default. This project does not inherit a vendor security certification.
+- Rationale: full SQLite page/index/WAL/journal encryption closes a wider exposure than encrypting selected payload columns alone while preserving the current query and transaction contract.
+
+## ADR-008: Uploaded evidence remains blocked until a fresh local malware scan passes
+
+- Status: implemented locally; real-host scanner installation and operating procedure remain unqualified.
+- Store each supported source upload as an AES-GCM artifact envelope in an owner-only `0700` directory and a `0600` file. SQLite stores only an opaque blob reference, content hash, bounded MIME/size metadata, private owner scope, and append-only scan evidence.
+- Keep the artifact unreadable by parsers, previews, and download routes while scan state is pending, failed, or quarantined. A local ClamAV scan uses fixed commands, `shell: false`, stdin bytes, official signatures only, a 25 MiB size limit, a 90 second timeout, and a seven-day signature freshness limit. Any missing, stale, ambiguous, timed-out, or failed result stays blocked. ClamAV is an optional free OS package, never a hosted or paid service dependency.
+- The first browser fallback is an owner-mapped CSV export. It preserves exact minor units, row-level provenance, and explicit unknown delivery/deadline/return/drop-off facts. Importing one file does not establish source completeness. No retailer password, account scrape, synthetic “clean” scanner, or merchant action is permitted.
+- Evidence: migration `0006_artifact_scan_evidence.sql`, `packages/platform/artifacts/`, `packages/platform/artifacts/clamav.mjs`, `packages/modules/purchases/csv-import.mjs`, `apps/web/lib/import-http.ts`, `/inbox`, and the synthetic scanner/import tests.
+- ClamAV's official documentation states GPL version 2; the app calls the optional system executable and does not link or bundle its library. See [ClamAV licensing](https://docs.clamav.net/Introduction.html).
+
+## ADR-009: Back up only offline and protect both data and selected keys
+
+- Status: implemented and synthetic restore-tested; owner-host storage, passphrase custody, and scheduled backup operations remain external qualification items.
+- The supported production launcher holds an owner-only `.family-os-running.lock` shared by the web process and worker. Offline backup refuses to run while this lock exists. It checkpoints SQLite, verifies the artifact inventory, copies the encrypted database and artifact envelopes, and includes only configured payload/database key files.
+- The backup stream uses a versioned binary manifest, SHA-256 per file, scrypt `N=32768,r=8,p=1`, and AES-256-GCM. The final backup is atomically linked into place with mode `0600`; overwrite, wrong passphrase, tag tampering, path traversal, wrong database keys, foreign-key failures, and artifact inventory mismatches fail closed. Restore targets a new private directory and verifies the database before it becomes available.
+- The environment file and backup passphrase are kept separately by the owner. The backup is not a public release artifact. The host must still use an encrypted volume and a separate owner-controlled backup destination.
+- Evidence: `packages/platform/backup/`, `scripts/start-private.sh`, `tools/backup.mjs`, `tools/restore.mjs`, `tests/platform/backup-restore.test.mjs`, and `RUNBOOK.md`.
+
+## ADR-010: Closure readiness is an owner-only evidence checklist
+
+- Status: accepted for the current closure slice; external closure observation and post-closure monitoring remain open.
+- Persist only account-specific owner-cited terms and per-obligation evidence in encrypted `closure_check` records. Unknown, stale, open, unmatched refund, and unresolved bonus evidence remain visible blockers. An owner attestation is required before the checklist can say `ready_for_owner_review`.
+- Treat `ready_for_owner_review` as permission for the owner to review next steps, never as a recommendation that closing is safe. The system does not contact issuers or change card lifecycle. A future observed-closure event must require the owner's external issuer confirmation and sourced observation; until then no closed state is inferred.
+- Closure records and reads are restricted to the owner; household-member access is denied. Issuer feeds and complete source coverage are not connected, so the screen states coverage is unknown.
+- Evidence: `packages/modules/wallet/src/closure-review.ts`, `apps/web/lib/wallet-closure-http.ts`, `/wallet/closure`, `tests/wallet/closure-review.test.mjs`, `tests/e2e/wallet-closure.spec.mjs`, and `evidence/implementation/wallet/closure-review-slice.md`.
+
+## ADR-011: Browser push is opt-in, generic, and backed by the private Action inbox
+
+- Status: accepted for engineering; real-provider, physical-device and household operation remain unqualified.
+- Reuse the already pinned `web-push@4.0.0` package and the existing local encrypted database, member-scoped consent, action projection, confirmed deadline records and notification-attempt ledger. Add no mandatory paid service or new dependency.
+- Each member opts in on each browser through an explicit user gesture. Store subscription endpoint and keys in a context-bound encrypted payload; recheck live membership, action scope, deadline version and consent before each delivery. A member can revoke the current device or all of their subscriptions.
+- Keep the payload fixed to a generic Family OS action notice and a safe same-origin Action inbox/calendar route. Do not place account, purchase, amount, merchant, QR, label, receipt, member, or deadline data in preview text, URL, tag or worker logs. Push schedules only exactly confirmed deadlines; in-app inbox/calendar remain the free fallback when permission or transport is unavailable.
+- Record failures as sanitized, bounded retries or invalid subscription state and expose one generic recovery action. Do not claim that provider acceptance is exactly-once; a worker crash between provider acceptance and local success can produce a duplicate generic notice.
+- Rationale: this provides useful deadline alerting without exposing household facts to lock-screen previews, requiring an email service, or weakening authorization when a job is delayed. Assignee delivery, authorized email, live VAPID/provider configuration, physical iPhone/Android installation and delivery observation remain open.
+- Evidence: `packages/platform/notifications/web-push.mjs`, migration `0017_private_web_push.sql`, `apps/web/components/notification-settings.tsx`, `apps/worker/index.mjs`, `tests/platform/push-notifications.test.mjs`, `tests/e2e/push-settings.spec.ts`, and `evidence/implementation/notifications/README.md`.
+
+## ADR-012: Gmail conversion retains the exact message as a scanned private source artifact
+
+- Status: implemented locally for a pending purchase review; live Gmail OAuth and an installed scanner remain unqualified.
+- Keep the existing purchase repository's clean-artifact and source-hash requirements. On explicit owner confirmation, re-fetch the same Gmail message through the current read-only grant, require an exact SHA-256 match to the parsed preview, store the RFC822 bytes in the encrypted owner-private ArtifactStore, and require a fresh local malware scan with a `clean` result before creating a pending purchase review.
+- Before any artifact write, reject email containing common credential/payment-field markers, a Luhn-valid full payment card number, or attachments whose contents this retained-source check cannot inspect. The rejected message is zeroed without artifact, scan, or review persistence.
+- Recheck connector, disclosure and consent authorization while holding a bounded source lease and again inside the purchase repository's SQLite write transaction immediately before review rows commit. This closes revocation during asynchronous payload encryption. The artifact store's Gmail source/batch/hash binding and the purchase repository's batch idempotency provide safe replay without an artifactless exception or a fabricated clean status. No external merchant action occurs.
+- If the content guard rejects the message, do not store an artifact. If the scan is missing, stale, failed, unsupported, or quarantined, retain only the encrypted blocked artifact and create no review. The application uses optional local ClamAV; no hosted scanner or paid service is required. Raw source bytes are zeroed from memory after processing. This deterministic email guard does not yet qualify every manual file format's sensitive-value detection.
+- Rationale: preserving the repository's evidence contract makes every pending order candidate traceable to the exact owner-authorized source while keeping unverified item hints distinct from confirmed order facts.
+- Evidence: `packages/platform/connectors/gmail-oauth.mjs`, `packages/platform/importers/index.mjs`, `packages/modules/purchases/repository.mjs`, `apps/web/lib/gmail-http.ts`, the owner confirmation in `apps/web/components/gmail-connector.tsx`, tests `T-PL-AMZ-HANDOFF-01..06`, `T-PL092-AMZ-RETENTION-01`, and `evidence/implementation/purchases/amazon-email-ingestion-slice.md`.
+
+## ADR-013: Owner-cited purchase dates remain estimates until a qualified source verifies them
+
+- Status: accepted for the deadline-entry slice; live delivery and merchant evidence remain unavailable.
+- Store exact date-only deadline observations by item and kind with basis, optional timezone, private artifact reference and source locator. Each correction creates an append-only AES-GCM event with owner/household/event/purpose-bound context. History retains earlier observations.
+- A clean private artifact is required, but artifact presence and owner transcription do not prove merchant authorization or item eligibility. Every manual observation remains `owner_asserted`; the UI does not convert it into a confirmed countdown or schedule push. Only a later authorized, current, item-scoped verified source may resolve a confirmed date.
+- Reject invalid dates/timezones, non-owner writes, non-confirmed orders, unsafe artifact state, common credential/payment markers in the locator and Luhn-valid full PANs. Do not keep a free-form policy text field.
+- Rationale: an exact owner transcription is useful for review while preserving unknown or estimated status until provenance supports stronger claims. This does not solve broader sensitive-data screening for uploaded statements or live deadline freshness.
+- Evidence: migration `0018_purchase_item_deadline_evidence.sql`, `packages/modules/purchases/repository.mjs`, `/orders`, `tests/purchases/repository.test.mjs`, `tests/purchases/decisions-deadlines.test.mjs`, `tests/e2e/purchase-returns.spec.mjs`, and `evidence/implementation/purchases/item-deadline-evidence-slice.md`.
+
+## ADR-014: Owner-cited purchase deadlines create private review actions, never countdowns
+
+- Status: accepted for engineering; current merchant deadlines and alerts remain unqualified.
+- Persist the task category because `createAction` previously accepted but did not store it. Migration `0019_persist_action_kind.sql` gives existing records a `platform.generic` value and stores validated categories on new actions.
+- Create one owner-assigned purchase deadline review action in the same database transaction as the encrypted item observation. Use an opaque versioned obligation key for retry safety. Reuse an unresolved task after a correction; create a new versioned task only after a prior task is terminal.
+- Keep the action undated: the cited date remains encrypted and `owner_asserted`. The action inbox displays fixed safe copy and links only the owner to a no-store, authenticated single-item context. Explicitly delegated task metadata does not disclose the item reference or source artifact to the assignee.
+- Do not call human completion independent verification. The owner may report the review task done, but a merchant deadline remains unknown until a separately authorized current item-scoped source qualifies it. No countdown or push is created from transcription.
+- Rationale: an owner can find the exact claim that needs checking in a high-volume queue while keeping dates and source details private and unverified.
+- Evidence: `packages/modules/purchases/repository.mjs`, `packages/platform/actions/index.mjs`, `packages/platform/action-center/index.mjs`, migration `0019_persist_action_kind.sql`, `/api/v1/purchases/items/[itemRef]/context`, `/actions`, `/orders?itemRef=…`, `tests/purchases/repository.test.mjs`, `tests/e2e/purchase-returns.spec.mjs`, and `evidence/implementation/purchases/deadline-review-action-slice.md`.
+
+## ADR-015: Refund allocation corrections rebuild the current wallet projection
+
+- Status: accepted for engineering; issuer-specific refund treatment and downstream rewards or statement-credit effects remain unknown.
+- Purchase allocations stay append-only. The owner-scoped refund worker workspace now returns both current allocations and their full allocation lineage. A corrected allocation creates a distinct deterministic wallet activity; its predecessor wallet record receives an encrypted `superseded` revision, preserving the old amount in wallet history while excluding it from active bonus progress.
+- Reconcile from the current allocation set whenever any supported refund event is handled, including a delayed event for an allocation already superseded. Current projections that no longer qualify are archived. Keep the `refund_link` open as required, retain only current bonus activity references, and record superseded allocation/activity references for owner audit.
+- Do not label a correction as a financial reversal, infer issuer eligibility, change confirmed spend on unknown issuer treatment, or send an external action. Minor-unit reconciliation, source evidence, purchase linkage, active contract, owner membership and encrypted wallet persistence remain required.
+- Rationale: a source correction must not leave its replaced amount counted in bonus progress; append-only source facts and encrypted wallet revisions preserve how the projection changed.
+- Evidence: `packages/modules/purchases/repository.mjs`, `packages/modules/purchases/refund-wallet-effects.mjs`, correction oracle in `tests/purchases/refund-wallet-effects.test.mjs`, and `evidence/implementation/cross-module-purchase-effects/README.md`.
+
+## ADR-016: Item decision reasons stay owner-private and explicitly unknown when omitted
+
+- Status: accepted for engineering; an owner-entered return reason is not a merchant-confirmed reason code and is never submitted externally.
+- Keep each keep/return/exchange choice bound to one imported item unit and store its optional owner reason in the existing context-bound encrypted observation and decision history. Record `owner_asserted` when text is supplied and `unknown` when it is omitted so an empty reason is never interpreted as a known fact.
+- Reject credential/payment-secret markers and Luhn-valid full payment card numbers before persistence. Bound the owner screen input and display the current reason and its unknown/owner-entered state in the private order and return views.
+- Do not infer merchant acceptance, return eligibility, or refund outcome from a reason. A decision creates an internal intent only; external merchant action remains false.
+- Rationale: reasons can support later owner review of high-volume item decisions while preserving per-unit attribution and the same privacy/provenance rules as other purchase facts.
+- Evidence: `apps/web/components/purchase-orders.tsx`, `apps/web/components/purchase-returns.tsx`, `packages/modules/purchases/repository.mjs`, purchase repository negative tests, four-profile `PR064` browser journey, and `evidence/logs/p12-decision-reason-e2e-verified.log`.
+
+## P13 implementation decision: retain the existing atomic outbox contract
+
+- No architecture default changed. New purchase refund expectations continue to use the existing nested SQLite transaction: source record, entity registration/version, audit row, client action receipt and reference-only outbox event commit together. Worker consumers can see only committed outbox rows.
+- Evidence: synthetic outbox-insert failure test in `tests/purchases/repository.test.mjs`; delayed replay and superseded-allocation reconciliation in `tests/purchases/refund-wallet-effects.test.mjs`; `evidence/logs/p13-cx026-cx027-unit.log`.
+- Scope remains bounded: the full `CX-LEDGER` minimum scenario, other event types and exact-release qualification remain open.
+
+## ADR-017: Owner-reviewed refund treatment is a versioned wallet annotation
+
+- Status: accepted for engineering; the annotation is an owner assertion, not issuer verification.
+- Allow the owner of an active encrypted refund posting to change only eligibility, its source citation, and the owner-confirmation flag through a same-origin version-checked update. Reconstruct amount, currency, date, contract, posting state, and original-purchase reference from the existing record so the review cannot rewrite transaction facts.
+- Accept a private artifact only while its owner scope, non-deleted state, active/retained status, encrypted blob, clean malware state, and matching clean scan evidence all remain valid. Normalize the optional `artifact:` prefix to the opaque UUID before storing it in the encrypted wallet record. HTTPS locators are only citations; no issuer page is fetched or authenticated.
+- On worker replay, preserve the annotation only if amount, currency, date, contract, original purchase, and cited evidence still match. If any check fails, project `unknown`. Keep the purchase module's refund link as a separate closure obligation even after the bonus progress calculation accepts the owner's treatment.
+- Rationale: the worker cannot infer issuer qualification, but the owner needs a reversible, auditable way to apply issuer-specific terms to the bonus projection without mutating the source purchase, double counting a replay, or treating unsupported data as verified.
+- Evidence: `apps/web/lib/wallet-bonus-http.ts`, `apps/web/components/wallet-bonus-center.tsx`, `packages/modules/purchases/refund-wallet-effects.mjs`, `tests/e2e/wallet-bonuses.spec.ts`, `tests/purchases/refund-wallet-effects.test.mjs`, and the P14 logs/screens listed in `evidence/implementation/cross-module-purchase-effects/README.md`.
+
+## ADR-018: Open return impact is a conditional bonus scenario
+
+- Status: accepted for engineering; issuer treatment, planned-spend discovery and source completeness remain unknown.
+- Show a forecast only when the signed-in owner has an active bonus contract, an active posted purchase with explicitly owner-confirmed eligibility, and an exact refund expectation tied to that purchase. Aggregate expected and posted minor units per original purchase. Disputed, unknown, contradictory, over-purchase, or currency-mismatched facts produce an unknown forecast.
+- Keep the scenario outside the confirmed ledger. An open refund never lowers current confirmed spend until it posts and the owner reviews its issuer-specific treatment. The scenario may describe a potential shortfall if an open refund later qualifies, but must state issuer eligibility is unknown.
+- Do not block a purchase return or recommend new spending to recover a bonus. The application does not infer issuer policy, choose a substitute purchase, submit a merchant or issuer action, or share the forecast with household members.
+- Rationale: an exact owner-linked expectation can flag a bonus threshold risk before a return while keeping the financial record and the owner's return decision untouched.
+- Evidence: `apps/web/lib/wallet-bonus-http.ts`, `apps/web/components/wallet-bonus-center.tsx`, `packages/modules/purchases/cross-module.ts`, `tests/purchases/refunds-cross.test.mjs`, and the P15 browser and unit artifacts in `evidence/implementation/cross-module-purchase-effects/README.md`.
+
+
+
+## ADR-019: Reward adjustments recompute from net spend using the original terms
+
+- Status: accepted for engineering; reward program terms, source coverage, and live reward balances remain unverified.
+- An owner may record one earning only for an active, posted, exact USD purchase linked to an active confirmed reward program. Require exact rate, denominator, rounding mode, units, owner confirmation, and current owner-private clean evidence. Reject computed-unit mismatch and a second earning for the same purchase/program; use a stable private identity so concurrent requests cannot duplicate it. A command retry remains idempotent.
+- After an exact posted refund or owner-confirmed posted purchase reversal is linked, recompute the expected earning using the original earning rate and rounding rule over the remaining net spend. Do not subtract an independently rounded refund reward amount: that can differ at a half-unit boundary. Store a deterministic encrypted adjustment projection and preserve the original earning. If all spend is reversed, archive the adjustment rather than erase the source earning.
+- Any incomplete or contradictory amount, currency, purchase link, terms, current evidence, refund history, reversal history, or supported event coverage yields an unknown projection. The worker does not change point-balance snapshots, verify issuer terms, invent source completeness, or send a financial or merchant action.
+- Evidence: `packages/modules/wallet/src/reward-workflow.ts`, `apps/web/lib/wallet-reward-http.ts`, `apps/web/components/wallet-rewards.tsx`, `packages/modules/purchases/refund-wallet-effects.mjs`, `tests/wallet/reward-workflow.test.mjs`, `tests/purchases/refund-wallet-effects.test.mjs`, `tests/e2e/wallet-rewards.spec.mjs`, and P16 logs/screens in `evidence/implementation/cross-module-purchase-effects/README.md`.
+
+## ADR-020: Owner-entered wallet economics remain a typed, private event ledger
+
+- Status: accepted for engineering; issuer/bank sources, household completeness, and exact-release qualification remain open.
+- Persist each event through the existing encrypted wallet-record store. Normalize a positive decimal input into exact USD minor units with kind-specific signs. Keep purchase/refund principal, realized cash gains, fees, noncash credit, reward/cashback inventory, and avoided-loss estimates distinct in both the event schema and summary. Do not count returned principal as gain, inventory as realized value, estimates as cash, or noncash credit as cash flow.
+- Preserve missing dates as null. A posted event requires an exact date, owner confirmation, and a current owner-private clean-scanned artifact; pending and estimated entries may carry unknown dates/evidence and remain outside realized totals. A connected source is not implied by an owner entry.
+- Hash the owner source reference before deriving its deterministic private record identity. The same event can safely retry; changing facts under the same reference conflicts. Never overwrite a source event: corrections use an opposite-signed posted reversal of the same kind, member, and card account, capped at the remaining original amount.
+- Resolve every member and card reference in the signed-in owner's scope, allow non-owners to write only their own events, return private/no-store responses, and reject common credential/PAN content. The UI labels coverage owner-entered only and says bank/issuer sources are not connected. No financial or merchant action is sent.
+- Rationale: high-volume churning needs usable household event accounting, but exact arithmetic and separated categories can prevent misleading profit totals only when source coverage and provenance stay explicit.
+- Evidence: `packages/modules/wallet/src/ledger-workflow.ts`, `apps/web/lib/wallet-ledger-http.ts`, `/api/v1/wallet/ledger`, `apps/web/components/wallet-ledger.tsx`, `tests/wallet/ledger-workflow.test.mjs`, `tests/e2e/wallet-ledger.spec.mjs`, and the P17 section in `evidence/implementation/cross-module-purchase-effects/README.md`.
+
+## ADR-027: Gmail lifecycle messages link to orders only by unique same-mailbox reference
+
+- Status: accepted for engineering; Gmail authenticity, full order coverage, source completeness, and canonical event reconciliation remain unqualified.
+- Store a SHA-256 lookup fingerprint only for an explicit Amazon-format order reference; keep the original reference in the encrypted purchase observation. Scope candidate lookup by owner, household, exact Gmail source account, active clean private evidence, and non-rejected order state, then decrypt each bounded candidate and compare the exact reference before returning a match.
+- A unique match is `matched_unverified`; no match and ambiguity stay explicit and unmatched/ambiguous records are retried on later worker ticks. The database enforces owner, same-source, evidence, and private-entity constraints for persisted match links. The UI opens the exact pending order review and labels the reference match unverified.
+- A reference match does not identify a line item, authenticate an email sender, verify the merchant, assert shipment/delivery/return/refund, establish eligibility or deadlines, change Wallet/bonus/closure state, or submit an external action.
+- The Orders timeline may display the retained match only while owner-private entities, clean evidence, the same-source order, connector consent, the current disclosure, and the active account mapping all pass a fresh read-time scope check. Mapping or consent revocation therefore hides the linked observation without deleting its retained audit record.
+- Rationale: safely removing repeated owner lookup is useful automation, while the available email template contains no stable item identity and cannot establish canonical lifecycle effects.
+- Evidence: `packages/platform/db/migrations/0023_gmail_event_order_correlation.sql`, `packages/modules/purchases/repository.mjs`, `packages/platform/connectors/gmail-oauth.mjs`, `apps/web/components/gmail-connector.tsx`, `apps/web/components/purchase-orders.tsx`, `tests/platform/gmail-oauth.test.mjs`, `tests/e2e/gmail-import-review.spec.mjs`, and `evidence/implementation/gmail-event-correlation/README.md`.
+
+## ADR-021: Benefit credit reversals are explicit, linked, and period bounded
+
+- Status: accepted for engineering; merchant-refund to issuer-credit policy linkage and live source verification remain open.
+- Represent an issuer credit reversal as a new negative posted `benefit_use` event with `reversalOf` pointing to its original confirmed credit. Require current owner-private clean evidence, a date, owner confirmation, the same benefit/account/member/currency and allowance period, and an amount within the unreversed remainder. Recompute the current allowance from original uses plus linked reversals; retain the original event in history.
+- The owner UI exposes only posted confirmed credits with a positive remaining reversible amount. Read/write scope remains the current private wallet owner. Reversal is an owner record of a source-supported issuer change, not a Family OS action against an issuer.
+- A merchant purchase refund alone does not show that an issuer clawed back a benefit. Until purchase-to-credit identity and issuer-specific refund treatment are backed by current evidence, do not change an allowance or label issuer treatment from a refund event.
+- Rationale: a real issuer reversal should restore allowance without rewriting history, while a related merchant refund should not create an unsupported issuer fact.
+- Evidence: `packages/modules/wallet/src/benefit-workflow.ts`, `apps/web/lib/wallet-benefit-http.ts`, `apps/web/components/wallet-benefits.tsx`, `/api/v1/wallet/benefits/usage`, `tests/wallet/benefit-workflow.test.mjs`, `tests/e2e/wallet-benefits.spec.mjs`, and P19 artifacts in `evidence/implementation/cross-module-purchase-effects/README.md`.
+
+## ADR-022: Bonus return forecasts reconcile expected and posted refunds separately
+
+- Status: accepted for engineering; issuer-specific refund eligibility and live source coverage remain unqualified.
+- Keep each linked return's exact expected net refund and reconciled posted net refund as distinct values. The conditional bonus scenario subtracts posted net only once and shows a hypothetical shortfall only for the expected amount that remains unposted. When none remains, omit the conditional forecast. A posted refund still does not reduce confirmed eligible bonus spend until the owner records source-backed issuer treatment.
+- Never infer refund eligibility from a merchant event or a bank posting. Unknown, disputed, over-posted, currency-mismatched, stale-evidence, or incomplete histories stay unknown; the return remains available and the screen does not recommend spending or submit an external action.
+- Rationale: the earlier HTTP projection supplied zero as the posted amount, so a fully posted refund could continue to appear as an unposted hypothetical. Reconciling both values prevents stale forecasts and keeps bonus progress separate from issuer policy.
+- Evidence: `apps/web/lib/wallet-bonus-http.ts`, `packages/modules/purchases/cross-module.ts`, `tests/e2e/purchase-returns.spec.mjs#CX038`, and P20 logs/screens in `evidence/implementation/cross-module-purchase-effects/README.md`.
+
+## ADR-023: Purchase-to-Wallet payment allocations are private owner assertions
+
+- Status: accepted for engineering; cardholder authority, issuer records, and order or payment source coverage remain unverified.
+- Keep order-to-payment links in the Purchases module as append-only encrypted allocations. Store only a hash of the Wallet ledger reference in clear metadata, use hashed order/payment lock identities to serialize competing allocations, and retain correction lineage. Validate exact currency and integer minor units, a posted purchase-principal debit, the active account and household-member relationship, transaction date, and a current clean private evidence artifact before accepting a link.
+- Require a current owner-confirmed `account_party` record with a supported role and matching effective date and clean evidence. This is an owner assertion about the cardholder relationship; it does not verify issuer authorization. Re-resolve the Wallet source while building current reconciliation, and turn the result unknown if its transaction, account, member, cardholder record, or evidence changes. A correction appends a new allocation instead of rewriting history.
+- Keep the Wallet ledger authoritative for payment amount. A purchase link creates no second Wallet event, changes no posted amount or realized gain, and sends no merchant or issuer action. Shared members receive no private payment details. The order view labels source coverage `owner_entered_only` and issuer verification `not_connected`.
+- Rationale: exact links support household reconciliation without counting an order total and card transaction twice, while encrypted cross-module references and current-source checks avoid silently treating an owner match as a verified bank fact.
+- Evidence: `packages/modules/purchases/payment-allocations.ts`, migration `0020_purchase_payment_allocations.sql`, `packages/modules/purchases/repository.mjs`, `apps/web/lib/wallet-ledger-http.ts`, `apps/web/lib/purchase-payment-http.ts`, the payment route and order panel, `tests/purchases/payment-allocation-repository.test.mjs`, `tests/purchases/payment-allocations.test.mjs`, and P21 artifacts in `evidence/implementation/cross-module-purchase-effects/README.md`.
+
+## ADR-024: Gmail Amazon events remain encrypted observations until source identity is reconciled
+
+- Status: accepted for engineering; Amazon sender authenticity, mailbox completeness, canonical order matching, and live household effects remain unqualified.
+- Parse only six explicit message event labels—order confirmation, shipment, delivery, cancellation, return, and refund—when the internal owner-authorized Gmail read-only capability is present. Never use sender headers as merchant authentication. Preserve field-level provenance and keep conflicting or absent values unknown.
+- Persist event hints within the existing encrypted Gmail message preview and reuse the source-account/message-ID idempotency boundary. A separate minimal processing manifest may record only scan/retention state and the clean artifact reference; it must not duplicate event facts or copy hints into canonical purchases, item shipment state, returns, refunds, Wallet, bonuses, deadlines, eligibility, or merchant actions until a separate contract proves exact source and order/item identity and passes artifact safety checks.
+- Treat shipment and delivery as different event types. A carrier or tracking label remains an unverified message fact and does not set delivered state. Email never provides return eligibility or method unless a future source-specific contract qualifies those fields.
+- Use the shared `EvidenceFacts` semantic definition grid for sourced values. Keep unknown values concise in the visual hierarchy while retaining the reason in the accessible label and hover title; stack section actions on phone widths.
+- Rationale: automatic polling is useful for high-volume households, but a recognized phrase or matching order number alone cannot safely reconcile asynchronous shipping, return, or refund messages into financial records.
+- Evidence: `packages/platform/importers/index.mjs`, `packages/platform/connectors/gmail-oauth.mjs`, `apps/web/components/evidence-facts.tsx`, `apps/web/components/gmail-connector.tsx`, `tests/importers/importers.test.mjs`, `tests/platform/gmail-oauth.test.mjs`, `tests/e2e/gmail-import-review.spec.mjs`, and `evidence/implementation/gmail-events/README.md`.
+
+## ADR-025: Automatic Gmail purchase reviews require separate owner consent and retain pending state
+
+- Status: accepted for engineering; live Google authorization, scanner availability, household coverage, and exact-release qualification remain open.
+- Keep read-only Gmail connection consent and automatic pending-purchase-review consent as separate, append-only choices. Default the new choice off, require the current disclosure version, and recheck current owner membership, enabled connector, source consent, and revocation before writing.
+- Let the persistent worker handle only supported Amazon order-confirmation candidates. Re-fetch the exact current message, reject recognized credential/OTP/payment data and uninspected attachments before retention, encrypt the exact bytes, and require a fresh clean local scan before creating a purchase review. Record only bounded safe processing states for blocked or unavailable messages.
+- Persist only an idempotent `pending_review`; do not confirm order/item facts, decide keep/return, infer dates or eligibility, mark a return/refund/credit, or submit a merchant or financial action. Unsupported source categories remain available as unverified encrypted observations or owner-assisted review.
+- Rationale: high-volume ingestion should happen automatically only inside a separately understood, revocable permission boundary; deterministic parser and source coverage limits must not turn unknown content into canonical household truth.
+- Evidence: migration `0021_gmail_automatic_purchase_reviews.sql`, `packages/platform/connectors/gmail-oauth.mjs`, `apps/worker/index.mjs`, `apps/web/lib/gmail-http.ts`, `apps/web/components/gmail-connector.tsx`, `tests/platform/gmail-oauth.test.mjs`, `tests/e2e/gmail-disclosure.spec.ts`, `tests/e2e/gmail-import-review.spec.mjs`, and `evidence/implementation/gmail-automatic-purchase-review/README.md`.
+
+## ADR-026: Automatic lifecycle email retention requires separate consent and clean evidence
+
+- Status: accepted for engineering; live Google policy approval, mailbox completeness, source identity, and household event reconciliation remain open.
+- Keep lifecycle-event retention distinct from order-review creation. The v3 data-use disclosure records a new unchecked-by-default owner choice; pre-v3 receipts default to off and do not authorize this retention behavior.
+- The persistent Gmail worker may retain a supported order/shipment/delivery/cancellation/return/refund email only after sensitive-content and attachment checks, encrypted artifact storage, and a fresh clean local scan. Recheck connector authorization and latest event consent after asynchronous processing. Store event candidate values only in the existing encrypted Gmail preview; a private idempotent table stores bounded state and the clean artifact reference.
+- Preserve shipment vs delivery and all parser provenance/unknowns. Never update canonical order/item, return, refund, deadline, eligibility, Wallet, bonus, credit, or merchant state from the message pattern. The UI shows the message candidate and artifact status together, including when an order candidate is also present.
+- Rationale: reduce repeated household lookup and evidence-upload work for routine email without conflating mailbox access with merchant authentication or treating a pattern as an issuer/merchant fact.
+- Evidence: migration `0022_gmail_automatic_event_observations.sql`, importer/connector/UI code, importer/Gmail integration tests, four-profile Gmail E2E, and `evidence/implementation/gmail-events/README.md`.
+
+## ADR-027: Sticky global navigation uses an opaque page surface
+
+- Status: accepted for the Nova web shell.
+- Give the sticky top bar the page surface color without backdrop transparency. Keep its hierarchy, spacing, and monochrome treatment intact. Verify the surface while content moves underneath it in Chromium and WebKit; assert the visible route title stays within the viewport on phone widths.
+- Rationale: an independent read-only review observed scrolling text ghosting through the 94%-opaque blurred header in WebKit, competing with the breadcrumb and search control. Removing only that translucency preserves the established design while keeping navigation legible under motion.
+- Evidence: `apps/web/app/globals.css`, `tests/local-e2e/amazon-export-local-scanner.spec.ts#assertScrolledWorkspaceChrome`, refreshed `evidence/screens/amazon-export-{clean-scan,eicar-quarantined}-*.png`, and `evidence/implementation/amazon-export-import/independent-review.md`.
+
+## ADR-028: Amazon account archives are a one-time, schema-limited fallback
+
+- Status: accepted for the owner-selected import path only; account coverage and continuous access remain unqualified.
+- Read supported ZIP members in memory with exact expansion limits, after a fresh clean scan by an owner-installed local scanner. Parse only documented fields and retain provenance, explicit unknowns, and an owner-private pending review. Do not claim export completeness, infer line-item values from an order total, or derive delivery/return/refund/issuer facts.
+- Pin `yauzl@3.4.0` under its MIT license. Amazon's published `Your Shopping History.zip` schema used by the fixture is explicitly EU portability evidence. No live US Amazon account source is claimed; authorization, source coverage, and continuously available order feeds remain separate requirements. Never request retailer passwords.
+- Rationale: preserve a no-cost owner-assisted fallback without overstating region support or converting a downloaded file into household source-completeness proof. The long-term product remains automatic authorized ingestion; this import path does not satisfy that target.
+- Evidence: `packages/modules/purchases/amazon-export.mjs`, `tests/purchases/amazon-export.test.mjs`, `tests/local-e2e/amazon-export-local-scanner.spec.ts`, `evidence/source-register.csv`, and `evidence/implementation/amazon-export-import/qualification.md`.
+
+## ADR-029: Gmail-to-Amazon identity is an explicit owner label
+
+- Status: accepted for engineering; mailbox ownership, account identity, source coverage, Google approval and live household operation remain unqualified.
+- A private Gmail source may be assigned one owner-provided Amazon account label only while Gmail is connected, current source/disclosure consent remains active, and lifecycle evidence retention is separately enabled. The label is not an Amazon login, address, identity assertion by Amazon, or completeness proof. If one Gmail search spans more than one Amazon account, the owner must leave this mapping unset.
+- Lifecycle email may link to only one exact, same-private-source order reference after clean evidence retention and the worker's current authorization checks. The correlation remains `matched_unverified`; it changes no order/item, deadline, return, refund, wallet, bonus or issuer state. Without a mapping the event stays unmatched and can be retried after the owner adds one.
+- Mapping revocation, Gmail revocation, connector revocation, source disablement, source consent revocation or a superseding disclosure detaches event-to-order links. Encrypted private source evidence and existing owner reviews remain intact. Coverage stays `unknown`.
+- Keep the setup in the Gmail connection status view with a short label field, explicit owner confirmation, a single-account warning, 44px touch controls, and feedback beside the control. Never show an account email or retailer credential.
+- Rationale: high-volume automatic ingestion needs a safe cross-message identity boundary without pretending an email match authenticates a merchant account or fabricating complete order/event coverage.
+- Evidence: migration `0024_gmail_amazon_account_mappings.sql`, `packages/platform/connectors/gmail-oauth.mjs`, `packages/modules/purchases/repository.mjs`, the Gmail account mapping route and screen, focused Gmail unit tests, four-project Playwright runs, and `evidence/implementation/gmail-amazon-account-mapping/`.
+
+## ADR-030: Gmail polling stores an encrypted per-connector time cursor
+
+- Status: accepted for bounded Gmail ingestion; mailbox coverage and live correctness remain unqualified.
+- Keep the owner's Gmail query fixed as the search boundary. Each connector completes a bounded paginated backfill before saving its UTC search-start time as an encrypted cursor. Later runs intersect the approved query with Gmail's `after:<Unix seconds>` search operator, overlapping by one second and relying on source-account/message-ID idempotency. If the augmented query exceeds the client's query bound, replay the approved query in full rather than silently narrowing it.
+- Persist scan-start and page state before fetching/process work so retries and worker restarts resume safely. Old encrypted token bundles retain their pending page IDs, drain that page, then perform one fresh full search before any cursor is trusted. Keep coverage `unknown`; this cursor does not observe mailbox mutations to older messages, prove the owner's search captures every order or event, or verify source completeness.
+- Rationale: Gmail `messages.list` supports `q` and `pageToken`, returns messages newest-first, and supports exact Unix-second date filters; this enables a bounded recency cursor without widening authorized search scope. A one-second overlap handles search timestamp boundaries and idempotent IDs absorb repeats. We do not use history feeds because they lack the owner-selected `q` parameter and enumerate mailbox-wide changes.
+- Evidence: `T-PL039-GMAIL-CURSOR-01/02`, the encrypted synthetic SQLite connector tests, and `evidence/implementation/gmail-incremental-cursor/`. Primary references: [Gmail message listing](https://developers.google.com/workspace/gmail/api/guides/list-messages), [Gmail search filtering](https://developers.google.com/workspace/gmail/api/guides/filtering), and [Gmail history listing](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.history/list).
+
+## ADR-031: Gmail catches up in one bounded free-tier worker tick per minute
+
+- Status: accepted for the optional owner-authorized Gmail worker; production rate, live-source correctness and household coverage remain unqualified.
+- Schedule one atomic persisted polling claim per minute across the worker database, selecting one eligible owner connector fairly by last-poll time and processing at most one page of 20 messages/25 MiB. This is bounded catch-up throughput; scan time, message size, source count and provider response determine actual speed. Keep the 15-minute per-connector lease as a separate maximum-overlap guard.
+- Twenty raw `messages.get` requests at Google's current 60 quota units each plus one `messages.list` at five units consume at most 1,205 units in a tick, below the published 6,000 units/minute/user/project quota. Classify `403 userRateLimitExceeded` as retryable source throttling, not as an expired or revoked OAuth grant. The app continues to require no Pub/Sub/push service or paid tier; source coverage remains `unknown`.
+- Rationale: the previous 10-message/15-minute worker cap limited theoretical application-wide catch-up to about 40 source messages/hour. A bounded one-minute page raises that cap to 1,200/hour without parallel provider calls, while staying below current documented per-user quota when the configured page is full. Standard-tier Gmail API usage remains no-charge per Google; owners may still use import fallback if OAuth/quota is unavailable.
+- Evidence: `T-PL038-GMAIL-WORKER-02`, `T-PL-GMAIL-04`, and `evidence/implementation/gmail-worker-cadence/`. Source: [Gmail API quotas and per-method costs](https://developers.google.com/workspace/gmail/api/guides/quotas).
+
+## ADR-032: Preserve Gmail provider timestamp and private attachment fingerprints
+
+- Status: accepted for owner-private engineering previews; source authenticity, mailbox coverage and live household qualification remain unverified.
+- Keep Gmail `internalDate` as its own nullable UTC provider value, separate from app import/capture time. Do not substitute the RFC 5322 `Date` header or import time when the provider value is missing or invalid. Present it as “Gmail timestamp”: Google notes API-migrated mail can use the header date, so the value is not always proof of original receipt time.
+- Fingerprint at most 100 decoded MIME attachment parts per message using SHA-256, byte size and ordinal, linked to the parent source/message digest. Clear each decoded byte buffer immediately after hashing; do not persist filenames, MIME headers or attachment bytes in the preview. Put derived fingerprints only in the existing owner-encrypted preview. Mark unsupported/over-limit parts as unknown/partial. Existing sensitive-content policy still blocks artifact retention when attachments have not passed a clean local scan.
+- Keep provider timestamps and import metadata within the private, encrypted database, with old rows naturally `NULL`; raw Gmail source identity and whole-message hash remain idempotent keys and private provenance. Coverage stays unknown.
+- Rationale: lifecycle review needs an auditable provider timestamp and stable attachment identity without retaining unnecessary files. The source's own clock must remain distinct from app ingestion time, and parsed attachment content must not silently become retained evidence.
+- Evidence: `T-PL040-GMAIL-SOURCE-01/02`, `T-PL040-MIME-ATTACHMENT-01`, four-profile Gmail browser journey, and `evidence/implementation/gmail-source-provenance/`. Primary reference: [Gmail users.messages resource](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages).
+
+## ADR-033: Source snapshots are immutable; owner deletion is immediate and retryable
+
+- Status: accepted for engineering; filesystem media behavior and older offline-backup expiry remain owner-host responsibilities.
+- Keep source bytes and provenance identity (hash, provider/import timestamps, origin, source account, message and import link) immutable. Retention changes append an owner-private sequence event; database triggers reject direct state changes, metadata rewrites, and deletion-history edits.
+- Retain and active are reversible classifications. Owner deletion is terminal: it immediately denies artifact reads and downstream clean-evidence lookup, writes a durable cleanup due time, then removes the encrypted blob from active storage. The persistent worker retries file cleanup with bounded exponential backoff and updates only safe status codes. The source hash/provenance row stays as a tombstone for audit.
+- Tell the owner that removal from active storage does not edit earlier offline backups; restoring one may reintroduce the prior source. Require separate backup deletion or reapplication of removal after restoring an older copy. Do not claim forensic erasure of ciphertext from old media.
+- Rationale: source snapshots must remain attributable and unaltered while owners retain control over sensitive originals; a crash or unavailable local volume must not restore readability or falsely mark cleanup complete.
+- Evidence: migration `0026_source_artifact_retention.sql`, `packages/platform/artifacts/index.mjs`, import retention UI/API, `apps/worker/index.mjs`, PL041 database/worker tests and four-profile browser journey in `evidence/implementation/source-artifact-retention/`.
+
+## ADR-034: Deduplicate Amazon purchases only on an explicit order identity
+
+- Status: accepted for engineering; merchant authenticity, Amazon source coverage and live household behavior remain unqualified.
+- Merge an incoming order into an existing private purchase only when its source carries Amazon's strict `NNN-NNNNNNN-NNNNNNN` order-reference shape, the exact ID is confirmed after indexed-hash lookup, and known order date, total and currency facts do not contradict. Never use amount/date/title similarity as a transaction key. If known core facts conflict or identity matches are ambiguous, retain a separate review row and attach conflict provenance instead of merging.
+- Keep every independently received clean source artifact as an owner-scoped append-only purchase source reference. A forwarded email and a later export can link to one order without overwriting its first facts or losing the new source artifact. Raw source evidence remains in the encrypted artifact store; matching fields stay in encrypted observations, while SQLite exposes only the SHA-256 order-reference fingerprint.
+- Use a unique owner-scoped identity claim as the race boundary. If another import claims an order while a second source is being prepared, roll back before writing and repeat matching against the committed record. Existing identity duplicates are not selected as canonical during migration; only a unique legacy order receives a claim.
+- Show the current clean source count on the order review and expose compact provenance rows in a native keyboard-operable disclosure. Hide deleted or unavailable evidence from active source counts. Keep merchant trust and source coverage unverified/unknown.
+- Rationale: exact merchant IDs make high-volume cross-source review useful while weak similarity keys can merge unrelated household transactions. Preserve every source and stop on contradictions instead of pretending the data agree.
+- Evidence: migration `0027_purchase_source_deduplication.sql`, `T-PL042-SOURCE-01`, `tests/purchases/repository.test.mjs`, four-profile purchase review browser interaction, and `evidence/implementation/source-deduplication/`.
+
+## ADR-035: Source-read success never implies source coverage
+
+- Status: accepted for Gmail polling status; mailbox completeness and live source health remain unqualified.
+- Persist a source poll attempt when the bounded worker acquires its lease. Advance the successful-read timestamp only when that poll completes without reported processing errors. Preserve the prior successful-read timestamp on failure. Backfill the legacy Gmail poll timestamp as an attempt only; do not infer historical success.
+- Keep source coverage `unknown` after a successful read. The saved Gmail query may omit other accounts, folders, message types, historical edits, or relevant date ranges, and a completed poll cannot prove the query covers all household activity.
+- Show attempt, successful read, and coverage as separate compact facts. Use local short-date formatting, explicit empty states, and keep optional account labels collapsed behind a native, keyboard-operable disclosure.
+- Rationale: owners need a truthful freshness signal to distinguish a stalled source from an attempted-but-failed poll without mistaking provider availability for complete household ingestion.
+- Evidence: migration `0028_gmail_read_freshness.sql`, `T-PL053`, rendered four-profile Gmail status/disclosure flow, and `evidence/implementation/source-freshness/`.
+
+## ADR-036: Render each linked closure obligation once with exact amounts
+
+- Status: accepted for the closure review UI; connected issuer data and live behavior remain unqualified.
+- A system-derived refund that also blocks review appears once in linked account activity. The readiness list contains only other blockers; suppress the duplicate by stable obligation ID, without removing it from the domain readiness calculation.
+- Format persisted minor-unit amounts using `BigInt` and the currency's declared fraction digits. If currency or amount is absent or invalid, display that amount as unavailable rather than deriving zero or showing internal storage units.
+- Map API enum states to concise human labels while preserving the raw provenance and machine-readable state in the owner-only API. Keep partial and unknown reconciliation visible and keep closed lifecycle explicit.
+- Reflow the obligation according to available panel width. Avoid nested cards and full-width mobile status pills; maintain readable amounts and tap-sized actions in the surrounding workflow.
+- Rationale: closure decisions need accurate, quickly scannable unresolved amounts and clear distinctions between linked system facts and the owner's separate checklist. Duplicate rows and machine-oriented labels can obscure whether money is still outstanding.
+- Evidence: `tests/purchases/refund-wallet-effects.test.mjs#T-CX013`, `tests/e2e/wallet-closure.spec.mjs#CX013`, reviewed four-profile captures, and `evidence/implementation/cross-module/`.
+
+## ADR-037: Retry only recoverable automatic Gmail order-review failures
+
+- Status: accepted for the owner-opted-in Gmail order-review path; live source authorization, scanner availability, source completeness and household qualification remain unverified.
+- Persist retry count and due time for a narrow set of transient scanner, local storage and provider failures. The worker re-fetches the same message under current active authorization, checks the exact original SHA-256, decrypts the already-retained normalized preview, and reuses idempotent artifact and purchase-review writes. Bound processing to six attempts and two retries per one-minute worker tick; respect provider retry hints up to one hour and apply exponential delay otherwise.
+- Do not retry sensitive-content detections, malware verdicts, message changes, missing or oversized messages, parser gaps, permanent authorization errors, or exhausted retries. Revocation, consent loss, connector disablement and a newer disclosure pause scheduled work immediately. A successful retry remains a private unverified pending review; it does not confirm a merchant claim or mark coverage complete.
+- Rationale: routine transient host/provider failures should recover without asking the household to re-enter order details, while exact source checks and bounded retries preserve safety, idempotency, and no-cost local operation.
+- Evidence: migration `0029_gmail_automatic_review_retries.sql`, `T-PL038-GMAIL-AUTO-03/04/05`, the four-profile Gmail recovery UI run, and `evidence/implementation/gmail-automatic-retry/`.
+- UI review reduced nested card framing and repeated assurance copy into a divider-led imported-message list. Retry count and due time remain visible in one status line; inbox and preview controls stay 44px tall on phone profiles. Four-profile rendered review is recorded with the retry evidence.
+- The retry summary now has unmasked pixel-regression baselines for Chromium/WebKit desktop and phone. The synthetic clock is fixed for screenshot determinism while the E2E separately checks the rendered due time.
+- When a worker has already created a pending review, expose its direct Orders link in the imported-message summary. Keep the unverified status beside the link; do not require opening the preview to locate an automatically created record. Phone rendering keeps the action at least 44px high and visually baselines the interaction.
+
+## ADR-038: Expected inventory match does not establish source coverage
+
+- Status: accepted; domain comparison, owner-private persistence, API and responsive owner-visible reconciliation are implemented. Live household source inventory and completeness evidence remain open.
+- Validate the source account, explicit date range, bounded opaque order IDs, and evidence references before comparing two order-ID sets. Return both missing and unexpected IDs. A matching set is `inventoryState: "matched"`; `sourceCoverage` remains `unknown` because one supplied expected list does not prove the retailer/source returned every account, member, period, or order.
+- Keep incomplete ranges, absent expected inventories, or absent evidence `unverified`. Reject invalid dates and malformed/unbounded identifiers instead of allowing a misleading complete state.
+- The owner selects an active Gmail-to-Amazon account mapping and a clean private Amazon archive. The server derives the expected order set and observed date range from the archive; the client cannot type or replace either. Persist immutable encrypted detail and idempotency evidence; expose only the compact result until the owner asks to view exact differences.
+- Rationale: an imported list can exactly match an incomplete report. Exact ID equality is a useful gap detector, not proof of complete source acquisition. Deriving inventory inputs from the retained archive keeps the comparison reviewable without turning daily purchase capture into manual entry.
+- Evidence: `T-PR025-COVERAGE-01/02/03`, `T-PL054-COVERAGE-01/02`, `tests/platform/gmail-oauth.test.mjs`, `tests/e2e/gmail-import-review.spec.mjs`, `design/IMPLEMENTATION-PATTERNS.md`, and `evidence/implementation/coverage-reconciliation/`. All test sources are synthetic; no household inventory has been imported.
+
+## ADR-039: Routine order capture is authorized automation with owner-assisted gaps
+
+- Status: accepted for engineering direction; household source qualification remains open.
+- Use opt-in, read-only Gmail polling and the source owner's narrowly selected search as the continuing no-cost order-message feed. When separately enabled, supported messages can create an encrypted, private, unverified pending review after exact-source re-fetch and a fresh clean local scan. The user does not enter the same routine order facts every day.
+- Use imported Amazon history only as an optional backfill and discrepancy check. It does not serve as a daily logging workflow, a live Amazon API, or proof that the archive is complete. Unsupported messages, missing item facts, source gaps, and account/source ambiguity remain explicit exceptions for owner-assisted resolution.
+- Keep external financial and merchant operations out of the worker. It may prepare, correlate and reconcile evidence under exact identity and idempotency rules, but never place orders, initiate a return, choose or submit a drop-off, send mail, transfer rewards, close a card, or alter issuer/merchant records.
+- Rationale: automate repeated acquisition and deterministic reconciliation as far as authorized sources allow, while retaining owner review for ambiguous evidence and keeping live coverage claims bounded to evidence.
+- Evidence: ADR-005, `PL038` automatic Gmail purchase reviews, `PL039` cursor, `PL041` source retention, `T-PL054-COVERAGE-01/02`, and the implementation evidence under `evidence/implementation/coverage-reconciliation/`. Google authorization, mailbox access, Amazon/issuer coverage, household onboarding and real-device operation have not been qualified.
+
+## ADR-040: Nova overview and empty states use information-led dividers
+
+- Status: accepted for the shared Nova shell; rendered qualification is in progress.
+- Present generic no-record states directly on the page grid with a constrained desktop reading measure, divider rules, one concise source-coverage line, and one next action. On phones, use the full content width and stack the action with a 44px target. Keep nested rounded cards for dense, related workspaces where the boundary helps users act safely.
+- Render the overview measures as one responsive definition list with shared separators, not individual metric cards. Show a return lifecycle as item decision, merchant authorization, package acceptance, and refund posting, each with a source-specific missing state.
+- Preserve `Unknown` and unavailable measures as facts about evidence. Never fill an empty area with inferred money, eligibility, return timing, merchant state, or decorative animation.
+- Rationale: a household landing page should make source gaps and the next safe action legible without repeating a template of empty cards or occupying a wide screen with a narrow message.
+- Evidence: `design/IMPLEMENTATION-PATTERNS.md`, `tests/e2e/screen-contracts.spec.ts`, `evidence/implementation/automatic-order-attribution/visual-route-matrix-final.log`, and the four-profile route screenshots in `evidence/screenshots/`.
+
+## ADR-041: Phone checkbox interactions target the visible label and control
+
+- Status: accepted; one WebKit phone path verified after fixing the browser interaction harness. Remaining four-profile qualification is in progress.
+- Keep the native checkbox and accessible label. On phone layouts, make the surrounding label a minimum 44px touch target. Pointer-based E2E checks first tap the checkbox position through its enclosing label, then tap the native checkbox itself only if the first real tap did not change checked state. This preserves actual touch interaction and covers nested label markup. Desktop Chromium/WebKit continue to exercise their native checkbox/keyboard paths.
+- Apply the target size to Gmail consent rows, wallet confirmations, household share approvals and package selection. Keep focus and checked state on the actual input; label tapping must update the same controlled state.
+- Rationale: WebKit iPhone emulation showed that clicking the tiny native input can miss even when the row is visibly in view. The full labeled row is the intended user control, is easier to reach one-handed, and keeps the mobile test on a genuine pointer path.
+- Evidence: `tests/helpers/activate-control.ts`, `tests/e2e/gmail-disclosure.spec.ts`, `evidence/implementation/automatic-order-attribution/webkit-mobile-disclosure-tap-label.log`, `evidence/implementation/automatic-order-attribution/webkit-mobile-touch-target-recheck.log`, and `evidence/implementation/automatic-order-attribution/webkit-mobile-wallet-closure-touch-recheck.log`. The label target alone did not toggle the closure checkbox in phone WebKit emulation; tapping the native control after verifying the first tap had no effect passed that journey. Full four-profile interaction qualification is still open.
+
+## ADR-042: In-page targets reserve space beneath sticky navigation
+
+- Status: accepted; the four-profile archive comparison and trip-plan interactions pass, and the WebKit desktop focus baseline has been refreshed without changing pixel thresholds.
+- Give the Amazon archive comparison section explicit block scroll margins so browser-driven anchor and screenshot scrolling do not place its first fields beneath sticky chrome. Keep viewport screenshots after interactions and compare the section baseline with platform-specific snapshots; do not broaden the pixel threshold to tolerate obscured controls.
+- Rationale: the route screenshot exposed the integrations header over the archive selector when the full section was brought into view. The rendered phone form must stay legible while it is targeted and scrolled; sticky chrome is part of the viewport, not a reason to hide content.
+- Evidence: `.source-coverage` in `apps/web/app/globals.css`, the long-section target rule in `design/IMPLEMENTATION-PATTERNS.md`, and `evidence/implementation/automatic-order-attribution/ux-focused-baseline-refresh.log`.
+
+## ADR-043: Keep empty-state status and visual evidence contextual
+
+- Status: accepted; generic route empty states no longer repeat an unqualified source-coverage footer. Phone action visibility and the compact coverage surfaces pass in Chromium and WebKit desktop/mobile emulation.
+- Show an empty screen's own state and next action without adding the same global “coverage unknown” sentence to every route. Keep freshness, provenance, coverage limits, and external-action boundaries next to the data or decision they qualify.
+- Make phone scroll behavior part of the design contract: primary targets must scroll fully above fixed navigation, and bounds must verify non-overlap after scrolling.
+- Use route-level screenshots for the actual viewport and component-level baselines for long, decision-specific sections. Do not capture sticky navigation as incidental pixels in an entire long section or loosen screenshot thresholds to accommodate occlusion.
+- Rationale: repeating one source statement across unrelated screens makes it harder to find the relevant uncertainty; screenshotting a tall section at once confuses viewport chrome with the component's composition.
+- Evidence: `tests/e2e/screen-contracts.spec.ts`, `tests/e2e/gmail-import-review.spec.mjs`, `tests/helpers/activate-control.ts`, and `evidence/implementation/automatic-order-attribution/ux-focused-baseline-refresh.log`, `mobile-viewport-ux-contract.log`.
+
+## ADR-044: Make automatic intake primary and one-time files explicit backfill
+
+- Status: accepted; four-profile rendered and interaction checks pass for the updated inbox.
+- Lead Import Inbox with scheduled, owner-authorized Gmail intake. Supported order, delivery, return, and refund emails become private review drafts; uncertain matches remain owner work, and source coverage/eligibility remains unknown without exact evidence. The CTA leads to current authorization status and does not imply a configured provider.
+- Keep the Amazon ZIP/CSV parser available as a one-time backfill in a native keyboard-operable disclosure. Preserve the private scan, preview, owner review, retention, and coverage behavior. Do not present upload as daily capture or ask owners to re-enter routine order facts.
+- Rationale: routine household operation should follow the authorized automation path; file import remains a backfill for historical evidence or source gaps without dominating the screen or implying a live connection.
+- Evidence: `tests/e2e/private-imports.spec.mjs`, `tests/e2e/screen-contracts.spec.ts`, and the four-profile logs under `evidence/implementation/automatic-order-attribution/`.
+
+## ADR-045: Keep empty archive history content-sized and divider-led
+
+- Status: accepted; the final empty inbox state is checked in all four Chromium/WebKit desktop and phone profiles and captured with the required route screens.
+- Present the optional one-time archive history as a compact section separated by a rule. Remove the extra rounded card, repeated privacy sentence, and large empty-region minimum height; keep the refresh control and any populated records in the same section.
+- Rationale: continuous authorized intake is the primary household workflow. An empty one-time backfill history is secondary context and should not occupy a large blank panel or compete visually with source setup.
+- Evidence: `tests/e2e/screen-contracts.spec.ts`, `evidence/implementation/automatic-order-attribution/route-screenshots-after-divider-final.log`, and `evidence/screenshots/inbox-{chromium,webkit}-{desktop,mobile}.png`.
+
+## ADR-046: Archive history is one row per import batch
+
+- Status: accepted; the owner-scoped API now selects one deterministic artifact for the batch summary and the multi-artifact regression passes across the browser matrix.
+- Group source evidence by its logical import batch in archive history so multiple artifacts do not create duplicate UI rows or React keys. Select the newest artifact by `captured_at`, then artifact ID for a stable tie-break, and require the artifact entity to remain active and owned by the same household principal.
+- Rationale: a batch is the owner's archive-import action. Evidence joins can legitimately multiply the underlying artifact records; the summary collection must preserve one stable identity per batch while keeping source visibility private and deterministic.
+- Evidence: `apps/web/lib/import-http.ts`, `tests/helpers/import-artifact-fixture.mjs`, `tests/e2e/private-imports.spec.mjs`, and `evidence/implementation/automatic-order-attribution/full-e2e-import-history-dedup-final.log`.
+
+## ADR-047: Create owner review obligations from unresolved item timing
+
+- Status: accepted; transactional repository tests and four-profile rendered browser journeys verify confirmation, explicit keep, subsequent return, exact-item review and absence of fabricated deadlines.
+- When an owner confirms an imported order, atomically create an idempotent action for every item whose return timing is unknown, unverified, stale or disputed. Store no `due_ref` and do not create a calendar deadline until a qualified exact date is confirmed. Keep closes the currently open action while retaining transition history; a later return/exchange opens a new versioned action.
+- Rationale: imported records should enter the work queue automatically without implying an unknown retailer rule. Owner decisions should make the queue relevant while preserving evidence history.
+- Evidence: `packages/modules/purchases/repository.mjs`, `packages/platform/actions/index.mjs`, migration `0031_purchase_deadline_review_state.sql`, `tests/purchases/repository.test.mjs`, `tests/e2e/purchase-returns.spec.mjs`, and `evidence/implementation/purchase-deadline-review/`.
+
+## ADR-048: Schedule return-choice reminders only from exact confirmed evidence
+
+- Status: accepted for the engineering increment; automatic source coverage and live deadline qualification remain open.
+- The persistent worker may create an owner-private “decide whether to return” action three calendar days before an exact item return date only when the normalized import says `confirmed`, cites the same clean retained owner-private source artifact, the order is owner-confirmed, and the item remains undecided. Unknown, stale, disputed, unverified, and owner-asserted dates never enter this countdown path.
+- Store the source return date and internal action date as separate date-only deadline obligations. The internal buffer is a deterministic three-calendar-day policy (`return-decision-buffer-v1:3d`), not a claim about a merchant return window, shipping method, eligibility or drop-off. Do not send push notifications without the existing explicit opt-in and valid scheduling context.
+- Worker replay creates at most one reminder per item/source-date/evidence tuple; explicit keep, return or exchange decisions dismiss an open reminder while retaining the transition history. There are no merchant or financial mutations.
+- The action projection uses system-defined titles rather than owner-entered labels, because labels can contain private details. The UI places “Decide by” first, shows the exact source date and buffer second, and links to the exact item.
+- Evidence: repository tests cover an independent Dec 20 → Dec 17 oracle, unverified-date exclusion, idempotent replay and decision dismissal; Playwright covers Chromium/WebKit desktop/phone from inbox to item. All fixtures are synthetic. Existing live adapters do not currently establish these confirmed dates, so this capability is not evidence of household date coverage.
+
+## ADR-049: Keep Amazon and Gmail automation within verified source boundaries
+
+- Status: accepted as an engineering constraint; Amazon customer-feed availability and Google policy qualification remain unresolved external gates.
+- The official Amazon Selling Partner API material describes seller/vendor operations and seller order management. Do not interpret SP-API as access to a household buyer's own Amazon order history. Until an authorized consumer source is established, keep Amazon mail/import/account-review paths explicit and source coverage `unknown`; never scrape account pages or store retailer credentials.
+- Keep Gmail read-only and optional. Google's `gmail.readonly` scope is restricted, server storage/transmission can require a security assessment, and the permitted-use policy must fit this app's complete order/return/refund/finance purpose. Package-delivery tracking is an approved-use example, not blanket approval for all Family OS processing. Personal OAuth mode is limited to its creator account and cannot serve a multi-account household; Testing tokens expire after seven days for restricted scopes. Do not claim policy approval or stable family OAuth until the actual app/use, audience and security requirements are resolved.
+- No verified no-cost source currently covers every consumer Amazon order, issuer transaction/refund, merchant eligibility/method, or receipt. Maximize event-driven ingestion only within authorized sources and retain explicit owner-assisted fallbacks for evidence gaps.
+- Rationale: the user's automation-first requirement does not authorize unsupported endpoints, broader mailbox access, credential storage, or false source-coverage claims. A precise capability boundary is required before a family can rely on automated purchase and financial records.
+- Evidence: `evidence/source-research/2026-11-29-automatic-intake-boundaries.md`, `evidence/implementation/gmail-oauth/qualification.md`, `evidence/source-register.csv`; sources linked in the research note.
+
+## ADR-050: Reset Return Mode to its phone handoff entry point
+
+- Status: accepted; production Chromium/WebKit desktop and phone journeys verify the back action remains in the first viewport.
+- On Return Mode entry, reset document scroll to the start of the exact one-package handoff. A phone tap on the trip's lower-page package link can otherwise preserve its former scroll offset and hide the only in-screen way back.
+- Keep this behavior scoped to Return Mode; do not globally change browser scroll restoration for other workflows.
+- Rationale: this screen removes global navigation and is intended for one-handed label/QR presentation. The back action must be visible when the imported artifact opens, not merely present elsewhere in the document.
+- Evidence: `apps/web/components/purchases/return-trip-workspace.tsx`, the viewport assertion in `tests/e2e/purchase-returns.spec.mjs`, `evidence/implementation/purchase-return-reminders/return-mode-scroll-e2e.log`, and the refreshed `evidence/screens/purchase-return-synthetic-qr-*.png` captures. Fixtures are synthetic and do not establish merchant authorization.
+
+## ADR-051: Back off only the idle worker poll
+
+- Status: accepted for the persistent local worker; multi-worker SQLite contention still requires separate qualification.
+- When no job is queued, wait five seconds before the next scheduler tick. Consume queued work immediately without the idle delay. Keep the Gmail provider's separate one-minute polling claim unchanged.
+- Rationale: per-second idle health writes can add unnecessary SQLite writer contention for a private single-host service. A bounded five-second idle interval preserves liveness while lowering idle database churn; it does not make provider ingestion instantaneous or guarantee a source polling rate.
+- Evidence: apps/worker/index.mjs, the 323/323 zero-skip unit suite in evidence/implementation/purchase-return-reminders/return-mode-scroll-unit.log, and the full sequential production browser matrix at evidence/implementation/purchase-return-reminders/return-mode-scroll-final-full-e2e.log. A prior two-worker run exposed SQLITE_BUSY_SNAPSHOT and has not been requalified after this interval change.
+
+## ADR-052: Keep RFC message identifiers inside encrypted email previews
+
+- Status: accepted for the automatic authorized-Gmail preview path; Gmail scope qualification and live-source verification remain open.
+- Preserve direct `Message-ID`, `In-Reply-To`, `References`, and original identifiers from recognized forwarded-header blocks as bounded, provenance-linked unverified facts. Do not copy RFC identifiers into plaintext source columns, routine import lists, logs, or household-shared projections. Do not use them for sender authentication, source coverage, or provider-message idempotency.
+- Unfold RFC continuation lines before parsing recognized forwarded-header blocks. Validate dot-atom components, cap each identifier-list field at 65,536 characters before tokenization, and preserve malformed, duplicate, absent, omitted, and truncated states as unknown or partial. The owner may inspect values only after opening the private message preview; the disclosure distinguishes absent fields from present-but-unusable or incomplete ones.
+- Rationale: original identifiers can help trace forwarded order evidence, but spoofable headers and body text cannot establish a message source or merchant event. The encrypted preview already has owner scope and source provenance, so no new plaintext storage or canonical purchase effect is needed.
+- Evidence: `T-PR006`, the production four-profile interaction and screenshot manifest in `evidence/implementation/automatic-email-identifiers/`, and `design/IMPLEMENTATION-PATTERNS.md`. The independent audit's folded-header, malformed-dot-atom, parser-bound, and visible-uncertainty findings were fixed and covered by the final suite.
+
+## ADR-053: Reopen payment and return work together after a refund reversal
+
+- Status: accepted for the synthetic, owner-private refund reversal workflow; live issuer/merchant event coverage remains unqualified.
+- Persist the payment reconciliation action and the affected item review atomically with a refund reversal observation. Derive stable action keys from the private source transaction identity and evidence reference so replay does not duplicate work.
+- Keep both due dates unknown unless an exact source-backed date exists. Link the payment task to refund reconciliation and the item task to its exact order item. Do not submit a bank or merchant action from this projection.
+- Rationale: a reversed cash recovery restores bonus spend and reopens the refund obligation, while also making item disposition relevant again. One event should not leave either side of the household workflow silently resolved.
+- Evidence: `T-CX040`, `evidence/implementation/cx040-refund-reversal/`, and the event-generated recovery pattern in `design/IMPLEMENTATION-PATTERNS.md`.
+
+## ADR-054: Keep closed-card issuer follow-up explicitly manual
+
+- Status: accepted for the owner-private, unresolved-refund history path; live issuer coverage remains unqualified.
+- Allow the owner to record bounded contact facts against an unresolved refund linked to a closed card. Encrypt all event metadata and note content under owner/refund/event-bound context; store no financial or retailer credentials. Append-only history does not change refund balances, issuer eligibility, card lifecycle or bonus state.
+- A future plan is recorded as a note only. Do not create or claim a reminder until a durable action, due date and worker path exist. Show this distinction beside the form and saved event.
+- Reject credential and labeled account/member/card data, reset fields after save, and apply only the newest refresh response. Return only the latest 10 events in the closure workspace; load earlier history through an owner/refund-scoped keyset cursor in batches of 20. Preserve the full append-only history while bounding each response and initial render.
+- Rationale: the source is not connected, so the owner needs a private way to track their own work without creating false issuer verification or an implied scheduled reminder.
+- Evidence: `T-PR139`, `evidence/implementation/issuer-refund-followups/`, a 53-event cursor traversal, and production Chromium/WebKit desktop/mobile screenshots. All data is synthetic.
+
+## ADR-055: Recover unavailable return artifacts at the source workflow
+
+- Status: accepted; production Chromium/WebKit desktop and phone-emulation journeys verify the unavailable-artifact recovery link.
+- When Return Mode cannot open its exact private original label or QR, offer a direct route back to the return evidence workspace. The link exposes no substitute artifact and does not claim that merchant authorization or drop-off eligibility exists.
+- Rationale: a safe failure state needs a useful next step. Sending the owner back to trip planning alone hides the return-case evidence needed to resolve a missing or stale artifact.
+- Evidence: PR098/PR101 production browser flow and `evidence/screens/purchase-return-mode-*.png`; synthetic data only.
+
+## ADR-056: Use one-column bonus entry on phones
+
+- Status: accepted; production browser assertions cover narrow mobile widths and desktop three-column entry.
+- Use full-width controls for welcome-offer terms and activity entry on phone viewports, preserving the three-column desktop composition. This prevents important amounts and source references from becoming squeezed into half-width fields.
+- Rationale: offer forms contain exact money, dates, and provenance; their reading and input order should stay unambiguous on touch screens.
+- Evidence: W-T-R067 production four-profile form test and `evidence/screens/wallet-bonus-form-*.png`; synthetic data only.
+
+## ADR-057: Put connected records and exceptions ahead of owner-entered fallback
+
+- Status: accepted for wallet analytics and source-driven workspaces; it does not claim a connected bank or issuer feed.
+- Lead with records actually imported from an authorized source, their source coverage and freshness, and the work the owner needs to review. Keep transcription and manual correction collapsed as explicit owner-assisted exceptions. Render a failed load as unavailable and label retained records stale; never present either as an empty source history.
+- Give disconnected or incomplete source status a direct path to source coverage. Preserve the owner-entered path for valid exceptions and authorized statements, but do not use it as the normal route for purchase, return, refund, or wallet activity.
+- Rationale: Family OS is an automation system. Making a form the first task both misrepresents current source capability and shifts avoidable bookkeeping to the household. The UI must also say when automation is not connected or cannot safely determine a fact.
+- Evidence: `apps/web/components/wallet-ledger.tsx`, `apps/web/components/wallet-bonus-center.tsx`, `tests/e2e/wallet-ledger.spec.mjs`, `tests/e2e/wallet-bonuses.spec.ts`, `evidence/logs/wallet-source-first-production-e2e-final.log`, and four-profile rendered captures in `evidence/screens/`. All records are synthetic.
+
+## ADR-058: Use a divider-led wallet record workspace
+
+- Status: accepted for Benefits and Rewards; wallet source integration and data coverage remain unqualified.
+- Keep related source status, owner-assisted exception entry, account records, and empty collections in one continuous workspace. Use section dividers for scan structure and reserve bordered cards for independent tasks or objects.
+- On phones, stack supporting copy and its secondary action; do not let flex shrink force a label onto two lines or squeeze explanatory text into a narrow column. Preserve a single-line action label and a minimum 44px touch target.
+- Keep source coverage explicitly unknown until a qualified provider is connected; shortened copy must retain the source noun so both the owner and route contract can identify what is unknown.
+- Rationale: repeated card shells obscured the relationship between source state, fallback entry, and the ledger. On phones, row-composed headings compressed readable text despite adequate overall viewport width.
+- Evidence: `tests/e2e/wallet-benefits.spec.mjs`, `tests/e2e/wallet-rewards.spec.mjs`, screenshot baselines under `tests/e2e/wallet-{benefits,rewards}.spec.mjs-snapshots/`, `evidence/screens/wallet-benefit-overview-*.png`, `evidence/screens/wallet-rewards-overview-*.png`, and `evidence/logs/source-first-wallet-45-screen-captures-final.log`. All records are synthetic.
+
+## ADR-059: Parse imported evidence in a restricted child process
+
+- Status: implemented for the current import adapters; kernel-enforced memory limits, production capacity and cross-platform qualification remain open.
+- Run Amazon archive, owner CSV, statement preview and authorized Gmail EML parsers in a Node 26 permission-mode child process. The parser receives only a bounded request header and source bytes; its environment excludes application secrets, and the process has no network, write, child-process or worker-thread permission. Filesystem read permission is restricted to the parser modules and pinned `node_modules` tree.
+- Enforce the existing 25 MiB source cap, 16 KiB metadata cap, 256 MiB output cap, 640 MiB V8 old-space cap, 1 GiB sampled RSS ceiling, 30-second wall deadline, two active parser children and a bounded wait queue. An RSS breach or resource-monitor failure terminates the parser. The sampled RSS check is a supervisor guard, not an OS kernel `rlimit`; deployment owners must still configure host memory limits.
+- Accept only operation/MIME pairs that have a parser: Amazon archives as ZIP, owner order maps as CSV, Gmail as EML, and statement previews as CSV/OFX/PDF/EML. The web upload route currently accepts only ZIP and CSV; Gmail messages enter only through its owner-authorized read-only connector. Unsupported file types remain rejected.
+- No new package or service was added. Existing parsers retain their pinned versions and licenses. The browser/API processes never receive parser stdout/stderr logs or provider credentials.
+- Evidence: `packages/platform/importers/process.mjs`, `packages/platform/importers/parser-child.mjs`, `tests/platform/parser-process.test.mjs` (including deterministic timeout, RSS, resource-monitor, queue and capacity fault injection), scanner-qualified import browser tests, and `evidence/implementation/platform/parser-process/README.md`.
+
+## ADR-060: Make the empty Orders workspace source-first
+
+- Status: accepted; live mailbox connection and order coverage remain unqualified.
+- When no imported order reviews exist, direct the owner to authorized read-only email intake as the primary path and keep an archive upload as an explicit one-time backfill. Preserve unknown source coverage and avoid suggesting that an empty local review list proves there were no household orders.
+- Treat a failed private review query as unavailable, with an owner-visible retry. Do not render an empty result or coverage conclusion while the query failed.
+- Rationale: the prior empty state made file transcription the first instruction, which contradicted the application's automation goal. The separate failure state prevents missing data from looking like a clean empty household.
+- Evidence: `apps/web/components/purchase-orders.tsx`, `apps/web/components/import-inbox.tsx`, `tests/e2e/purchase-orders-empty.spec.mjs`, `evidence/implementation/design-refinement/orders-empty-production-e2e.log`, and the verified production screenshots. All evidence uses synthetic data.
+
+## ADR-061: Make automation health visible without widening access
+
+- Status: implemented locally; household source qualification and the release audit remain open.
+- Put worker heartbeat, owner-scoped queue counts, source status/last-success times, encrypted evidence totals and local volume capacity at the top of Integrations. A missing heartbeat is distinct from stopped, stale, clock-skewed and running states; a 30-second boundary is used because the private production worker normally ticks every five seconds.
+- Restrict the health endpoint to the selected household owner. Scope jobs, connector rows and evidence to both household and owner so a household dashboard does not summarize another member's private source work. Return no IDs, source names supplied by accounts, filenames, paths, payloads or credentials. Use no-store and nosniff response headers.
+- Reuse recorded Gmail read timestamps and generic connector sync timestamps. Keep coverage `unknown` regardless of successful polling, because a provider read alone does not establish completeness. Unknown filesystem statistics remain unknown rather than zero.
+- Rationale: background automation must be observable to its owner; aggregate views must not bypass household record-sharing boundaries or turn process liveness into a source completeness claim.
+- Evidence: `packages/platform/runtime/system-health.mjs`, `apps/web/lib/system-health-http.ts`, `/integrations`, `tests/platform/system-health.test.mjs`, `tests/e2e/system-health.spec.mjs`, and `evidence/implementation/platform/system-health/`. Browser data are synthetic.
+
+## ADR-062: Extend Gmail event opt-in for carrier return receipts
+
+- Status: accepted for unverified, owner-private receipt evidence only; carrier coverage and household qualification remain open.
+- Add a separate `gmail-readonly-data-use-v4` consent version before retaining carrier return drop-off receipts. Existing v3 connections do not continue under the expanded processing scope; the owner must reconnect and opt in again.
+- Reuse the existing read-only Gmail source, encrypted preview, bounded poller, sensitive-content rejection, clean local scanner and owner-private artifact storage. Add no new service or paid dependency. Default the query to Gmail Purchases plus selected common merchant/carrier senders, while allowing the owner to edit it.
+- Extract only explicit receipt text and labels; require an explicit timezone on timestamps and keep ambiguous values unknown. Do not infer sender authenticity, package identity, acceptance state, source coverage, or any canonical return/refund effect.
+- Rationale: families need receipt evidence to flow into the app without manual re-entry, but an email body is not a carrier API or trustworthy proof of a physical handoff. A disclosure version bump and private evidence preview add automation without broadening v3 consent silently.
+- Evidence: migration `0034_gmail_return_receipt_disclosure.sql`, parser and worker tests labeled PR112, four-profile E2E, and `evidence/implementation/gmail-return-receipts/`.
+
+## ADR-063: Correlate Gmail return receipt candidates without advancing package state
+
+- Status: implemented for a synthetic, owner-private, exact same-source candidate; sender, package handoff and household qualification remain unverified.
+- After authorized receipt ingestion, compare its exact order reference against a private order and its return intent/package. Compare tracking only from the encrypted, same-source values. Store the relation as `matched_unverified` or `tracking_mismatch`; missing or ambiguous details stay unresolved.
+- A definite mismatch creates one idempotent owner-only Action inbox task. Revoke of the account mapping detaches the link and dismisses the task. The correlation never advances the return package, asserts physical carrier acceptance, updates refund or wallet state, or treats a task acknowledgment as evidence.
+- Rationale: an email receipt can help an owner find the correct return without requiring manual re-entry, while a mismatch must not silently attach evidence to the wrong package or simulate a carrier scan.
+- Evidence: migration `0035_gmail_return_package_correlation.sql`, repository/worker logic, `T-PR115-GMAIL-RECEIPT-PACKAGE-01`, four-profile browser flow in `tests/e2e/gmail-import-review.spec.mjs`, and `evidence/implementation/gmail-return-receipts/`.
+
+## ADR-064: Keep Amazon Data Portability optional and region-gated
+
+- Status: accepted as a future optional adapter candidate; not implemented or live-qualified.
+- Amazon documents physical order and return scopes through Amazon Data Portability, but its current listed marketplace coverage is Belgium, France, Germany, Ireland, Italy, the Netherlands, Poland, Spain and Sweden. The United States is not listed. The documented service requires an application identity/security assessment and Amazon allowlisting; reviewed public docs do not establish zero cost.
+- Keep the active US household route on owner-authorized email plus explicit fallback until a permitted, authorized and coverage-reconcilable US source is established. If regional support is later built, require eligible-region checks, exact official schemas, async query idempotency, notification endpoint security, cost qualification and customer/date/scope reconciliation before claiming coverage. Never substitute seller APIs or browser scraping for buyer data.
+- Rationale: source automation should be maximized when it is permitted and regionally available, but this route cannot presently satisfy the household's US coverage requirement or the no-mandatory-paid-dependency rule.
+- Evidence: `evidence/source-research/2026-11-30-amazon-data-portability.md`; official Amazon overview, physical-order/return scope, security-assessment, allowlisting and query lifecycle documentation.
+
+## ADR-065: Let each household account holder authorize their own Gmail source
+
+- Status: superseded by ADR-066. Its owner/member privacy boundary remains in force.
+- Permit active household owners and members to start, inspect, poll, map, and revoke only sources whose `owner_id` is their own. Keep read-only roles unable to connect. Owner/admin status alone does not expose another member's message, credentials, imports, Amazon label, or correlation.
+- Keep worker, private-storage, and household-wide health aggregates owner-only. Resolve the signed-in role before the client requests that endpoint; render one quiet privacy note for members, while retaining the route's server-side check.
+- Rationale: the source belongs to the account holder whose mailbox consent is being granted. A single household-owner mailbox cannot satisfy automated ingestion for other authorized household members; each member needs a separate, least-privilege consent boundary.
+- Evidence: `T-PL093-GMAIL-OAUTH-01`, `T-PL093-GMAIL-MEMBER-01`, four-profile production browser log and screenshots in `evidence/implementation/gmail-oauth/` and `evidence/screens/gmail-member-private-source-*.png`.
+
+## ADR-066: Support multiple private Gmail sources without exposing mailbox identity
+
+- Status: implemented locally; provider setup, source completeness and live qualification remain open.
+- Permit multiple Gmail sources per active owner/member. Ask Google to select the account; use Gmail `users.getProfile` with the `fields=emailAddress` projection; normalize the returned address and store it only in the existing AES-GCM credential bundle. Compare it inside the account-holder/household boundary to reject duplicate grants and attempt revocation before returning. Never return the address in source status, render it, log it or export it. When a legacy connected source lacks an encrypted identity, block adding another until its account holder revokes and reconnects under the current disclosure.
+- Remove the worker's role-owner filter in both internal Gmail scheduler and connector candidate query. An active member-owned source is eligible for polling under its own authorization; the owner remains unable to read that member's private records.
+- Disclosure v5 names this retained profile field. Existing v4 receipts stay unchanged, and SQL guards require v5 for new account mappings, automatic review/evidence processing and package correlation. Google `gmail.readonly` remains a restricted scope and its purpose/security approval is not established.
+- Rationale: a household can have several order mailboxes per person, but duplicate connection and cross-account disclosure would undermine automated ingestion and source privacy. Keeping identity only as encrypted private deduplication input permits independent feeds without sharing mailbox addresses.
+- Evidence: `T-PL093-GMAIL-MULTI-ACCOUNT-01/02`, member worker assertions in `T-PL093-GMAIL-OAUTH-01` and `T-PL038-GMAIL-WORKER-02`, migration `0036_gmail_profile_identity_disclosure.sql`, `evidence/implementation/gmail-oauth/multi-account-and-member-worker.md`, and the viewport/status/consent screenshots in `evidence/screens/gmail-multi-account-{ui,sources}-*.png` and `gmail-order-auto-consent-*.png`. All provider identities are synthetic.
+
+## ADR-069: Link authorized mailbox evidence only through an owner-entered account label
+
+- Status: implemented locally for exact-reference order and receipt candidates; identity, sender authenticity, source coverage, and household qualification remain unverified.
+- Permit cross-provider matching between owner-private Gmail and Outlook sources only when the account holder explicitly assigns both active source mappings the same Amazon account label. Normalize only surrounding whitespace and case for the comparison; do not infer identity from mailbox addresses, sender domains, shared household membership, or matching message content. Require both providers' current order/evidence consent, both active source mappings, exact order reference, and clean retained artifacts.
+- Correlate only review/evidence candidates. Matching creates no order, confirms no item/deadline/return/refund event, does not advance package state, and has no wallet or merchant effect. A tracking mismatch stays unresolved and creates one idempotent owner-private Action. Revoking either mapping detaches cross-source associations and retires pending review tasks.
+- Rationale: households may receive an order email in one mailbox and a carrier receipt in another. A deliberate, reversible owner mapping enables useful automatic linking while preserving uncertainty and avoiding address-based identity guesses.
+- Evidence: migrations `0039_cross_mailbox_amazon_identity.sql` and `0040_outlook_mapping_revocation_paths.sql`; cross-provider repository, worker, revocation and private-read assertions in the Gmail/Graph suites; rendered grouped receipt timeline in `tests/e2e/gmail-import-review.spec.mjs`; current focused tests and strict dev/production browser logs in `evidence/logs/cross-mailbox-ui-*`. All data and provider responses are synthetic.
+
+## ADR-070: Revoke Outlook account mappings at every authorization boundary
+
+- Status: implemented locally; synthetic engineering evidence only.
+- Revoke an Outlook-to-Amazon owner label when source consent is revoked, the source account is disabled, or its connector enters revoked/blocked state. Let the existing mapping-state trigger detach linked Gmail/Outlook observations and dismiss the associated private review tasks in the same database transaction.
+- Rationale: connector revocation is not limited to its UI flow. Household membership revocation and other source-management paths can revoke consent or disable an account directly; those paths must not leave an active account mapping or stale cross-mailbox link.
+- Evidence: migration `0040_outlook_mapping_revocation_paths.sql`; test `T-PL093-OUTLOOK-06`; cross-provider mismatch denial in `T-PR004-GMAIL-CORRELATION-01`; read-only audit and resolution in `evidence/implementation/independent-readiness-audit/cross-mailbox-review-2026-12-01.md`.
+
+## ADR-071: Group exact duplicate receipt observations for timeline reading
+
+- Status: implemented locally; the stored source observations remain separate and unverified.
+- On a private order timeline, show one visual receipt moment when multiple retained messages on that order have the same complete receipt values and confidence states. Keep each message's source label, capture time and evidence reference available in the expanded disclosure. Put shared unknown eligibility/method facts and the no-state-change boundary once after the source list.
+- Do not group incomplete or differing observations, collapse database records, or infer package acceptance, source coverage, eligibility, return status, refund or Wallet effects from visual grouping.
+- Rationale: a household may receive the same carrier receipt in more than one authorized mailbox. Repeating the same event obscures actual lifecycle changes; deleting provenance would weaken review and auditability.
+- Evidence: `groupLifecycleObservations` in `apps/web/components/purchase-orders.tsx`; rendered assertions in `tests/e2e/gmail-import-review.spec.mjs`; strict development/production four-profile logs and screenshots in `evidence/implementation/gmail-return-receipts/`.
+
+## ADR-072: Publish sanitized public source snapshots
+
+- Status: public repo `https://github.com/kimhw8084/family-os-v2`, `main` commit `2b8c5cd`; refreshed snapshot verified after push on 2026-12-01.
+- Publish from an isolated clone rather than connecting the linked engineering worktree directly to the public remote. Exclude both `.git` files and `.git/` directories, workstation evidence except reviewed source research and source register, private progress, credentials, runtime databases, logs, screenshots, and build output. Keep source, synthetic tests, binding design/requirements, reviewed source research, and the source register.
+- Run a secret scan and user-specific path/account pattern scan over the prepared tree. Check the current public ref after pushing. The refreshed tree has zero findings; the initial single-commit history has four scanner generic-key hits reviewed as synthetic test identifiers, replaced in the current tree.
+- Keep public README and status explicit that the project is incomplete and not ready for family records. Public source visibility does not mean the application is deployed, qualified, or open-licensed. Do not add a license grant without an owner decision.
+- Rationale: fulfill the owner's public-repository request without publishing workstation identifiers or private engineering evidence. Future updates must be prepared from an isolated clone and reviewed before push; never rsync a linked worktree `.git` pointer into a staging repository.
+
+
+## ADR-073: Qualify progressive releases without shrinking the full scope
+
+- Status: scope map and scoped verifier implemented locally; no release has passed.
+- Map each of the 971 frozen requirement IDs exactly once into R1 (794 daily-use requirements), R2 (142 maximum-automation requirements), or R3 (35 remaining full-scope requirements). R2 depends on R1; R3 depends on both R1 and R2. Deferred requirements remain open and visible.
+- Keep `tools/verify-release.mjs` as the original full-release verifier. `tools/verify-scoped-release.mjs` checks only the selected scope plus required upstream releases; the R3 path invokes the original verifier. Neither verifier promotes evidence or waives a gate.
+- Rationale: deliver the safest useful daily-use slice sooner without claiming the complete 971-ID application is qualified. The scope map is generated deterministically from the frozen register and policy; unknown IDs fail closed.
+- Evidence: `qualification/release-scope.csv`, `qualification/release-gates.json`, `qualification/scoped-gate-status.json`, `tools/generate-release-scope.py`, `tools/verify-scoped-release.mjs`, and `tests/qualification/scoped-release.test.mjs`.
+
+## ADR-074: Publish the current source as a reviewed feature branch
+
+- Status: pushed to public `codex/family-os-r1-progressive`, commit `bb5982089e54e5a2c2fb01748c4d2515cb46a3dd`; public `main` remains unchanged.
+- Prepare public updates from an isolated clone as required by ADR-072. Overlay current source and synthetic tests without deleting public-main-only source files. Exclude local progress and blockers, runtime/build data, logs, and evidence screenshots. Retain only the reviewed source research, source register, SBOM, design, and qualification policy artifacts.
+- Rationale: the engineering checkout has a disconnected Git history relative to the existing public snapshot. Publishing a new branch avoids force-updating the owner's existing public main. This branch is source code only; it is not a deployment or release qualification.
+- Evidence: staged build, strict typecheck, 389/389 unit tests, 971-ID scope validation, zero-finding staged secret scan, privacy-pattern scan, and GitHub ref verification after push.
+
+## ADR-075: Publish the exact-ASIN delivery slice to the existing public feature branch
+
+- Status: pushed to the public repository `kimhw8084/family-os-v2`, branch `codex/family-os-r1-progressive`, commit `dc09630e82eab2e4bf9faee7ec7be51694ad4ec2`; public `main` remains unchanged.
+- Prepare from the isolated staging clone. Publish the reviewed implementation and synthetic tests, but keep workstation paths, private progress, live data, local logs, screenshots, build output and runtime state out of the snapshot.
+- Validate the staged snapshot with strict typecheck, production build, focused unit and four-profile browser tests, diff checks, a secret scan, a user-path scan, and remote-ref verification before pushing.
+- Rationale: fulfill the owner's request to publish current source while preserving the established public main branch and keeping release qualification distinct from source visibility.
+- Evidence: `dc09630e82eab2e4bf9faee7ec7be51694ad4ec2`; 52 focused unit tests; PR029 E2E 4/4; typecheck and build exit 0; staged source leak/path scans clean; GitHub reports PUBLIC; `git ls-remote` matches the pushed commit.
+
+## ADR-076: Keep issuer fee detections as owner-matched review candidates
+
+- Status: implemented locally with synthetic evidence; R202 is `IMPLEMENTED_UNVERIFIED`, and no live issuer source is connected.
+- Classify only explicit, posted positive credit-account descriptions as possible annual-fee candidates. Keep issuer observations outside the confirmed ledger. Use a member-scoped exact-observation read when opening Renewal review; do not infer a Family OS card from provider account name or masked suffix.
+- Prefill the transaction amount only as an estimate. To confirm it as an account fee, the owner must choose a private active card and attest that the posted observation maps to that card and is the exact annual fee. The write path verifies the private source reference, descriptor signal, status, amount, currency, source label and observation date. A private observation reference is accepted only for annual-fee evidence and stays hidden behind a same-app source link in the UI.
+- Rationale: an issuer transaction may be a fee, credit, reversal, adjustment or unrelated charge even when descriptions are explicit. The observation alone does not prove the Family OS card mapping, annual policy, fee waiver/refund, source completeness or renewal date. The workflow reduces manual transcription while preserving owner review and exact source provenance.
+- Evidence: `packages/platform/connectors/plaid-transactions.mjs`; `apps/web/lib/plaid-http.ts`; `apps/web/lib/wallet-renewal-http.ts`; `packages/modules/wallet/src/renewal-workflow.ts`; `tests/platform/plaid-transactions.test.mjs`; `tests/wallet/eligibility-renewal-workflow.test.mjs`; `tests/e2e/wallet-transactions.spec.mjs`; `evidence/implementation/wallet/annual-fee-review-handoff.md`.
+
+
+## ADR-077: Publish current source as a sanitized public branch
+
+- Status: pushed to `kimhw8084/family-os-v2`, branch `codex/family-os-public-source-2026-12-01`, commit `7073a9b5cb737ffd99c53e9294ec4f0a359b6d95`; repository visibility is public and default `main` remains unchanged.
+- Prepare the source update from an isolated clone of the existing public `main` because the engineering checkout has disconnected local history and a large dirty tree. Publish implementation, tests, requirements and qualification policy as a new branch; do not force-push or change the default branch.
+- Exclude local runtime state, environment secrets, databases, private data, backups, raw logs, browser traces, local screenshots, test-output hashes and owner-local progress notes. Keep the public status explicit that no engineering release gates or live household qualification have passed.
+- Rationale: fulfill the owner's public-source request without publishing local household/source material or implying readiness. Public source visibility is distinct from private deployment and family use.
+- Evidence: [public source push record](evidence/implementation/public-source-push-2026-12-01.md); exact branch-tree Gitleaks scan 0 findings; diff check clean; remote ref SHA verified.
+
+
+## ADR-078: Fast-forward public main using the sanitized source snapshot
+
+- Status: pushed and remotely verified on 2026-12-01. Public `main` and `codex/family-os-public-source-2026-12-01` now point to `7073a9b5cb737ffd99c53e9294ec4f0a359b6d95`.
+- The owner explicitly requested that GitHub `main` be kept current. For this update, only fast-forwarded the exact, previously secret-scanned snapshot from its known parent; did not publish the dirty engineering worktree.
+- Future authorized public updates should be staged from a clean clone, include only reviewed source and necessary synthetic tests, exclude local logs, screenshots, household data, secrets and operational state, and pass privacy scans before updating `main`. Do not force-push. Keep public status explicit that source availability is not engineering or household qualification.
+- Evidence: `evidence/implementation/public-source-push-2026-12-01.md`; remote `git ls-remote` matched both refs to the exact SHA after push. The local PR071 audit follow-up is not included in this snapshot.
+
+
+## ADR-079: Repair and verify the sanitized public snapshot before updating main
+
+- Status: pushed to public `main` at `641021180d617dbc19339a7e538805d0eb01baa7` and verified with `git ls-remote` on 2026-12-01.
+- Prepare from the isolated public clone. The prior public snapshot had drifted from the frozen 638-row wallet register and root checksum inputs, and lacked the root checksum manifest. Restore those inputs byte-for-byte from the authoritative workspace; do not rewrite the public history. Sanitize workstation-specific paths in public commands/evidence notes and omit this run's local screenshots/logs.
+- Before push, pass the frozen bundle check, 971-ID evidence ledger, diff check, staged-source Gitleaks scan and workstation-path scan. PL001 unit/browser/type checks were rerun on this exact source snapshot.
+- Rationale: keep the owner's requested `main` updates fast-forward-only while preventing another source snapshot from silently changing the immutable requirements or publishing machine identifiers.
+- Evidence: `evidence/implementation/public-source-push-2026-12-01.md`; 7/7 focused unit tests; 36/36 browser profile executions; typecheck, bundle, ledger, staged secret scan, path scan, and remote SHA verification passed. No release or household gate was promoted.
+
+
+## ADR-080: Publish reviewed purchase safety and UX evidence through a sanitized fast-forward
+
+- Status: pushed to public `main` at `eda07812046deb4a7ff0ee6360e58b73710e5d10` on 2026-12-01; `git ls-remote origin refs/heads/main` matched exactly.
+- Stage from the isolated public clone. Publish only reviewed source, synthetic fixtures, and requirement-specific logs/screenshots. Do not publish the dirty engineering worktree, household data, runtime state, credentials, or workstation paths; do not force-push.
+- This update adds explicit delivery-exception evidence, readable unknown reasons in the item return flow, retained-evidence and stale duplicate safeguards, and an E2E server PATH fix that keeps the Node 26 runner/runtime aligned.
+- Qualification evidence on the exact public snapshot: purchase repository tests 21/21; focused browser tests 8/8 across Chromium/WebKit desktop/mobile; strict typecheck; 971-ID ledger and bundle checks; release-scope check; artifact hashes; staged Gitleaks 0 findings; workstation-path scan 0 findings.
+- No requirement was promoted to `PASS_ENGINEERING`. R1 remains 208 `IMPLEMENTED_UNVERIFIED`, 586 `NOT_STARTED`, six gates open, 801 scoped verifier failures, and no release commit. Public source status is not a deployment or household qualification.
+- Evidence: `evidence/implementation/public-source-push-2026-12-01.md`, `evidence/implementation/purchases/delivery-exception-event.md`, `evidence/implementation/purchases/return-date-case-slice.md`, and `evidence/logs/`.
+
+
+## ADR-081: Show mailbox candidates before the manual return fallback
+
+- Status: implemented and synthetically exercised; source/design/test artifacts were published to public `main` at `876e4191e56e72c68454a5305f6509e658618b61`. It does not change purchase facts, source authorization, or release status.
+- Put item delivery, return deadline, and eligibility into a compact fact ledger. Show any exact-order mailbox date suggestion above owner-entered controls and keep its source, unverified status, and item-match uncertainty adjacent.
+- Collapse the long retailer authorization form by default. A selected candidate may open and prefill the form, but dates remain owner-reviewed and canonical state remains unknown until separately validated and saved.
+- Rationale: the family’s primary path should surface available authorized evidence before manual transcription; the fallback should not crowd out the item’s current facts. This reduces scanning and accidental trust without weakening confirmation or evidence boundaries.
+- Evidence: `design/RETURN-WORKSPACE-INTERACTION.md`, `evidence/implementation/purchases/return-ux-refinement.md`, four-profile Chromium/WebKit screenshot captures, and `evidence/logs/pr029-return-progressive-disclosure-e2e.log`.
+
+
+## ADR-082: Derive the home overview from existing scoped read APIs
+
+- Status: implemented for R002 as a synthetic engineering slice; `IMPLEMENTED_UNVERIFIED`, not family-qualified.
+- Compose the overview from the existing authenticated action inbox, private wallet-record page, and Gmail/Outlook/Plaid status endpoints. Keep reads uncached and preserve each endpoint's member/record permissions instead of adding a second data projection or duplicating domain writes.
+- Report visible records and connection state only. Keep source completeness unknown until account/history reconciliation; show API failures as unavailable rather than zero. Do not derive financial value, dates, eligibility or external action from the summary layer.
+- Rationale: the root screen should help a household act from durable records without adding data-entry burden or bypassing established module boundaries. Reusing scoped APIs keeps the home view current and lets source status remain honest.
+- Evidence: `evidence/implementation/household-overview/qualification.md`, `tests/e2e/household-overview.spec.ts`, and the 16-execution Chromium/WebKit desktop/mobile run.
+- The inspected mobile layout reflows the divider-led desktop summary into a one-column ledger and asserts no horizontal overflow; exact synthetic source and responsive evidence was fast-forwarded to public `main` at `f770b5355e3a69c8e35848056074aca6060dcce1`.
+
+
+## ADR-083: Keep one route title in the phone app bar
+
+- Status: accepted.
+- Decision: on phone widths, show the Family OS home link and household chip in the sticky app bar; hide the desktop breadcrumb and route label there, leaving the route's page heading as its single title. Keep the home link at least 44px high and use Nova's `--focus` token for keyboard-visible focus. Desktop breadcrumb behavior stays intact.
+- Rationale: a second copy of a short route title wastes scarce phone height and adds no navigation context. The brand link gives a stable home target while the visible household identity stays close to actions.
+- Evidence: the rendered 390×58 header and four synthetic browser-profile checks are recorded in `evidence/logs/mobile-header-qualification.log`.
+- Published in the sanitized fast-forward to public `main`: `ab2ed92589004ea5088892a995d1a835a3c27a87`. This decision changes no requirement status or live qualification.
+
+
+## ADR-084: Clear a recovered order-load error without erasing action feedback
+
+- Status: implemented and synthetically verified.
+- When a successful purchase-review refresh follows a failed read, clear the generic `Could not load purchase reviews.` status while preserving any unrelated success or decision message. The empty workspace must not display both a recovered list and a stale load error.
+- Keep the E2E outage active until the owner selects Retry. React development effects may issue more than one initial request, so a one-shot failure is nondeterministic and can hide the recovery state before the owner acts.
+- Rationale: recovery status should match the current persisted read state and stay under explicit owner control, without discarding useful action feedback.
+- Evidence: `apps/web/components/purchase-orders.tsx`, `tests/e2e/purchase-orders-empty.spec.mjs`, and `evidence/logs/r1-q3-purchase-orders-empty-verified-e2e.log`. This does not establish live source availability or release qualification.
+
+## ADR-085: Anchor visual baselines to the viewport
+
+- Status: accepted and verified synthetically.
+- For long-page source coverage and Outlook setup captures, scroll the target to a stable integer viewport origin and take fixed viewport clips. Keep semantic/accessibility and geometry assertions exact; limit small pixel-difference tolerance to controls-heavy raster captures.
+- Rationale: fractional long-page offsets and browser-native control rasterization caused one-pixel crops or antialiasing changes that were unrelated to the workflow. Stable crops preserve useful visual regression coverage without loosening functional assertions.
+- Evidence: `tests/e2e/gmail-import-review.spec.mjs`, `tests/e2e/outlook-connector.spec.mjs`, their refreshed baselines, and the 56-execution public synthetic matrix at commit `2de1050e05a029065919d93d4f3a40225c32fbf0`.
+- This test-capture decision changes no requirement status, source coverage, or release qualification.
+
+## ADR-086: Keep financial workflow fixtures inside their exact household period
+
+- Status: accepted and verified synthetically.
+- Date-dependent E2E fixtures for allowance calculations derive their date in the benefit's recorded household timezone and current period. Outage tests keep a source failure active until the explicit retry action, rather than allowing duplicate initial reads to make the failure intermittent.
+- Rationale: a current-period balance must not be asserted from a prior-month event, and recovery must remain under the owner's explicit retry action. These patterns test real runtime semantics without time-sensitive drift or a false recovery.
+- Evidence: `tests/e2e/wallet-benefits.spec.mjs`, `tests/e2e/wallet-bonuses.spec.ts`, and the 164-execution synthetic browser matrix at public `main` commit `6be3503b5475b47cf01dd6f639860d6967b9756d`.
+- This ADR changes no application behavior, requirement status, engineering gate, source coverage, or live qualification.
+
+## ADR-087: Use prerequisite-led empty states across household workflows
+
+- Status: accepted and verified synthetically.
+- Date: 2026-12-01.
+- Empty workspaces lead with the next available source setup and retain a free import fallback. Hide dependent lists and no-op actions until their prerequisites or owner records exist. Keep detailed owner-assisted forms behind native disclosures. Show source coverage and sync state in direct, readable language; never imply that disconnected sources are live.
+- Calendar filter controls keep 44px touch targets on phone viewports. Desktop and mobile compositions are independently tested, including horizontal-overflow checks. Preserve established calculations, record provenance, ownership scope, and API behavior when refining presentation.
+- Rationale: empty screens should reduce review effort and guide households toward automation, while unavailable sources and unknown data remain explicit.
+- Evidence: rendered Chromium/WebKit desktop and mobile screenshots under `evidence/screens/`; Playwright tests `household-overview.spec.ts`, `actions-calendar.spec.ts`, `purchase-returns.spec.mjs`, `wallet-benefits.spec.mjs`, `wallet-rewards.spec.mjs`, and `wallet-eligibility-renewals.spec.ts`; 100/100 public four-profile browser executions and 416/416 public unit tests at code commit `6e88ad0be5f88682ec52222395d1174e74030769`.
+- This decision changes no requirement status, source coverage, release gate, or live qualification.
+- ADR-089 (2026-12-01): In CSS modules, reference shared global utilities with a literal class-token selector (or explicit global scope), not a locally rewritten `.button` class. Keep keyboard focus on the shared Nova `--focus` token. Record the focused interaction with a page-region screenshot so visual review includes the ring against its actual surface.
 
 ## ADR-090: Offer optional tailnet-only HTTPS for private phone access
 
@@ -18,3 +770,12 @@ Updated: 2026-12-01.
 - Decision: provide an owner-invoked Tailscale Serve helper that proxies the production app from `127.0.0.1` to the host's matching HTTPS `.ts.net` name. Require a connected Tailscale CLI (1.52.0 or newer), a successful loopback login check, and no pre-existing Serve or Funnel routes. After configuration, verify that the requested `host:443` root handler alone proxies to the expected loopback port. Never configure Funnel. Keep the app's own authentication enabled and retain the existing private HTTPS path as the default deployment choice.
 - Rationale: this gives an optional private phone-access path without binding the app to a LAN or public interface or adding a mandatory hosted service. Tailnet access depends on the owner-managed Tailscale control plane, and HTTPS hostnames can be disclosed through public Certificate Transparency records; the runbook calls out both facts.
 - Evidence: `packages/platform/deploy/tailscale-serve.mjs`, `tools/serve-private-tailscale.mjs`, `scripts/serve-private-tailscale.sh`, and `tests/platform/tailscale-serve.test.mjs`. This does not establish private deployment, phone installation, TLS trust, notifications, backup recovery, or R1 qualification.
+
+
+## ADR-091: Make R0 private controlled use the active delivery gate
+
+- Status: accepted per the updated owner objective on 2026-12-02.
+- Decision: finish the finite R0 acceptance checklist in qualification/R0-ACCEPTANCE.md and keep live readiness in qualification/r0-status.json. Preserve the original 971-ID requirements, wallet specification, and R1–R3 verifiers unchanged as deferred scope; do not use them as prerequisites for initial controlled household use.
+- Rationale: the first household release needs a reliable authorized Amazon email path, real card data, working return/refund operations, a private persistent deployment, physical-device and notification checks, and a witnessed restore. Requiring every later provider or R1–R3 requirement before owner onboarding would unnecessarily defer these real-world checks.
+- Guardrails: finish all locally possible work before one consolidated owner setup/authorization checklist. Synthetic coverage and browser emulation do not satisfy live gates. Seven-day observation starts after controlled use.
+- Evidence: original root instructions are byte-preserved with hashes in evidence/specification/archive/; the original requirement and release-gate records remain untouched.

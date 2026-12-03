@@ -1,0 +1,43 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --project=chromium-mobile tests/e2e/purchase-returns.spec.mjs --grep PR126 --workers=1
+
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+2026-11-29T01:30:18.812Z pw:webserver HTTP GET: http://127.0.0.1:3210/
+2026-11-29T01:30:18.817Z pw:webserver Error while checking if http://127.0.0.1:3210/ is available: connect ECONNREFUSED 127.0.0.1:3210
+2026-11-29T01:30:18.817Z pw:webserver Starting WebServer process npm run dev -- --hostname 127.0.0.1 --port 3210...
+2026-11-29T01:30:18.818Z pw:webserver Process started
+2026-11-29T01:30:18.819Z pw:webserver Waiting for availability...
+2026-11-29T01:30:18.819Z pw:webserver HTTP GET: http://127.0.0.1:3210/
+2026-11-29T01:30:18.819Z pw:webserver Error while checking if http://127.0.0.1:3210/ is available: connect ECONNREFUSED 127.0.0.1:3210
+2026-11-29T01:30:18.819Z pw:webserver Waiting 100ms
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3210
+[WebServer]
+2026-11-29T01:30:18.922Z pw:webserver HTTP GET: http://127.0.0.1:3210/
+2026-11-29T01:30:18.922Z pw:webserver Error while checking if http://127.0.0.1:3210/ is available: connect ECONNREFUSED 127.0.0.1:3210
+2026-11-29T01:30:18.922Z pw:webserver Waiting 250ms
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3210
+[WebServer] - Network:       http://127.0.0.1:3210
+[WebServer] ✓ Ready in 179ms
+[WebServer] (node:10062) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ✓ Running next.config.ts took 17ms
+2026-11-29T01:30:19.175Z pw:webserver HTTP GET: http://127.0.0.1:3210/
+[WebServer] Creating turbopack project {
+[WebServer]   dir: '$OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/apps/web',
+[WebServer]   testMode: true
+[WebServer] }
+[WebServer]
+[WebServer] (node:10067) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+2026-11-29T01:30:20.530Z pw:webserver Error while checking if http://127.0.0.1:3210/ is available: socket hang up
+2026-11-29T01:30:20.530Z pw:webserver Waiting 500ms
+2026-11-29T01:30:20.536Z pw:webserver Terminating the WebServer
+2026-11-29T01:30:20.536Z pw:webserver Terminated the WebServer
+Error: Process from config.webServer exited early.
+2026-11-29T01:30:20.544Z pw:webserver Terminating the WebServer
+2026-11-29T01:30:20.544Z pw:webserver Terminated the WebServer

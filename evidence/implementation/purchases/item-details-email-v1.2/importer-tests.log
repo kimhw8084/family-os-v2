@@ -1,0 +1,30 @@
+✔ T-PL-FI-001: CSV rows use explicit column mappings, exact minor units, row provenance, and unknown coverage (4.843625ms)
+✔ T-PL-FI-002: missing or malformed CSV evidence remains unknown and unsupported locale dates are rejected (0.401292ms)
+✔ T-PL-FI-003: malformed, duplicate-header, and excessive CSV inputs fail with safe codes (81.899667ms)
+✔ T-PL-FI-004: OFX and QFX parsing preserves exact signed amounts and hashes source transaction IDs (2.933333ms)
+✔ T-PL-FI-005: OFX with unrecognized dates or absent currency never substitutes a date or zero amount (9.132375ms)
+✔ T-PL-FI-006: duplicated OFX FITID within one file is not counted twice and conflicts stay visible (0.42725ms)
+✔ T-PL-FI-007: EML extracts only narrow preview facts and never authenticates sender headers (9.354709ms)
+✔ T-PR006: EML preserves direct RFC message identifiers as unverified, sourced preview evidence (3.368ms)
+✔ T-PR006: forwarded original identifiers are read only from a bounded recognized forwarded-header block (3.844333ms)
+✔ T-PR006: duplicate, malformed, missing, and over-limit message identifiers stay explicit (77.192833ms)
+✔ T-PL040-MIME-ATTACHMENT-01: bounded attachment fingerprints retain only hash, size, ordinal, and parent origin (24.347542ms)
+✔ T-PL-AMZ-ITEMS-01 / T-PR011-ITEM-DETAILS-01 PR011, PR002, PR022, PR028: authorized Amazon order confirmation rows keep item facts sourced and return gaps unknown (8.408834ms)
+✔ T-PL-AMZ-ITEMS-02 PR002, PR028: spoofed sender, template drift, malformed rows and arrival estimates stay unknown (19.996583ms)
+✔ T-PR004-AMAZON-EVENTS-01 PR004, PL043-PL045, PR028: authorized Gmail message events remain independently typed, sourced and unverified (46.05225ms)
+✔ T-PL-AMZ-HANDOFF-01 / T-PR011-ITEM-DETAILS-02 PR011, PR002, PR022, PR028: Gmail review conversion rebinds provenance and allocates exact cents without inventing quantity (3.142916ms)
+✔ T-PL092-AMZ-RETENTION-01: credential/payment fields, full PAN, and uninspected attachments cannot be retained (2.911541ms)
+✔ T-PL-FI-008: EML HTML scripts and remote resources are never executed or returned (1.601625ms)
+✔ T-PL-FI-009: PDF text rows need explicit interpretation and produce sourced candidates only (135.389333ms)
+✔ T-PL-FI-010: scanned or unfamiliar PDFs remain review-only instead of becoming empty confirmed statements (6.658042ms)
+✔ T-PL-FI-011: unsupported inputs are routed to owner review with no invented fields (0.379542ms)
+✔ T-PL-FI-012: import functions require safe source evidence metadata and supported format selection (3.677917ms)
+✔ T-PL-FI-013: ISO currency minor-unit scales are deterministic and excess decimals remain unknown (5.54375ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 927.013167

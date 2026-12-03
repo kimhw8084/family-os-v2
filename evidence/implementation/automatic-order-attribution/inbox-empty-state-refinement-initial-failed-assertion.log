@@ -1,0 +1,254 @@
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:51191) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:51198) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 185ms
+[WebServer] ✓ Running next.config.ts took 57ms
+[WebServer]
+[WebServer] (node:51250) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 627ms (next.js: 107ms, application-code: 521ms)
+[WebServer]  GET /login 200 in 20ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 177ms (next.js: 74ms, application-code: 103ms)
+[WebServer] (node:51326) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 592ms (next.js: 534ms, application-code: 58ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 1.8ms, application-code: 54ms)
+[WebServer] (node:51356) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 0.4ms, application-code: 55ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 52ms (next.js: 0.4ms, application-code: 52ms)
+
+Running 1 test using 1 worker
+
+(node:51391) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:51401) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 353ms (next.js: 316ms, application-code: 37ms)
+[WebServer]  GET /api/v1/imports 200 in 23ms (next.js: 15ms, application-code: 7ms)
+[WebServer]  GET /api/v1/imports 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+  ✘  1 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:39:5 › Family OS screen contracts › renders /inbox (6.8s)
+
+
+  1) [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:39:5 › Family OS screen contracts › renders /inbox
+
+    Error: expect(locator).toHaveCSS(expected) failed
+
+    Locator:  getByTestId('empty-import-history')
+    Expected: "flex-start"
+    Received: "flow-start"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCSS" getByTestId('empty-import-history') with timeout 5000ms
+      - waiting for getByTestId('empty-import-history')
+        14 × locator resolved to <div data-testid="empty-import-history" class="empty-box import-history-empty">…</div>
+           - unexpected value "flow-start"
+
+
+      58 |           const box = await emptyHistory.boundingBox();
+      59 |           expect(box?.height ?? Infinity, "empty import history should fit its content").toBeLessThan(120);
+    > 60 |           await expect(emptyHistory).toHaveCSS("justify-content", "flex-start");
+         |                                      ^
+      61 |         }
+      62 |       }
+      63 |       await expect(page.getByText(/^Loading\b.*…$/)).toHaveCount(0);
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:60:38
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-screen-contracts-renders-inbox-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-screen-contracts-renders-inbox-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-screen-contracts-renders-inbox-chromium-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-screen-contracts-renders-inbox-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-screen-contracts-renders-inbox-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:39:5 › Family OS screen contracts › renders /inbox
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3110
+[WebServer]
+[WebServer] (node:51466) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:51467) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 141ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer]  GET / 307 in 362ms (next.js: 96ms, application-code: 266ms)
+[WebServer]  GET /login 200 in 21ms (next.js: 2ms, application-code: 19ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 160ms (next.js: 65ms, application-code: 95ms)
+[WebServer] (node:51567) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 556ms (next.js: 498ms, application-code: 58ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 1.9ms, application-code: 56ms)
+[WebServer] (node:51577) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 0.5ms, application-code: 54ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 61ms (next.js: 0.4ms, application-code: 61ms)
+
+Running 1 test using 1 worker
+
+(node:51582) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:51593) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 403ms (next.js: 360ms, application-code: 43ms)
+[WebServer]  GET /manifest.webmanifest 200 in 18ms (next.js: 12ms, application-code: 7ms)
+[WebServer]  GET /api/v1/imports 200 in 36ms (next.js: 22ms, application-code: 14ms)
+[WebServer]  GET /api/v1/imports 200 in 9ms (next.js: 0.5ms, application-code: 8ms)
+  ✓  1 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:39:5 › Family OS screen contracts › renders /inbox (1.7s)
+
+  1 passed (4.8s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3120
+[WebServer]
+[WebServer] (node:51632) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:51633) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 133ms
+[WebServer] ✓ Running next.config.ts took 14ms
+[WebServer]
+[WebServer]  GET / 307 in 347ms (next.js: 93ms, application-code: 253ms)
+[WebServer]  GET /login 200 in 17ms (next.js: 2.0ms, application-code: 15ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 151ms (next.js: 62ms, application-code: 90ms)
+[WebServer] (node:51636) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 553ms (next.js: 499ms, application-code: 54ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 1.7ms, application-code: 51ms)
+[WebServer] (node:51637) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 50ms (next.js: 0.4ms, application-code: 50ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 49ms (next.js: 0.4ms, application-code: 49ms)
+
+Running 1 test using 1 worker
+
+(node:51639) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:51647) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 312ms (next.js: 276ms, application-code: 36ms)
+[WebServer]  GET /api/v1/imports 200 in 21ms (next.js: 14ms, application-code: 7ms)
+[WebServer]  GET /api/v1/imports 200 in 2ms (next.js: 0.4ms, application-code: 2.0ms)
+  ✘  1 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:39:5 › Family OS screen contracts › renders /inbox (6.5s)
+
+
+  1) [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:39:5 › Family OS screen contracts › renders /inbox
+
+    Error: expect(locator).toHaveCSS(expected) failed
+
+    Locator:  getByTestId('empty-import-history')
+    Expected: "flex-start"
+    Received: "flow-start"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCSS" getByTestId('empty-import-history') with timeout 5000ms
+      - waiting for getByTestId('empty-import-history')
+        14 × locator resolved to <div data-testid="empty-import-history" class="empty-box import-history-empty">…</div>
+           - unexpected value "flow-start"
+
+
+      58 |           const box = await emptyHistory.boundingBox();
+      59 |           expect(box?.height ?? Infinity, "empty import history should fit its content").toBeLessThan(120);
+    > 60 |           await expect(emptyHistory).toHaveCSS("justify-content", "flex-start");
+         |                                      ^
+      61 |         }
+      62 |       }
+      63 |       await expect(page.getByText(/^Loading\b.*…$/)).toHaveCount(0);
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:60:38
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-screen-contracts-renders-inbox-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-screen-contracts-renders-inbox-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-screen-contracts-renders-inbox-chromium-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-screen-contracts-renders-inbox-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-screen-contracts-renders-inbox-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:39:5 › Family OS screen contracts › renders /inbox
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3130
+[WebServer]
+[WebServer] (node:51803) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:51804) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 129ms
+[WebServer] ✓ Running next.config.ts took 14ms
+[WebServer]
+[WebServer]  GET / 307 in 344ms (next.js: 91ms, application-code: 253ms)
+[WebServer]  GET /login 200 in 18ms (next.js: 2.0ms, application-code: 16ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 149ms (next.js: 62ms, application-code: 87ms)
+[WebServer] (node:51807) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 565ms (next.js: 508ms, application-code: 57ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 1.8ms, application-code: 53ms)
+[WebServer] (node:51809) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.4ms, application-code: 52ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 52ms (next.js: 0.4ms, application-code: 52ms)
+
+Running 1 test using 1 worker
+
+(node:51810) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:51821) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 324ms (next.js: 288ms, application-code: 37ms)
+[WebServer]  GET /manifest.webmanifest 200 in 11ms (next.js: 8ms, application-code: 4ms)
+[WebServer]  GET /api/v1/imports 200 in 23ms (next.js: 15ms, application-code: 8ms)
+[WebServer]  GET /api/v1/imports 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+  ✓  1 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:39:5 › Family OS screen contracts › renders /inbox (1.7s)
+
+  1 passed (4.6s)

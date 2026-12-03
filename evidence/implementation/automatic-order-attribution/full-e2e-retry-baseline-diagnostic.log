@@ -1,0 +1,429 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --workers=1
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:96224) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:96225) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 142ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer]  GET / 307 in 358ms (next.js: 94ms, application-code: 264ms)
+[WebServer]  GET /login 200 in 19ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 171ms (next.js: 68ms, application-code: 103ms)
+[WebServer] (node:96238) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 590ms (next.js: 534ms, application-code: 56ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 1.8ms, application-code: 54ms)
+[WebServer] (node:96239) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 0.4ms, application-code: 56ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.6ms, application-code: 53ms)
+
+Running 104 tests using 1 worker
+
+(node:96240) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/actions 200 in 16ms (next.js: 11ms, application-code: 5ms)
+[WebServer]  GET /api/v1/calendar 200 in 17ms (next.js: 10ms, application-code: 8ms)
+[WebServer]  GET /api/v1/actions 401 in 1.9ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer]  GET /api/v1/calendar 401 in 1.7ms (next.js: 0.3ms, application-code: 1.4ms)
+[WebServer] (node:96249) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/actions/77503ea4-2b32-4699-88f9-01643be04b47/transition 401 in 522ms (next.js: 519ms, application-code: 3ms)
+[WebServer]  GET /actions 200 in 27ms (next.js: 2ms, application-code: 25ms)
+[WebServer]  GET /api/v1/actions 200 in 7ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/actions 200 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /calendar 200 in 28ms (next.js: 2ms, application-code: 25ms)
+[WebServer]  GET /api/v1/calendar 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/calendar 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+  ✓    1 [chromium-desktop] › tests/e2e/actions-calendar.spec.ts:6:1 › PL017-PL020, PL031-PL032, PL056-PL058, PL070: scoped action and calendar screens load on every browser surface (1.7s)
+[WebServer] (node:96251) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/benefits 307 in 303ms (next.js: 284ms, application-code: 19ms)
+[WebServer]  GET /login 200 in 9ms (next.js: 0.3ms, application-code: 9ms)
+  ✓    2 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:16:1 › PL003, PL010: private pages redirect unauthenticated requests to sign-in (526ms)
+[WebServer]  GET /api/v1/session 200 in 14ms (next.js: 10ms, application-code: 4ms)
+  ✓    3 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:26:1 › PL001, PL003: first-owner bootstrap creates a persistent owner-scoped household session (49ms)
+[WebServer]  GET /login 200 in 10ms (next.js: 0.5ms, application-code: 9ms)
+[WebServer]  POST /api/auth/sign-in/email 200 in 54ms (next.js: 1.8ms, application-code: 53ms)
+[WebServer] (node:96260) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 200 in 21ms (next.js: 0.3ms, application-code: 21ms)
+[WebServer]  GET /api/auth/get-session 200 in 5ms (next.js: 1.4ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-out 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET / 307 in 21ms (next.js: 0.3ms, application-code: 20ms)
+[WebServer]  GET /login 200 in 10ms (next.js: 0.3ms, application-code: 10ms)
+  ✓    4 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:36:1 › PL003, PL010: sign-in sets an HttpOnly session cookie without returning a session token (718ms)
+[WebServer]  POST /api/auth/sign-up/email 400 in 2ms (next.js: 0.4ms, application-code: 1.8ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.3ms, application-code: 53ms)
+[WebServer]  GET /api/v1/session 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+  ✓    5 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:64:1 › PL002, PL010: invite email binding, one-time acceptance, and session scoping are enforced (73ms)
+[WebServer]  POST /api/auth/sign-up/email 400 in 3ms (next.js: 1.6ms, application-code: 1.6ms)
+  ✓    6 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:90:1 › PL002, PL003: signup cannot be used as an open registration endpoint (12ms)
+[WebServer]  POST /api/auth/sign-in/email 403 in 1.8ms (next.js: 0.3ms, application-code: 1.4ms)
+[WebServer]  POST /api/v1/session 403 in 1.9ms (next.js: 0.4ms, application-code: 1.5ms)
+  ✓    7 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:103:1 › PL010: unsafe auth and household writes reject cross-origin requests (10ms)
+[WebServer]  POST /api/v1/session 413 in 1.7ms (next.js: 0.3ms, application-code: 1.4ms)
+  ✓    8 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:116:1 › PL010: oversized household selection bodies are rejected before JSON parsing (6ms)
+[WebServer]  POST /api/v1/bootstrap 409 in 2ms (next.js: 0.4ms, application-code: 1.8ms)
+  ✓    9 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:125:1 › PL001: a one-time bootstrap token cannot initialize an already configured household (9ms)
+[WebServer] (node:96261) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 15ms (next.js: 10ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 15ms (next.js: 11ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=1000 400 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?cursor=not-a-cursor 400 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:96267) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/not-an-import 404 in 512ms (next.js: 506ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 401 in 1.6ms (next.js: 0.4ms, application-code: 1.2ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports 401 in 1.3ms (next.js: 0.3ms, application-code: 1.1ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/not-an-import 401 in 3ms (next.js: 1.6ms, application-code: 1.2ms)
+[WebServer]  POST /api/v1/connectors/google-gmail 401 in 1.7ms (next.js: 0.3ms, application-code: 1.5ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 401 in 12ms (next.js: 10ms, application-code: 2.0ms)
+[WebServer]  DELETE /api/v1/connectors/google-gmail/account-mapping 401 in 1.7ms (next.js: 0.3ms, application-code: 1.4ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 403 in 1.5ms (next.js: 0.3ms, application-code: 1.3ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 400 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/connectors/google-gmail 400 in 2ms (next.js: 0.3ms, application-code: 1.9ms)
+[WebServer] (node:96269) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/connectors/google-gmail 400 in 2ms (next.js: 0.3ms, application-code: 2.0ms)
+[WebServer]  GET /integrations 200 in 22ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer] (node:96272) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 12ms (next.js: 0.6ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 12ms (next.js: 0.8ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 16ms (next.js: 1.0ms, application-code: 15ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 10ms (next.js: 1.1ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 27ms (next.js: 17ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+  ✓   10 [chromium-desktop] › tests/e2e/gmail-disclosure.spec.ts:13:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent (1.8s)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 14ms (next.js: 10ms, application-code: 4ms)
+[WebServer]  GET /integrations 200 in 20ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer] (node:96281) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 11ms (next.js: 0.6ms, application-code: 11ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 17ms (next.js: 0.4ms, application-code: 17ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 17ms (next.js: 0.2ms, application-code: 16ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 14ms (next.js: 0.3ms, application-code: 14ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 11ms (next.js: 0.8ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/e5ce99b0-0c22-4ca0-a521-f18c7b83ef9a 200 in 6ms (next.js: 1.9ms, application-code: 4ms)
+[WebServer] (node:96285) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 6ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 3ms (next.js: 0.6ms, application-code: 3ms)
+  ✓   11 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:219:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (1.2s)
+[WebServer]  GET /integrations 200 in 20ms (next.js: 1.3ms, application-code: 19ms)
+[WebServer] (node:96291) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 5ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 10ms (next.js: 0.8ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 12ms (next.js: 0.3ms, application-code: 11ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 10ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 7ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 201 in 5ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 6ms (next.js: 0.6ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /integrations 200 in 25ms (next.js: 1.5ms, application-code: 23ms)
+[WebServer] (node:96295) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 12ms (next.js: 0.7ms, application-code: 11ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 12ms (next.js: 0.5ms, application-code: 12ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 13ms (next.js: 0.4ms, application-code: 13ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 11ms (next.js: 0.5ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 6ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /orders?reviewRef=d91ef9cc-38b8-4318-b165-4a1709a84022 200 in 12ms (next.js: 2ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 8ms (next.js: 0.5ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 5ms (next.js: 0.7ms, application-code: 4ms)
+[WebServer] (node:96300) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:96301) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews/d91ef9cc-38b8-4318-b165-4a1709a84022 200 in 503ms (next.js: 493ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/reviews/d91ef9cc-38b8-4318-b165-4a1709a84022 200 in 490ms (next.js: 480ms, application-code: 10ms)
+[WebServer]  GET /integrations 200 in 22ms (next.js: 1.6ms, application-code: 21ms)
+[WebServer] (node:96307) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 7ms (next.js: 0.3ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 10ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 10ms (next.js: 0.3ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 9ms (next.js: 0.3ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  DELETE /api/v1/connectors/google-gmail/account-mapping 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /orders?reviewRef=d91ef9cc-38b8-4318-b165-4a1709a84022 200 in 25ms (next.js: 1.5ms, application-code: 24ms)
+[WebServer] (node:96308) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.2ms, application-code: 3ms)
+[WebServer]  GET /api/v1/purchases/reviews/d91ef9cc-38b8-4318-b165-4a1709a84022 200 in 11ms (next.js: 1.8ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/reviews/d91ef9cc-38b8-4318-b165-4a1709a84022 200 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer] (node:96309) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   12 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:333:1 › T-PR004-GMAIL-CORRELATION-02 PR004, PR022, PR028: owner opens the exact same-mailbox possible match from the rendered message (2.9s)
+[WebServer]  GET /integrations 200 in 19ms (next.js: 0.3ms, application-code: 19ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 13ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 12ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 10ms (next.js: 0.3ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.6ms, application-code: 3ms)
+  ✘   13 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:417:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry (878ms)
+  -   14 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:476:1 › T-PL038-GMAIL-AUTO-07: an automatically created pending order review is directly reachable from the import summary
+  -   15 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:512:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry
+  -   16 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:638:1 › T-PL035-SOURCE-REGISTER-02 PL035: owner can inspect source authority, scope, cost and coverage in one private disclosure
+(node:96318) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /household 200 in 23ms (next.js: 1.6ms, application-code: 21ms)
+[WebServer] (node:96324) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/household 200 in 21ms (next.js: 13ms, application-code: 9ms)
+[WebServer]  GET /api/v1/household 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 15ms (next.js: 10ms, application-code: 4ms)
+[WebServer]  GET /api/v1/household 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /api/v1/household 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /api/v1/household 401 in 1.6ms (next.js: 0.3ms, application-code: 1.3ms)
+[WebServer]  POST /api/v1/household/invites 403 in 1.4ms (next.js: 0.3ms, application-code: 1.1ms)
+[WebServer] (node:96326) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/household/invites/5fcf88dd-7205-4007-97cf-2c421bb0305d/revoke 200 in 520ms (next.js: 514ms, application-code: 6ms)
+[WebServer]  GET /api/v1/household 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 400 in 6ms (next.js: 3ms, application-code: 3ms)
+[WebServer] (node:96327) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   17 [chromium-desktop] › tests/e2e/household-admin.spec.ts:6:1 › PL002, PL006, PL010, PL013: owner creates and revokes a one-time email-bound invitation (1.5s)
+[WebServer]  GET /wallet 200 in 22ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer] (node:96330) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 19ms (next.js: 12ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/household 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /household 200 in 21ms (next.js: 1.7ms, application-code: 20ms)
+[WebServer] (node:96350) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/household 200 in 8ms (next.js: 0.7ms, application-code: 7ms)
+[WebServer]  GET /api/v1/household 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:96354) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/household/records/4ec2639e-971a-4551-98e3-a859e72f0ae9/grants 201 in 527ms (next.js: 520ms, application-code: 6ms)
+[WebServer]  GET /api/v1/household 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-in/email 200 in 76ms (next.js: 2ms, application-code: 74ms)
+[WebServer]  GET /api/v1/session 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:96358) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/household 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:96359) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records/4ec2639e-971a-4551-98e3-a859e72f0ae9?access=summary 200 in 514ms (next.js: 509ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/records/4ec2639e-971a-4551-98e3-a859e72f0ae9?access=full 404 in 4ms (next.js: 1.7ms, application-code: 2ms)
+[WebServer] (node:96362) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:96363) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/household/records/4ec2639e-971a-4551-98e3-a859e72f0ae9/grants/67604670-1191-4d87-b5cb-2d7251891287/revoke 200 in 504ms (next.js: 498ms, application-code: 6ms)
+[WebServer]  GET /api/v1/household 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /api/v1/wallet/records/4ec2639e-971a-4551-98e3-a859e72f0ae9?access=summary 404 in 6ms (next.js: 2ms, application-code: 4ms)
+[WebServer]  POST /api/v1/household/records/4ec2639e-971a-4551-98e3-a859e72f0ae9/grants 400 in 4ms (next.js: 1.9ms, application-code: 2ms)
+[WebServer] (node:96364) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:96365) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   18 [chromium-desktop] › tests/e2e/household-admin.spec.ts:50:1 › PL006, PL007, PL008, PL010: owner grants and revokes an explicit record scope for one active household member (3.2s)
+[WebServer]  GET /api/v1/imports 401 in 12ms (next.js: 10ms, application-code: 1.9ms)
+[WebServer] (node:96372) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  PATCH /api/v1/artifacts/8b2f1c11-b089-42af-99b9-631dfe15cad6/retention 401 in 486ms (next.js: 484ms, application-code: 2ms)
+[WebServer]  PATCH /api/v1/artifacts/8b2f1c11-b089-42af-99b9-631dfe15cad6/retention 403 in 3ms (next.js: 1.4ms, application-code: 1.4ms)
+[WebServer]  GET /api/v1/wallet/records 401 in 1.8ms (next.js: 0.3ms, application-code: 1.5ms)
+[WebServer]  POST /api/v1/imports 403 in 1.8ms (next.js: 0.3ms, application-code: 1.5ms)
+[WebServer]  POST /api/v1/wallet/records 403 in 1.6ms (next.js: 0.3ms, application-code: 1.3ms)
+  ✓   19 [chromium-desktop] › tests/e2e/private-imports.spec.ts:6:1 › T-PL041-SECURITY: private import and retention APIs require a verified session and reject cross-origin writes (570ms)
+[WebServer] (node:96374) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 22ms (next.js: 1.5ms, application-code: 21ms)
+[WebServer] (node:96377) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/imports 200 in 8ms (next.js: 0.9ms, application-code: 8ms)
+[WebServer]  GET /api/v1/imports 200 in 4ms (next.js: 1.0ms, application-code: 3ms)
+[WebServer]  POST /api/v1/imports 201 in 12ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /api/v1/imports 200 in 4ms (next.js: 0.8ms, application-code: 3ms)
+[WebServer]  PATCH /api/v1/artifacts/1b70996a-a4d5-4eba-9189-75482736e070/retention 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/imports 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  PATCH /api/v1/artifacts/1b70996a-a4d5-4eba-9189-75482736e070/retention 200 in 5ms (next.js: 2ms, application-code: 3ms)
+[WebServer]  GET /api/v1/imports 200 in 3ms (next.js: 0.5ms, application-code: 2ms)
+[WebServer] (node:96382) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  PATCH /api/v1/artifacts/1b70996a-a4d5-4eba-9189-75482736e070/retention 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/imports 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  PATCH /api/v1/artifacts/1b70996a-a4d5-4eba-9189-75482736e070/retention 409 in 3ms (next.js: 0.3ms, application-code: 2ms)
+  ✓   20 [chromium-desktop] › tests/e2e/private-imports.spec.ts:33:1 › T-PL041/PL-INGEST-E2E: source lifecycle is tactile, immutable, owner scoped, and retryable on desktop and mobile (761ms)
+[WebServer]  GET /wallet 200 in 21ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer] (node:96385) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 5ms (next.js: 0.7ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 4ms (next.js: 0.6ms, application-code: 3ms)
+  ✓   21 [chromium-desktop] › tests/e2e/private-imports.spec.ts:87:1 › W-PERSIST-001, PL086: owner can save a private masked card summary through the encrypted wallet repository (490ms)
+[WebServer]  GET /inbox 200 in 21ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer] (node:96388) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/imports 200 in 5ms (next.js: 0.9ms, application-code: 4ms)
+[WebServer]  GET /api/v1/imports 200 in 6ms (next.js: 0.7ms, application-code: 5ms)
+[WebServer]  POST /api/v1/imports 201 in 14ms (next.js: 0.5ms, application-code: 14ms)
+[WebServer]  GET /api/v1/imports 200 in 6ms (next.js: 0.6ms, application-code: 5ms)
+[WebServer] (node:96394) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/imports/9dd75f44-1669-4c79-9ddf-0342268aa39f/scan 200 in 531ms (next.js: 524ms, application-code: 7ms)
+[WebServer]  GET /api/v1/imports 200 in 3ms (next.js: 0.6ms, application-code: 2ms)
+[WebServer]  GET /orders 200 in 32ms (next.js: 2ms, application-code: 30ms)
+[WebServer] (node:96400) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+  ✓   22 [chromium-desktop] › tests/e2e/private-imports.spec.ts:104:1 › PL086, PR022: authorized CSV upload persists privately and remains blocked without an available scanner (1.5s)
+[WebServer]  GET /inbox 200 in 24ms (next.js: 0.6ms, application-code: 23ms)
+[WebServer]  GET /api/v1/imports 200 in 8ms (next.js: 1.2ms, application-code: 7ms)
+[WebServer]  GET /api/v1/imports 200 in 6ms (next.js: 1.1ms, application-code: 5ms)
+[WebServer]  POST /api/v1/imports 201 in 12ms (next.js: 0.6ms, application-code: 11ms)
+[WebServer]  GET /api/v1/imports 200 in 5ms (next.js: 0.8ms, application-code: 4ms)
+[WebServer]  GET /orders 200 in 39ms (next.js: 3ms, application-code: 36ms)
+[WebServer] (node:96406) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 9ms (next.js: 1.2ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 5ms (next.js: 0.6ms, application-code: 4ms)
+  ✓   23 [chromium-desktop] › tests/e2e/private-imports.spec.ts:128:1 › PR005, PL047, PL109: Amazon order archive upload remains private until clean scan and mobile recovery control meets touch target (886ms)
+[WebServer]  GET /refunds 200 in 24ms (next.js: 3ms, application-code: 21ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 39ms (next.js: 12ms, application-code: 27ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 23ms (next.js: 12ms, application-code: 11ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 7ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /orders 200 in 18ms (next.js: 1.9ms, application-code: 16ms)
+[WebServer] (node:96412) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.2ms, application-code: 3ms)
+  ✓   24 [chromium-desktop] › tests/e2e/purchase-returns.spec.mjs:403:1 › PR126: empty refund workflow shows the exact next step instead of a blocked form (725ms)
+[WebServer]  GET /api/v1/wallet/ledger 200 in 16ms (next.js: 11ms, application-code: 6ms)
+[WebServer]  GET /orders 200 in 19ms (next.js: 1.6ms, application-code: 18ms)
+[WebServer] (node:96418) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 8ms (next.js: 0.6ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/purchases/reviews/b6a7e935-a699-4228-bcf6-62091cd0cd59 200 in 6ms (next.js: 1.7ms, application-code: 4ms)
+[WebServer] (node:96419) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:96420) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/purchases/orders/f44b500b-eadb-48ab-8db5-8ca9ea848f35/confirm 200 in 575ms (next.js: 564ms, application-code: 11ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer] (node:96439) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/orders/f44b500b-eadb-48ab-8db5-8ca9ea848f35/payments 200 in 530ms (next.js: 521ms, application-code: 10ms)
+[WebServer]  POST /api/v1/purchases/orders/f44b500b-eadb-48ab-8db5-8ca9ea848f35/payments 200 in 11ms (next.js: 2ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/orders/f44b500b-eadb-48ab-8db5-8ca9ea848f35/payments 200 in 7ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/ledger 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer] (node:96564) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   25 [chromium-desktop] › tests/e2e/purchase-returns.spec.mjs:433:1 › T-PL042 / CX001 / CX002: owner reviews purchase provenance and links a confirmed purchase without duplicating Wallet totals (2.4s)
+[WebServer]  GET /orders 200 in 26ms (next.js: 1.9ms, application-code: 24ms)
+[WebServer] (node:96621) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 23ms (next.js: 0.8ms, application-code: 22ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 24ms (next.js: 0.4ms, application-code: 23ms)
+[WebServer]  GET /api/v1/purchases/reviews/c359315c-9101-4915-8129-084459131d8c 200 in 6ms (next.js: 2.0ms, application-code: 4ms)
+[WebServer] (node:96661) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/purchases/orders/70dbe213-cedf-4e40-b98b-68c61b2e9cbb/confirm 200 in 6ms (next.js: 1.6ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 7ms (next.js: 0.9ms, application-code: 6ms)
+[WebServer] (node:96707) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:96714) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews/c359315c-9101-4915-8129-084459131d8c/orders/70dbe213-cedf-4e40-b98b-68c61b2e9cbb/items 200 in 541ms (next.js: 534ms, application-code: 8ms)
+[WebServer] (node:96803) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/purchases/items/44eabe6f-574d-4f95-bf09-64915148b986/decision 200 in 583ms (next.js: 571ms, application-code: 11ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/purchases/reviews/c359315c-9101-4915-8129-084459131d8c/orders/70dbe213-cedf-4e40-b98b-68c61b2e9cbb/items 200 in 7ms (next.js: 1.9ms, application-code: 5ms)
+[WebServer] (node:96869) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/purchases/items/d338c55f-3a00-4325-9373-24d75552706e/decision 200 in 6ms (next.js: 1.6ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/purchases/reviews/c359315c-9101-4915-8129-084459131d8c/orders/70dbe213-cedf-4e40-b98b-68c61b2e9cbb/items 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:96872) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:96889) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/purchases/items/d338c55f-3a00-4325-9373-24d75552706e/deadline 200 in 541ms (next.js: 530ms, application-code: 11ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/purchases/reviews/c359315c-9101-4915-8129-084459131d8c/orders/70dbe213-cedf-4e40-b98b-68c61b2e9cbb/items 200 in 8ms (next.js: 3ms, application-code: 5ms)
+[WebServer] (node:96982) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /actions 200 in 30ms (next.js: 0.8ms, application-code: 29ms)
+[WebServer]  GET /api/v1/actions 200 in 9ms (next.js: 0.5ms, application-code: 9ms)
+[WebServer]  GET /api/v1/actions 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /orders?itemRef=d338c55f-3a00-4325-9373-24d75552706e 200 in 24ms (next.js: 1.7ms, application-code: 23ms)
+[WebServer] (node:97035) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 8ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 11ms (next.js: 0.8ms, application-code: 11ms)
+[WebServer] (node:97055) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/items/d338c55f-3a00-4325-9373-24d75552706e/context 200 in 539ms (next.js: 530ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/items/d338c55f-3a00-4325-9373-24d75552706e/context 200 in 521ms (next.js: 512ms, application-code: 9ms)
+  ✓   26 [chromium-desktop] › tests/e2e/purchase-returns.spec.mjs:483:1 › T-PR007/PR008/PR009-UI-01 plus PR033, PR034, PR035, PR042, PR044, PR055, PR056, PR063, PR064: order identity and item facts stay distinct and owner decides per unit (4.7s)
+[WebServer]  GET /returns 200 in 30ms (next.js: 1.7ms, application-code: 28ms)
+[WebServer] (node:97199) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/returns 200 in 8ms (next.js: 0.5ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  POST /api/v1/purchases/returns 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer] (node:97247) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/purchases/returns/f553d848-f441-4fc6-af33-21ff9e238ce0/method 200 in 522ms (next.js: 515ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer] (node:97389) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/purchases/returns/f553d848-f441-4fc6-af33-21ff9e238ce0/packages 200 in 540ms (next.js: 531ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer] (node:97512) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/purchases/return-packages/2e132e0c-259a-410c-a084-b97ef76a3ad0/events 200 in 589ms (next.js: 579ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 6ms (next.js: 0.6ms, application-code: 5ms)
+[WebServer]  POST /api/v1/purchases/return-packages/2e132e0c-259a-410c-a084-b97ef76a3ad0/events 200 in 7ms (next.js: 1.8ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 5ms (next.js: 0.7ms, application-code: 4ms)
+[WebServer]  POST /api/v1/purchases/return-packages/2e132e0c-259a-410c-a084-b97ef76a3ad0/events 200 in 11ms (next.js: 0.4ms, application-code: 11ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer] (node:97615) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/purchases/return-packages/2e132e0c-259a-410c-a084-b97ef76a3ad0/events 200 in 7ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+  ✓   27 [chromium-desktop] › tests/e2e/purchase-returns.spec.mjs:589:1 › PR067, PR069, PR109, PR110, PR111, PR113: owner completes a synthetic return package checklist without fabricated eligibility (3.2s)
+[WebServer]  GET /returns/trips 200 in 27ms (next.js: 3ms, application-code: 25ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 22ms (next.js: 11ms, application-code: 11ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 5ms (next.js: 0.6ms, application-code: 4ms)
+[WebServer]  POST /api/v1/purchases/trips 200 in 6ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 9ms (next.js: 0.5ms, application-code: 9ms)
+[WebServer] (node:97690) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)

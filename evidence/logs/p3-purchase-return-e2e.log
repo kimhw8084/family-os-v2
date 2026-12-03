@@ -1,0 +1,122 @@
+> node tools/run-e2e.mjs tests/e2e/purchase-returns.spec.mjs
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3111
+[WebServer]
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3111
+[WebServer] - Network:       http://127.0.0.1:3111
+[WebServer] ✓ Ready in 262ms
+[WebServer] ✓ Running next.config.ts took 91ms
+[WebServer]
+[WebServer]  GET / 307 in 773ms (next.js: 224ms, application-code: 550ms)
+[WebServer]  GET /login 200 in 163ms (next.js: 21ms, application-code: 142ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 378ms (next.js: 118ms, application-code: 260ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 897ms (next.js: 757ms, application-code: 140ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 66ms (next.js: 3ms, application-code: 62ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 90ms (next.js: 0.4ms, application-code: 90ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 94ms (next.js: 0.4ms, application-code: 94ms)
+Running 4 tests using 4 workers
+[WebServer]  GET /returns 200 in 1326ms (next.js: 816ms, application-code: 510ms)
+[WebServer]  GET /returns 200 in 599ms (next.js: 88ms, application-code: 511ms)
+[WebServer]  GET /returns 200 in 1287ms (next.js: 774ms, application-code: 513ms)
+[WebServer]  GET /returns 200 in 609ms (next.js: 90ms, application-code: 519ms)
+[WebServer]  GET /manifest.webmanifest 200 in 64ms (next.js: 25ms, application-code: 40ms)
+[WebServer]  GET /manifest.webmanifest 200 in 24ms (next.js: 1.2ms, application-code: 23ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 76ms (next.js: 25ms, application-code: 50ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 31ms (next.js: 1.1ms, application-code: 29ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 33ms (next.js: 0.9ms, application-code: 32ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 53ms (next.js: 0.6ms, application-code: 52ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 66ms (next.js: 0.6ms, application-code: 65ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 70ms (next.js: 1.1ms, application-code: 69ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 60ms (next.js: 5ms, application-code: 55ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 26ms (next.js: 1.2ms, application-code: 25ms)
+[WebServer]  POST /api/v1/purchases/returns 200 in 40ms (next.js: 3ms, application-code: 37ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 20ms (next.js: 1.4ms, application-code: 19ms)
+[WebServer]  POST /api/v1/purchases/returns 200 in 72ms (next.js: 2ms, application-code: 70ms)
+[WebServer]  POST /api/v1/purchases/returns 200 in 30ms (next.js: 1.0ms, application-code: 29ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 21ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 22ms (next.js: 0.9ms, application-code: 21ms)
+[WebServer]  POST /api/v1/purchases/returns 200 in 9ms (next.js: 1.3ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 11ms (next.js: 2ms, application-code: 9ms)
+[WebServer]  POST /api/v1/purchases/returns/e5b54b94-8fb0-4dd2-b785-4c8b16d1b142/method 200 in 928ms (next.js: 901ms, application-code: 27ms)
+[WebServer]  POST /api/v1/purchases/returns/d04463c9-ec41-4b94-8096-b033a71262d1/method 200 in 903ms (next.js: 875ms, application-code: 27ms)
+[WebServer]  POST /api/v1/purchases/returns/d0d380cd-a69f-4032-8c14-47d3aeea3bc2/method 200 in 902ms (next.js: 874ms, application-code: 28ms)
+[WebServer]  POST /api/v1/purchases/returns/d9af778e-a900-4961-a263-54298450c1c5/method 200 in 902ms (next.js: 873ms, application-code: 28ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 41ms (next.js: 5ms, application-code: 36ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 32ms (next.js: 1.1ms, application-code: 31ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 22ms (next.js: 1.1ms, application-code: 21ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 12ms (next.js: 0.5ms, application-code: 12ms)
+[WebServer]  POST /api/v1/purchases/returns/d9af778e-a900-4961-a263-54298450c1c5/packages 200 in 632ms (next.js: 592ms, application-code: 40ms)
+[WebServer]  POST /api/v1/purchases/returns/e5b54b94-8fb0-4dd2-b785-4c8b16d1b142/packages 200 in 589ms (next.js: 553ms, application-code: 36ms)
+[WebServer]  POST /api/v1/purchases/returns/d04463c9-ec41-4b94-8096-b033a71262d1/packages 200 in 588ms (next.js: 552ms, application-code: 36ms)
+[WebServer]  POST /api/v1/purchases/returns/d0d380cd-a69f-4032-8c14-47d3aeea3bc2/packages 200 in 563ms (next.js: 526ms, application-code: 36ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 21ms (next.js: 0.9ms, application-code: 20ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 16ms (next.js: 0.7ms, application-code: 16ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 15ms (next.js: 0.4ms, application-code: 14ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 7ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  POST /api/v1/purchases/return-packages/0a47250e-6631-4ab1-9282-b41cd4daac1f/events 200 in 474ms (next.js: 454ms, application-code: 19ms)
+[WebServer]  POST /api/v1/purchases/return-packages/9ef30b66-34e2-47b3-b631-743f23a009d3/events 200 in 452ms (next.js: 433ms, application-code: 19ms)
+[WebServer]  POST /api/v1/purchases/return-packages/a7943159-1311-4182-9d0f-0c5453010836/events 200 in 451ms (next.js: 431ms, application-code: 19ms)
+[WebServer]  POST /api/v1/purchases/return-packages/c1f7e524-0b2b-45f5-ad89-1e43231d629b/events 200 in 450ms (next.js: 431ms, application-code: 20ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 17ms (next.js: 0.5ms, application-code: 16ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 15ms (next.js: 0.6ms, application-code: 14ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 10ms (next.js: 0.5ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 6ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  POST /api/v1/purchases/return-packages/c1f7e524-0b2b-45f5-ad89-1e43231d629b/events 200 in 16ms (next.js: 3ms, application-code: 13ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 5ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  POST /api/v1/purchases/return-packages/c1f7e524-0b2b-45f5-ad89-1e43231d629b/events 200 in 22ms (next.js: 0.8ms, application-code: 21ms)
+[WebServer]  POST /api/v1/purchases/return-packages/a7943159-1311-4182-9d0f-0c5453010836/events 200 in 12ms (next.js: 2ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 27ms (next.js: 1.8ms, application-code: 25ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 20ms (next.js: 1.1ms, application-code: 19ms)
+[WebServer]  POST /api/v1/purchases/return-packages/c1f7e524-0b2b-45f5-ad89-1e43231d629b/events 200 in 14ms (next.js: 0.3ms, application-code: 13ms)
+[WebServer]  POST /api/v1/purchases/return-packages/a7943159-1311-4182-9d0f-0c5453010836/events 200 in 9ms (next.js: 0.6ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 31ms (next.js: 0.7ms, application-code: 30ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 31ms (next.js: 0.8ms, application-code: 30ms)
+[WebServer]  POST /api/v1/purchases/return-packages/9ef30b66-34e2-47b3-b631-743f23a009d3/events 200 in 28ms (next.js: 0.6ms, application-code: 27ms)
+[WebServer]  POST /api/v1/purchases/return-packages/0a47250e-6631-4ab1-9282-b41cd4daac1f/events 200 in 17ms (next.js: 1.6ms, application-code: 15ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 53ms (next.js: 2.0ms, application-code: 51ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 50ms (next.js: 3ms, application-code: 47ms)
+[WebServer]  POST /api/v1/purchases/return-packages/a7943159-1311-4182-9d0f-0c5453010836/events 200 in 15ms (next.js: 0.6ms, application-code: 14ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 43ms (next.js: 5ms, application-code: 38ms)
+[WebServer]  POST /api/v1/purchases/return-packages/0a47250e-6631-4ab1-9282-b41cd4daac1f/events 200 in 25ms (next.js: 2ms, application-code: 23ms)
+[WebServer]  POST /api/v1/purchases/return-packages/9ef30b66-34e2-47b3-b631-743f23a009d3/events 200 in 16ms (next.js: 1.0ms, application-code: 15ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 13ms (next.js: 0.6ms, application-code: 12ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 11ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  POST /api/v1/purchases/return-packages/0a47250e-6631-4ab1-9282-b41cd4daac1f/events 200 in 8ms (next.js: 0.9ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 7ms (next.js: 1.1ms, application-code: 6ms)
+  ✓  3 [chromium-mobile] › tests/e2e/purchase-returns.spec.mjs:116:1 › PR067, PR069, PR109, PR110, PR111, PR113: owner completes a synthetic return package checklist without fabricated eligibility (8.1s)
+[WebServer]  POST /api/v1/purchases/return-packages/9ef30b66-34e2-47b3-b631-743f23a009d3/events 200 in 11ms (next.js: 1.1ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 21ms (next.js: 0.8ms, application-code: 20ms)
+  ✓  4 [chromium-desktop] › tests/e2e/purchase-returns.spec.mjs:116:1 › PR067, PR069, PR109, PR110, PR111, PR113: owner completes a synthetic return package checklist without fabricated eligibility (8.2s)
+  ✓  1 [webkit-mobile] › tests/e2e/purchase-returns.spec.mjs:116:1 › PR067, PR069, PR109, PR110, PR111, PR113: owner completes a synthetic return package checklist without fabricated eligibility (8.2s)
+  ✓  2 [webkit-desktop] › tests/e2e/purchase-returns.spec.mjs:116:1 › PR067, PR069, PR109, PR110, PR111, PR113: owner completes a synthetic return package checklist without fabricated eligibility (8.3s)
+  4 passed (15.2s)
+[WebServer] (node:88413) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:88414) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:88428) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:88455) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:88466) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:88484) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:88482) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:88481) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:88483) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:88549) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:88583) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:88598) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:88639) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:88667) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)

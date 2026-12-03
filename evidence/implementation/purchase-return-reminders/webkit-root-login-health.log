@@ -1,0 +1,61 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --project=webkit-desktop --workers=1 --grep renders /$
+
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:89390) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:89542) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 29.5s
+[WebServer] ✓ Running next.config.ts took 13.0s
+[WebServer]
+[WebServer] ○ Compiling /login ...
+[WebServer]  GET /login 200 in 911ms (next.js: 424ms, application-code: 487ms)
+[WebServer] ○ Compiling /api/v1/bootstrap ...
+[WebServer]  POST /api/v1/bootstrap 200 in 6.8s (next.js: 853ms, application-code: 6.0s)
+[WebServer] ○ Compiling /api/auth/[...all] ...
+[WebServer] (node:91505) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 12.2s (next.js: 12.0s, application-code: 213ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 745ms (next.js: 41ms, application-code: 704ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 179ms (next.js: 1.1ms, application-code: 178ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 262ms (next.js: 0.7ms, application-code: 261ms)
+[WebServer] (node:91940) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:92652) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders / (33.6s)
+
+
+  1) [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /
+
+    Error: browserContext.newPage: Target page, context or browser has been closed
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders--webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders--webkit-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders--webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders--webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /

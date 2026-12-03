@@ -1,0 +1,9 @@
+Family OS phone app-bar refinement
+
+Synthetic browser evidence, 2026-12-01
+
+Command: $NODE26_BIN/node tools/run-e2e.mjs tests/e2e/screen-contracts.spec.ts --grep "mobile header keeps household identity" --project chromium-desktop --project webkit-desktop --project chromium-mobile --project webkit-mobile
+Result: Chromium desktop 1 passed; WebKit desktop 1 passed; Chromium mobile 1 passed; WebKit mobile 1 passed; 4/4 total, zero failures, zero skips.
+Assertions: synthetic household identity remains visible; the Family OS home link targets / and has a 44px minimum target; the breadcrumb separator and duplicate sticky route title are hidden; the app bar has no viewport overflow. At a 390px phone viewport, keyboard Tab focuses the brand link in Chromium and displays the Nova focus ring.
+Screenshot: evidence/screens/mobile-familyos-header-chromium-mobile.png; captured at 390 by 58 px and inspected.
+Data: synthetic household identity only. No live connector or household qualification is represented.

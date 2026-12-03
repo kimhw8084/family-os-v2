@@ -1,0 +1,25 @@
+✔ PL001, PL002, PL003: private household, bound single-use invite, expiry, and session revocation (10.733292ms)
+✔ PL006, PL007, PL008, PL010, PL012: private-by-default record sharing, field allowlist, scoped grant, expiry via revoke, and 404 concealment (6.013041ms)
+✔ PL003, PL010: every entity lookup rechecks active membership and session epoch (3.005208ms)
+✔ PL014, PL022: member removal transfers open action metadata and revokes the former member grants (5.534042ms)
+✔ PL079, PL086: foreign keys, scoped indexes, and append-only audit history are enforced (4.373834ms)
+✔ PL086: database files and their parent directories are owner-only, with symlink and hard-link paths rejected (6.743667ms)
+✔ PL025, PL027, PL076: optimistic commands commit event, audit and replay receipt atomically (10.352666ms)
+✔ PL009, PL018, PL019, PL020, PL021, PL022: shared action metadata does not expose its private subject (6.395292ms)
+✔ PL023, PL024: action transition history is append-only and material stale decisions conflict (3.657625ms)
+✔ PL035, PL036, PL040, PL041, PL048, PL050, PL053, PL054: source coverage is evidence backed and imports are idempotent (14.007041ms)
+✔ PL035, PL053, PL054: connector health and last success can only come from reconciled source sync evidence (5.467709ms)
+✔ PL076, PL077: leased outbox events expire safely, consumers are idempotent, and unknown versions dead-letter (3.794291ms)
+✔ PL010, PL026: event catch-up filters private subjects and strips source refs from a full-access stream (6.191666ms)
+✔ PL010, PL011, PL099: job keys deduplicate; expired leases recover; execution rechecks access before calling handlers (4.685666ms)
+✔ PL095, PL099: only internal synchronous jobs run, authorization is available at the commit point, and attempts settle once (3.60875ms)
+✔ PL099: failed internal jobs use bounded exponential retry and stop at the configured attempt limit (3.487ms)
+✔ PL099, PL100: worker health is durable and the idle worker stops cleanly (9.635875ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 140.310208

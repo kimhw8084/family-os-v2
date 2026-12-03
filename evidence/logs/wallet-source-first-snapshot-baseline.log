@@ -1,0 +1,92 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs tests/e2e/wallet-benefits.spec.mjs tests/e2e/wallet-rewards.spec.mjs --workers=1 --update-snapshots
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer] (node:60613) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:60612) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 106ms
+[WebServer] ✓ Running next.config.ts took 71ms
+
+Running 2 tests using 1 worker
+
+(node:60693) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+A snapshot doesn't exist at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-benefits.spec.mjs-snapshots/source-first-benefits-workspace-chromium-desktop-darwin.png, writing actual.
+  ✓  1 [chromium-desktop] › tests/e2e/wallet-benefits.spec.mjs:71:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed (1.9s)
+A snapshot doesn't exist at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-rewards.spec.mjs-snapshots/source-first-rewards-workspace-chromium-desktop-darwin.png, writing actual.
+  ✓  2 [chromium-desktop] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private (1.9s)
+
+  2 passed (5.9s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer] (node:60940) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:60939) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 72ms
+[WebServer] ✓ Running next.config.ts took 16ms
+
+Running 2 tests using 1 worker
+
+(node:61004) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+A snapshot doesn't exist at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-benefits.spec.mjs-snapshots/source-first-benefits-workspace-webkit-desktop-darwin.png, writing actual.
+  ✓  1 [webkit-desktop] › tests/e2e/wallet-benefits.spec.mjs:71:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed (2.3s)
+A snapshot doesn't exist at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-rewards.spec.mjs-snapshots/source-first-rewards-workspace-webkit-desktop-darwin.png, writing actual.
+  ✓  2 [webkit-desktop] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private (2.5s)
+
+  2 passed (6.3s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer] (node:61256) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:61255) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 63ms
+[WebServer] ✓ Running next.config.ts took 17ms
+
+Running 2 tests using 1 worker
+
+(node:61306) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+A snapshot doesn't exist at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-benefits.spec.mjs-snapshots/source-first-benefits-workspace-chromium-mobile-darwin.png, writing actual.
+  ✓  1 [chromium-mobile] › tests/e2e/wallet-benefits.spec.mjs:71:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed (1.8s)
+A snapshot doesn't exist at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-rewards.spec.mjs-snapshots/source-first-rewards-workspace-chromium-mobile-darwin.png, writing actual.
+  ✓  2 [chromium-mobile] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private (2.6s)
+
+  2 passed (5.9s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer] (node:61520) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:61519) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 70ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 2 tests using 1 worker
+
+(node:61524) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+A snapshot doesn't exist at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-benefits.spec.mjs-snapshots/source-first-benefits-workspace-webkit-mobile-darwin.png, writing actual.
+  ✓  1 [webkit-mobile] › tests/e2e/wallet-benefits.spec.mjs:71:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed (1.9s)
+A snapshot doesn't exist at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-rewards.spec.mjs-snapshots/source-first-rewards-workspace-webkit-mobile-darwin.png, writing actual.
+  ✓  2 [webkit-mobile] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private (2.8s)
+
+  2 passed (6.2s)

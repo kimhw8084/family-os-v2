@@ -1,0 +1,170 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --project=webkit-desktop --grep Family OS screen contracts
+
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:49737) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:49810) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 1093ms
+[WebServer] ✓ Running next.config.ts took 90ms
+[WebServer]
+[WebServer] ○ Compiling / ...
+[WebServer]  GET / 307 in 22.0s (next.js: 788ms, application-code: 21.2s)
+[WebServer] ✓ Finished filesystem cache database compaction in 17.5s
+[WebServer]  GET /login 200 in 24ms (next.js: 4ms, application-code: 20ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 372ms (next.js: 80ms, application-code: 292ms)
+[WebServer] (node:50753) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 3.9s (next.js: 3.3s, application-code: 512ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 79ms (next.js: 4ms, application-code: 76ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 117ms (next.js: 2.0ms, application-code: 115ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 123ms (next.js: 5ms, application-code: 117ms)
+[WebServer] (node:50857) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 61 tests using 6 workers
+
+(node:50930) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50929) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50926) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50928) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50927) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50931) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]
+  ✘   4 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /actions (42.2s)
+  ✘   1 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /calendar (39.1s)
+  ✘   3 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders / (39.0s)
+  ✘   6 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /orders/synthetic-order (41.9s)
+  ✘   2 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /orders (39.0s)
+  ✘   5 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /inbox (39.2s)
+
+
+  1) [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /
+
+    Test timeout of 30000ms exceeded while setting up "page".
+
+    Error: browserContext.newPage: Target page, context or browser has been closed
+
+    Error Context: evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders--webkit-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders--webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders--webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /actions
+
+    Test timeout of 30000ms exceeded while setting up "page".
+
+    Error: browserContext.newPage: Target page, context or browser has been closed
+
+    Error Context: evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders-actions-webkit-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders-actions-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders-actions-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /calendar
+
+    Test timeout of 30000ms exceeded while setting up "page".
+
+    Error: browserContext.newPage: Target page, context or browser has been closed
+
+    Error Context: evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders-calendar-webkit-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders-calendar-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders-calendar-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /inbox
+
+    Test timeout of 30000ms exceeded while setting up "page".
+
+    Error: browserContext.newPage: Target page, context or browser has been closed
+
+    Error: browserContext.close: Test timeout of 30000ms exceeded.
+    Browser logs:
+
+    <launching> $OWNER_HOME/Library/Caches/ms-playwright/webkit-2388/pw_run.sh --inspector-pipe --headless --no-startup-window
+    <launched> pid=51080
+    [pid=51080] <gracefully close start>
+    [pid=51080] <process did exit: exitCode=0, signal=null>
+    [pid=51080] starting temporary directories cleanup
+
+    Error Context: evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders-inbox-webkit-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders-inbox-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders-inbox-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /orders
+
+    Test timeout of 30000ms exceeded while setting up "page".
+
+    Error: browserContext.newPage: Target page, context or browser has been closed
+
+    Error Context: evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders-orders-webkit-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders-orders-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders-orders-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /orders/synthetic-order
+
+    Test timeout of 30000ms exceeded while setting up "page".
+
+    Error: browserContext.newPage: Target page, context or browser has been closed
+
+    Error Context: evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-aabda-ders-orders-synthetic-order-webkit-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-aabda-ders-orders-synthetic-order-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-aabda-ders-orders-synthetic-order-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6 failed
+    [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /
+    [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /actions
+    [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /calendar
+    [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /inbox
+    [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /orders
+    [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /orders/synthetic-order
+  55 did not run

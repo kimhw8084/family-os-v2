@@ -1,0 +1,83 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --project=webkit-desktop --workers=1 --grep renders /$
+
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:63304) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:63346) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 571ms
+[WebServer] ✓ Running next.config.ts took 188ms
+[WebServer]
+[WebServer] ○ Compiling / ...
+[WebServer]  GET / 307 in 5.4s (next.js: 800ms, application-code: 4.6s)
+[WebServer]  GET /login 200 in 910ms (next.js: 226ms, application-code: 684ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 605ms (next.js: 160ms, application-code: 446ms)
+[WebServer] (node:63919) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 6.0s (next.js: 5.7s, application-code: 369ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 87ms (next.js: 3ms, application-code: 84ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 187ms (next.js: 0.5ms, application-code: 186ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 223ms (next.js: 0.5ms, application-code: 222ms)
+[WebServer] (node:64104) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:64328) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 200 in 1132ms (next.js: 257ms, application-code: 876ms)
+[WebServer] ○ Compiling /manifest.webmanifest ...
+[WebServer]  GET /manifest.webmanifest 200 in 1198ms (next.js: 1003ms, application-code: 195ms)
+  ✘  1 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders / (42.5s)
+
+
+  1) [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /
+
+    Test timeout of 30000ms exceeded.
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator: locator('#main-content')
+    Expected: "true"
+    Error: Test timeout of 30000ms exceeded.
+
+    Call log:
+      - Expect "toHaveAttribute" locator('#main-content') with timeout 5000ms
+      - waiting for locator('#main-content')
+
+
+      56 |       const response = await page.goto(route, { waitUntil: "domcontentloaded" });
+      57 |       expect(response?.status()).toBe(200);
+    > 58 |       await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+         |                                                   ^
+      59 |       await expect(page.locator("#main-content h1")).toBeVisible();
+      60 |       await expect(page.getByText(/^Loading\b.*…$/)).toHaveCount(0);
+      61 |       await expectSurfaceState(page, route);
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:58:51
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders--webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders--webkit-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders--webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-screen-contracts-renders--webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /

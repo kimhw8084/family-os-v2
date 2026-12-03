@@ -1,0 +1,120 @@
+> NEXT_TELEMETRY_DISABLED=1 next build apps/web
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.ts took 54ms
+  Creating an optimized production build ...
+✓ Compiled successfully in 1819ms
+  Running TypeScript ...
+  Finished TypeScript in 2.2s ...
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/8) ...
+  Generating static pages using 11 workers (2/8)
+  Generating static pages using 11 workers (4/8)
+  Generating static pages using 11 workers (6/8)
+✓ Generating static pages using 11 workers (8/8) in 100ms
+  Finalizing page optimization ...
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ƒ /[...segments]
+├ ƒ /api/auth/[...all]
+├ ƒ /api/v1/bootstrap
+├ ƒ /api/v1/imports
+├ ƒ /api/v1/imports/[batchId]/preview
+├ ƒ /api/v1/imports/[batchId]/scan
+├ ƒ /api/v1/purchases/items/[itemRef]/decision
+├ ƒ /api/v1/purchases/orders/[orderRef]/confirm
+├ ƒ /api/v1/purchases/reviews
+├ ƒ /api/v1/purchases/reviews/[reviewRef]
+├ ƒ /api/v1/session
+├ ƒ /api/v1/wallet/records
+├ ƒ /api/v1/wallet/records/[recordRef]
+├ ○ /apple-icon.png
+├ ○ /icon.svg
+├ ○ /join
+├ ○ /login
+├ ○ /manifest.webmanifest
+├ ƒ /select-household
+└ ○ /setup
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+Turbopack build encountered 3 warnings:
+./packages/platform/artifacts/clamav.mjs:26:22
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m24 |[0m   [36mconst[0m binary = environment.[33mFAMILY_OS_CLAMSCAN_PATH[0m?.trim() || [32m'clamscan'[0m;
+  [90m25 |[0m   [36mconst[0m childEnvironment = { [33mPATH[0m: environment.[33mPATH[0m || process.env.[33mPATH[0m || [32m''[0m };
+[33m[1m>[0m [90m26 |[0m   [36mconst[0m versionRun = spawn(binary, [[32m'--version'[0m], {
+  [90m   |[0m                      [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[33m[1m>[0m [90m27 |[0m     encoding: [32m'utf8'[0m, timeout: [35m5[0m_000, maxBuffer: [35m8[0m_192, windowsHide: [36mtrue[0m, shell: [36mfalse[0m, e...
+  [90m   |[0m [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[33m[1m>[0m [90m28 |[0m   });
+  [90m   |[0m [33m[1m^^^^[0m
+  [90m29 |[0m   [36mif[0m (versionRun.error || versionRun.status !== [35m0[0m) [36mreturn[0m failed([32m'scanner_unavailable'[0m);
+  [90m30 |[0m   [36mconst[0m versions = parseVersion(versionRun.stdout || versionRun.stderr, now());
+  [90m31 |[0m   [36mif[0m (!versions) [36mreturn[0m failed([32m'signature_database_stale_or_unrecognized'[0m);
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: child_process.spawnSync(/*turbopackIgnore: true*/ ...), or
+- remove them.
+Import trace:
+  App Route:
+    ./packages/platform/artifacts/clamav.mjs
+    ./apps/web/lib/import-http.ts
+    ./apps/web/app/api/v1/imports/[batchId]/scan/route.ts
+./packages/platform/artifacts/clamav.mjs:33:19
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m31 |[0m   [36mif[0m (!versions) [36mreturn[0m failed([32m'signature_database_stale_or_unrecognized'[0m);
+  [90m32 |[0m
+[33m[1m>[0m [90m33 |[0m   [36mconst[0m scanRun = spawn(binary, [[32m'--no-summary'[0m, [32m'--official-db-only=yes'[0m, [32m'-'[0m], {
+  [90m   |[0m                   [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[33m[1m>[0m [90m34 |[0m     input: [33mBuffer[0m.[36mfrom[0m(bytes), encoding: [32m'utf8'[0m, timeout: [33mMAX_SCAN_MS[0m, maxBuffer: [35m65[0m_536, ...
+  [90m   |[0m [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[33m[1m>[0m [90m35 |[0m     shell: [36mfalse[0m, env: childEnvironment,
+  [90m   |[0m [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[33m[1m>[0m [90m36 |[0m   });
+  [90m   |[0m [33m[1m^^^^[0m
+  [90m37 |[0m   [36mconst[0m output = [32m`[0m${scanRun.stdout || [32m''[0m[32m}\n[0m${scanRun.stderr || [32m''[0m[32m}`[0m;
+  [90m38 |[0m   [36mif[0m (scanRun.error?.code === [32m'ETIMEDOUT'[0m) [36mreturn[0m failed([32m'scanner_timeout'[0m, versions.engin...
+  [90m39 |[0m   [36mif[0m (scanRun.error || [35m/(?:ERROR|size limit exceeded|skipped)/i[0m.test(output)) [36mreturn[0m faile..[32m.[0m
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: child_process.spawnSync(/*turbopackIgnore: true*/ ...), or
+- remove them.
+Import trace:
+  App Route:
+    ./packages/platform/artifacts/clamav.mjs
+    ./apps/web/lib/import-http.ts
+    ./apps/web/app/api/v1/imports/[batchId]/scan/route.ts
+./packages/platform/artifacts/index.mjs:245:20
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m243 |[0m ...serialized;
+  [90m244 |[0m ...{
+[33m[1m>[0m [90m245 |[0m ...scriptor = openSync(filePath, fsConstants.[33mO_RDONLY[0m | fsConstants.[33mO_NOFOLLOW[0m);
+  [90m    |[0m               [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m246 |[0m ...[36mnst[0m opened = fstatSync(descriptor);
+  [90m247 |[0m ... (!opened.isFile() || opened.nlink !== [35m1[0m || opened.uid !== process.getuid() || (opened...
+  [90m248 |[0m ...[36mthrow[0m [36mnew[0m [33mArtifactStoreError[0m([32m'artifact_file_unsafe'[0m);
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.openSync(/*turbopackIgnore: true*/ ...), or
+- remove them.
+Import traces:
+  App Route:
+    ./packages/platform/artifacts/index.mjs
+    ./apps/web/lib/runtime.mjs
+    ./apps/web/app/api/v1/wallet/records/[recordRef]/route.ts
+  Server Component:
+    ./packages/platform/artifacts/index.mjs
+    ./apps/web/lib/runtime.mjs
+    ./apps/web/app/(private)/layout.tsx

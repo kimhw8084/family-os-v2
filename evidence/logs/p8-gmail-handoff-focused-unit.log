@@ -1,0 +1,61 @@
+✔ T-PL-FI-001: CSV rows use explicit column mappings, exact minor units, row provenance, and unknown coverage (2.867583ms)
+✔ T-PL-FI-002: missing or malformed CSV evidence remains unknown and unsupported locale dates are rejected (0.247833ms)
+✔ T-PL-FI-003: malformed, duplicate-header, and excessive CSV inputs fail with safe codes (31.377125ms)
+✔ T-PL-FI-004: OFX and QFX parsing preserves exact signed amounts and hashes source transaction IDs (2.247416ms)
+✔ T-PL-FI-005: OFX with unrecognized dates or absent currency never substitutes a date or zero amount (0.174584ms)
+✔ T-PL-FI-006: duplicated OFX FITID within one file is not counted twice and conflicts stay visible (0.211ms)
+✔ T-PL-FI-007: EML extracts only narrow preview facts and never authenticates sender headers (2.719083ms)
+✔ T-PL-AMZ-ITEMS-01 PR002, PR022, PR028: authorized Amazon order confirmation rows keep item facts sourced and return gaps unknown (2.17125ms)
+✔ T-PL-AMZ-ITEMS-02 PR002, PR028: spoofed sender, template drift, malformed rows and arrival estimates stay unknown (0.695292ms)
+✔ T-PL-AMZ-HANDOFF-01 PR002, PR022, PR028: Gmail review conversion rebinds provenance and allocates exact cents without inventing quantity (0.627083ms)
+✔ T-PL092-AMZ-RETENTION-01: credential/payment fields, full PAN, and uninspected attachments cannot be retained (1.145542ms)
+✔ T-PL-FI-008: EML HTML scripts and remote resources are never executed or returned (0.510042ms)
+✔ T-PL-FI-009: PDF text rows need explicit interpretation and produce sourced candidates only (38.529166ms)
+✔ T-PL-FI-010: scanned or unfamiliar PDFs remain review-only instead of becoming empty confirmed statements (1.660167ms)
+✔ T-PL-FI-011: unsupported inputs are routed to owner review with no invented fields (0.106708ms)
+✔ T-PL-FI-012: import functions require safe source evidence metadata and supported format selection (1.048959ms)
+✔ T-PL-FI-013: ISO currency minor-unit scales are deterministic and excess decimals remain unknown (1.066833ms)
+✔ T-PL093-GMAIL-OAUTH-01 PL038, PL093: owner config, explicit consent and owner role gate OAuth before any connector row exists (21.924875ms)
+✔ T-PL093-GMAIL-DISCLOSURE-02 PL038, PL093: a superseded disclosure blocks callback exchange and background mailbox polling (23.401417ms)
+✔ T-PL093-GMAIL-OAUTH-02 PL038, PL093: state cookie, PKCE, one-time callback and exact gmail.readonly scope protect encrypted tokens (18.3845ms)
+✔ T-PL038-GMAIL-INGEST-01 PL036, PL038, PL093, PR002, PR022, PR028: authorized Amazon item candidates persist privately and stay idempotent (27.229417ms)
+✔ T-PL036-GMAIL-INBOX-01 PL036: imported email review history uses owner-scoped stable keyset pages (25.518083ms)
+✔ T-PL093-GMAIL-OAUTH-03 PL093: an invalid refresh grant clears local OAuth state and requests owner reauthorization (18.2935ms)
+✔ T-PL093-GMAIL-OAUTH-04 PL038, PL093: explicit revoke clears local tokens, disables polling and records provider outcome (17.6525ms)
+✔ T-PL093-GMAIL-OAUTH-07 PL093: provider revocation is retry-safe while local access stops immediately (19.078542ms)
+✔ T-PL093-GMAIL-OAUTH-05 PL038, PL093: widened scopes are rejected and provider grant is revoked without persisting a token (16.26225ms)
+✔ T-PL093-GMAIL-OAUTH-06 PL093: encrypted payload context mismatch, expired state and poll bounds fail closed (15.609583ms)
+✔ T-PL093-GMAIL-OAUTH-08 PL093: oversized token response is bounded before JSON parsing or token persistence (15.767458ms)
+✔ T-PL-AMZ-HANDOFF-02 PR002, PR022, PR028, PL093: owner action re-fetches exact Gmail source, encrypts/scans it, and creates idempotent pending purchase review (36.304458ms)
+✔ T-PL-AMZ-HANDOFF-05 PR002, PR022, PL093: consent revoked during review encryption is rechecked inside the commit transaction (29.334875ms)
+✔ T-PL-AMZ-HANDOFF-03 PR002, PR022, PL093: failed local scan keeps encrypted evidence blocked and creates no purchase review (26.691542ms)
+✔ T-PL-AMZ-HANDOFF-06 PR002, PR022, PL092: credential-bearing Gmail source is rejected before artifact storage (20.473167ms)
+✔ T-PL-AMZ-HANDOFF-04 PR002, PR022, PL093: consent revoked during exact Gmail re-fetch blocks artifact capture (20.297917ms)
+(node:99312) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://$OWNER_HOME/.codex/worktrees/familyos-wallet-purchase-effects/family-os/apps/web/lib/purchase-refund-http.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to $OWNER_HOME/.codex/worktrees/familyos-wallet-purchase-effects/family-os/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ PR022 — same clean source hash creates one owner-private import review with encrypted observations and explicit stale/unknown provenance (29.10525ms)
+✔ PR009 / PR010 / PR026 / Q7 — stable owner-scoped keyset pages traverse 10,000 orders and 50,000 unit observations without truncation (4101.806334ms)
+ℹ synthetic persisted AES-GCM import + complete order traversal: 3591ms on v26.13.0; normalized serialized payload=5735192 bytes
+✔ PR022 / PL086 — purchase repository stores real AES-GCM envelopes and binds decryption to owner, household, record, and purpose (20.730083ms)
+✔ PR035 / PR063 / PR066 — owner confirms an order, records a versioned one-unit decision, and prepares an internal return intent only (19.163834ms)
+✔ PR022 — reject malformed provenance and do not accept artifacts outside the active owner household scope (16.3445ms)
+✔ PR022 — refuse credential and raw QR/label fields before persistence (15.86225ms)
+✔ PR035 — order rejection reason is encrypted and child item decisions stay blocked until owner confirmation (16.181916ms)
+✔ PR067 / PR069 / PR070 — persist owner-reported merchant options and versioned explicit method selection (20.010666ms)
+✔ PR109 / PR110 / PR111 / PR113 / PR124 — package checklist, receipt reference, and tracking correction stay owner-asserted (21.940917ms)
+✔ PR098 / PR101 / PR104 — trip assignment requires explicit sharing, infeasible routes stay unknown, and Return Mode rechecks the exact private artifact expiry/retention (35.911167ms)
+✔ PR126 / PR127 / PR135 — owner refund expectation is encrypted, idempotent, and keeps merchant and bank timing unknown (20.294875ms)
+✔ PR128 / PR130 / PR134 / CX003 — owner-posted partial refund needs evidence, source identity stays private, and replay does not double count (35.35725ms)
+✔ PR131 / PR133 / PR149 — duplicate source transactions are disputed; full advance refund reversal reopens the amount (25.919125ms)
+✔ PR133 — a partial linked reversal remains disputed until its allocation is evidenced (20.677459ms)
+✔ PR126 / PR130 — authenticated refund routes are no-store, same-origin, and hide another owner’s records (18.639667ms)
+ℹ tests 48
+ℹ suites 0
+ℹ pass 48
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4679.650958

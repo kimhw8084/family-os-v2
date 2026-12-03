@@ -1,0 +1,38 @@
+✔ T-PL093-GMAIL-OAUTH-01 PL038, PL093: owner config, explicit consent and owner role gate OAuth before any connector row exists (159.669292ms)
+✔ T-PL093-GMAIL-DISCLOSURE-02 PL038, PL093: a superseded disclosure blocks callback exchange and background mailbox polling (152.372833ms)
+✔ T-PL093-GMAIL-OAUTH-02 PL038, PL093: state cookie, PKCE, one-time callback and exact gmail.readonly scope protect encrypted tokens (142.1395ms)
+✔ T-PL053: Gmail source health separates the last attempt from the last successful read and never promotes coverage (163.253584ms)
+✔ T-PL040-GMAIL-SOURCE-01 PL040: private import preserves provider timestamp, raw hash, message origin, and encrypted attachment fingerprint (77.012708ms)
+✔ T-PL040-GMAIL-SOURCE-02 PL040: missing or invalid provider timestamps stay unknown instead of using the email Date header (288.201125ms)
+✔ T-PL038-GMAIL-INGEST-01 PL036, PL038, PL093, PR002, PR022, PR028: authorized Amazon item candidates persist privately and stay idempotent (119.143084ms)
+✔ T-PL039-GMAIL-CURSOR-01 PL039: independent bounded backfill advances to overlap-safe incremental search without duplicate reviews (140.691ms)
+✔ T-PL039-GMAIL-CURSOR-02 PL039: legacy in-flight cursor drains safely then replays a full backfill before enabling incrementals (66.385875ms)
+✔ T-PL039-GMAIL-CURSOR-03 PL039: concurrent owner connectors retain separate queries, cursors, and private imports (66.032083ms)
+✔ T-PL038-GMAIL-AUTO-01 PR002, PR022, PR028: explicit automation consent creates encrypted, scanned, owner-private pending order reviews (69.066167ms)
+✔ T-PL038-GMAIL-AUTO-03 PR002, PR004, PL038: transient local scan failure retries the exact Gmail message automatically with bounded backoff (56.923334ms)
+✔ T-PL038-GMAIL-AUTO-05 PR002, PL038: a changed provider message cannot inherit a prior automatic retry or review (63.8235ms)
+✔ T-PL038-GMAIL-AUTO-06 PL038: automatic review retry stops after six persisted attempts and leaves owner fallback available (70.969792ms)
+✔ T-PL038-GMAIL-AUTO-04 PL038, PL093: revoking the authorized source pauses queued retries immediately (55.69575ms)
+✔ T-PL038-GMAIL-AUTO-02 PL092, PR002, PR022: automatic ingestion rejects sensitive mail before any retained artifact or purchase review (45.943042ms)
+✔ T-PR004-GMAIL-AUTO-EVENT-01 PL043, PL045, PR004, PR022, PR028: opted-in lifecycle email evidence is captured once without asserting merchant or purchase state (62.604625ms)
+✔ T-PR004-GMAIL-CORRELATION-01 PL043, PR004, PR022, PR028: clean lifecycle evidence links only to one exact same-mailbox order and stays unverified (67.046875ms)
+✔ T-PL036-GMAIL-INBOX-01 PL036: imported email review history uses owner-scoped stable keyset pages (47.805666ms)
+✔ T-PL093-GMAIL-OAUTH-03 PL093: an invalid refresh grant clears local OAuth state and requests owner reauthorization (42.058875ms)
+✔ T-PL093-GMAIL-OAUTH-04 PL038, PL093: explicit revoke clears local tokens, disables polling and records provider outcome (40.773125ms)
+✔ T-PL093-GMAIL-OAUTH-07 PL093: provider revocation is retry-safe while local access stops immediately (42.521917ms)
+✔ T-PL093-GMAIL-OAUTH-05 PL038, PL093: widened scopes are rejected and provider grant is revoked without persisting a token (40.996916ms)
+✔ T-PL093-GMAIL-OAUTH-06 PL093: encrypted payload context mismatch, expired state and poll bounds fail closed (40.00125ms)
+✔ T-PL093-GMAIL-OAUTH-08 PL093: oversized token response is bounded before JSON parsing or token persistence (37.60175ms)
+✔ T-PL-AMZ-HANDOFF-02 PR002, PR022, PR028, PL093: owner action re-fetches exact Gmail source, encrypts/scans it, and creates idempotent pending purchase review (55.98325ms)
+✔ T-PL-AMZ-HANDOFF-05 PR002, PR022, PL093: consent revoked during review encryption is rechecked inside the commit transaction (48.988167ms)
+✔ T-PL-AMZ-HANDOFF-03 PR002, PR022, PL093: failed local scan keeps encrypted evidence blocked and creates no purchase review (49.941958ms)
+✔ T-PL-AMZ-HANDOFF-06 PR002, PR022, PL092: credential-bearing Gmail source is rejected before artifact storage (43.3215ms)
+✔ T-PL-AMZ-HANDOFF-04 PR002, PR022, PL093: consent revoked during exact Gmail re-fetch blocks artifact capture (42.972084ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2811.408667

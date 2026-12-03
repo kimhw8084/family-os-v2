@@ -1,0 +1,1970 @@
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:13973) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:13976) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 155ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer] (node:13985) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 374ms (next.js: 97ms, application-code: 277ms)
+[WebServer]  GET /login 200 in 18ms (next.js: 2ms, application-code: 16ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 152ms (next.js: 63ms, application-code: 89ms)
+[WebServer] (node:13990) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 571ms (next.js: 519ms, application-code: 53ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 52ms (next.js: 1.6ms, application-code: 50ms)
+[WebServer] (node:13991) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 49ms (next.js: 0.4ms, application-code: 49ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 48ms (next.js: 0.4ms, application-code: 48ms)
+
+Running 53 tests using 1 worker
+
+(node:13992) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/actions 200 in 15ms (next.js: 10ms, application-code: 5ms)
+[WebServer]  GET /api/v1/calendar 200 in 17ms (next.js: 9ms, application-code: 8ms)
+[WebServer]  GET /api/v1/actions 401 in 2.0ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer]  GET /api/v1/calendar 401 in 1.9ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer] (node:13999) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/actions/c41c91f5-2d00-4e48-bdd7-3eda2fc2e807/transition 401 in 510ms (next.js: 507ms, application-code: 3ms)
+[WebServer]  GET /actions 200 in 24ms (next.js: 1.9ms, application-code: 22ms)
+[WebServer]  GET /api/v1/actions 200 in 6ms (next.js: 0.7ms, application-code: 5ms)
+[WebServer]  GET /api/v1/actions 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /calendar 200 in 22ms (next.js: 2ms, application-code: 20ms)
+[WebServer]  GET /api/v1/calendar 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/calendar 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+  ✓   1 [chromium-desktop] › tests/e2e/actions-calendar.spec.ts:6:1 › PL017-PL020, PL031-PL032, PL056-PL058, PL070: scoped action and calendar screens load on every browser surface (1.3s)
+[WebServer]  GET / 200 in 18ms (next.js: 0.3ms, application-code: 18ms)
+  ✓   2 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders / (843ms)
+[WebServer]  GET /actions 200 in 18ms (next.js: 0.5ms, application-code: 18ms)
+[WebServer]  GET /api/v1/actions 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/actions 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✓   3 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /actions (857ms)
+[WebServer]  GET /calendar 200 in 17ms (next.js: 0.3ms, application-code: 17ms)
+[WebServer]  GET /api/v1/calendar 200 in 7ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /api/v1/calendar 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+  ✓   4 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /calendar (849ms)
+[WebServer] (node:14022) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 292ms (next.js: 271ms, application-code: 20ms)
+[WebServer]  GET /api/v1/imports 200 in 15ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/imports 200 in 2ms (next.js: 0.3ms, application-code: 1.8ms)
+  ✓   5 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /inbox (1.2s)
+[WebServer]  GET /orders 200 in 23ms (next.js: 1.8ms, application-code: 21ms)
+[WebServer] (node:14037) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 17ms (next.js: 11ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+  ✓   6 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /orders (902ms)
+[WebServer]  GET /orders/synthetic-order 200 in 22ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer] (node:14042) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   7 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /orders/synthetic-order (846ms)
+[WebServer]  GET /decisions 200 in 21ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer] (node:14066) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   8 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /decisions (835ms)
+[WebServer]  GET /returns 200 in 20ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer] (node:14071) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/returns 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+  ✓   9 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns (917ms)
+[WebServer]  GET /returns/synthetic-return 200 in 20ms (next.js: 1.6ms, application-code: 18ms)
+[WebServer] (node:14078) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  10 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/synthetic-return (858ms)
+[WebServer]  GET /returns/trips 200 in 20ms (next.js: 1.9ms, application-code: 18ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 15ms (next.js: 9ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+  ✓  11 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/trips (897ms)
+[WebServer] (node:14088) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 286ms (next.js: 263ms, application-code: 23ms)
+  ✘  12 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/trips/synthetic-trip/mode (608ms)
+(node:14090) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /refunds 200 in 21ms (next.js: 2.0ms, application-code: 20ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 17ms (next.js: 9ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+  ✓  13 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /refunds (1.0s)
+[WebServer]  GET /exceptions 200 in 20ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer] (node:14104) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  14 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /exceptions (839ms)
+[WebServer]  GET /purchases/history 200 in 19ms (next.js: 1.3ms, application-code: 18ms)
+[WebServer] (node:14124) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  15 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /purchases/history (837ms)
+[WebServer]  GET /purchases/analytics 200 in 25ms (next.js: 1.5ms, application-code: 23ms)
+[WebServer] (node:14275) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  16 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /purchases/analytics (857ms)
+[WebServer]  GET /integrations 200 in 22ms (next.js: 1.4ms, application-code: 20ms)
+[WebServer] (node:14395) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 32ms (next.js: 11ms, application-code: 21ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 18ms (next.js: 10ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+  ✓  17 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /integrations (931ms)
+[WebServer]  GET /household 200 in 23ms (next.js: 1.6ms, application-code: 21ms)
+[WebServer] (node:14544) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/household 200 in 17ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  GET /api/v1/household 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+  ✓  18 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /household (942ms)
+[WebServer]  GET /search 200 in 25ms (next.js: 1.5ms, application-code: 23ms)
+[WebServer] (node:14726) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  19 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /search (844ms)
+[WebServer]  GET /wallet/today 200 in 22ms (next.js: 1.6ms, application-code: 21ms)
+[WebServer] (node:14838) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  20 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/today (837ms)
+[WebServer]  GET /wallet 200 in 22ms (next.js: 1.5ms, application-code: 21ms)
+[WebServer] (node:15006) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 17ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+  ✓  21 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet (942ms)
+[WebServer]  GET /wallet/bonuses 200 in 23ms (next.js: 1.6ms, application-code: 22ms)
+[WebServer] (node:15173) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 8ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 17ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+  ✓  22 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/bonuses (917ms)
+[WebServer]  GET /wallet/calendar 200 in 28ms (next.js: 1.7ms, application-code: 26ms)
+[WebServer] (node:15304) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  23 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/calendar (835ms)
+[WebServer]  GET /wallet/roadmap 200 in 22ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer] (node:15449) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  24 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/roadmap (833ms)
+[WebServer]  GET /wallet/analytics 200 in 22ms (next.js: 1.6ms, application-code: 21ms)
+[WebServer] (node:15607) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 20ms (next.js: 11ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 5ms (next.js: 0.6ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+  ✓  25 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/analytics (920ms)
+[WebServer]  GET /wallet/offers 200 in 22ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer] (node:15780) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  26 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/offers (840ms)
+[WebServer]  GET /wallet/rewards 200 in 25ms (next.js: 2ms, application-code: 23ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 16ms (next.js: 11ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+  ✓  27 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/rewards (896ms)
+[WebServer]  GET /wallet/members/synthetic-member 200 in 21ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer] (node:16001) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  28 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/members/synthetic-member (833ms)
+[WebServer]  GET /wallet/synthetic-card 200 in 21ms (next.js: 1.4ms, application-code: 19ms)
+[WebServer] (node:16087) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  29 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/synthetic-card (836ms)
+[WebServer]  GET /wallet/benefits 200 in 28ms (next.js: 1.6ms, application-code: 26ms)
+[WebServer] (node:16129) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 9ms (next.js: 1.0ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 66ms (next.js: 30ms, application-code: 36ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 25ms (next.js: 13ms, application-code: 12ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 8ms (next.js: 0.8ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 6ms (next.js: 0.5ms, application-code: 5ms)
+  ✓  30 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/benefits (996ms)
+[WebServer]  GET /wallet/expirations 200 in 25ms (next.js: 1.5ms, application-code: 23ms)
+[WebServer] (node:16203) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  31 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/expirations (789ms)
+[WebServer]  GET /wallet/renewals 200 in 25ms (next.js: 2ms, application-code: 22ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 2ms (next.js: 0.3ms, application-code: 1.9ms)
+  ✓  32 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/renewals (908ms)
+[WebServer]  GET /wallet/closure 200 in 23ms (next.js: 1.6ms, application-code: 21ms)
+[WebServer] (node:16311) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/closure 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+  ✓  33 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/closure (965ms)
+[WebServer]  GET /wallet/eligibility 200 in 24ms (next.js: 2ms, application-code: 22ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 2ms (next.js: 0.3ms, application-code: 2.0ms)
+  ✓  34 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/eligibility (923ms)
+[WebServer]  GET /wallet/gift-wallet 200 in 22ms (next.js: 1.7ms, application-code: 20ms)
+[WebServer] (node:16447) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  35 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/gift-wallet (835ms)
+[WebServer]  GET /wallet/subscriptions 200 in 21ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer] (node:16508) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  36 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/subscriptions (831ms)
+[WebServer]  GET /wallet/claims 200 in 20ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer] (node:16556) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  37 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/claims (813ms)
+[WebServer]  GET /wallet/payments 200 in 23ms (next.js: 1.4ms, application-code: 22ms)
+[WebServer] (node:16618) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  38 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/payments (825ms)
+[WebServer]  GET /wallet/bank-bonuses 200 in 22ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer] (node:16680) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  39 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/bank-bonuses (828ms)
+[WebServer]  GET /wallet/transactions 200 in 20ms (next.js: 1.4ms, application-code: 19ms)
+[WebServer] (node:16729) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  40 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/transactions (819ms)
+[WebServer]  GET /wallet/offer-history 200 in 21ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer] (node:16792) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  41 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/offer-history (781ms)
+[WebServer]  GET /wallet/losses 200 in 20ms (next.js: 1.4ms, application-code: 19ms)
+[WebServer] (node:16852) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  42 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/losses (834ms)
+[WebServer]  GET /wallet/actions 200 in 20ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer] (node:16863) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  43 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/actions (822ms)
+[WebServer]  GET /wallet/sources 200 in 38ms (next.js: 3ms, application-code: 35ms)
+[WebServer] (node:16873) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  44 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/sources (851ms)
+[WebServer]  GET /wallet/concierge 200 in 19ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer] (node:16879) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  45 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/concierge (796ms)
+[WebServer]  GET /wallet/settings 200 in 20ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer] (node:16883) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  46 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/settings (816ms)
+[WebServer]  GET / 200 in 19ms (next.js: 0.4ms, application-code: 19ms)
+  ✓  47 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:36:3 › Family OS screen contracts › overview has no made-up financial amounts and shows an honest empty state (354ms)
+[WebServer]  GET / 200 in 18ms (next.js: 0.3ms, application-code: 18ms)
+[WebServer]  GET /returns 200 in 9ms (next.js: 2ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:16893) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  48 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:45:3 › Family OS screen contracts › mobile More opens the route list and closes after navigation (515ms)
+[WebServer]  GET / 200 in 19ms (next.js: 0.3ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 10ms (next.js: 7ms, application-code: 3ms)
+  ✓  49 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:57:3 › Family OS screen contracts › PWA manifest and service worker expose only public shell assets (337ms)
+[WebServer]  GET / 200 in 19ms (next.js: 0.4ms, application-code: 19ms)
+[WebServer]  GET / 200 in 18ms (next.js: 0.3ms, application-code: 18ms)
+  ✓  50 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:91:3 › Family OS screen contracts › offline navigation shows a generic private-data-unavailable page (495ms)
+[WebServer]  GET / 200 in 18ms (next.js: 0.4ms, application-code: 18ms)
+[WebServer]  GET /orders 200 in 20ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer] (node:16963) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 7ms (next.js: 1.1ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 24ms (next.js: 1.5ms, application-code: 23ms)
+[WebServer] (node:16967) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  51 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:107:3 › Family OS screen contracts › overview and sensitive-action pages have no serious or critical axe violations (1.5s)
+[WebServer]  GET / 200 in 18ms (next.js: 0.3ms, application-code: 17ms)
+[WebServer]  GET /actions 200 in 19ms (next.js: 0.4ms, application-code: 18ms)
+[WebServer]  GET /api/v1/actions 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/actions 200 in 2ms (next.js: 0.3ms, application-code: 2.0ms)
+[WebServer]  GET /calendar 200 in 18ms (next.js: 0.4ms, application-code: 18ms)
+[WebServer]  GET /api/v1/calendar 200 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/calendar 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /inbox 200 in 24ms (next.js: 1.9ms, application-code: 23ms)
+[WebServer] (node:16979) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/imports 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/imports 200 in 2ms (next.js: 0.3ms, application-code: 2.0ms)
+[WebServer]  GET /orders 200 in 20ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer] (node:16985) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /orders/synthetic-order 200 in 22ms (next.js: 1.8ms, application-code: 20ms)
+[WebServer] (node:16992) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /decisions 200 in 22ms (next.js: 1.7ms, application-code: 20ms)
+[WebServer] (node:16994) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /returns 200 in 23ms (next.js: 1.6ms, application-code: 22ms)
+[WebServer] (node:16999) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/returns 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 2ms (next.js: 0.2ms, application-code: 1.8ms)
+[WebServer]  GET /returns/synthetic-return 200 in 20ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer] (node:17001) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /returns/trips 200 in 21ms (next.js: 0.4ms, application-code: 21ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 5ms (next.js: 0.7ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 22ms (next.js: 1.5ms, application-code: 21ms)
+[WebServer] (node:17010) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  52 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:115:3 › Family OS screen contracts › captures all required screen shells for this browser and viewport (7.4s)
+(node:17019) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  POST /api/v1/wallet/benefits 422 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/benefits 400 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /wallet/benefits 200 in 20ms (next.js: 1.3ms, application-code: 18ms)
+[WebServer] (node:17025) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 8ms (next.js: 0.5ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 13ms (next.js: 0.7ms, application-code: 13ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 12ms (next.js: 0.3ms, application-code: 12ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 11ms (next.js: 0.7ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 8ms (next.js: 0.3ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 9ms (next.js: 0.6ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /api/v1/wallet/benefits 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 9ms (next.js: 0.6ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 9ms (next.js: 0.3ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 8ms (next.js: 0.6ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=200 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 400 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 3ms (next.js: 0.2ms, application-code: 2ms)
+[WebServer]  GET /api/v1/wallet/benefits 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 3ms (next.js: 0.2ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 3ms (next.js: 0.2ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 404 in 1.9ms (next.js: 0.2ms, application-code: 1.6ms)
+[WebServer]  GET /api/v1/wallet/benefits 401 in 1.1ms (next.js: 0.2ms, application-code: 0.9ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage 401 in 1.2ms (next.js: 0.2ms, application-code: 1.0ms)
+[WebServer]  POST /api/v1/wallet/benefits 401 in 1.3ms (next.js: 0.2ms, application-code: 1.1ms)
+[WebServer]  POST /api/auth/sign-in/email 200 in 55ms (next.js: 1.4ms, application-code: 53ms)
+[WebServer]  GET /api/v1/wallet/benefits 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 404 in 2ms (next.js: 0.3ms, application-code: 1.9ms)
+[WebServer]  POST /api/v1/wallet/benefits 404 in 2ms (next.js: 0.3ms, application-code: 1.9ms)
+[WebServer] (node:17029) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/benefits 403 in 5ms (next.js: 0.3ms, application-code: 5ms)
+  ✓  53 [chromium-desktop] › tests/e2e/wallet-benefits.spec.mjs:76:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed (1.2s)
+
+
+  1) [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/trips/synthetic-trip/mode
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator: locator('main')
+    Expected: "true"
+    Error: strict mode violation: locator('main') resolved to 2 elements:
+        1) <main class="content" id="main-content" data-app-hydrated="false">…</main> aka locator('#main-content')
+        2) <main>…</main> aka getByText('Back to tripPrivate owner')
+
+    Call log:
+      - Expect "toHaveAttribute" locator('main') with timeout 5000ms
+      - waiting for locator('main')
+
+
+      23 |       const response = await page.goto(route);
+      24 |       expect(response?.status()).toBe(200);
+    > 25 |       await expect(page.locator("main")).toHaveAttribute("data-app-hydrated", "true");
+         |                                          ^
+      26 |       await page.waitForLoadState("networkidle");
+      27 |       await expect(page.locator("main h1")).toBeVisible();
+      28 |       await expect(page.getByText("Source coverage:")).toBeVisible();
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:25:42
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-0995c-s-trips-synthetic-trip-mode-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-0995c-s-trips-synthetic-trip-mode-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-0995c-s-trips-synthetic-trip-mode-chromium-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-0995c-s-trips-synthetic-trip-mode-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-0995c-s-trips-synthetic-trip-mode-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:115:3 › Family OS screen contracts › captures all required screen shells for this browser and viewport
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator: locator('main')
+    Expected: "true"
+    Error: strict mode violation: locator('main') resolved to 2 elements:
+        1) <main class="content" id="main-content" data-app-hydrated="true">…</main> aka locator('#main-content')
+        2) <main>…</main> aka getByText('Back to tripPrivate owner')
+
+    Call log:
+      - Expect "toHaveAttribute" locator('main') with timeout 5000ms
+      - waiting for locator('main')
+
+
+      119 |     for (const route of routes) {
+      120 |       await page.goto(route);
+    > 121 |       await expect(page.locator("main")).toHaveAttribute("data-app-hydrated", "true");
+          |                                          ^
+      122 |       await page.waitForLoadState("networkidle");
+      123 |       await expect(page.getByText(/^Loading\b.*…$/)).toHaveCount(0);
+      124 |       await expect(page.locator("main h1")).toBeVisible();
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:121:42
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-da67b-r-this-browser-and-viewport-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-da67b-r-this-browser-and-viewport-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-da67b-r-this-browser-and-viewport-chromium-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-da67b-r-this-browser-and-viewport-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-da67b-r-this-browser-and-viewport-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/trips/synthetic-trip/mode
+    [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:115:3 › Family OS screen contracts › captures all required screen shells for this browser and viewport
+  51 passed (56.0s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3110
+[WebServer]
+[WebServer] (node:17059) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:17060) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 155ms
+[WebServer] ✓ Running next.config.ts took 18ms
+[WebServer]
+[WebServer] (node:17062) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 318ms (next.js: 90ms, application-code: 228ms)
+[WebServer]  GET /login 200 in 18ms (next.js: 2.0ms, application-code: 16ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 153ms (next.js: 63ms, application-code: 90ms)
+[WebServer] (node:17066) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 564ms (next.js: 510ms, application-code: 55ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 1.7ms, application-code: 52ms)
+[WebServer] (node:17067) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 50ms (next.js: 0.4ms, application-code: 49ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 51ms (next.js: 0.3ms, application-code: 50ms)
+
+Running 53 tests using 1 worker
+
+(node:17069) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/actions 200 in 17ms (next.js: 12ms, application-code: 6ms)
+[WebServer]  GET /api/v1/calendar 200 in 18ms (next.js: 9ms, application-code: 9ms)
+[WebServer]  GET /api/v1/actions 401 in 2ms (next.js: 0.5ms, application-code: 1.6ms)
+[WebServer]  GET /api/v1/calendar 401 in 1.8ms (next.js: 0.3ms, application-code: 1.5ms)
+[WebServer] (node:17084) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/actions/91d43624-99f1-4432-a8c0-e47da82eb20b/transition 401 in 537ms (next.js: 534ms, application-code: 3ms)
+[WebServer]  GET /actions 200 in 25ms (next.js: 1.9ms, application-code: 23ms)
+[WebServer]  GET /manifest.webmanifest 200 in 10ms (next.js: 7ms, application-code: 4ms)
+[WebServer]  GET /api/v1/actions 200 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/actions 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /calendar 200 in 24ms (next.js: 2ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2.0ms (next.js: 0.5ms, application-code: 1.5ms)
+[WebServer]  GET /api/v1/calendar 200 in 6ms (next.js: 0.8ms, application-code: 6ms)
+[WebServer]  GET /api/v1/calendar 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+  ✓   1 [webkit-desktop] › tests/e2e/actions-calendar.spec.ts:6:1 › PL017-PL020, PL031-PL032, PL056-PL058, PL070: scoped action and calendar screens load on every browser surface (1.7s)
+[WebServer]  GET / 200 in 19ms (next.js: 0.4ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.9ms, application-code: 1.8ms)
+  ✓   2 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders / (1.0s)
+[WebServer]  GET /actions 200 in 20ms (next.js: 0.3ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.3ms, application-code: 1.6ms)
+[WebServer]  GET /api/v1/actions 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/actions 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+  ✓   3 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /actions (1.0s)
+[WebServer]  GET /calendar 200 in 18ms (next.js: 0.3ms, application-code: 17ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/calendar 200 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/calendar 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+  ✓   4 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /calendar (1.0s)
+[WebServer] (node:17109) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 306ms (next.js: 283ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer]  GET /api/v1/imports 200 in 17ms (next.js: 11ms, application-code: 6ms)
+[WebServer]  GET /api/v1/imports 200 in 2ms (next.js: 0.3ms, application-code: 1.9ms)
+  ✓   5 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /inbox (1.3s)
+[WebServer]  GET /orders 200 in 23ms (next.js: 1.5ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 2ms)
+[WebServer] (node:17115) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 19ms (next.js: 12ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✓   6 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /orders (1.0s)
+[WebServer]  GET /orders/synthetic-order 200 in 20ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer] (node:17121) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   7 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /orders/synthetic-order (998ms)
+[WebServer]  GET /decisions 200 in 19ms (next.js: 1.5ms, application-code: 17ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2.0ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer] (node:17127) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   8 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /decisions (975ms)
+[WebServer]  GET /returns 200 in 21ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.8ms)
+[WebServer] (node:17133) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/returns 200 in 22ms (next.js: 10ms, application-code: 12ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+  ✓   9 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns (1.0s)
+[WebServer]  GET /returns/synthetic-return 200 in 19ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:17140) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  10 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/synthetic-return (1.0s)
+[WebServer]  GET /returns/trips 200 in 22ms (next.js: 2.0ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.9ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 19ms (next.js: 10ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+  ✓  11 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/trips (1.0s)
+[WebServer] (node:17319) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 367ms (next.js: 340ms, application-code: 26ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2.0ms (next.js: 0.5ms, application-code: 1.5ms)
+  ✘  12 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/trips/synthetic-trip/mode (863ms)
+(node:17430) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /refunds 200 in 29ms (next.js: 2ms, application-code: 27ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.8ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 8ms (next.js: 0.7ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 5ms (next.js: 0.7ms, application-code: 4ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 20ms (next.js: 11ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+  ✓  13 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /refunds (1.2s)
+[WebServer]  GET /exceptions 200 in 20ms (next.js: 1.7ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.8ms)
+[WebServer] (node:17734) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  14 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /exceptions (996ms)
+[WebServer]  GET /purchases/history 200 in 21ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer] (node:17859) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  15 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /purchases/history (1.0s)
+[WebServer]  GET /purchases/analytics 200 in 21ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 6ms (next.js: 0.6ms, application-code: 5ms)
+[WebServer] (node:18050) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  16 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /purchases/analytics (1.0s)
+[WebServer]  GET /integrations 200 in 23ms (next.js: 1.4ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.9ms)
+[WebServer] (node:18208) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 35ms (next.js: 11ms, application-code: 24ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 21ms (next.js: 11ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 6ms (next.js: 0.7ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✓  17 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /integrations (1.1s)
+[WebServer]  GET /household 200 in 23ms (next.js: 1.8ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.5ms)
+[WebServer] (node:18390) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/household 200 in 19ms (next.js: 11ms, application-code: 8ms)
+[WebServer]  GET /api/v1/household 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✓  18 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /household (1.1s)
+[WebServer]  GET /search 200 in 25ms (next.js: 1.8ms, application-code: 23ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.6ms)
+[WebServer] (node:18573) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  19 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /search (1.0s)
+[WebServer]  GET /wallet/today 200 in 22ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.9ms)
+[WebServer] (node:18696) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  20 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/today (1.0s)
+[WebServer]  GET /wallet 200 in 22ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.6ms, application-code: 2.0ms)
+[WebServer] (node:18879) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 20ms (next.js: 11ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 4ms (next.js: 0.5ms, application-code: 4ms)
+  ✓  21 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet (1.1s)
+[WebServer]  GET /wallet/bonuses 200 in 23ms (next.js: 1.6ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer] (node:19000) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 15ms (next.js: 0.5ms, application-code: 14ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 12ms (next.js: 0.5ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 41ms (next.js: 16ms, application-code: 25ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 9ms (next.js: 1.4ms, application-code: 7ms)
+  ✓  22 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/bonuses (1.2s)
+[WebServer]  GET /wallet/calendar 200 in 21ms (next.js: 2ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.6ms)
+[WebServer] (node:19101) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  23 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/calendar (1.0s)
+[WebServer]  GET /wallet/roadmap 200 in 20ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer] (node:19169) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  24 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/roadmap (991ms)
+[WebServer]  GET /wallet/analytics 200 in 21ms (next.js: 1.4ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.6ms (next.js: 0.3ms, application-code: 1.3ms)
+[WebServer] (node:19242) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 7ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.6ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 18ms (next.js: 11ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+  ✓  25 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/analytics (1.0s)
+[WebServer]  GET /wallet/offers 200 in 24ms (next.js: 1.5ms, application-code: 23ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.6ms)
+[WebServer] (node:19296) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  26 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/offers (994ms)
+[WebServer]  GET /wallet/rewards 200 in 24ms (next.js: 2ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 17ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✓  27 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/rewards (1.1s)
+[WebServer]  GET /wallet/members/synthetic-member 200 in 21ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.6ms, application-code: 1.5ms)
+[WebServer] (node:19443) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  28 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/members/synthetic-member (991ms)
+[WebServer]  GET /wallet/synthetic-card 200 in 21ms (next.js: 1.4ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2.0ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer] (node:19504) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  29 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/synthetic-card (987ms)
+[WebServer]  GET /wallet/benefits 200 in 22ms (next.js: 1.4ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.8ms)
+[WebServer] (node:19571) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 7ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 32ms (next.js: 11ms, application-code: 22ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 18ms (next.js: 10ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✓  30 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/benefits (1.1s)
+[WebServer]  GET /wallet/expirations 200 in 23ms (next.js: 1.4ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.8ms)
+[WebServer] (node:19648) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  31 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/expirations (997ms)
+[WebServer]  GET /wallet/renewals 200 in 23ms (next.js: 2ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.7ms (next.js: 0.4ms, application-code: 1.3ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 17ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✓  32 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/renewals (1.1s)
+[WebServer]  GET /wallet/closure 200 in 23ms (next.js: 1.5ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.7ms)
+[WebServer] (node:19783) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/closure 200 in 17ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✓  33 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/closure (1.1s)
+[WebServer]  GET /wallet/eligibility 200 in 23ms (next.js: 2ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.9ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 17ms (next.js: 11ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 2ms (next.js: 0.4ms, application-code: 2ms)
+  ✓  34 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/eligibility (1.1s)
+[WebServer]  GET /wallet/gift-wallet 200 in 20ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.7ms (next.js: 0.4ms, application-code: 1.3ms)
+[WebServer] (node:19865) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  35 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/gift-wallet (997ms)
+[WebServer]  GET /wallet/subscriptions 200 in 21ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer] (node:19871) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  36 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/subscriptions (1.0s)
+[WebServer]  GET /wallet/claims 200 in 20ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.8ms)
+[WebServer] (node:19896) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  37 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/claims (1.0s)
+[WebServer]  GET /wallet/payments 200 in 20ms (next.js: 1.4ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer] (node:19899) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  38 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/payments (1.0s)
+[WebServer]  GET /wallet/bank-bonuses 200 in 20ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer] (node:19905) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  39 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/bank-bonuses (974ms)
+[WebServer]  GET /wallet/transactions 200 in 20ms (next.js: 1.4ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer] (node:19914) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  40 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/transactions (1.0s)
+[WebServer]  GET /wallet/offer-history 200 in 20ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.3ms, application-code: 1.4ms)
+[WebServer] (node:19922) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  41 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/offer-history (1.0s)
+[WebServer]  GET /wallet/losses 200 in 20ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.9ms)
+[WebServer] (node:19927) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  42 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/losses (1.0s)
+[WebServer]  GET /wallet/actions 200 in 21ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.7ms (next.js: 0.4ms, application-code: 1.3ms)
+[WebServer] (node:19933) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  43 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/actions (1.0s)
+[WebServer]  GET /wallet/sources 200 in 21ms (next.js: 1.4ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.7ms (next.js: 0.4ms, application-code: 1.3ms)
+[WebServer] (node:19953) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  44 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/sources (1.0s)
+[WebServer]  GET /wallet/concierge 200 in 20ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer] (node:19998) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  45 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/concierge (1.0s)
+[WebServer]  GET /wallet/settings 200 in 21ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer] (node:20004) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  46 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/settings (1.0s)
+[WebServer]  GET / 200 in 21ms (next.js: 0.6ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.5ms)
+  ✓  47 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:36:3 › Family OS screen contracts › overview has no made-up financial amounts and shows an honest empty state (509ms)
+[WebServer]  GET / 200 in 19ms (next.js: 0.4ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer]  GET /returns 200 in 10ms (next.js: 2ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer] (node:20014) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  48 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:45:3 › Family OS screen contracts › mobile More opens the route list and closes after navigation (499ms)
+[WebServer]  GET / 200 in 21ms (next.js: 0.3ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.7ms (next.js: 0.4ms, application-code: 1.3ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.6ms, application-code: 1.5ms)
+  ✓  49 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:57:3 › Family OS screen contracts › PWA manifest and service worker expose only public shell assets (493ms)
+[WebServer]  GET / 200 in 17ms (next.js: 0.3ms, application-code: 17ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.7ms (next.js: 0.3ms, application-code: 1.4ms)
+[WebServer]  GET / 200 in 22ms (next.js: 0.4ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.8ms)
+  ✓  50 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:91:3 › Family OS screen contracts › offline navigation shows a generic private-data-unavailable page (612ms)
+[WebServer]  GET / 200 in 19ms (next.js: 0.4ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer]  GET /orders 200 in 20ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer] (node:20044) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 40ms (next.js: 2ms, application-code: 38ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer] (node:20055) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  51 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:107:3 › Family OS screen contracts › overview and sensitive-action pages have no serious or critical axe violations (2.1s)
+[WebServer]  GET / 200 in 34ms (next.js: 1.1ms, application-code: 33ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.8ms, application-code: 3ms)
+[WebServer]  GET /actions 200 in 20ms (next.js: 0.7ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+[WebServer]  GET /api/v1/actions 200 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/actions 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /calendar 200 in 19ms (next.js: 0.5ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 2ms)
+[WebServer]  GET /api/v1/calendar 200 in 9ms (next.js: 0.8ms, application-code: 8ms)
+[WebServer]  GET /api/v1/calendar 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /inbox 200 in 21ms (next.js: 1.9ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.7ms, application-code: 2.0ms)
+[WebServer] (node:20079) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/imports 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/imports 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /orders 200 in 20ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+[WebServer] (node:20080) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 2ms (next.js: 0.3ms, application-code: 2.0ms)
+[WebServer]  GET /orders/synthetic-order 200 in 21ms (next.js: 1.7ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.6ms)
+[WebServer] (node:20089) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /decisions 200 in 22ms (next.js: 1.4ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer] (node:20092) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /returns 200 in 20ms (next.js: 1.6ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer] (node:20093) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/returns 200 in 7ms (next.js: 0.3ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 3ms (next.js: 0.7ms, application-code: 3ms)
+[WebServer]  GET /returns/synthetic-return 200 in 22ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.6ms)
+[WebServer] (node:20097) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /returns/trips 200 in 18ms (next.js: 0.4ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 26ms (next.js: 1.5ms, application-code: 24ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 2.0ms)
+[WebServer] (node:20101) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  52 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:115:3 › Family OS screen contracts › captures all required screen shells for this browser and viewport (7.5s)
+(node:20105) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 8ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  POST /api/v1/wallet/benefits 422 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits 400 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /wallet/benefits 200 in 21ms (next.js: 1.4ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.6ms)
+[WebServer] (node:20121) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 17ms (next.js: 0.8ms, application-code: 17ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 15ms (next.js: 0.8ms, application-code: 14ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 10ms (next.js: 0.5ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 9ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 13ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 8ms (next.js: 0.3ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 6ms (next.js: 0.2ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/benefits 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 9ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 2ms (next.js: 0.2ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 11ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 7ms (next.js: 0.3ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=200 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 400 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/benefits 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 404 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /api/v1/wallet/benefits 401 in 1.6ms (next.js: 0.3ms, application-code: 1.3ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage 401 in 1.5ms (next.js: 0.3ms, application-code: 1.2ms)
+[WebServer]  POST /api/v1/wallet/benefits 401 in 1.6ms (next.js: 0.3ms, application-code: 1.3ms)
+[WebServer]  POST /api/auth/sign-in/email 200 in 77ms (next.js: 1.5ms, application-code: 75ms)
+[WebServer]  GET /api/v1/wallet/benefits 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:20127) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/benefits/usage 404 in 7ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/benefits 404 in 2ms (next.js: 0.3ms, application-code: 1.8ms)
+[WebServer]  POST /api/v1/wallet/benefits 403 in 1.5ms (next.js: 0.3ms, application-code: 1.2ms)
+  ✓  53 [webkit-desktop] › tests/e2e/wallet-benefits.spec.mjs:76:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed (1.5s)
+
+
+  1) [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/trips/synthetic-trip/mode
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator: locator('main')
+    Expected: "true"
+    Error: strict mode violation: locator('main') resolved to 2 elements:
+        1) <main class="content" id="main-content" data-app-hydrated="false">…</main> aka locator('#main-content')
+        2) <main>…</main> aka getByText('Back to tripPrivate owner')
+
+    Call log:
+      - Expect "toHaveAttribute" locator('main') with timeout 5000ms
+      - waiting for locator('main')
+
+
+      23 |       const response = await page.goto(route);
+      24 |       expect(response?.status()).toBe(200);
+    > 25 |       await expect(page.locator("main")).toHaveAttribute("data-app-hydrated", "true");
+         |                                          ^
+      26 |       await page.waitForLoadState("networkidle");
+      27 |       await expect(page.locator("main h1")).toBeVisible();
+      28 |       await expect(page.getByText("Source coverage:")).toBeVisible();
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:25:42
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-0995c-s-trips-synthetic-trip-mode-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-0995c-s-trips-synthetic-trip-mode-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-0995c-s-trips-synthetic-trip-mode-webkit-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-0995c-s-trips-synthetic-trip-mode-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-0995c-s-trips-synthetic-trip-mode-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:115:3 › Family OS screen contracts › captures all required screen shells for this browser and viewport
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator: locator('main')
+    Expected: "true"
+    Error: strict mode violation: locator('main') resolved to 2 elements:
+        1) <main class="content" id="main-content" data-app-hydrated="true">…</main> aka locator('#main-content')
+        2) <main>…</main> aka getByText('Back to tripPrivate owner')
+
+    Call log:
+      - Expect "toHaveAttribute" locator('main') with timeout 5000ms
+      - waiting for locator('main')
+
+
+      119 |     for (const route of routes) {
+      120 |       await page.goto(route);
+    > 121 |       await expect(page.locator("main")).toHaveAttribute("data-app-hydrated", "true");
+          |                                          ^
+      122 |       await page.waitForLoadState("networkidle");
+      123 |       await expect(page.getByText(/^Loading\b.*…$/)).toHaveCount(0);
+      124 |       await expect(page.locator("main h1")).toBeVisible();
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:121:42
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-da67b-r-this-browser-and-viewport-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-da67b-r-this-browser-and-viewport-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-da67b-r-this-browser-and-viewport-webkit-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-da67b-r-this-browser-and-viewport-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-da67b-r-this-browser-and-viewport-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/trips/synthetic-trip/mode
+    [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:115:3 › Family OS screen contracts › captures all required screen shells for this browser and viewport
+  51 passed (1.1m)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3120
+[WebServer]
+[WebServer] (node:20160) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:20161) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 157ms
+[WebServer] ✓ Running next.config.ts took 18ms
+[WebServer]
+[WebServer] (node:20164) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 326ms (next.js: 92ms, application-code: 233ms)
+[WebServer]  GET /login 200 in 18ms (next.js: 2ms, application-code: 16ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 151ms (next.js: 62ms, application-code: 90ms)
+[WebServer] (node:20168) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 566ms (next.js: 511ms, application-code: 55ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 1.7ms, application-code: 53ms)
+[WebServer] (node:20169) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 51ms (next.js: 0.4ms, application-code: 51ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 51ms (next.js: 0.4ms, application-code: 50ms)
+
+Running 53 tests using 1 worker
+
+(node:20170) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/actions 200 in 15ms (next.js: 10ms, application-code: 5ms)
+[WebServer]  GET /api/v1/calendar 200 in 18ms (next.js: 10ms, application-code: 8ms)
+[WebServer]  GET /api/v1/actions 401 in 2.0ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer]  GET /api/v1/calendar 401 in 1.8ms (next.js: 0.3ms, application-code: 1.5ms)
+[WebServer] (node:20177) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/actions/3dc77da9-ce65-446b-9254-6eff97a3386d/transition 401 in 523ms (next.js: 520ms, application-code: 3ms)
+[WebServer]  GET /actions 200 in 24ms (next.js: 1.8ms, application-code: 22ms)
+[WebServer]  GET /api/v1/actions 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/actions 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /calendar 200 in 24ms (next.js: 2ms, application-code: 22ms)
+[WebServer]  GET /api/v1/calendar 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/calendar 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+  ✓   1 [chromium-mobile] › tests/e2e/actions-calendar.spec.ts:6:1 › PL017-PL020, PL031-PL032, PL056-PL058, PL070: scoped action and calendar screens load on every browser surface (1.5s)
+[WebServer]  GET / 200 in 21ms (next.js: 0.4ms, application-code: 20ms)
+  ✓   2 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders / (815ms)
+[WebServer]  GET /actions 200 in 19ms (next.js: 0.4ms, application-code: 19ms)
+[WebServer]  GET /api/v1/actions 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/actions 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+  ✓   3 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /actions (876ms)
+[WebServer]  GET /calendar 200 in 18ms (next.js: 0.4ms, application-code: 18ms)
+[WebServer]  GET /api/v1/calendar 200 in 7ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/calendar 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+  ✓   4 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /calendar (890ms)
+[WebServer] (node:20745) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 326ms (next.js: 304ms, application-code: 23ms)
+[WebServer]  GET /api/v1/imports 200 in 18ms (next.js: 11ms, application-code: 7ms)
+[WebServer]  GET /api/v1/imports 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+  ✓   5 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /inbox (1.3s)
+[WebServer]  GET /orders 200 in 24ms (next.js: 1.9ms, application-code: 22ms)
+[WebServer] (node:20983) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 18ms (next.js: 11ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+  ✓   6 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /orders (912ms)
+[WebServer]  GET /orders/synthetic-order 200 in 23ms (next.js: 1.6ms, application-code: 21ms)
+[WebServer] (node:21095) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   7 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /orders/synthetic-order (837ms)
+[WebServer]  GET /decisions 200 in 22ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer] (node:21231) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   8 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /decisions (841ms)
+[WebServer]  GET /returns 200 in 22ms (next.js: 1.6ms, application-code: 21ms)
+[WebServer] (node:21383) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/returns 200 in 17ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✓   9 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns (931ms)
+[WebServer]  GET /returns/synthetic-return 200 in 21ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer] (node:21547) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  10 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/synthetic-return (840ms)
+[WebServer]  GET /returns/trips 200 in 26ms (next.js: 2ms, application-code: 24ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 17ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+  ✓  11 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/trips (930ms)
+[WebServer] (node:21834) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 324ms (next.js: 299ms, application-code: 25ms)
+  ✘  12 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/trips/synthetic-trip/mode (704ms)
+(node:21960) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /refunds 200 in 26ms (next.js: 2.0ms, application-code: 24ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 17ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+  ✓  13 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /refunds (952ms)
+[WebServer]  GET /exceptions 200 in 22ms (next.js: 1.8ms, application-code: 20ms)
+[WebServer] (node:22082) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  14 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /exceptions (840ms)
+[WebServer]  GET /purchases/history 200 in 20ms (next.js: 1.4ms, application-code: 19ms)
+[WebServer] (node:22169) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  15 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /purchases/history (819ms)
+[WebServer]  GET /purchases/analytics 200 in 23ms (next.js: 1.5ms, application-code: 21ms)
+[WebServer] (node:22230) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  16 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /purchases/analytics (838ms)
+[WebServer]  GET /integrations 200 in 21ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer] (node:22287) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 32ms (next.js: 10ms, application-code: 22ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 19ms (next.js: 10ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 6ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+  ✓  17 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /integrations (969ms)
+[WebServer]  GET /household 200 in 22ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer] (node:22361) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/household 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/household 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+  ✓  18 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /household (907ms)
+[WebServer]  GET /search 200 in 23ms (next.js: 1.5ms, application-code: 22ms)
+[WebServer] (node:22436) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  19 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /search (811ms)
+[WebServer]  GET /wallet/today 200 in 21ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer] (node:22496) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  20 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/today (830ms)
+[WebServer]  GET /wallet 200 in 21ms (next.js: 1.4ms, application-code: 20ms)
+[WebServer] (node:22543) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 17ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+  ✓  21 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet (943ms)
+[WebServer]  GET /wallet/bonuses 200 in 22ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer] (node:22611) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 17ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+  ✓  22 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/bonuses (936ms)
+[WebServer]  GET /wallet/calendar 200 in 26ms (next.js: 1.5ms, application-code: 24ms)
+[WebServer] (node:22675) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  23 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/calendar (840ms)
+[WebServer]  GET /wallet/roadmap 200 in 21ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer] (node:22717) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  24 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/roadmap (807ms)
+[WebServer]  GET /wallet/analytics 200 in 21ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer] (node:22777) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+  ✓  25 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/analytics (946ms)
+[WebServer]  GET /wallet/offers 200 in 20ms (next.js: 1.4ms, application-code: 19ms)
+[WebServer] (node:22849) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  26 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/offers (817ms)
+[WebServer]  GET /wallet/rewards 200 in 33ms (next.js: 2ms, application-code: 30ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 17ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+  ✓  27 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/rewards (908ms)
+[WebServer]  GET /wallet/members/synthetic-member 200 in 20ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer] (node:22982) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  28 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/members/synthetic-member (829ms)
+[WebServer]  GET /wallet/synthetic-card 200 in 24ms (next.js: 1.5ms, application-code: 23ms)
+[WebServer] (node:22986) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  29 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/synthetic-card (835ms)
+[WebServer]  GET /wallet/benefits 200 in 21ms (next.js: 1.4ms, application-code: 20ms)
+[WebServer] (node:22998) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 31ms (next.js: 10ms, application-code: 21ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 18ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+  ✓  30 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/benefits (968ms)
+[WebServer]  GET /wallet/expirations 200 in 20ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer] (node:23009) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  31 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/expirations (823ms)
+[WebServer]  GET /wallet/renewals 200 in 24ms (next.js: 2.0ms, application-code: 22ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+  ✓  32 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/renewals (958ms)
+[WebServer]  GET /wallet/closure 200 in 22ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer] (node:23020) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/closure 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 2ms (next.js: 0.3ms, application-code: 1.9ms)
+  ✓  33 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/closure (937ms)
+[WebServer]  GET /wallet/eligibility 200 in 23ms (next.js: 2ms, application-code: 20ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 15ms (next.js: 9ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 2ms (next.js: 0.3ms, application-code: 1.7ms)
+  ✓  34 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/eligibility (958ms)
+[WebServer]  GET /wallet/gift-wallet 200 in 20ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer] (node:23030) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  35 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/gift-wallet (816ms)
+[WebServer]  GET /wallet/subscriptions 200 in 23ms (next.js: 1.7ms, application-code: 21ms)
+[WebServer] (node:23037) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  36 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/subscriptions (871ms)
+[WebServer]  GET /wallet/claims 200 in 20ms (next.js: 1.3ms, application-code: 18ms)
+[WebServer] (node:23045) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  37 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/claims (845ms)
+[WebServer]  GET /wallet/payments 200 in 20ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer] (node:23050) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  38 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/payments (805ms)
+[WebServer]  GET /wallet/bank-bonuses 200 in 20ms (next.js: 1.4ms, application-code: 19ms)
+[WebServer] (node:23056) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  39 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/bank-bonuses (837ms)
+[WebServer]  GET /wallet/transactions 200 in 20ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer] (node:23059) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  40 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/transactions (803ms)
+[WebServer]  GET /wallet/offer-history 200 in 21ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer] (node:23066) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  41 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/offer-history (829ms)
+[WebServer]  GET /wallet/losses 200 in 19ms (next.js: 1.3ms, application-code: 18ms)
+[WebServer] (node:23079) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  42 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/losses (843ms)
+[WebServer]  GET /wallet/actions 200 in 20ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer] (node:23085) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  43 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/actions (821ms)
+[WebServer]  GET /wallet/sources 200 in 19ms (next.js: 1.3ms, application-code: 18ms)
+[WebServer] (node:23092) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  44 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/sources (814ms)
+[WebServer]  GET /wallet/concierge 200 in 20ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer] (node:23097) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  45 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/concierge (873ms)
+[WebServer]  GET /wallet/settings 200 in 21ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer] (node:23105) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  46 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/settings (891ms)
+[WebServer]  GET / 200 in 19ms (next.js: 0.4ms, application-code: 19ms)
+  ✓  47 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:36:3 › Family OS screen contracts › overview has no made-up financial amounts and shows an honest empty state (366ms)
+[WebServer]  GET / 200 in 20ms (next.js: 0.3ms, application-code: 20ms)
+[WebServer]  GET /returns 200 in 10ms (next.js: 2ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:23170) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  48 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:45:3 › Family OS screen contracts › mobile More opens the route list and closes after navigation (606ms)
+[WebServer]  GET / 200 in 18ms (next.js: 0.3ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 10ms (next.js: 7ms, application-code: 4ms)
+  ✓  49 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:57:3 › Family OS screen contracts › PWA manifest and service worker expose only public shell assets (365ms)
+[WebServer]  GET / 200 in 17ms (next.js: 0.4ms, application-code: 17ms)
+[WebServer]  GET / 200 in 18ms (next.js: 0.4ms, application-code: 18ms)
+  ✓  50 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:91:3 › Family OS screen contracts › offline navigation shows a generic private-data-unavailable page (482ms)
+[WebServer]  GET / 200 in 17ms (next.js: 0.3ms, application-code: 17ms)
+[WebServer]  GET /orders 200 in 23ms (next.js: 1.8ms, application-code: 21ms)
+[WebServer] (node:23182) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 22ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer] (node:23186) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  51 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:107:3 › Family OS screen contracts › overview and sensitive-action pages have no serious or critical axe violations (1.4s)
+[WebServer]  GET / 200 in 20ms (next.js: 0.3ms, application-code: 20ms)
+[WebServer]  GET /actions 200 in 18ms (next.js: 0.6ms, application-code: 17ms)
+[WebServer]  GET /api/v1/actions 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/actions 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /calendar 200 in 20ms (next.js: 0.4ms, application-code: 20ms)
+[WebServer]  GET /api/v1/calendar 200 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/calendar 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /inbox 200 in 20ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer] (node:23199) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/imports 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/imports 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /orders 200 in 22ms (next.js: 1.4ms, application-code: 21ms)
+[WebServer] (node:23207) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 2ms (next.js: 0.3ms, application-code: 1.9ms)
+[WebServer]  GET /orders/synthetic-order 200 in 20ms (next.js: 1.6ms, application-code: 18ms)
+[WebServer] (node:23212) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /decisions 200 in 23ms (next.js: 1.6ms, application-code: 22ms)
+[WebServer] (node:23218) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /returns 200 in 20ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer] (node:23227) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/returns 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 2ms (next.js: 0.3ms, application-code: 1.9ms)
+[WebServer]  GET /returns/synthetic-return 200 in 23ms (next.js: 1.5ms, application-code: 21ms)
+[WebServer] (node:23233) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /returns/trips 200 in 19ms (next.js: 0.5ms, application-code: 19ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 3ms (next.js: 0.2ms, application-code: 3ms)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 24ms (next.js: 1.5ms, application-code: 22ms)
+[WebServer] (node:23236) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  52 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:115:3 › Family OS screen contracts › captures all required screen shells for this browser and viewport (7.8s)
+(node:23239) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  POST /api/v1/wallet/benefits 422 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits 400 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /wallet/benefits 200 in 19ms (next.js: 1.3ms, application-code: 18ms)
+[WebServer] (node:23245) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 12ms (next.js: 0.4ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 8ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 11ms (next.js: 0.4ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 9ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 6ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 9ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 2ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /api/v1/wallet/benefits 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 9ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 9ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 7ms (next.js: 0.2ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=200 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 400 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /api/v1/wallet/benefits 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 404 in 1.9ms (next.js: 0.2ms, application-code: 1.7ms)
+[WebServer]  GET /api/v1/wallet/benefits 401 in 1.3ms (next.js: 0.2ms, application-code: 1.0ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage 401 in 1.3ms (next.js: 0.3ms, application-code: 1.0ms)
+[WebServer]  POST /api/v1/wallet/benefits 401 in 1.1ms (next.js: 0.2ms, application-code: 0.9ms)
+[WebServer]  POST /api/auth/sign-in/email 200 in 57ms (next.js: 1.4ms, application-code: 56ms)
+[WebServer]  GET /api/v1/wallet/benefits 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 404 in 2ms (next.js: 0.3ms, application-code: 1.9ms)
+[WebServer]  POST /api/v1/wallet/benefits 404 in 2ms (next.js: 0.3ms, application-code: 1.8ms)
+[WebServer] (node:23248) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/benefits 403 in 1.6ms (next.js: 0.3ms, application-code: 1.3ms)
+  ✓  53 [chromium-mobile] › tests/e2e/wallet-benefits.spec.mjs:76:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed (1.4s)
+
+
+  1) [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/trips/synthetic-trip/mode
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator: locator('main')
+    Expected: "true"
+    Error: strict mode violation: locator('main') resolved to 2 elements:
+        1) <main class="content" id="main-content" data-app-hydrated="false">…</main> aka locator('#main-content')
+        2) <main>…</main> aka getByText('Back to tripPrivate owner')
+
+    Call log:
+      - Expect "toHaveAttribute" locator('main') with timeout 5000ms
+      - waiting for locator('main')
+
+
+      23 |       const response = await page.goto(route);
+      24 |       expect(response?.status()).toBe(200);
+    > 25 |       await expect(page.locator("main")).toHaveAttribute("data-app-hydrated", "true");
+         |                                          ^
+      26 |       await page.waitForLoadState("networkidle");
+      27 |       await expect(page.locator("main h1")).toBeVisible();
+      28 |       await expect(page.getByText("Source coverage:")).toBeVisible();
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:25:42
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-0995c-s-trips-synthetic-trip-mode-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-0995c-s-trips-synthetic-trip-mode-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-0995c-s-trips-synthetic-trip-mode-chromium-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-0995c-s-trips-synthetic-trip-mode-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-0995c-s-trips-synthetic-trip-mode-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:115:3 › Family OS screen contracts › captures all required screen shells for this browser and viewport
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator: locator('main')
+    Expected: "true"
+    Error: strict mode violation: locator('main') resolved to 2 elements:
+        1) <main class="content" id="main-content" data-app-hydrated="true">…</main> aka locator('#main-content')
+        2) <main>…</main> aka getByText('Back to tripPrivate owner')
+
+    Call log:
+      - Expect "toHaveAttribute" locator('main') with timeout 5000ms
+      - waiting for locator('main')
+
+
+      119 |     for (const route of routes) {
+      120 |       await page.goto(route);
+    > 121 |       await expect(page.locator("main")).toHaveAttribute("data-app-hydrated", "true");
+          |                                          ^
+      122 |       await page.waitForLoadState("networkidle");
+      123 |       await expect(page.getByText(/^Loading\b.*…$/)).toHaveCount(0);
+      124 |       await expect(page.locator("main h1")).toBeVisible();
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:121:42
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-da67b-r-this-browser-and-viewport-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-da67b-r-this-browser-and-viewport-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-da67b-r-this-browser-and-viewport-chromium-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-da67b-r-this-browser-and-viewport-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-da67b-r-this-browser-and-viewport-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/trips/synthetic-trip/mode
+    [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:115:3 › Family OS screen contracts › captures all required screen shells for this browser and viewport
+  51 passed (57.2s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3130
+[WebServer]
+[WebServer] (node:23281) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:23285) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 162ms
+[WebServer] ✓ Running next.config.ts took 18ms
+[WebServer]
+[WebServer] (node:23310) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 355ms (next.js: 101ms, application-code: 253ms)
+[WebServer]  GET /login 200 in 20ms (next.js: 2ms, application-code: 18ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 172ms (next.js: 71ms, application-code: 100ms)
+[WebServer] (node:23524) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 560ms (next.js: 503ms, application-code: 57ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 1.7ms, application-code: 55ms)
+[WebServer] (node:23585) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 0.4ms, application-code: 56ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.5ms, application-code: 54ms)
+
+Running 53 tests using 1 worker
+
+(node:23603) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/actions 200 in 17ms (next.js: 11ms, application-code: 6ms)
+[WebServer]  GET /api/v1/calendar 200 in 20ms (next.js: 10ms, application-code: 10ms)
+[WebServer]  GET /api/v1/actions 401 in 3ms (next.js: 0.6ms, application-code: 1.9ms)
+[WebServer]  GET /api/v1/calendar 401 in 2ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer] (node:23746) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/actions/0775ada0-3234-49ea-bc7b-ff0960abc7a1/transition 401 in 518ms (next.js: 515ms, application-code: 4ms)
+[WebServer]  GET /actions 200 in 27ms (next.js: 2ms, application-code: 25ms)
+[WebServer]  GET /manifest.webmanifest 200 in 12ms (next.js: 7ms, application-code: 4ms)
+[WebServer]  GET /api/v1/actions 200 in 6ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/actions 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /calendar 200 in 25ms (next.js: 2ms, application-code: 23ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.6ms)
+[WebServer]  GET /api/v1/calendar 200 in 8ms (next.js: 0.6ms, application-code: 7ms)
+[WebServer]  GET /api/v1/calendar 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+  ✓   1 [webkit-mobile] › tests/e2e/actions-calendar.spec.ts:6:1 › PL017-PL020, PL031-PL032, PL056-PL058, PL070: scoped action and calendar screens load on every browser surface (1.7s)
+[WebServer]  GET / 200 in 22ms (next.js: 0.5ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+  ✓   2 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders / (991ms)
+[WebServer]  GET /actions 200 in 25ms (next.js: 0.5ms, application-code: 24ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.8ms)
+[WebServer]  GET /api/v1/actions 200 in 8ms (next.js: 0.7ms, application-code: 7ms)
+[WebServer]  GET /api/v1/actions 200 in 5ms (next.js: 0.5ms, application-code: 5ms)
+  ✓   3 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /actions (994ms)
+[WebServer]  GET /calendar 200 in 20ms (next.js: 0.4ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+[WebServer]  GET /api/v1/calendar 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/calendar 200 in 4ms (next.js: 0.6ms, application-code: 4ms)
+  ✓   4 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /calendar (1.0s)
+[WebServer] (node:24476) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 371ms (next.js: 344ms, application-code: 27ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.8ms, application-code: 2ms)
+[WebServer]  GET /api/v1/imports 200 in 20ms (next.js: 11ms, application-code: 9ms)
+[WebServer]  GET /api/v1/imports 200 in 5ms (next.js: 0.6ms, application-code: 4ms)
+  ✓   5 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /inbox (1.4s)
+[WebServer]  GET /orders 200 in 23ms (next.js: 1.9ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer] (node:24674) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 18ms (next.js: 10ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✓   6 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /orders (1.0s)
+[WebServer]  GET /orders/synthetic-order 200 in 25ms (next.js: 1.7ms, application-code: 23ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.6ms, application-code: 2ms)
+[WebServer] (node:24845) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   7 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /orders/synthetic-order (983ms)
+[WebServer]  GET /decisions 200 in 22ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.8ms)
+[WebServer] (node:25030) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   8 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /decisions (967ms)
+[WebServer]  GET /returns 200 in 21ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer] (node:25117) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/returns 200 in 18ms (next.js: 11ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 3ms (next.js: 0.5ms, application-code: 2ms)
+  ✓   9 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns (999ms)
+[WebServer]  GET /returns/synthetic-return 200 in 23ms (next.js: 1.8ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer] (node:25233) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  10 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/synthetic-return (963ms)
+[WebServer]  GET /returns/trips 200 in 21ms (next.js: 2ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.5ms, application-code: 1.5ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 18ms (next.js: 10ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+  ✓  11 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/trips (983ms)
+[WebServer] (node:25343) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 305ms (next.js: 283ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2.0ms (next.js: 0.4ms, application-code: 1.6ms)
+  ✘  12 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/trips/synthetic-trip/mode (736ms)
+(node:25384) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /refunds 200 in 28ms (next.js: 2ms, application-code: 26ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 8ms (next.js: 0.8ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 17ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✓  13 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /refunds (1.2s)
+[WebServer]  GET /exceptions 200 in 20ms (next.js: 1.8ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.5ms, application-code: 1.4ms)
+[WebServer] (node:25516) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  14 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /exceptions (953ms)
+[WebServer]  GET /purchases/history 200 in 22ms (next.js: 1.4ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.9ms, application-code: 3ms)
+[WebServer] (node:25573) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  15 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /purchases/history (961ms)
+[WebServer]  GET /purchases/analytics 200 in 20ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.6ms)
+[WebServer] (node:25642) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  16 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /purchases/analytics (948ms)
+[WebServer]  GET /integrations 200 in 22ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.9ms, application-code: 3ms)
+[WebServer] (node:25712) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 34ms (next.js: 11ms, application-code: 24ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 21ms (next.js: 10ms, application-code: 11ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+  ✓  17 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /integrations (1.0s)
+[WebServer]  GET /household 200 in 21ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.7ms)
+[WebServer] (node:25766) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/household 200 in 17ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  GET /api/v1/household 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✓  18 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /household (988ms)
+[WebServer]  GET /search 200 in 23ms (next.js: 1.5ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2.0ms (next.js: 0.5ms, application-code: 1.4ms)
+[WebServer] (node:25838) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  19 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /search (948ms)
+[WebServer]  GET /wallet/today 200 in 21ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer] (node:25910) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  20 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/today (948ms)
+[WebServer]  GET /wallet 200 in 20ms (next.js: 1.4ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.8ms)
+[WebServer] (node:25962) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 18ms (next.js: 11ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+  ✓  21 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet (991ms)
+[WebServer]  GET /wallet/bonuses 200 in 21ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 15ms (next.js: 3ms, application-code: 12ms)
+[WebServer] (node:26005) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 9ms (next.js: 0.5ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 4ms (next.js: 0.6ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 19ms (next.js: 10ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 4ms (next.js: 0.6ms, application-code: 3ms)
+  ✓  22 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/bonuses (1.0s)
+[WebServer]  GET /wallet/calendar 200 in 19ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer] (node:26011) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  23 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/calendar (978ms)
+[WebServer]  GET /wallet/roadmap 200 in 19ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer] (node:26016) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  24 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/roadmap (955ms)
+[WebServer]  GET /wallet/analytics 200 in 20ms (next.js: 1.3ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+[WebServer] (node:26021) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 8ms (next.js: 0.7ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 5ms (next.js: 0.7ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 17ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+  ✓  25 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/analytics (1.0s)
+[WebServer]  GET /wallet/offers 200 in 23ms (next.js: 1.4ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.5ms)
+[WebServer] (node:26024) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  26 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/offers (968ms)
+[WebServer]  GET /wallet/rewards 200 in 23ms (next.js: 3ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.7ms (next.js: 0.4ms, application-code: 1.3ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/rewards?limit=100 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+  ✓  27 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/rewards (1.0s)
+[WebServer]  GET /wallet/members/synthetic-member 200 in 20ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.6ms)
+[WebServer] (node:26034) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  28 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/members/synthetic-member (967ms)
+[WebServer]  GET /wallet/synthetic-card 200 in 20ms (next.js: 1.3ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.6ms)
+[WebServer] (node:26039) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  29 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/synthetic-card (977ms)
+[WebServer]  GET /wallet/benefits 200 in 21ms (next.js: 1.4ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+[WebServer] (node:26049) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 33ms (next.js: 11ms, application-code: 22ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 18ms (next.js: 10ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✓  30 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/benefits (1.0s)
+[WebServer]  GET /wallet/expirations 200 in 22ms (next.js: 1.4ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.7ms, application-code: 3ms)
+[WebServer] (node:26057) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  31 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/expirations (952ms)
+[WebServer]  GET /wallet/renewals 200 in 22ms (next.js: 2ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.5ms, application-code: 1.4ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 17ms (next.js: 11ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+  ✓  32 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/renewals (1.0s)
+[WebServer]  GET /wallet/closure 200 in 21ms (next.js: 1.4ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+[WebServer] (node:26065) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/closure 200 in 18ms (next.js: 11ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✓  33 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/closure (1.0s)
+[WebServer]  GET /wallet/eligibility 200 in 21ms (next.js: 2ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.6ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 2ms (next.js: 0.3ms, application-code: 1.7ms)
+  ✓  34 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/eligibility (1.0s)
+[WebServer]  GET /wallet/gift-wallet 200 in 20ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.5ms, application-code: 1.4ms)
+[WebServer] (node:26080) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  35 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/gift-wallet (968ms)
+[WebServer]  GET /wallet/subscriptions 200 in 20ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.7ms (next.js: 0.4ms, application-code: 1.3ms)
+[WebServer] (node:26085) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  36 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/subscriptions (960ms)
+[WebServer]  GET /wallet/claims 200 in 19ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.9ms, application-code: 1.9ms)
+[WebServer] (node:26091) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  37 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/claims (938ms)
+[WebServer]  GET /wallet/payments 200 in 20ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.7ms (next.js: 0.4ms, application-code: 1.3ms)
+[WebServer] (node:26094) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  38 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/payments (945ms)
+[WebServer]  GET /wallet/bank-bonuses 200 in 21ms (next.js: 1.7ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer] (node:26108) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  39 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/bank-bonuses (990ms)
+[WebServer]  GET /wallet/transactions 200 in 19ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.6ms (next.js: 0.3ms, application-code: 1.3ms)
+[WebServer] (node:26113) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  40 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/transactions (954ms)
+[WebServer]  GET /wallet/offer-history 200 in 19ms (next.js: 1.3ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer] (node:26127) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  41 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/offer-history (963ms)
+[WebServer]  GET /wallet/losses 200 in 19ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.7ms)
+[WebServer] (node:26131) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  42 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/losses (954ms)
+[WebServer]  GET /wallet/actions 200 in 21ms (next.js: 1.7ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer] (node:26168) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  43 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/actions (993ms)
+[WebServer]  GET /wallet/sources 200 in 19ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer] (node:26197) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  44 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/sources (933ms)
+[WebServer]  GET /wallet/concierge 200 in 19ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer] (node:26206) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  45 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/concierge (977ms)
+[WebServer]  GET /wallet/settings 200 in 20ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.5ms, application-code: 1.5ms)
+[WebServer] (node:26216) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  46 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/settings (983ms)
+[WebServer]  GET / 200 in 20ms (next.js: 0.5ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+  ✓  47 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:36:3 › Family OS screen contracts › overview has no made-up financial amounts and shows an honest empty state (446ms)
+[WebServer]  GET / 200 in 18ms (next.js: 0.3ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.6ms (next.js: 0.3ms, application-code: 1.3ms)
+[WebServer]  GET /returns 200 in 12ms (next.js: 3ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 10ms (next.js: 0.7ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:26225) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  48 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:45:3 › Family OS screen contracts › mobile More opens the route list and closes after navigation (534ms)
+[WebServer]  GET / 200 in 21ms (next.js: 0.4ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 1.0ms, application-code: 3ms)
+  ✓  49 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:57:3 › Family OS screen contracts › PWA manifest and service worker expose only public shell assets (447ms)
+[WebServer]  GET / 200 in 18ms (next.js: 0.3ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer]  GET / 200 in 25ms (next.js: 0.5ms, application-code: 25ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 2ms)
+  ✓  50 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:91:3 › Family OS screen contracts › offline navigation shows a generic private-data-unavailable page (609ms)
+[WebServer]  GET / 200 in 22ms (next.js: 0.6ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 2ms)
+[WebServer]  GET /orders 200 in 21ms (next.js: 1.7ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+[WebServer] (node:26240) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 6ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 22ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.7ms (next.js: 0.4ms, application-code: 1.3ms)
+[WebServer] (node:26243) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  51 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:107:3 › Family OS screen contracts › overview and sensitive-action pages have no serious or critical axe violations (1.9s)
+[WebServer]  GET / 200 in 19ms (next.js: 0.5ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer]  GET /actions 200 in 19ms (next.js: 0.5ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+[WebServer]  GET /api/v1/actions 200 in 7ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer]  GET /api/v1/actions 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /calendar 200 in 19ms (next.js: 0.4ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2.0ms (next.js: 0.3ms, application-code: 1.6ms)
+[WebServer]  GET /api/v1/calendar 200 in 8ms (next.js: 0.6ms, application-code: 8ms)
+[WebServer]  GET /api/v1/calendar 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /inbox 200 in 26ms (next.js: 1.7ms, application-code: 25ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.9ms)
+[WebServer] (node:26367) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/imports 200 in 6ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/imports 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /orders 200 in 23ms (next.js: 1.9ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 2ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer] (node:26492) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /orders/synthetic-order 200 in 24ms (next.js: 1.5ms, application-code: 23ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer] (node:26576) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /decisions 200 in 22ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer] (node:26644) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /returns 200 in 26ms (next.js: 1.5ms, application-code: 25ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.8ms)
+[WebServer] (node:26772) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/returns 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /returns/synthetic-return 200 in 21ms (next.js: 1.7ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.6ms, application-code: 1.7ms)
+[WebServer] (node:26903) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /returns/trips 200 in 24ms (next.js: 0.5ms, application-code: 23ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 1.0ms, application-code: 3ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 6ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/trips 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 23ms (next.js: 1.5ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.8ms, application-code: 1.5ms)
+[WebServer] (node:27116) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  52 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:115:3 › Family OS screen contracts › captures all required screen shells for this browser and viewport (7.2s)
+(node:27180) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 9ms (next.js: 0.5ms, application-code: 8ms)
+[WebServer]  POST /api/v1/wallet/benefits 422 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits 400 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /wallet/benefits 200 in 26ms (next.js: 1.6ms, application-code: 25ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.9ms)
+[WebServer] (node:27328) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 14ms (next.js: 0.7ms, application-code: 14ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 17ms (next.js: 0.6ms, application-code: 17ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 17ms (next.js: 0.4ms, application-code: 16ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 13ms (next.js: 0.7ms, application-code: 12ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 8ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 11ms (next.js: 0.8ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/benefits 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 10ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 10ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=200 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 400 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/benefits 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 404 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/benefits 401 in 1.9ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage 401 in 1.7ms (next.js: 0.3ms, application-code: 1.4ms)
+[WebServer]  POST /api/v1/wallet/benefits 401 in 1.9ms (next.js: 0.3ms, application-code: 1.6ms)
+[WebServer]  POST /api/auth/sign-in/email 200 in 60ms (next.js: 1.9ms, application-code: 58ms)
+[WebServer]  GET /api/v1/wallet/benefits 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 404 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:27459) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/benefits 404 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/benefits 403 in 1.5ms (next.js: 0.3ms, application-code: 1.2ms)
+  ✓  53 [webkit-mobile] › tests/e2e/wallet-benefits.spec.mjs:76:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed (1.6s)
+
+
+  1) [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/trips/synthetic-trip/mode
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator: locator('main')
+    Expected: "true"
+    Error: strict mode violation: locator('main') resolved to 2 elements:
+        1) <main class="content" id="main-content" data-app-hydrated="false">…</main> aka locator('#main-content')
+        2) <main>…</main> aka getByText('Back to tripPrivate owner')
+
+    Call log:
+      - Expect "toHaveAttribute" locator('main') with timeout 5000ms
+      - waiting for locator('main')
+
+
+      23 |       const response = await page.goto(route);
+      24 |       expect(response?.status()).toBe(200);
+    > 25 |       await expect(page.locator("main")).toHaveAttribute("data-app-hydrated", "true");
+         |                                          ^
+      26 |       await page.waitForLoadState("networkidle");
+      27 |       await expect(page.locator("main h1")).toBeVisible();
+      28 |       await expect(page.getByText("Source coverage:")).toBeVisible();
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:25:42
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/screen-contracts-Family-OS-0995c-s-trips-synthetic-trip-mode-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/screen-contracts-Family-OS-0995c-s-trips-synthetic-trip-mode-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-mobile/screen-contracts-Family-OS-0995c-s-trips-synthetic-trip-mode-webkit-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/screen-contracts-Family-OS-0995c-s-trips-synthetic-trip-mode-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-mobile/screen-contracts-Family-OS-0995c-s-trips-synthetic-trip-mode-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:115:3 › Family OS screen contracts › captures all required screen shells for this browser and viewport
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator: locator('main')
+    Expected: "true"
+    Error: strict mode violation: locator('main') resolved to 2 elements:
+        1) <main class="content" id="main-content" data-app-hydrated="true">…</main> aka locator('#main-content')
+        2) <main>…</main> aka getByText('Back to tripPrivate owner')
+
+    Call log:
+      - Expect "toHaveAttribute" locator('main') with timeout 5000ms
+      - waiting for locator('main')
+
+
+      119 |     for (const route of routes) {
+      120 |       await page.goto(route);
+    > 121 |       await expect(page.locator("main")).toHaveAttribute("data-app-hydrated", "true");
+          |                                          ^
+      122 |       await page.waitForLoadState("networkidle");
+      123 |       await expect(page.getByText(/^Loading\b.*…$/)).toHaveCount(0);
+      124 |       await expect(page.locator("main h1")).toBeVisible();
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:121:42
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/screen-contracts-Family-OS-da67b-r-this-browser-and-viewport-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/screen-contracts-Family-OS-da67b-r-this-browser-and-viewport-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-mobile/screen-contracts-Family-OS-da67b-r-this-browser-and-viewport-webkit-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/screen-contracts-Family-OS-da67b-r-this-browser-and-viewport-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-mobile/screen-contracts-Family-OS-da67b-r-this-browser-and-viewport-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/trips/synthetic-trip/mode
+    [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:115:3 › Family OS screen contracts › captures all required screen shells for this browser and viewport
+  51 passed (1.1m)

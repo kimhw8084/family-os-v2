@@ -1,0 +1,34 @@
+
+=== Playwright webkit-mobile / wallet-benefits-spec with isolated synthetic data ===
+[WebServer] (node:77260) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:77259) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 3.9s
+[WebServer] ✓ Running next.config.ts took 2.5s
+[WebServer] 2026-12-02T05:45:44.093Z ERROR [Better Auth]: Failed to create user SqliteError: database is locked
+[WebServer]     at t2.executeQuery (apps/web/.next/server/chunks/1npn_@better-auth_kysely-adapter_dist_index_mjs_0ast_uq-ai623._.js:7:1278)
+[WebServer]     at <unknown> (apps/web/.next/server/chunks/1npn_@better-auth_kysely-adapter_dist_index_mjs_0ast_uq-ai623._.js:1:40134)
+[WebServer]     at #k (apps/web/.next/server/chunks/1npn_@better-auth_kysely-adapter_dist_index_mjs_0ast_uq-ai623._.js:1:32398)
+[WebServer]     at eX.provideConnection (apps/web/.next/server/chunks/1npn_@better-auth_kysely-adapter_dist_index_mjs_0ast_uq-ai623._.js:1:32331)
+[WebServer]     at eU.provideConnection (apps/web/.next/server/chunks/1npn_@better-auth_kysely-adapter_dist_index_mjs_0ast_uq-ai623._.js:1:28720)
+[WebServer]     at ta.provideConnection (apps/web/.next/server/chunks/1npn_@better-auth_kysely-adapter_dist_index_mjs_0ast_uq-ai623._.js:1:40088)
+[WebServer]     at eU.provideConnection (apps/web/.next/server/chunks/1npn_@better-auth_kysely-adapter_dist_index_mjs_0ast_uq-ai623._.js:1:28720)
+[WebServer]     at ta.executeQuery (apps/web/.next/server/chunks/1npn_@better-auth_kysely-adapter_dist_index_mjs_0ast_uq-ai623._.js:1:40217) {
+[WebServer]   code: 'SQLITE_BUSY_SNAPSHOT'
+[WebServer] }
+Error: Synthetic first-owner bootstrap failed with 400 (account_setup_failed)
+
+   at global-setup.mjs:52
+
+  50 |     const failure = await bootstrapResponse.clone().json().catch(() => null);
+  51 |     const safeCode = typeof failure?.error === 'string' ? ` (${failure.error})` : '';
+> 52 |     throw new Error(`Synthetic first-owner bootstrap failed with ${bootstrapResponse.status}${safeCode}`);
+     |           ^
+  53 |   }
+  54 |   const cookieHeaders = bootstrapResponse.headers.getSetCookie();
+  55 |   const cookie = cookieHeaders.map((value) => value.split(';', 1)[0]).join('; ');
+    at globalSetup ($OWNER_HOME/.codex/worktrees/familyos-graph-source/family-os/tests/e2e/global-setup.mjs:52:11)

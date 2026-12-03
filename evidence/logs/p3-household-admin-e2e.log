@@ -1,0 +1,226 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs tests/e2e/household-admin.spec.ts
+
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3135
+[WebServer]
+[WebServer] (node:77361) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:77362) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3135
+[WebServer] - Network:       http://127.0.0.1:3135
+[WebServer] ✓ Ready in 214ms
+[WebServer] ✓ Running next.config.ts took 64ms
+[WebServer]
+[WebServer] (node:77369) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 227ms (next.js: 87ms, application-code: 140ms)
+[WebServer]  GET /login 200 in 18ms (next.js: 2ms, application-code: 16ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 141ms (next.js: 52ms, application-code: 89ms)
+[WebServer] (node:77372) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 474ms (next.js: 415ms, application-code: 59ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 1.7ms, application-code: 56ms)
+[WebServer] (node:77374) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 0.4ms, application-code: 56ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.4ms, application-code: 54ms)
+
+Running 8 tests using 6 workers
+
+(node:77375) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:77376) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:77380) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:77378) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:77377) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:77379) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:77423) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /household 200 in 317ms (next.js: 221ms, application-code: 96ms)
+[WebServer]  GET /wallet 200 in 321ms (next.js: 225ms, application-code: 96ms)
+[WebServer]  GET /household 200 in 316ms (next.js: 220ms, application-code: 96ms)
+[WebServer]  GET /wallet 200 in 317ms (next.js: 220ms, application-code: 96ms)
+[WebServer]  GET /api/v1/household 200 in 73ms (next.js: 13ms, application-code: 60ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 77ms (next.js: 8ms, application-code: 69ms)
+[WebServer]  GET /api/v1/household 200 in 46ms (next.js: 0.6ms, application-code: 46ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 53ms (next.js: 0.6ms, application-code: 52ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 68ms (next.js: 3ms, application-code: 66ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 105ms (next.js: 2ms, application-code: 103ms)
+[WebServer]  GET /api/v1/household 200 in 137ms (next.js: 1.7ms, application-code: 135ms)
+[WebServer]  GET /api/v1/household 200 in 126ms (next.js: 4ms, application-code: 122ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 82ms (next.js: 26ms, application-code: 56ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 22ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 16ms (next.js: 0.5ms, application-code: 16ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 14ms (next.js: 0.5ms, application-code: 14ms)
+[WebServer]  POST /api/v1/household/invites 201 in 52ms (next.js: 8ms, application-code: 45ms)
+[WebServer]  GET /api/v1/household 200 in 13ms (next.js: 0.5ms, application-code: 12ms)
+[WebServer]  GET /api/v1/household 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/household 200 in 4ms (next.js: 0.6ms, application-code: 3ms)
+[WebServer]  GET /household 200 in 69ms (next.js: 1.9ms, application-code: 67ms)
+[WebServer]  GET /wallet 200 in 52ms (next.js: 0.8ms, application-code: 51ms)
+[WebServer]  GET /api/v1/household 200 in 18ms (next.js: 0.5ms, application-code: 18ms)
+[WebServer]  GET /household 200 in 96ms (next.js: 0.5ms, application-code: 96ms)
+[WebServer]  GET /household 200 in 89ms (next.js: 0.4ms, application-code: 88ms)
+[WebServer] (node:77444) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/household 401 in 9ms (next.js: 0.5ms, application-code: 9ms)
+[WebServer]  POST /api/v1/household/invites 403 in 8ms (next.js: 0.9ms, application-code: 7ms)
+[WebServer]  GET /manifest.webmanifest 200 in 121ms (next.js: 37ms, application-code: 84ms)
+[WebServer]  GET /api/v1/household 200 in 70ms (next.js: 1.6ms, application-code: 68ms)
+[WebServer]  GET /api/v1/household 200 in 20ms (next.js: 1.3ms, application-code: 19ms)
+[WebServer]  GET /api/v1/household 200 in 40ms (next.js: 0.5ms, application-code: 39ms)
+[WebServer]  GET /api/v1/household 200 in 22ms (next.js: 1.2ms, application-code: 20ms)
+[WebServer]  POST /api/v1/household/invites 201 in 16ms (next.js: 0.7ms, application-code: 15ms)
+[WebServer]  GET /api/v1/household 200 in 57ms (next.js: 2ms, application-code: 54ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 43ms (next.js: 1.4ms, application-code: 42ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 33ms (next.js: 1.5ms, application-code: 32ms)
+[WebServer]  GET /manifest.webmanifest 200 in 16ms (next.js: 0.9ms, application-code: 15ms)
+[WebServer]  GET /api/v1/household 200 in 24ms (next.js: 1.0ms, application-code: 23ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 27ms (next.js: 0.6ms, application-code: 26ms)
+[WebServer]  GET /api/v1/household 200 in 10ms (next.js: 0.6ms, application-code: 9ms)
+[WebServer]  GET /api/v1/household 200 in 8ms (next.js: 0.5ms, application-code: 8ms)
+[WebServer]  GET /api/v1/household 401 in 10ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  POST /api/v1/household/invites 403 in 3ms (next.js: 0.8ms, application-code: 2ms)
+[WebServer]  GET /api/v1/household 200 in 15ms (next.js: 0.8ms, application-code: 14ms)
+[WebServer] (node:77451) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/household/invites 201 in 15ms (next.js: 0.9ms, application-code: 14ms)
+[WebServer]  GET /api/v1/household 200 in 26ms (next.js: 0.5ms, application-code: 26ms)
+[WebServer]  GET /household 200 in 27ms (next.js: 2ms, application-code: 24ms)
+[WebServer]  GET /api/v1/household 200 in 8ms (next.js: 0.8ms, application-code: 7ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.8ms, application-code: 3ms)
+[WebServer] (node:77452) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/household 401 in 7ms (next.js: 2.0ms, application-code: 5ms)
+[WebServer]  POST /api/v1/household/invites 403 in 7ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /api/v1/household 200 in 22ms (next.js: 0.4ms, application-code: 22ms)
+[WebServer]  GET /api/v1/household 200 in 17ms (next.js: 1.5ms, application-code: 16ms)
+[WebServer] (node:77453) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/household/invites/a3faef75-5a9b-43a6-a7dd-d5983778526f/revoke 200 in 725ms (next.js: 704ms, application-code: 22ms)
+[WebServer]  POST /api/v1/household/invites/f021fe72-ae79-4c16-88f0-c473b434e482/revoke 200 in 412ms (next.js: 391ms, application-code: 22ms)
+[WebServer]  POST /api/v1/household/invites/2a4c754c-8c45-44fa-814f-0a96f8b98aa0/revoke 200 in 193ms (next.js: 171ms, application-code: 22ms)
+[WebServer]  GET /api/v1/household 200 in 12ms (next.js: 1.1ms, application-code: 11ms)
+[WebServer]  GET /api/v1/household 200 in 11ms (next.js: 0.8ms, application-code: 10ms)
+[WebServer]  GET /api/v1/household 200 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  POST /api/v1/household/records/6e83161b-3da1-4c42-a954-fc705f2068fd/grants 201 in 584ms (next.js: 571ms, application-code: 13ms)
+[WebServer]  POST /api/v1/household/records/8df28b51-cebf-480c-9696-be0c79af8bbe/grants 201 in 574ms (next.js: 561ms, application-code: 13ms)
+[WebServer]  POST /api/v1/household/records/e1a371cb-47b9-447c-b834-1b40f1c76d45/grants 201 in 197ms (next.js: 184ms, application-code: 13ms)
+[WebServer]  GET /api/v1/household 200 in 8ms (next.js: 0.6ms, application-code: 8ms)
+[WebServer]  GET /api/v1/household 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/household 200 in 6ms (next.js: 0.7ms, application-code: 5ms)
+[WebServer]  POST /api/auth/sign-up/email 400 in 9ms (next.js: 5ms, application-code: 5ms)
+[WebServer]  POST /api/auth/sign-in/email 200 in 72ms (next.js: 1.1ms, application-code: 71ms)
+[WebServer]  POST /api/auth/sign-in/email 200 in 90ms (next.js: 0.6ms, application-code: 89ms)
+[WebServer] (node:77454) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/session 200 in 39ms (next.js: 16ms, application-code: 23ms)
+[WebServer]  GET /api/v1/session 200 in 13ms (next.js: 0.8ms, application-code: 12ms)
+[WebServer]  POST /api/auth/sign-up/email 400 in 6ms (next.js: 0.8ms, application-code: 5ms)
+[WebServer]  GET /api/v1/household 200 in 10ms (next.js: 1.5ms, application-code: 9ms)
+[WebServer]  GET /api/v1/household 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  POST /api/auth/sign-up/email 400 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  POST /api/auth/sign-in/email 200 in 85ms (next.js: 0.4ms, application-code: 85ms)
+[WebServer]  GET /api/v1/session 200 in 4ms (next.js: 0.6ms, application-code: 3ms)
+[WebServer]  GET /api/v1/household 200 in 8ms (next.js: 1.0ms, application-code: 7ms)
+  ✓  5 [webkit-desktop] › tests/e2e/household-admin.spec.ts:6:1 › PL002, PL006, PL010, PL013: owner creates and revokes a one-time email-bound invitation (3.3s)
+  ✓  2 [chromium-mobile] › tests/e2e/household-admin.spec.ts:6:1 › PL002, PL006, PL010, PL013: owner creates and revokes a one-time email-bound invitation (4.0s)
+  ✓  1 [chromium-desktop] › tests/e2e/household-admin.spec.ts:6:1 › PL002, PL006, PL010, PL013: owner creates and revokes a one-time email-bound invitation (4.0s)
+(node:77457) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:77460) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:77462) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records/6e83161b-3da1-4c42-a954-fc705f2068fd?access=summary 200 in 521ms (next.js: 512ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/records/e1a371cb-47b9-447c-b834-1b40f1c76d45?access=summary 200 in 511ms (next.js: 502ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/records/8df28b51-cebf-480c-9696-be0c79af8bbe?access=summary 200 in 510ms (next.js: 502ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/records/6e83161b-3da1-4c42-a954-fc705f2068fd?access=full 404 in 9ms (next.js: 1.8ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records/8df28b51-cebf-480c-9696-be0c79af8bbe?access=full 404 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records/e1a371cb-47b9-447c-b834-1b40f1c76d45?access=full 404 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:77477) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:77478) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/household/records/8df28b51-cebf-480c-9696-be0c79af8bbe/grants/aac7cb97-a664-4514-9ebb-12fb65a0502c/revoke 200 in 625ms (next.js: 582ms, application-code: 43ms)
+[WebServer]  POST /api/v1/household/records/6e83161b-3da1-4c42-a954-fc705f2068fd/grants/484ed90a-0974-4672-9b54-75811d621d42/revoke 200 in 614ms (next.js: 570ms, application-code: 43ms)
+[WebServer]  POST /api/v1/household/records/e1a371cb-47b9-447c-b834-1b40f1c76d45/grants/3f78492a-bc13-42ab-a417-0c7588ade503/revoke 200 in 614ms (next.js: 570ms, application-code: 44ms)
+[WebServer]  GET /wallet 200 in 110ms (next.js: 3ms, application-code: 107ms)
+[WebServer]  GET /household 200 in 85ms (next.js: 2ms, application-code: 83ms)
+[WebServer]  GET /api/v1/household 200 in 93ms (next.js: 3ms, application-code: 90ms)
+[WebServer]  GET /api/v1/household 200 in 67ms (next.js: 5ms, application-code: 62ms)
+[WebServer]  GET /api/v1/household 200 in 60ms (next.js: 6ms, application-code: 54ms)
+[WebServer]  GET /api/v1/wallet/records/8df28b51-cebf-480c-9696-be0c79af8bbe?access=summary 404 in 31ms (next.js: 4ms, application-code: 27ms)
+[WebServer]  GET /api/v1/wallet/records/e1a371cb-47b9-447c-b834-1b40f1c76d45?access=summary 404 in 21ms (next.js: 1.2ms, application-code: 20ms)
+[WebServer]  GET /api/v1/wallet/records/6e83161b-3da1-4c42-a954-fc705f2068fd?access=summary 404 in 17ms (next.js: 1.8ms, application-code: 16ms)
+[WebServer] (node:77490) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /manifest.webmanifest 200 in 30ms (next.js: 1.5ms, application-code: 28ms)
+[WebServer]  GET /manifest.webmanifest 200 in 21ms (next.js: 1.1ms, application-code: 20ms)
+[WebServer]  POST /api/v1/household/records/6e83161b-3da1-4c42-a954-fc705f2068fd/grants 400 in 25ms (next.js: 6ms, application-code: 19ms)
+[WebServer]  POST /api/v1/household/records/8df28b51-cebf-480c-9696-be0c79af8bbe/grants 400 in 11ms (next.js: 1.3ms, application-code: 10ms)
+[WebServer]  POST /api/v1/household/records/e1a371cb-47b9-447c-b834-1b40f1c76d45/grants 400 in 7ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/household 200 in 41ms (next.js: 1.8ms, application-code: 40ms)
+[WebServer]  GET /api/v1/household 200 in 95ms (next.js: 3ms, application-code: 92ms)
+[WebServer] (node:77494) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 93ms (next.js: 9ms, application-code: 84ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 53ms (next.js: 1.4ms, application-code: 52ms)
+[WebServer]  POST /api/v1/household/invites 201 in 14ms (next.js: 1.3ms, application-code: 13ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 8ms (next.js: 0.7ms, application-code: 7ms)
+[WebServer]  GET /api/v1/household 200 in 22ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 15ms (next.js: 1.5ms, application-code: 14ms)
+[WebServer] (node:77495) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/household 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+  ✓  4 [chromium-mobile] › tests/e2e/household-admin.spec.ts:50:1 › PL006, PL007, PL008, PL010: owner grants and revokes an explicit record scope for one active household member (6.4s)
+[WebServer]  GET /api/v1/household 200 in 9ms (next.js: 0.6ms, application-code: 9ms)
+[WebServer]  GET /api/v1/household 401 in 12ms (next.js: 0.8ms, application-code: 11ms)
+  ✓  3 [chromium-desktop] › tests/e2e/household-admin.spec.ts:50:1 › PL006, PL007, PL008, PL010: owner grants and revokes an explicit record scope for one active household member (6.4s)
+[WebServer]  POST /api/v1/household/invites 403 in 2ms (next.js: 0.4ms, application-code: 1.9ms)
+[WebServer]  GET /household 200 in 36ms (next.js: 1.8ms, application-code: 34ms)
+[WebServer]  POST /api/v1/household/invites/8b8a9865-3fdd-40b2-a5ea-ff53c2a49bc3/revoke 200 in 21ms (next.js: 3ms, application-code: 17ms)
+  ✓  6 [webkit-desktop] › tests/e2e/household-admin.spec.ts:50:1 › PL006, PL007, PL008, PL010: owner grants and revokes an explicit record scope for one active household member (5.9s)
+[WebServer]  GET /api/v1/household 200 in 14ms (next.js: 0.4ms, application-code: 14ms)
+[WebServer]  POST /api/auth/sign-up/email 400 in 31ms (next.js: 15ms, application-code: 16ms)
+[WebServer]  GET /manifest.webmanifest 200 in 6ms (next.js: 0.8ms, application-code: 5ms)
+[WebServer]  GET /api/v1/household 200 in 8ms (next.js: 0.9ms, application-code: 7ms)
+[WebServer]  GET /api/v1/household 200 in 5ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer] (node:77500) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:77501) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:77502) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/household/records/07d6bbf5-b6ed-4f8b-b199-d99805fb8582/grants 201 in 5ms (next.js: 2ms, application-code: 3ms)
+  ✓  7 [webkit-mobile] › tests/e2e/household-admin.spec.ts:6:1 › PL002, PL006, PL010, PL013: owner creates and revokes a one-time email-bound invitation (1.8s)
+[WebServer]  GET /api/v1/household 200 in 8ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  POST /api/auth/sign-in/email 200 in 74ms (next.js: 0.4ms, application-code: 73ms)
+[WebServer]  GET /api/v1/session 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /api/v1/household 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /api/v1/wallet/records/07d6bbf5-b6ed-4f8b-b199-d99805fb8582?access=summary 200 in 5ms (next.js: 1.5ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/records/07d6bbf5-b6ed-4f8b-b199-d99805fb8582?access=full 404 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:77504) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/household/records/07d6bbf5-b6ed-4f8b-b199-d99805fb8582/grants/c5162ba9-749c-4b96-a8a8-ac6f08311fd4/revoke 200 in 9ms (next.js: 3ms, application-code: 6ms)
+[WebServer]  GET /api/v1/household 200 in 4ms (next.js: 0.9ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records/07d6bbf5-b6ed-4f8b-b199-d99805fb8582?access=summary 404 in 5ms (next.js: 0.8ms, application-code: 4ms)
+[WebServer]  POST /api/v1/household/records/07d6bbf5-b6ed-4f8b-b199-d99805fb8582/grants 400 in 2ms (next.js: 0.4ms, application-code: 1.9ms)
+[WebServer] (node:77505) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:77506) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  8 [webkit-mobile] › tests/e2e/household-admin.spec.ts:50:1 › PL006, PL007, PL008, PL010: owner grants and revokes an explicit record scope for one active household member (2.1s)
+
+  8 passed (10.6s)

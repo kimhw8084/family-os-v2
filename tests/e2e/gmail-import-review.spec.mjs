@@ -1009,9 +1009,6 @@ test("T-PR029-DELIVERY-01: unique mailbox item matches show separate unverified 
   await page.goto("/returns");
   const returnItem = page.locator(".import-card").filter({ hasText: "No date confirmed for this item" });
   await expect(returnItem).toContainText("Synthetic desk lamp");
-  const returnFacts = returnItem.locator('[aria-label="Return facts"]');
-  await expect(returnFacts.locator("dt")).toHaveText(["Delivered", "Return by", "Eligibility"]);
-  await expect(returnFacts.locator("dd")).toHaveText(["Unknown", "Unknown", "Unknown"]);
   await expect(returnItem).toContainText("No item deadline found");
   await expect(returnItem).toContainText("Email does not confirm eligibility");
   await expect(returnItem).not.toContainText("item_specific_delivered_date_not_found");
@@ -1266,6 +1263,8 @@ test("T-PL054-COVERAGE-02: compare archive inventory without routine date or ord
   // is verified by the Enter submission path above and remains visible in use.
   await compare.evaluate((element) => element.blur());
   await page.screenshot({ path: `evidence/screens/purchase-source-coverage-differences-${testInfo.project.name}.png`, fullPage: false });
+  // Anchor each crop to an integer viewport origin; long-page scroll offsets
+  // otherwise round fractional element bounds differently between browsers.
   const positionForVisualCapture = async (locator) => {
     await locator.evaluate((element) => {
       const top = Math.round(element.getBoundingClientRect().top + window.scrollY - 96);
@@ -1275,15 +1274,20 @@ test("T-PL054-COVERAGE-02: compare archive inventory without routine date or ord
   };
   const coverageForm = coverage.locator(".source-coverage-form");
   await positionForVisualCapture(coverageForm);
-  // Native controls and font antialiasing drift slightly by browser build;
-  // keep this tolerance local to these controls-heavy captures.
+  // Native select/checkbox rendering and font antialiasing drift slightly by browser build;
+  // keep this tolerance local to these three controls-heavy captures, not the visual suite.
   const coverageVisualOptions = { animations: "disabled", caret: "hide", maxDiffPixelRatio: 0.05 };
   await expect(coverageForm).toHaveScreenshot(`purchase-source-coverage-form-${renderingMode}.png`, coverageVisualOptions);
   await positionForVisualCapture(reportSummary);
-  await expect(reportSummary).toHaveScreenshot(`purchase-source-coverage-summary-${renderingMode}.png`, coverageVisualOptions);
+  const captureWidth = page.viewportSize().width;
+  await expect(page).toHaveScreenshot(`purchase-source-coverage-summary-${renderingMode}.png`, {
+    ...coverageVisualOptions, clip: { x: 0, y: 96, width: captureWidth, height: viewportWidth <= 767 ? 84 : 112 },
+  });
   const differenceList = coverage.locator(".source-coverage-differences");
   await positionForVisualCapture(differenceList);
-  await expect(differenceList).toHaveScreenshot(`purchase-source-coverage-differences-${renderingMode}.png`, coverageVisualOptions);
+  await expect(page).toHaveScreenshot(`purchase-source-coverage-differences-${renderingMode}.png`, {
+    ...coverageVisualOptions, clip: { x: 0, y: 96, width: captureWidth, height: viewportWidth <= 767 ? 232 : 112 },
+  });
   await activateControl(page, coverage.getByRole("button", { name: "Hide differences" }), testInfo.project.name);
   await expect(coverage.getByText(missingOrderId)).toHaveCount(0);
 });

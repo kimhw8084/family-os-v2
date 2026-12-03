@@ -1,0 +1,1706 @@
+> node tools/run-e2e.mjs
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 177ms
+[WebServer] ✓ Running next.config.ts took 18ms
+[WebServer]
+[WebServer]  GET / 307 in 244ms (next.js: 99ms, application-code: 145ms)
+[WebServer]  GET /login 200 in 18ms (next.js: 2ms, application-code: 16ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 143ms (next.js: 51ms, application-code: 92ms)
+Running 248 tests using 6 workers
+[WebServer]  GET /api/v1/session 200 in 20ms (next.js: 15ms, application-code: 5ms)
+  ✓    4 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:26:1 › PL001, PL003: first-owner bootstrap creates a persistent owner-scoped household session (82ms)
+[WebServer]  POST /api/v1/session 413 in 3ms (next.js: 0.5ms, application-code: 2ms)
+  ✓    7 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:115:1 › PL010: oversized household selection bodies are rejected before JSON parsing (9ms)
+[WebServer]  POST /api/v1/bootstrap 409 in 3ms (next.js: 0.5ms, application-code: 2ms)
+  ✓    8 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:124:1 › PL001: a one-time bootstrap token cannot initialize an already configured household (13ms)
+[WebServer]  GET /api/v1/imports 401 in 19ms (next.js: 16ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/records 401 in 12ms (next.js: 10ms, application-code: 3ms)
+[WebServer]  POST /api/v1/imports 403 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/records 403 in 2ms (next.js: 0.5ms, application-code: 1.8ms)
+  ✓    9 [chromium-desktop] › tests/e2e/private-imports.spec.ts:5:1 › PL003, PL010: private import APIs require a verified session and reject cross-origin writes (117ms)
+[WebServer]  POST /api/auth/sign-in/email 403 in 478ms (next.js: 471ms, application-code: 8ms)
+[WebServer]  POST /api/auth/sign-up/email 400 in 492ms (next.js: 484ms, application-code: 8ms)
+[WebServer]  POST /api/auth/sign-up/email 400 in 479ms (next.js: 471ms, application-code: 8ms)
+[WebServer]  POST /api/v1/session 403 in 4ms (next.js: 0.6ms, application-code: 3ms)
+  ✓    5 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:89:1 › PL002, PL003: signup cannot be used as an open registration endpoint (534ms)
+  ✓    3 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:102:1 › PL010: unsafe auth and household writes reject cross-origin requests (544ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 97ms (next.js: 3ms, application-code: 95ms)
+[WebServer]  GET /api/v1/session 200 in 5ms (next.js: 0.7ms, application-code: 4ms)
+  ✓    1 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:63:1 › PL002, PL010: invite email binding, one-time acceptance, and session scoping are enforced (677ms)
+[WebServer]  GET /login 200 in 35ms (next.js: 0.6ms, application-code: 35ms)
+[WebServer]  GET / 200 in 74ms (next.js: 1.3ms, application-code: 72ms)
+  ✓   12 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders / (595ms)
+[WebServer]  GET /inbox 200 in 467ms (next.js: 292ms, application-code: 174ms)
+[WebServer]  GET /wallet 200 in 565ms (next.js: 391ms, application-code: 175ms)
+[WebServer]  GET /wallet/benefits 307 in 581ms (next.js: 397ms, application-code: 184ms)
+[WebServer]  GET /actions 200 in 412ms (next.js: 224ms, application-code: 188ms)
+[WebServer]  GET /login 200 in 106ms (next.js: 0.6ms, application-code: 106ms)
+[WebServer]  POST /api/auth/sign-in/email 200 in 125ms (next.js: 1.9ms, application-code: 123ms)
+[WebServer]  GET / 200 in 192ms (next.js: 0.7ms, application-code: 191ms)
+[WebServer]  GET /calendar 200 in 246ms (next.js: 2ms, application-code: 244ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 131ms (next.js: 1.6ms, application-code: 129ms)
+[WebServer]  GET /api/v1/imports 200 in 128ms (next.js: 1.0ms, application-code: 127ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 82ms (next.js: 1.2ms, application-code: 81ms)
+[WebServer]  GET /api/v1/imports 200 in 62ms (next.js: 1.1ms, application-code: 61ms)
+[WebServer]  GET /api/auth/get-session 200 in 62ms (next.js: 0.7ms, application-code: 61ms)
+[WebServer]  POST /api/v1/imports 201 in 44ms (next.js: 0.5ms, application-code: 43ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 55ms (next.js: 3ms, application-code: 52ms)
+[WebServer]  GET /api/v1/imports 200 in 13ms (next.js: 1.5ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 50ms (next.js: 7ms, application-code: 43ms)
+[WebServer]  POST /api/auth/sign-out 200 in 39ms (next.js: 2ms, application-code: 37ms)
+  ✓    6 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:16:1 › PL003, PL010: private pages redirect unauthenticated requests to sign-in (1.8s)
+  ✓   13 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /actions (1.3s)
+[WebServer]  GET / 307 in 78ms (next.js: 0.5ms, application-code: 78ms)
+[WebServer]  GET /login 200 in 26ms (next.js: 0.5ms, application-code: 25ms)
+  ✓   10 [chromium-desktop] › tests/e2e/private-imports.spec.ts:24:1 › W-PERSIST-001, PL086: owner can save a private masked card summary through the encrypted wallet repository (2.0s)
+[WebServer]  GET /orders 200 in 101ms (next.js: 3ms, application-code: 99ms)
+  ✓   14 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /calendar (1.2s)
+[WebServer]  GET /inbox 200 in 128ms (next.js: 0.6ms, application-code: 128ms)
+[WebServer]  GET /orders/synthetic-order 200 in 250ms (next.js: 1.2ms, application-code: 249ms)
+  ✓    2 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:36:1 › PL003, PL010: sign-in sets an HttpOnly session cookie without returning a session token (2.4s)
+[WebServer]  GET /decisions 200 in 248ms (next.js: 0.4ms, application-code: 248ms)
+[WebServer]  GET /api/v1/imports 200 in 35ms (next.js: 1.1ms, application-code: 34ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 27ms (next.js: 9ms, application-code: 17ms)
+[WebServer]  GET /api/v1/imports 200 in 15ms (next.js: 0.5ms, application-code: 14ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 20ms (next.js: 1.2ms, application-code: 19ms)
+[WebServer]  GET /returns 200 in 98ms (next.js: 0.5ms, application-code: 98ms)
+  ✓   15 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /orders (930ms)
+  ✓   16 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /inbox (954ms)
+[WebServer]  POST /api/v1/imports/a3f884f8-db54-4872-98a5-744b4a56b6e3/scan 200 in 994ms (next.js: 942ms, application-code: 52ms)
+[WebServer]  GET /api/v1/imports 200 in 11ms (next.js: 1.3ms, application-code: 10ms)
+  ✓   18 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /decisions (902ms)
+  ✓   17 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /orders/synthetic-order (929ms)
+[WebServer]  GET /returns/synthetic-return 200 in 152ms (next.js: 5ms, application-code: 147ms)
+[WebServer]  GET /returns/trips 200 in 198ms (next.js: 0.5ms, application-code: 198ms)
+  ✓   19 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns (638ms)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 156ms (next.js: 0.5ms, application-code: 155ms)
+[WebServer]  GET /refunds 200 in 143ms (next.js: 0.4ms, application-code: 142ms)
+[WebServer]  GET /orders 200 in 160ms (next.js: 0.4ms, application-code: 159ms)
+[WebServer]  GET /exceptions 200 in 68ms (next.js: 1.5ms, application-code: 67ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 9ms (next.js: 1.6ms, application-code: 7ms)
+  ✓   20 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/synthetic-return (866ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 24ms (next.js: 1.1ms, application-code: 23ms)
+[WebServer]  GET /purchases/history 200 in 34ms (next.js: 2ms, application-code: 32ms)
+  ✓   21 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/trips (864ms)
+  ✓   22 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /refunds (835ms)
+  ✓   23 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/trips/synthetic-trip/mode (835ms)
+  ✓   11 [chromium-desktop] › tests/e2e/private-imports.spec.ts:40:1 › PL086, PR022: authorized CSV upload persists privately and remains blocked without an available scanner (3.5s)
+[WebServer]  GET /purchases/analytics 200 in 175ms (next.js: 0.5ms, application-code: 175ms)
+[WebServer]  GET /household 200 in 136ms (next.js: 0.6ms, application-code: 135ms)
+[WebServer]  GET /integrations 200 in 137ms (next.js: 3ms, application-code: 134ms)
+[WebServer]  GET /search 200 in 119ms (next.js: 0.5ms, application-code: 119ms)
+  ✓   24 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /exceptions (1.0s)
+  ✓   25 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /purchases/history (623ms)
+[WebServer]  GET /wallet 200 in 93ms (next.js: 3ms, application-code: 90ms)
+[WebServer]  GET /wallet/today 200 in 83ms (next.js: 0.5ms, application-code: 83ms)
+  ✓   27 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /household (756ms)
+  ✓   26 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /purchases/analytics (952ms)
+  ✓   28 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /integrations (821ms)
+[WebServer]  GET /wallet/bonuses 200 in 61ms (next.js: 0.4ms, application-code: 60ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 28ms (next.js: 0.6ms, application-code: 27ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 25ms (next.js: 1.0ms, application-code: 24ms)
+  ✓   29 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /search (897ms)
+  ✓   30 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/today (677ms)
+  ✓   31 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet (657ms)
+[WebServer]  GET /wallet/calendar 200 in 117ms (next.js: 1.0ms, application-code: 116ms)
+[WebServer]  GET /wallet/roadmap 200 in 97ms (next.js: 0.4ms, application-code: 97ms)
+[WebServer]  GET /wallet/analytics 200 in 116ms (next.js: 1.3ms, application-code: 115ms)
+  ✓   32 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/bonuses (578ms)
+[WebServer]  GET /wallet/rewards 200 in 184ms (next.js: 4ms, application-code: 180ms)
+[WebServer]  GET /wallet/offers 200 in 169ms (next.js: 3ms, application-code: 166ms)
+[WebServer]  GET /wallet/members/synthetic-member 200 in 57ms (next.js: 0.4ms, application-code: 56ms)
+  ✓   35 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/analytics (684ms)
+  ✓   34 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/roadmap (832ms)
+  ✓   33 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/calendar (846ms)
+  ✓   36 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/offers (761ms)
+  ✓   37 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/rewards (780ms)
+[WebServer]  GET /wallet/expirations 200 in 108ms (next.js: 0.4ms, application-code: 108ms)
+[WebServer]  GET /wallet/benefits 200 in 107ms (next.js: 1.3ms, application-code: 106ms)
+[WebServer]  GET /wallet/synthetic-card 200 in 88ms (next.js: 0.4ms, application-code: 88ms)
+  ✓   38 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/members/synthetic-member (737ms)
+[WebServer]  GET /wallet/renewals 200 in 176ms (next.js: 1.6ms, application-code: 175ms)
+[WebServer]  GET /wallet/closure 200 in 161ms (next.js: 0.4ms, application-code: 161ms)
+[WebServer]  GET /wallet/eligibility 200 in 91ms (next.js: 0.6ms, application-code: 90ms)
+  ✓   41 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/expirations (659ms)
+  ✓   40 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/synthetic-card (784ms)
+[WebServer]  GET /wallet/gift-wallet 200 in 82ms (next.js: 0.4ms, application-code: 82ms)
+  ✓   39 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/benefits (826ms)
+  ✓   42 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/renewals (786ms)
+  ✓   43 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/closure (791ms)
+  ✓   44 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/eligibility (612ms)
+[WebServer]  GET /wallet/subscriptions 200 in 154ms (next.js: 3ms, application-code: 151ms)
+[WebServer]  GET /wallet/claims 200 in 129ms (next.js: 0.7ms, application-code: 128ms)
+[WebServer]  GET /wallet/payments 200 in 155ms (next.js: 1.3ms, application-code: 154ms)
+[WebServer]  GET /wallet/bank-bonuses 200 in 149ms (next.js: 0.9ms, application-code: 148ms)
+  ✓   45 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/gift-wallet (600ms)
+[WebServer]  GET /wallet/transactions 200 in 173ms (next.js: 0.4ms, application-code: 172ms)
+[WebServer]  GET /wallet/offer-history 200 in 170ms (next.js: 0.8ms, application-code: 170ms)
+  ✓   46 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/subscriptions (855ms)
+  ✓   47 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/claims (855ms)
+  ✓   48 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/payments (801ms)
+  ✓   49 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/bank-bonuses (783ms)
+  ✓   50 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/transactions (799ms)
+  ✓   51 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/offer-history (638ms)
+[WebServer]  GET /wallet/losses 200 in 192ms (next.js: 12ms, application-code: 179ms)
+[WebServer]  GET /wallet/actions 200 in 167ms (next.js: 0.8ms, application-code: 166ms)
+[WebServer]  GET /wallet/sources 200 in 195ms (next.js: 0.8ms, application-code: 194ms)
+[WebServer]  GET /wallet/concierge 200 in 169ms (next.js: 0.4ms, application-code: 168ms)
+[WebServer]  GET /wallet/settings 200 in 163ms (next.js: 1.2ms, application-code: 162ms)
+[WebServer]  GET / 200 in 144ms (next.js: 0.8ms, application-code: 143ms)
+  ✓   52 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/losses (900ms)
+  ✓   53 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/actions (870ms)
+  ✓   54 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/sources (802ms)
+  ✓   55 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/concierge (837ms)
+  ✓   56 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/settings (794ms)
+  ✓   57 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:33:3 › Family OS screen contracts › overview has no made-up financial amounts and shows an honest empty state (790ms)
+[WebServer]  GET / 200 in 144ms (next.js: 0.6ms, application-code: 144ms)
+[WebServer]  GET / 200 in 126ms (next.js: 0.5ms, application-code: 125ms)
+[WebServer]  GET / 200 in 105ms (next.js: 0.5ms, application-code: 105ms)
+[WebServer]  GET / 200 in 106ms (next.js: 0.6ms, application-code: 106ms)
+[WebServer]  GET / 200 in 90ms (next.js: 0.4ms, application-code: 89ms)
+[WebServer]  GET /manifest.webmanifest 200 in 37ms (next.js: 9ms, application-code: 28ms)
+[WebServer]  GET / 200 in 31ms (next.js: 0.7ms, application-code: 30ms)
+[WebServer]  GET /returns 200 in 47ms (next.js: 9ms, application-code: 38ms)
+[WebServer]  GET /actions 200 in 108ms (next.js: 1.9ms, application-code: 106ms)
+  ✓   59 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:52:3 › Family OS screen contracts › PWA manifest and service worker expose only public shell assets (807ms)
+[WebServer]  GET /calendar 200 in 39ms (next.js: 0.6ms, application-code: 38ms)
+  ✓   58 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:42:3 › Family OS screen contracts › mobile More opens the route list and closes after navigation (978ms)
+  ✓   60 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:86:3 › Family OS screen contracts › offline navigation shows a generic private-data-unavailable page (1.0s)
+[WebServer]  GET /orders 200 in 58ms (next.js: 1.7ms, application-code: 56ms)
+[WebServer]  GET /inbox 200 in 42ms (next.js: 1.5ms, application-code: 40ms)
+[WebServer]  GET /api/v1/session 200 in 6ms (next.js: 0.7ms, application-code: 5ms)
+  ✓   64 [webkit-desktop] › tests/e2e/auth-boundary.spec.ts:26:1 › PL001, PL003: first-owner bootstrap creates a persistent owner-scoped household session (65ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 19ms (next.js: 1.0ms, application-code: 18ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 13ms (next.js: 1.0ms, application-code: 12ms)
+[WebServer]  GET /api/v1/imports 200 in 11ms (next.js: 1.3ms, application-code: 10ms)
+[WebServer]  GET /api/v1/imports 200 in 9ms (next.js: 0.3ms, application-code: 8ms)
+[WebServer]  POST /api/auth/sign-up/email 400 in 11ms (next.js: 4ms, application-code: 7ms)
+  ✓   65 [webkit-desktop] › tests/e2e/auth-boundary.spec.ts:89:1 › PL002, PL003: signup cannot be used as an open registration endpoint (70ms)
+[WebServer]  POST /api/auth/sign-in/email 403 in 6ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer]  GET /orders 200 in 64ms (next.js: 0.4ms, application-code: 64ms)
+[WebServer]  POST /api/v1/session 403 in 6ms (next.js: 0.9ms, application-code: 5ms)
+  ✓   66 [webkit-desktop] › tests/e2e/auth-boundary.spec.ts:102:1 › PL010: unsafe auth and household writes reject cross-origin requests (72ms)
+[WebServer]  POST /api/auth/sign-up/email 400 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  POST /api/v1/session 413 in 5ms (next.js: 0.5ms, application-code: 4ms)
+  ✓   69 [webkit-desktop] › tests/e2e/auth-boundary.spec.ts:115:1 › PL010: oversized household selection bodies are rejected before JSON parsing (39ms)
+[WebServer]  POST /api/v1/bootstrap 409 in 7ms (next.js: 0.9ms, application-code: 6ms)
+  ✓   70 [webkit-desktop] › tests/e2e/auth-boundary.spec.ts:124:1 › PL001: a one-time bootstrap token cannot initialize an already configured household (19ms)
+[WebServer]  GET /api/v1/imports 401 in 6ms (next.js: 0.9ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/records 401 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/v1/imports 403 in 1.8ms (next.js: 0.3ms, application-code: 1.4ms)
+[WebServer]  POST /api/v1/wallet/records 403 in 25ms (next.js: 0.5ms, application-code: 24ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 47ms (next.js: 0.8ms, application-code: 47ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 45ms (next.js: 0.5ms, application-code: 44ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 113ms (next.js: 0.4ms, application-code: 113ms)
+  ✓   71 [webkit-desktop] › tests/e2e/private-imports.spec.ts:5:1 › PL003, PL010: private import APIs require a verified session and reject cross-origin writes (71ms)
+[WebServer]  GET /api/v1/session 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /orders/synthetic-order 200 in 57ms (next.js: 4ms, application-code: 54ms)
+  ✓   68 [webkit-desktop] › tests/e2e/auth-boundary.spec.ts:63:1 › PL002, PL010: invite email binding, one-time acceptance, and session scoping are enforced (260ms)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 43ms (next.js: 0.4ms, application-code: 43ms)
+[WebServer]  GET /decisions 200 in 75ms (next.js: 0.6ms, application-code: 75ms)
+[WebServer]  GET /returns 200 in 56ms (next.js: 4ms, application-code: 52ms)
+[WebServer]  GET /returns/synthetic-return 200 in 44ms (next.js: 3ms, application-code: 41ms)
+[WebServer]  GET /returns/trips 200 in 27ms (next.js: 0.5ms, application-code: 26ms)
+  ✓   61 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:101:3 › Family OS screen contracts › overview and sensitive-action pages have no serious or critical axe violations (2.8s)
+[WebServer]  GET /wallet/benefits 307 in 90ms (next.js: 2ms, application-code: 88ms)
+[WebServer]  GET /login 200 in 163ms (next.js: 0.4ms, application-code: 162ms)
+[WebServer]  GET /inbox 200 in 164ms (next.js: 1.1ms, application-code: 163ms)
+[WebServer]  GET /wallet 200 in 152ms (next.js: 0.4ms, application-code: 151ms)
+[WebServer]  GET /login 200 in 114ms (next.js: 1.4ms, application-code: 113ms)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 211ms (next.js: 1.2ms, application-code: 210ms)
+[WebServer]  GET /manifest.webmanifest 200 in 43ms (next.js: 1.5ms, application-code: 42ms)
+[WebServer]  GET /manifest.webmanifest 200 in 24ms (next.js: 6ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 10ms (next.js: 0.6ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 107ms (next.js: 1.9ms, application-code: 105ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 74ms (next.js: 3ms, application-code: 72ms)
+[WebServer]  GET /api/v1/imports 200 in 47ms (next.js: 3ms, application-code: 44ms)
+[WebServer]  GET /manifest.webmanifest 200 in 13ms (next.js: 1.0ms, application-code: 12ms)
+[WebServer]  GET /api/v1/imports 200 in 25ms (next.js: 0.7ms, application-code: 24ms)
+[WebServer]  GET /refunds 200 in 74ms (next.js: 0.7ms, application-code: 73ms)
+  ✓   63 [webkit-desktop] › tests/e2e/auth-boundary.spec.ts:16:1 › PL003, PL010: private pages redirect unauthenticated requests to sign-in (2.0s)
+[WebServer]  GET /exceptions 200 in 50ms (next.js: 6ms, application-code: 44ms)
+[WebServer]  GET /actions 200 in 81ms (next.js: 0.6ms, application-code: 81ms)
+[WebServer]  GET /purchases/history 200 in 124ms (next.js: 0.6ms, application-code: 123ms)
+[WebServer]  GET /manifest.webmanifest 200 in 16ms (next.js: 1.6ms, application-code: 15ms)
+[WebServer]  GET / 200 in 74ms (next.js: 0.5ms, application-code: 74ms)
+[WebServer]  GET /purchases/analytics 200 in 83ms (next.js: 5ms, application-code: 78ms)
+[WebServer]  GET /manifest.webmanifest 200 in 8ms (next.js: 1.4ms, application-code: 6ms)
+  ✓   75 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /actions (934ms)
+[WebServer]  GET /integrations 200 in 44ms (next.js: 0.4ms, application-code: 44ms)
+  ✓   74 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders / (1.1s)
+[WebServer]  GET /household 200 in 70ms (next.js: 4ms, application-code: 66ms)
+[WebServer]  GET /calendar 200 in 47ms (next.js: 0.7ms, application-code: 46ms)
+[WebServer]  GET /inbox 200 in 71ms (next.js: 0.5ms, application-code: 70ms)
+[WebServer]  GET /search 200 in 86ms (next.js: 0.8ms, application-code: 86ms)
+[WebServer]  GET /manifest.webmanifest 200 in 10ms (next.js: 1.6ms, application-code: 9ms)
+[WebServer]  GET /manifest.webmanifest 200 in 78ms (next.js: 1.2ms, application-code: 76ms)
+[WebServer]  GET /api/v1/imports 200 in 10ms (next.js: 1.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/imports 200 in 7ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /wallet/today 200 in 70ms (next.js: 4ms, application-code: 65ms)
+  ✓   76 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /calendar (1.0s)
+  ✓   77 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /inbox (858ms)
+[WebServer]  GET /wallet 200 in 31ms (next.js: 0.5ms, application-code: 31ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 32ms (next.js: 0.7ms, application-code: 32ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 30ms (next.js: 0.7ms, application-code: 29ms)
+[WebServer]  GET /orders 200 in 56ms (next.js: 0.6ms, application-code: 55ms)
+[WebServer]  GET /orders/synthetic-order 200 in 83ms (next.js: 0.8ms, application-code: 82ms)
+[WebServer]  GET /wallet/bonuses 200 in 84ms (next.js: 1.7ms, application-code: 82ms)
+[WebServer]  GET /manifest.webmanifest 200 in 8ms (next.js: 1.5ms, application-code: 7ms)
+[WebServer]  GET /manifest.webmanifest 200 in 13ms (next.js: 1.1ms, application-code: 12ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 13ms (next.js: 0.7ms, application-code: 12ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 7ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /wallet/calendar 200 in 49ms (next.js: 1.3ms, application-code: 47ms)
+  ✓   78 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /orders (804ms)
+  ✓   79 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /orders/synthetic-order (777ms)
+[WebServer]  GET /wallet/roadmap 200 in 46ms (next.js: 1.6ms, application-code: 45ms)
+[WebServer]  GET /decisions 200 in 58ms (next.js: 1.4ms, application-code: 57ms)
+[WebServer]  GET /returns 200 in 79ms (next.js: 0.6ms, application-code: 78ms)
+[WebServer]  GET /wallet/analytics 200 in 79ms (next.js: 0.5ms, application-code: 78ms)
+[WebServer]  GET /manifest.webmanifest 200 in 6ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer]  GET /manifest.webmanifest 200 in 9ms (next.js: 3ms, application-code: 6ms)
+[WebServer]  GET /wallet/offers 200 in 57ms (next.js: 9ms, application-code: 48ms)
+  ✓   80 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /decisions (826ms)
+  ✓   81 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns (825ms)
+[WebServer]  GET /wallet/rewards 200 in 50ms (next.js: 0.5ms, application-code: 49ms)
+[WebServer]  GET /returns/trips 200 in 97ms (next.js: 3ms, application-code: 95ms)
+[WebServer]  GET /returns/synthetic-return 200 in 81ms (next.js: 0.4ms, application-code: 80ms)
+[WebServer]  GET /wallet/members/synthetic-member 200 in 72ms (next.js: 3ms, application-code: 68ms)
+[WebServer]  GET /manifest.webmanifest 200 in 43ms (next.js: 2ms, application-code: 41ms)
+[WebServer]  GET /manifest.webmanifest 200 in 35ms (next.js: 9ms, application-code: 26ms)
+[WebServer]  GET /wallet/synthetic-card 200 in 30ms (next.js: 1.4ms, application-code: 29ms)
+  ✓   82 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/synthetic-return (824ms)
+  ✓   83 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/trips (826ms)
+[WebServer]  GET /wallet/benefits 200 in 51ms (next.js: 2ms, application-code: 48ms)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 61ms (next.js: 0.4ms, application-code: 61ms)
+[WebServer]  GET /refunds 200 in 89ms (next.js: 1.0ms, application-code: 88ms)
+[WebServer]  GET /wallet/expirations 200 in 49ms (next.js: 0.4ms, application-code: 48ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 1.1ms, application-code: 3ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 1.0ms, application-code: 4ms)
+[WebServer]  GET /wallet/renewals 200 in 91ms (next.js: 8ms, application-code: 82ms)
+  ✓   85 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /refunds (807ms)
+[WebServer]  GET /wallet/closure 200 in 34ms (next.js: 0.5ms, application-code: 34ms)
+  ✓   84 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/trips/synthetic-trip/mode (993ms)
+[WebServer]  GET /exceptions 200 in 34ms (next.js: 0.5ms, application-code: 33ms)
+[WebServer]  GET /wallet/eligibility 200 in 54ms (next.js: 4ms, application-code: 50ms)
+[WebServer]  GET /manifest.webmanifest 200 in 13ms (next.js: 4ms, application-code: 9ms)
+[WebServer]  GET /purchases/history 200 in 122ms (next.js: 4ms, application-code: 119ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.7ms, application-code: 3ms)
+  ✓   86 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /exceptions (827ms)
+[WebServer]  GET /wallet/gift-wallet 200 in 108ms (next.js: 0.6ms, application-code: 108ms)
+  ✓   87 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /purchases/history (909ms)
+[WebServer]  GET /wallet/subscriptions 200 in 91ms (next.js: 4ms, application-code: 87ms)
+[WebServer]  GET /purchases/analytics 200 in 66ms (next.js: 0.7ms, application-code: 65ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 1.2ms, application-code: 4ms)
+[WebServer]  GET /integrations 200 in 134ms (next.js: 1.5ms, application-code: 132ms)
+[WebServer]  GET /wallet/claims 200 in 88ms (next.js: 2ms, application-code: 86ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.6ms, application-code: 3ms)
+  ✓   88 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /purchases/analytics (879ms)
+[WebServer]  GET /wallet/payments 200 in 64ms (next.js: 1.8ms, application-code: 63ms)
+  ✓   89 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /integrations (829ms)
+[WebServer]  GET /wallet/bank-bonuses 200 in 84ms (next.js: 1.2ms, application-code: 83ms)
+[WebServer]  GET /household 200 in 59ms (next.js: 0.6ms, application-code: 59ms)
+[WebServer]  GET /manifest.webmanifest 200 in 15ms (next.js: 0.7ms, application-code: 14ms)
+[WebServer]  GET /search 200 in 39ms (next.js: 0.6ms, application-code: 39ms)
+[WebServer]  GET /wallet/transactions 200 in 63ms (next.js: 2ms, application-code: 61ms)
+[WebServer]  GET /manifest.webmanifest 200 in 8ms (next.js: 1.8ms, application-code: 6ms)
+  ✓   90 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /household (809ms)
+[WebServer]  GET /wallet/offer-history 200 in 68ms (next.js: 1.1ms, application-code: 67ms)
+  ✓   91 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /search (775ms)
+[WebServer]  GET /wallet/today 200 in 72ms (next.js: 2ms, application-code: 70ms)
+[WebServer]  GET /wallet/losses 200 in 75ms (next.js: 1.3ms, application-code: 74ms)
+[WebServer]  GET /manifest.webmanifest 200 in 6ms (next.js: 0.9ms, application-code: 5ms)
+[WebServer]  GET /wallet 200 in 59ms (next.js: 2.0ms, application-code: 57ms)
+[WebServer]  GET /wallet/actions 200 in 83ms (next.js: 1.5ms, application-code: 82ms)
+[WebServer]  GET /manifest.webmanifest 200 in 7ms (next.js: 1.0ms, application-code: 6ms)
+  ✓   92 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/today (775ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 8ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 8ms (next.js: 1.2ms, application-code: 7ms)
+[WebServer]  GET /wallet/sources 200 in 56ms (next.js: 2ms, application-code: 53ms)
+  ✓   93 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet (813ms)
+[WebServer]  GET /wallet/bonuses 200 in 62ms (next.js: 0.5ms, application-code: 61ms)
+[WebServer]  GET /wallet/concierge 200 in 64ms (next.js: 0.5ms, application-code: 64ms)
+[WebServer]  GET /manifest.webmanifest 200 in 7ms (next.js: 0.7ms, application-code: 6ms)
+[WebServer]  GET /wallet/calendar 200 in 78ms (next.js: 1.6ms, application-code: 76ms)
+[WebServer]  GET /wallet/settings 200 in 51ms (next.js: 1.9ms, application-code: 49ms)
+[WebServer]  GET /manifest.webmanifest 200 in 7ms (next.js: 0.7ms, application-code: 6ms)
+  ✓   94 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/bonuses (787ms)
+  ✓   62 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:109:3 › Family OS screen contracts › captures all required screen shells for this browser and viewport (13.5s)
+  ✓   95 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/calendar (749ms)
+[WebServer]  GET /wallet/roadmap 200 in 38ms (next.js: 1.7ms, application-code: 36ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.7ms)
+[WebServer]  GET /wallet/offers 200 in 30ms (next.js: 1.3ms, application-code: 29ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+  ✓   96 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/roadmap (602ms)
+  ✓   97 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/offers (597ms)
+[WebServer]  GET /wallet/rewards 200 in 44ms (next.js: 2ms, application-code: 41ms)
+[WebServer]  GET /manifest.webmanifest 200 in 7ms (next.js: 1.8ms, application-code: 5ms)
+[WebServer]  GET /wallet/members/synthetic-member 200 in 75ms (next.js: 0.5ms, application-code: 75ms)
+[WebServer]  GET /manifest.webmanifest 200 in 13ms (next.js: 5ms, application-code: 8ms)
+[WebServer]  GET /wallet/analytics 200 in 63ms (next.js: 1.2ms, application-code: 62ms)
+  ✓   99 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/rewards (735ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.7ms, application-code: 3ms)
+  ✓  100 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/members/synthetic-member (759ms)
+[WebServer]  GET /wallet/synthetic-card 200 in 51ms (next.js: 6ms, application-code: 45ms)
+[WebServer]  GET /manifest.webmanifest 200 in 13ms (next.js: 3ms, application-code: 10ms)
+  ✓   98 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/analytics (1.0s)
+[WebServer]  GET /wallet/benefits 200 in 59ms (next.js: 1.4ms, application-code: 58ms)
+[WebServer]  GET /manifest.webmanifest 200 in 8ms (next.js: 1.6ms, application-code: 6ms)
+  ✓  101 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/synthetic-card (776ms)
+[WebServer]  GET /wallet/expirations 200 in 41ms (next.js: 2ms, application-code: 39ms)
+[WebServer]  GET /manifest.webmanifest 200 in 8ms (next.js: 2ms, application-code: 6ms)
+  ✓  102 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/benefits (774ms)
+[WebServer]  GET /wallet/renewals 200 in 105ms (next.js: 1.3ms, application-code: 103ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.8ms)
+[WebServer]  GET /wallet/closure 200 in 43ms (next.js: 1.8ms, application-code: 42ms)
+  ✓  103 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/expirations (829ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.9ms, application-code: 4ms)
+[WebServer]  GET /wallet/eligibility 200 in 29ms (next.js: 1.7ms, application-code: 27ms)
+  ✓  104 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/renewals (821ms)
+[WebServer]  GET /manifest.webmanifest 200 in 8ms (next.js: 1.9ms, application-code: 6ms)
+  ✓  105 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/closure (759ms)
+[WebServer]  GET /wallet/gift-wallet 200 in 40ms (next.js: 1.0ms, application-code: 39ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 0.6ms, application-code: 5ms)
+[WebServer]  GET /wallet/subscriptions 200 in 45ms (next.js: 1.0ms, application-code: 44ms)
+  ✓  106 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/eligibility (727ms)
+[WebServer]  GET /manifest.webmanifest 200 in 7ms (next.js: 1.7ms, application-code: 6ms)
+[WebServer]  GET /wallet/claims 200 in 48ms (next.js: 2ms, application-code: 45ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.6ms, application-code: 3ms)
+  ✓  107 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/gift-wallet (777ms)
+  ✓  108 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/subscriptions (752ms)
+[WebServer]  GET /wallet/payments 200 in 48ms (next.js: 0.7ms, application-code: 47ms)
+[WebServer]  GET /manifest.webmanifest 200 in 7ms (next.js: 1.2ms, application-code: 6ms)
+  ✓  109 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/claims (711ms)
+[WebServer]  GET /wallet/bank-bonuses 200 in 51ms (next.js: 3ms, application-code: 48ms)
+[WebServer]  GET /manifest.webmanifest 200 in 9ms (next.js: 0.5ms, application-code: 8ms)
+  ✓  110 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/payments (724ms)
+[WebServer]  GET /wallet/transactions 200 in 38ms (next.js: 3ms, application-code: 35ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 1.0ms, application-code: 4ms)
+  ✓  111 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/bank-bonuses (744ms)
+[WebServer]  GET /wallet/offer-history 200 in 58ms (next.js: 3ms, application-code: 54ms)
+[WebServer]  GET /manifest.webmanifest 200 in 6ms (next.js: 1.8ms, application-code: 4ms)
+[WebServer]  GET /wallet/losses 200 in 25ms (next.js: 0.4ms, application-code: 25ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.9ms, application-code: 1.9ms)
+  ✓  112 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/transactions (862ms)
+  ✓  113 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/offer-history (787ms)
+[WebServer]  GET /wallet/actions 200 in 45ms (next.js: 4ms, application-code: 41ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.6ms, application-code: 4ms)
+  ✓  114 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/losses (720ms)
+[WebServer]  GET /wallet/sources 200 in 48ms (next.js: 1.7ms, application-code: 47ms)
+[WebServer]  GET /wallet/concierge 200 in 48ms (next.js: 0.6ms, application-code: 48ms)
+[WebServer]  GET /manifest.webmanifest 200 in 11ms (next.js: 1.2ms, application-code: 10ms)
+  ✓  115 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/actions (765ms)
+[WebServer]  GET /manifest.webmanifest 200 in 13ms (next.js: 0.5ms, application-code: 13ms)
+[WebServer]  GET /wallet/settings 200 in 34ms (next.js: 1.9ms, application-code: 32ms)
+  ✓  116 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/sources (845ms)
+  ✓  117 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/concierge (776ms)
+[WebServer]  GET /manifest.webmanifest 200 in 14ms (next.js: 8ms, application-code: 5ms)
+[WebServer]  GET / 200 in 47ms (next.js: 1.1ms, application-code: 46ms)
+[WebServer]  GET / 200 in 40ms (next.js: 0.6ms, application-code: 39ms)
+[WebServer]  GET /manifest.webmanifest 200 in 10ms (next.js: 3ms, application-code: 8ms)
+  ✓  118 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/settings (763ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 1.9ms, application-code: 3ms)
+[WebServer]  GET / 200 in 23ms (next.js: 0.5ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+  ✓  119 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:33:3 › Family OS screen contracts › overview has no made-up financial amounts and shows an honest empty state (764ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 3ms, application-code: 2ms)
+[WebServer]  GET / 200 in 28ms (next.js: 0.4ms, application-code: 28ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.7ms)
+  ✓  121 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:52:3 › Family OS screen contracts › PWA manifest and service worker expose only public shell assets (622ms)
+[WebServer]  GET / 200 in 52ms (next.js: 0.6ms, application-code: 51ms)
+[WebServer]  GET / 200 in 43ms (next.js: 0.7ms, application-code: 42ms)
+[WebServer]  GET /manifest.webmanifest 200 in 28ms (next.js: 1.4ms, application-code: 26ms)
+[WebServer]  GET /manifest.webmanifest 200 in 6ms (next.js: 0.9ms, application-code: 5ms)
+  ✓  122 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:86:3 › Family OS screen contracts › offline navigation shows a generic private-data-unavailable page (895ms)
+[WebServer]  GET / 200 in 30ms (next.js: 0.4ms, application-code: 29ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.6ms, application-code: 4ms)
+[WebServer]  GET /orders 200 in 74ms (next.js: 2ms, application-code: 72ms)
+[WebServer]  GET /actions 200 in 61ms (next.js: 1.4ms, application-code: 60ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.7ms, application-code: 3ms)
+[WebServer]  GET /manifest.webmanifest 200 in 27ms (next.js: 9ms, application-code: 18ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 17ms (next.js: 1.5ms, application-code: 15ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 11ms (next.js: 0.6ms, application-code: 10ms)
+[WebServer]  GET /calendar 200 in 100ms (next.js: 4ms, application-code: 95ms)
+[WebServer]  GET /manifest.webmanifest 200 in 31ms (next.js: 2ms, application-code: 28ms)
+[WebServer]  GET /inbox 200 in 69ms (next.js: 3ms, application-code: 65ms)
+[WebServer]  GET /manifest.webmanifest 200 in 37ms (next.js: 0.5ms, application-code: 37ms)
+[WebServer]  GET /api/v1/imports 200 in 21ms (next.js: 1.1ms, application-code: 20ms)
+[WebServer]  GET /api/v1/imports 200 in 15ms (next.js: 4ms, application-code: 11ms)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 105ms (next.js: 0.5ms, application-code: 104ms)
+[WebServer]  GET /manifest.webmanifest 200 in 23ms (next.js: 1.3ms, application-code: 22ms)
+[WebServer]  GET /orders 200 in 106ms (next.js: 7ms, application-code: 99ms)
+[WebServer]  GET /manifest.webmanifest 200 in 25ms (next.js: 1.2ms, application-code: 24ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 19ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 10ms (next.js: 1.1ms, application-code: 8ms)
+[WebServer]  GET /orders/synthetic-order 200 in 107ms (next.js: 11ms, application-code: 97ms)
+[WebServer]  GET /manifest.webmanifest 200 in 18ms (next.js: 1.6ms, application-code: 17ms)
+[WebServer]  GET /decisions 200 in 37ms (next.js: 0.6ms, application-code: 37ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+  ✓  123 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:101:3 › Family OS screen contracts › overview and sensitive-action pages have no serious or critical axe violations (3.5s)
+[WebServer]  GET /returns 200 in 71ms (next.js: 2ms, application-code: 69ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2.0ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer]  GET /returns/synthetic-return 200 in 23ms (next.js: 0.4ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.8ms)
+[WebServer]  GET /returns/trips 200 in 20ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.6ms, application-code: 4ms)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 34ms (next.js: 0.5ms, application-code: 33ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /wallet/benefits 307 in 20ms (next.js: 1.7ms, application-code: 19ms)
+[WebServer]  GET /login 200 in 13ms (next.js: 0.4ms, application-code: 13ms)
+[WebServer]  GET /refunds 200 in 54ms (next.js: 0.7ms, application-code: 54ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 1.2ms, application-code: 1.9ms)
+[WebServer]  GET /exceptions 200 in 53ms (next.js: 1.1ms, application-code: 52ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 1.4ms, application-code: 4ms)
+  ✓  125 [chromium-mobile] › tests/e2e/auth-boundary.spec.ts:16:1 › PL003, PL010: private pages redirect unauthenticated requests to sign-in (682ms)
+[WebServer]  GET /api/v1/session 200 in 10ms (next.js: 1.3ms, application-code: 8ms)
+  ✓  126 [chromium-mobile] › tests/e2e/auth-boundary.spec.ts:26:1 › PL001, PL003: first-owner bootstrap creates a persistent owner-scoped household session (36ms)
+[WebServer]  GET /login 200 in 58ms (next.js: 0.4ms, application-code: 58ms)
+[WebServer]  GET /purchases/history 200 in 110ms (next.js: 2ms, application-code: 108ms)
+[WebServer]  GET /manifest.webmanifest 200 in 32ms (next.js: 0.8ms, application-code: 31ms)
+[WebServer]  GET /purchases/analytics 200 in 190ms (next.js: 4ms, application-code: 186ms)
+[WebServer]  GET /manifest.webmanifest 200 in 11ms (next.js: 0.6ms, application-code: 11ms)
+[WebServer]  POST /api/auth/sign-in/email 200 in 365ms (next.js: 15ms, application-code: 350ms)
+[WebServer]  GET / 200 in 264ms (next.js: 1.1ms, application-code: 263ms)
+[WebServer]  GET /integrations 200 in 171ms (next.js: 4ms, application-code: 167ms)
+[WebServer]  GET /api/auth/get-session 200 in 39ms (next.js: 0.5ms, application-code: 39ms)
+[WebServer]  GET /manifest.webmanifest 200 in 79ms (next.js: 0.4ms, application-code: 78ms)
+[WebServer]  POST /api/auth/sign-out 200 in 8ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET / 307 in 42ms (next.js: 0.4ms, application-code: 42ms)
+[WebServer]  GET /login 200 in 65ms (next.js: 0.7ms, application-code: 65ms)
+[WebServer]  GET /household 200 in 72ms (next.js: 0.6ms, application-code: 72ms)
+[WebServer]  GET /manifest.webmanifest 200 in 9ms (next.js: 5ms, application-code: 3ms)
+[WebServer]  GET /search 200 in 29ms (next.js: 2ms, application-code: 27ms)
+  ✓  127 [chromium-mobile] › tests/e2e/auth-boundary.spec.ts:36:1 › PL003, PL010: sign-in sets an HttpOnly session cookie without returning a session token (2.2s)
+[WebServer]  POST /api/auth/sign-up/email 400 in 13ms (next.js: 7ms, application-code: 6ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 78ms (next.js: 1.3ms, application-code: 77ms)
+[WebServer]  GET /api/v1/session 200 in 6ms (next.js: 0.7ms, application-code: 5ms)
+  ✓  128 [chromium-mobile] › tests/e2e/auth-boundary.spec.ts:63:1 › PL002, PL010: invite email binding, one-time acceptance, and session scoping are enforced (177ms)
+[WebServer]  POST /api/auth/sign-up/email 400 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /wallet/today 200 in 34ms (next.js: 0.4ms, application-code: 33ms)
+  ✓  129 [chromium-mobile] › tests/e2e/auth-boundary.spec.ts:89:1 › PL002, PL003: signup cannot be used as an open registration endpoint (37ms)
+[WebServer]  POST /api/auth/sign-in/email 403 in 3ms (next.js: 0.5ms, application-code: 2ms)
+[WebServer]  POST /api/v1/session 403 in 5ms (next.js: 0.4ms, application-code: 5ms)
+  ✓  130 [chromium-mobile] › tests/e2e/auth-boundary.spec.ts:102:1 › PL010: unsafe auth and household writes reject cross-origin requests (35ms)
+[WebServer]  GET /manifest.webmanifest 200 in 6ms (next.js: 3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/session 413 in 4ms (next.js: 0.6ms, application-code: 3ms)
+  ✓  131 [chromium-mobile] › tests/e2e/auth-boundary.spec.ts:115:1 › PL010: oversized household selection bodies are rejected before JSON parsing (14ms)
+[WebServer]  POST /api/v1/bootstrap 409 in 6ms (next.js: 0.9ms, application-code: 5ms)
+  ✓  132 [chromium-mobile] › tests/e2e/auth-boundary.spec.ts:124:1 › PL001: a one-time bootstrap token cannot initialize an already configured household (23ms)
+[WebServer]  GET /api/v1/imports 401 in 2ms (next.js: 0.4ms, application-code: 1.8ms)
+[WebServer]  GET /api/v1/wallet/records 401 in 2ms (next.js: 0.4ms, application-code: 1.9ms)
+[WebServer]  POST /api/v1/imports 403 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer]  POST /api/v1/wallet/records 403 in 3ms (next.js: 0.6ms, application-code: 3ms)
+  ✓  133 [chromium-mobile] › tests/e2e/private-imports.spec.ts:5:1 › PL003, PL010: private import APIs require a verified session and reject cross-origin writes (29ms)
+[WebServer]  GET /wallet 200 in 105ms (next.js: 1.7ms, application-code: 103ms)
+[WebServer]  GET /wallet 200 in 70ms (next.js: 1.6ms, application-code: 68ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.6ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 12ms (next.js: 0.5ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 6ms (next.js: 0.8ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 28ms (next.js: 0.4ms, application-code: 28ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 7ms (next.js: 1.3ms, application-code: 6ms)
+[WebServer]  GET /wallet/bonuses 200 in 38ms (next.js: 0.5ms, application-code: 37ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 6ms (next.js: 0.7ms, application-code: 5ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.6ms, application-code: 1.9ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 9ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /wallet/calendar 200 in 27ms (next.js: 1.8ms, application-code: 25ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 1.0ms, application-code: 4ms)
+  ✓  134 [chromium-mobile] › tests/e2e/private-imports.spec.ts:24:1 › W-PERSIST-001, PL086: owner can save a private masked card summary through the encrypted wallet repository (683ms)
+[WebServer]  GET /inbox 200 in 50ms (next.js: 0.4ms, application-code: 50ms)
+[WebServer]  GET /wallet/roadmap 200 in 48ms (next.js: 0.6ms, application-code: 48ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.8ms)
+[WebServer]  GET /api/v1/imports 200 in 6ms (next.js: 0.8ms, application-code: 5ms)
+[WebServer]  GET /api/v1/imports 200 in 6ms (next.js: 0.7ms, application-code: 5ms)
+[WebServer]  GET /wallet/analytics 200 in 22ms (next.js: 1.5ms, application-code: 21ms)
+[WebServer]  POST /api/v1/imports 201 in 19ms (next.js: 0.8ms, application-code: 18ms)
+[WebServer]  GET /api/v1/imports 200 in 5ms (next.js: 1.0ms, application-code: 4ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer]  POST /api/v1/imports/dbe0378f-41fd-46f4-b983-db94b204a5b5/scan 200 in 15ms (next.js: 3ms, application-code: 12ms)
+[WebServer]  GET /api/v1/imports 200 in 6ms (next.js: 0.8ms, application-code: 5ms)
+[WebServer]  GET /orders 200 in 63ms (next.js: 1.1ms, application-code: 62ms)
+[WebServer]  GET /wallet/offers 200 in 68ms (next.js: 0.4ms, application-code: 67ms)
+[WebServer]  GET /manifest.webmanifest 200 in 8ms (next.js: 3ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 12ms (next.js: 1.2ms, application-code: 11ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 10ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /wallet/rewards 200 in 36ms (next.js: 1.7ms, application-code: 34ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 1.0ms, application-code: 2ms)
+  ✓  135 [chromium-mobile] › tests/e2e/private-imports.spec.ts:40:1 › PL086, PR022: authorized CSV upload persists privately and remains blocked without an available scanner (984ms)
+[WebServer]  GET /wallet/members/synthetic-member 200 in 50ms (next.js: 0.6ms, application-code: 49ms)
+[WebServer]  GET / 200 in 39ms (next.js: 0.6ms, application-code: 39ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 2ms)
+[WebServer]  GET /wallet/synthetic-card 200 in 29ms (next.js: 2ms, application-code: 26ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.9ms, application-code: 3ms)
+  ✓  136 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders / (481ms)
+[WebServer]  GET /wallet/benefits 200 in 30ms (next.js: 0.5ms, application-code: 29ms)
+[WebServer]  GET /actions 200 in 40ms (next.js: 0.4ms, application-code: 40ms)
+[WebServer]  GET /manifest.webmanifest 200 in 6ms (next.js: 1.1ms, application-code: 5ms)
+[WebServer]  GET /wallet/expirations 200 in 26ms (next.js: 1.6ms, application-code: 25ms)
+[WebServer]  GET /manifest.webmanifest 200 in 7ms (next.js: 3ms, application-code: 3ms)
+  ✓  137 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /actions (458ms)
+[WebServer]  GET /wallet/renewals 200 in 32ms (next.js: 0.4ms, application-code: 32ms)
+[WebServer]  GET /calendar 200 in 42ms (next.js: 0.4ms, application-code: 42ms)
+[WebServer]  GET /manifest.webmanifest 200 in 14ms (next.js: 1.0ms, application-code: 12ms)
+[WebServer]  GET /wallet/closure 200 in 30ms (next.js: 1.5ms, application-code: 29ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.5ms)
+  ✓  138 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /calendar (512ms)
+[WebServer]  GET /wallet/eligibility 200 in 50ms (next.js: 0.5ms, application-code: 49ms)
+[WebServer]  GET /manifest.webmanifest 200 in 18ms (next.js: 0.6ms, application-code: 18ms)
+[WebServer]  GET /inbox 200 in 32ms (next.js: 0.4ms, application-code: 31ms)
+[WebServer]  GET /wallet/gift-wallet 200 in 29ms (next.js: 1.6ms, application-code: 27ms)
+[WebServer]  GET /manifest.webmanifest 200 in 39ms (next.js: 3ms, application-code: 36ms)
+[WebServer]  GET /api/v1/imports 200 in 30ms (next.js: 0.6ms, application-code: 30ms)
+[WebServer]  GET /api/v1/imports 200 in 26ms (next.js: 0.6ms, application-code: 25ms)
+[WebServer]  GET /wallet/subscriptions 200 in 25ms (next.js: 0.4ms, application-code: 25ms)
+  ✓  139 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /inbox (561ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /orders 200 in 22ms (next.js: 0.4ms, application-code: 22ms)
+[WebServer]  GET /wallet/claims 200 in 75ms (next.js: 4ms, application-code: 71ms)
+[WebServer]  GET /manifest.webmanifest 200 in 23ms (next.js: 6ms, application-code: 17ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 43ms (next.js: 1.5ms, application-code: 42ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 32ms (next.js: 5ms, application-code: 27ms)
+  ✓  140 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /orders (528ms)
+[WebServer]  GET /wallet/payments 200 in 38ms (next.js: 0.6ms, application-code: 38ms)
+  ✘   67 [webkit-desktop] › tests/e2e/auth-boundary.spec.ts:36:1 › PL003, PL010: sign-in sets an HttpOnly session cookie without returning a session token (30.2s)
+[WebServer]  GET /orders/synthetic-order 200 in 39ms (next.js: 0.7ms, application-code: 38ms)
+[WebServer]  GET /manifest.webmanifest 200 in 15ms (next.js: 1.3ms, application-code: 14ms)
+[WebServer]  GET /wallet/bank-bonuses 200 in 108ms (next.js: 7ms, application-code: 101ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.9ms, application-code: 3ms)
+  ✓  141 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /orders/synthetic-order (535ms)
+[WebServer]  GET /returns 200 in 52ms (next.js: 0.5ms, application-code: 51ms)
+[WebServer]  GET /wallet/transactions 200 in 45ms (next.js: 0.8ms, application-code: 44ms)
+[WebServer]  GET /manifest.webmanifest 200 in 6ms (next.js: 1.0ms, application-code: 5ms)
+  ✘   73 [webkit-desktop] › tests/e2e/private-imports.spec.ts:40:1 › PL086, PR022: authorized CSV upload persists privately and remains blocked without an available scanner (30.7s)
+[WebServer]  GET /decisions 200 in 72ms (next.js: 3ms, application-code: 69ms)
+[WebServer]  GET /wallet/offer-history 200 in 60ms (next.js: 0.9ms, application-code: 60ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+  ✘   72 [webkit-desktop] › tests/e2e/private-imports.spec.ts:24:1 › W-PERSIST-001, PL086: owner can save a private masked card summary through the encrypted wallet repository (30.8s)
+  ✓  142 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns (545ms)
+[WebServer]  GET /wallet/losses 200 in 74ms (next.js: 1.0ms, application-code: 73ms)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 76ms (next.js: 0.5ms, application-code: 76ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 1.0ms, application-code: 3ms)
+  ✓  143 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /decisions (696ms)
+[WebServer]  GET /wallet/actions 200 in 41ms (next.js: 1.8ms, application-code: 39ms)
+[WebServer]  GET /refunds 200 in 116ms (next.js: 0.6ms, application-code: 115ms)
+  ✓  144 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/trips/synthetic-trip/mode (649ms)
+[WebServer]  GET /manifest.webmanifest 200 in 25ms (next.js: 0.8ms, application-code: 25ms)
+[WebServer]  GET /returns/synthetic-return 200 in 57ms (next.js: 3ms, application-code: 54ms)
+[WebServer]  GET /exceptions 200 in 106ms (next.js: 1.0ms, application-code: 105ms)
+[WebServer]  GET /wallet/sources 200 in 103ms (next.js: 1.2ms, application-code: 101ms)
+  ✓  146 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /refunds (634ms)
+[WebServer]  GET /returns/trips 200 in 144ms (next.js: 4ms, application-code: 139ms)
+[WebServer]  GET /manifest.webmanifest 200 in 43ms (next.js: 2ms, application-code: 41ms)
+[WebServer]  GET /purchases/history 200 in 86ms (next.js: 1.1ms, application-code: 85ms)
+  ✓  145 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/synthetic-return (790ms)
+[WebServer]  GET /wallet/concierge 200 in 40ms (next.js: 0.7ms, application-code: 39ms)
+  ✓  148 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /exceptions (780ms)
+[WebServer]  GET /manifest.webmanifest 200 in 8ms (next.js: 1.1ms, application-code: 7ms)
+[WebServer]  GET /purchases/analytics 200 in 97ms (next.js: 0.7ms, application-code: 96ms)
+  ✓  147 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/trips (822ms)
+[WebServer]  GET /integrations 200 in 60ms (next.js: 0.7ms, application-code: 60ms)
+  ✓  149 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /purchases/history (637ms)
+[WebServer]  GET /wallet/settings 200 in 72ms (next.js: 5ms, application-code: 67ms)
+[WebServer]  GET /household 200 in 113ms (next.js: 1.0ms, application-code: 112ms)
+[WebServer]  GET /search 200 in 104ms (next.js: 0.4ms, application-code: 103ms)
+[WebServer]  GET /manifest.webmanifest 200 in 10ms (next.js: 0.9ms, application-code: 9ms)
+  ✓  150 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /purchases/analytics (723ms)
+[WebServer]  GET /wallet/today 200 in 68ms (next.js: 0.7ms, application-code: 68ms)
+  ✓  151 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /integrations (784ms)
+  ✓  124 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:109:3 › Family OS screen contracts › captures all required screen shells for this browser and viewport (14.6s)
+  ✓  153 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /search (690ms)
+  ✓  152 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /household (765ms)
+[WebServer]  GET /wallet 200 in 92ms (next.js: 1.5ms, application-code: 90ms)
+[WebServer]  GET /wallet/calendar 200 in 69ms (next.js: 0.5ms, application-code: 69ms)
+[WebServer]  GET /wallet/roadmap 200 in 76ms (next.js: 0.4ms, application-code: 76ms)
+  ✓  154 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/today (575ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 28ms (next.js: 1.1ms, application-code: 26ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 17ms (next.js: 1.1ms, application-code: 16ms)
+[WebServer]  GET /wallet/analytics 200 in 83ms (next.js: 0.4ms, application-code: 83ms)
+  ✓  155 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet (625ms)
+[WebServer]  GET /wallet/offers 200 in 61ms (next.js: 1.9ms, application-code: 59ms)
+  ✓  156 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/calendar (648ms)
+  ✓  157 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/roadmap (653ms)
+  ✓  158 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/analytics (560ms)
+[WebServer]  GET /wallet/members/synthetic-member 200 in 151ms (next.js: 0.4ms, application-code: 151ms)
+[WebServer]  GET /wallet/rewards 200 in 131ms (next.js: 0.4ms, application-code: 130ms)
+[WebServer]  GET /wallet/bonuses 200 in 137ms (next.js: 0.7ms, application-code: 136ms)
+[WebServer]  GET /wallet/synthetic-card 200 in 119ms (next.js: 0.4ms, application-code: 118ms)
+  ✓  159 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/offers (702ms)
+[WebServer]  GET /wallet/benefits 200 in 60ms (next.js: 6ms, application-code: 55ms)
+  ✓  162 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/members/synthetic-member (739ms)
+  ✓  161 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/rewards (784ms)
+  ✓  163 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/synthetic-card (635ms)
+  ✓  160 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/bonuses (784ms)
+[WebServer]  GET /wallet/expirations 200 in 148ms (next.js: 0.9ms, application-code: 147ms)
+[WebServer]  GET /wallet/renewals 200 in 122ms (next.js: 0.7ms, application-code: 121ms)
+[WebServer]  GET /wallet/closure 200 in 129ms (next.js: 0.4ms, application-code: 128ms)
+[WebServer]  GET /wallet/eligibility 200 in 115ms (next.js: 0.4ms, application-code: 115ms)
+  ✓  164 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/benefits (617ms)
+[WebServer]  GET /wallet/gift-wallet 200 in 62ms (next.js: 3ms, application-code: 59ms)
+  ✓  166 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/renewals (712ms)
+  ✓  165 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/expirations (738ms)
+  ✓  168 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/eligibility (669ms)
+  ✓  167 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/closure (750ms)
+[WebServer]  GET /wallet/subscriptions 200 in 152ms (next.js: 1.2ms, application-code: 151ms)
+[WebServer]  GET /wallet/claims 200 in 126ms (next.js: 0.5ms, application-code: 125ms)
+[WebServer]  GET /wallet/bank-bonuses 200 in 134ms (next.js: 0.4ms, application-code: 134ms)
+[WebServer]  GET /wallet/payments 200 in 118ms (next.js: 0.5ms, application-code: 118ms)
+  ✓  169 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/gift-wallet (637ms)
+[WebServer]  GET /wallet/transactions 200 in 142ms (next.js: 1.8ms, application-code: 141ms)
+  ✓  170 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/subscriptions (762ms)
+  ✓  171 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/claims (764ms)
+  ✓  173 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/bank-bonuses (724ms)
+  ✓  172 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/payments (776ms)
+[WebServer]  GET /wallet/offer-history 200 in 49ms (next.js: 0.5ms, application-code: 49ms)
+  ✓  174 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/transactions (594ms)
+[WebServer]  GET /wallet/losses 200 in 116ms (next.js: 0.4ms, application-code: 116ms)
+[WebServer]  GET /wallet/sources 200 in 101ms (next.js: 0.5ms, application-code: 100ms)
+[WebServer]  GET /wallet/actions 200 in 89ms (next.js: 0.4ms, application-code: 88ms)
+[WebServer]  GET /wallet/concierge 200 in 111ms (next.js: 3ms, application-code: 108ms)
+  ✓  178 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/sources (690ms)
+  ✓  175 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/offer-history (749ms)
+  ✓  176 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/losses (728ms)
+  ✓  177 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/actions (737ms)
+  ✓  179 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/concierge (698ms)
+[WebServer]  GET /wallet/settings 200 in 140ms (next.js: 0.6ms, application-code: 139ms)
+[WebServer]  GET / 200 in 134ms (next.js: 1.0ms, application-code: 133ms)
+[WebServer]  GET / 200 in 121ms (next.js: 0.4ms, application-code: 121ms)
+[WebServer]  GET / 200 in 105ms (next.js: 0.5ms, application-code: 105ms)
+[WebServer]  GET / 200 in 120ms (next.js: 0.8ms, application-code: 119ms)
+[WebServer]  GET /manifest.webmanifest 200 in 11ms (next.js: 0.5ms, application-code: 11ms)
+[WebServer]  GET / 200 in 48ms (next.js: 0.6ms, application-code: 48ms)
+[WebServer]  GET /returns 200 in 23ms (next.js: 3ms, application-code: 19ms)
+  ✓  181 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:33:3 › Family OS screen contracts › overview has no made-up financial amounts and shows an honest empty state (734ms)
+  ✓  180 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/settings (772ms)
+  ✓  183 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:52:3 › Family OS screen contracts › PWA manifest and service worker expose only public shell assets (738ms)
+[WebServer]  GET / 200 in 60ms (next.js: 0.4ms, application-code: 60ms)
+[WebServer]  GET / 200 in 54ms (next.js: 0.4ms, application-code: 53ms)
+  ✓  184 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:86:3 › Family OS screen contracts › offline navigation shows a generic private-data-unavailable page (802ms)
+  ✓  182 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:42:3 › Family OS screen contracts › mobile More opens the route list and closes after navigation (913ms)
+[WebServer]  GET /actions 200 in 30ms (next.js: 1.9ms, application-code: 28ms)
+[WebServer]  GET /api/v1/session 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+  ✓  187 [webkit-mobile] › tests/e2e/auth-boundary.spec.ts:26:1 › PL001, PL003: first-owner bootstrap creates a persistent owner-scoped household session (35ms)
+[WebServer]  POST /api/auth/sign-up/email 400 in 4ms (next.js: 1.8ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 78ms (next.js: 0.4ms, application-code: 77ms)
+[WebServer]  GET /api/v1/session 200 in 4ms (next.js: 0.7ms, application-code: 3ms)
+  ✓  188 [webkit-mobile] › tests/e2e/auth-boundary.spec.ts:63:1 › PL002, PL010: invite email binding, one-time acceptance, and session scoping are enforced (129ms)
+[WebServer]  POST /api/auth/sign-up/email 400 in 10ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /calendar 200 in 59ms (next.js: 0.4ms, application-code: 59ms)
+[WebServer]  GET /orders 200 in 42ms (next.js: 0.4ms, application-code: 41ms)
+  ✓  189 [webkit-mobile] › tests/e2e/auth-boundary.spec.ts:89:1 › PL002, PL003: signup cannot be used as an open registration endpoint (47ms)
+[WebServer]  POST /api/auth/sign-in/email 403 in 5ms (next.js: 1.0ms, application-code: 4ms)
+[WebServer]  POST /api/v1/session 403 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✓  190 [webkit-mobile] › tests/e2e/auth-boundary.spec.ts:102:1 › PL010: unsafe auth and household writes reject cross-origin requests (46ms)
+[WebServer]  POST /api/v1/session 413 in 4ms (next.js: 0.6ms, application-code: 3ms)
+  ✓  191 [webkit-mobile] › tests/e2e/auth-boundary.spec.ts:115:1 › PL010: oversized household selection bodies are rejected before JSON parsing (15ms)
+[WebServer]  POST /api/v1/bootstrap 409 in 2ms (next.js: 0.3ms, application-code: 2.0ms)
+  ✓  192 [webkit-mobile] › tests/e2e/auth-boundary.spec.ts:124:1 › PL001: a one-time bootstrap token cannot initialize an already configured household (7ms)
+[WebServer]  GET /api/v1/imports 401 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records 401 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/v1/imports 403 in 4ms (next.js: 0.9ms, application-code: 3ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 9ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/records 403 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+  ✓  193 [webkit-mobile] › tests/e2e/private-imports.spec.ts:5:1 › PL003, PL010: private import APIs require a verified session and reject cross-origin writes (49ms)
+[WebServer]  GET /inbox 200 in 52ms (next.js: 2ms, application-code: 49ms)
+[WebServer]  GET /api/v1/imports 200 in 13ms (next.js: 0.4ms, application-code: 13ms)
+[WebServer]  GET /api/v1/imports 200 in 4ms (next.js: 0.6ms, application-code: 3ms)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 21ms (next.js: 0.4ms, application-code: 21ms)
+[WebServer]  GET /orders 200 in 84ms (next.js: 0.7ms, application-code: 83ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 6ms (next.js: 0.7ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 5ms (next.js: 0.6ms, application-code: 4ms)
+[WebServer]  GET /wallet 200 in 34ms (next.js: 1.6ms, application-code: 32ms)
+[WebServer]  GET /manifest.webmanifest 200 in 11ms (next.js: 0.9ms, application-code: 10ms)
+[WebServer]  GET /orders/synthetic-order 200 in 59ms (next.js: 0.5ms, application-code: 59ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 13ms (next.js: 1.1ms, application-code: 12ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 8ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /decisions 200 in 27ms (next.js: 0.5ms, application-code: 27ms)
+  ✓  185 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:101:3 › Family OS screen contracts › overview and sensitive-action pages have no serious or critical axe violations (2.0s)
+[WebServer]  GET /returns 200 in 23ms (next.js: 1.5ms, application-code: 21ms)
+[WebServer]  GET /returns/synthetic-return 200 in 27ms (next.js: 0.4ms, application-code: 27ms)
+[WebServer]  GET /returns/trips 200 in 31ms (next.js: 1.6ms, application-code: 29ms)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 66ms (next.js: 0.4ms, application-code: 66ms)
+[WebServer]  GET /wallet/benefits 307 in 122ms (next.js: 1.2ms, application-code: 121ms)
+[WebServer]  GET /inbox 200 in 108ms (next.js: 0.4ms, application-code: 108ms)
+[WebServer]  GET /login 200 in 76ms (next.js: 0.8ms, application-code: 75ms)
+[WebServer]  GET /manifest.webmanifest 200 in 33ms (next.js: 6ms, application-code: 27ms)
+[WebServer]  GET /login 200 in 58ms (next.js: 0.9ms, application-code: 57ms)
+[WebServer]  GET /refunds 200 in 155ms (next.js: 6ms, application-code: 149ms)
+[WebServer]  GET /manifest.webmanifest 200 in 14ms (next.js: 1.2ms, application-code: 13ms)
+[WebServer]  GET /api/v1/imports 200 in 37ms (next.js: 1.2ms, application-code: 36ms)
+[WebServer]  GET /api/v1/imports 200 in 23ms (next.js: 0.6ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 68ms (next.js: 15ms, application-code: 53ms)
+  ✓  196 [webkit-mobile] › tests/e2e/auth-boundary.spec.ts:16:1 › PL003, PL010: private pages redirect unauthenticated requests to sign-in (1.2s)
+[WebServer]  GET /exceptions 200 in 54ms (next.js: 0.6ms, application-code: 53ms)
+[WebServer]  GET / 200 in 21ms (next.js: 0.3ms, application-code: 21ms)
+[WebServer]  GET /purchases/history 200 in 45ms (next.js: 1.7ms, application-code: 43ms)
+[WebServer]  GET /manifest.webmanifest 200 in 6ms (next.js: 1.2ms, application-code: 4ms)
+[WebServer]  GET /purchases/analytics 200 in 22ms (next.js: 0.4ms, application-code: 21ms)
+  ✓  198 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders / (599ms)
+[WebServer]  GET /integrations 200 in 56ms (next.js: 1.7ms, application-code: 55ms)
+[WebServer]  GET /actions 200 in 41ms (next.js: 0.4ms, application-code: 41ms)
+[WebServer]  GET /manifest.webmanifest 200 in 9ms (next.js: 0.7ms, application-code: 9ms)
+[WebServer]  GET /household 200 in 25ms (next.js: 0.5ms, application-code: 24ms)
+  ✓  199 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /actions (618ms)
+[WebServer]  GET /search 200 in 21ms (next.js: 1.4ms, application-code: 20ms)
+[WebServer]  GET /calendar 200 in 34ms (next.js: 0.6ms, application-code: 33ms)
+[WebServer]  GET /manifest.webmanifest 200 in 6ms (next.js: 0.7ms, application-code: 5ms)
+[WebServer]  GET /wallet/today 200 in 45ms (next.js: 0.5ms, application-code: 45ms)
+  ✓  200 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /calendar (593ms)
+[WebServer]  GET /wallet 200 in 25ms (next.js: 1.7ms, application-code: 23ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 7ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 8ms (next.js: 0.7ms, application-code: 8ms)
+[WebServer]  GET /inbox 200 in 37ms (next.js: 1.2ms, application-code: 36ms)
+[WebServer]  GET /wallet/bonuses 200 in 30ms (next.js: 0.5ms, application-code: 29ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /api/v1/imports 200 in 6ms (next.js: 1.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/imports 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /wallet/calendar 200 in 26ms (next.js: 1.6ms, application-code: 24ms)
+  ✓  201 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /inbox (543ms)
+[WebServer]  GET /orders 200 in 49ms (next.js: 0.4ms, application-code: 49ms)
+[WebServer]  GET /wallet/roadmap 200 in 48ms (next.js: 0.7ms, application-code: 47ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 2ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 6ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /wallet/analytics 200 in 22ms (next.js: 1.6ms, application-code: 21ms)
+  ✓  202 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /orders (551ms)
+[WebServer]  GET /wallet/offers 200 in 27ms (next.js: 0.4ms, application-code: 26ms)
+[WebServer]  GET /orders/synthetic-order 200 in 39ms (next.js: 2ms, application-code: 37ms)
+[WebServer]  GET /manifest.webmanifest 200 in 11ms (next.js: 0.4ms, application-code: 11ms)
+[WebServer]  GET /wallet/rewards 200 in 39ms (next.js: 1.9ms, application-code: 37ms)
+  ✓  203 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /orders/synthetic-order (685ms)
+[WebServer]  GET /wallet/members/synthetic-member 200 in 42ms (next.js: 1.5ms, application-code: 41ms)
+[WebServer]  GET /decisions 200 in 28ms (next.js: 0.5ms, application-code: 27ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /wallet/synthetic-card 200 in 78ms (next.js: 0.5ms, application-code: 78ms)
+  ✓  204 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /decisions (569ms)
+[WebServer]  GET /wallet/benefits 200 in 23ms (next.js: 1.4ms, application-code: 22ms)
+[WebServer]  GET /returns 200 in 33ms (next.js: 1.8ms, application-code: 31ms)
+[WebServer]  GET /manifest.webmanifest 200 in 29ms (next.js: 1.6ms, application-code: 27ms)
+[WebServer]  GET /wallet/expirations 200 in 46ms (next.js: 0.4ms, application-code: 46ms)
+  ✓  205 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns (544ms)
+[WebServer]  GET /wallet/renewals 200 in 37ms (next.js: 1.5ms, application-code: 35ms)
+[WebServer]  GET /returns/synthetic-return 200 in 30ms (next.js: 0.4ms, application-code: 30ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer]  GET /wallet/closure 200 in 23ms (next.js: 0.4ms, application-code: 23ms)
+  ✓  206 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/synthetic-return (535ms)
+[WebServer]  GET /wallet/eligibility 200 in 35ms (next.js: 2ms, application-code: 33ms)
+[WebServer]  GET /returns/trips 200 in 23ms (next.js: 0.5ms, application-code: 23ms)
+[WebServer]  GET /wallet/gift-wallet 200 in 60ms (next.js: 1.2ms, application-code: 59ms)
+[WebServer]  GET /manifest.webmanifest 200 in 7ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /wallet/subscriptions 200 in 30ms (next.js: 2ms, application-code: 28ms)
+  ✓  207 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/trips (619ms)
+[WebServer]  GET /wallet/claims 200 in 53ms (next.js: 0.5ms, application-code: 52ms)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 45ms (next.js: 0.7ms, application-code: 45ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer]  GET /wallet/payments 200 in 25ms (next.js: 1.5ms, application-code: 23ms)
+  ✓  208 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /returns/trips/synthetic-trip/mode (554ms)
+[WebServer]  GET /wallet/bank-bonuses 200 in 29ms (next.js: 0.5ms, application-code: 28ms)
+[WebServer]  GET /refunds 200 in 23ms (next.js: 1.7ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /wallet/transactions 200 in 50ms (next.js: 0.4ms, application-code: 50ms)
+  ✓  209 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /refunds (563ms)
+[WebServer]  GET /wallet/offer-history 200 in 26ms (next.js: 1.8ms, application-code: 24ms)
+[WebServer]  GET /exceptions 200 in 40ms (next.js: 0.4ms, application-code: 39ms)
+  ✘  120 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:42:3 › Family OS screen contracts › mobile More opens the route list and closes after navigation (31.9s)
+[WebServer]  GET /manifest.webmanifest 200 in 7ms (next.js: 0.7ms, application-code: 7ms)
+[WebServer]  GET /wallet/losses 200 in 28ms (next.js: 0.5ms, application-code: 27ms)
+  ✓  210 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /exceptions (542ms)
+[WebServer]  GET /wallet/actions 200 in 25ms (next.js: 1.9ms, application-code: 23ms)
+[WebServer]  GET /purchases/analytics 200 in 52ms (next.js: 1.0ms, application-code: 51ms)
+[WebServer]  GET /wallet/sources 200 in 55ms (next.js: 0.4ms, application-code: 55ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /wallet/concierge 200 in 52ms (next.js: 6ms, application-code: 46ms)
+  ✓  211 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /purchases/analytics (704ms)
+[WebServer]  GET /purchases/history 200 in 53ms (next.js: 0.5ms, application-code: 52ms)
+[WebServer]  GET /manifest.webmanifest 200 in 25ms (next.js: 0.7ms, application-code: 24ms)
+[WebServer]  GET /wallet/settings 200 in 98ms (next.js: 0.9ms, application-code: 97ms)
+[WebServer]  GET /integrations 200 in 64ms (next.js: 1.1ms, application-code: 63ms)
+[WebServer]  GET /manifest.webmanifest 200 in 9ms (next.js: 0.8ms, application-code: 8ms)
+  ✓  212 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /purchases/history (911ms)
+  ✓  213 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /integrations (668ms)
+  ✓  186 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:109:3 › Family OS screen contracts › captures all required screen shells for this browser and viewport (12.9s)
+[WebServer]  GET /household 200 in 32ms (next.js: 1.7ms, application-code: 30ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /search 200 in 39ms (next.js: 0.4ms, application-code: 38ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.8ms)
+  ✓  214 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /household (544ms)
+  ✓  215 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /search (523ms)
+[WebServer]  GET /wallet 200 in 20ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 1.5ms, application-code: 4ms)
+[WebServer]  GET /wallet/bonuses 200 in 27ms (next.js: 0.6ms, application-code: 26ms)
+[WebServer]  GET /manifest.webmanifest 200 in 7ms (next.js: 0.9ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 41ms (next.js: 2ms, application-code: 39ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 25ms (next.js: 2ms, application-code: 23ms)
+  ✓  216 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet (618ms)
+[WebServer]  GET /wallet/today 200 in 36ms (next.js: 0.4ms, application-code: 35ms)
+  ✓  218 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/bonuses (606ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.6ms, application-code: 3ms)
+[WebServer]  GET /wallet/calendar 200 in 27ms (next.js: 1.9ms, application-code: 25ms)
+[WebServer]  GET /wallet/roadmap 200 in 44ms (next.js: 0.3ms, application-code: 43ms)
+[WebServer]  GET /manifest.webmanifest 200 in 6ms (next.js: 0.7ms, application-code: 6ms)
+  ✓  217 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/today (790ms)
+[WebServer]  GET /manifest.webmanifest 200 in 7ms (next.js: 1.5ms, application-code: 6ms)
+  ✓  219 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/calendar (677ms)
+[WebServer]  GET /wallet/analytics 200 in 26ms (next.js: 0.7ms, application-code: 25ms)
+  ✓  220 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/roadmap (622ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer]  GET /wallet/offers 200 in 62ms (next.js: 3ms, application-code: 59ms)
+[WebServer]  GET /wallet/rewards 200 in 47ms (next.js: 0.5ms, application-code: 46ms)
+  ✓  221 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/analytics (627ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /manifest.webmanifest 200 in 6ms (next.js: 0.8ms, application-code: 5ms)
+[WebServer]  GET /wallet/members/synthetic-member 200 in 40ms (next.js: 0.7ms, application-code: 40ms)
+  ✓  222 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/offers (652ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+  ✓  223 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/rewards (681ms)
+[WebServer]  GET /wallet/synthetic-card 200 in 81ms (next.js: 1.9ms, application-code: 79ms)
+[WebServer]  GET /wallet/benefits 200 in 58ms (next.js: 1.1ms, application-code: 57ms)
+  ✓  224 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/members/synthetic-member (644ms)
+[WebServer]  GET /manifest.webmanifest 200 in 16ms (next.js: 5ms, application-code: 11ms)
+[WebServer]  GET /manifest.webmanifest 200 in 6ms (next.js: 1.3ms, application-code: 5ms)
+[WebServer]  GET /wallet/expirations 200 in 51ms (next.js: 0.6ms, application-code: 51ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 2ms)
+  ✓  225 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/synthetic-card (716ms)
+  ✓  226 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/benefits (694ms)
+  ✓  227 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/expirations (623ms)
+[WebServer]  GET /wallet/closure 200 in 42ms (next.js: 1.5ms, application-code: 40ms)
+[WebServer]  GET /wallet/renewals 200 in 26ms (next.js: 0.4ms, application-code: 26ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.7ms, application-code: 1.7ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /wallet/eligibility 200 in 65ms (next.js: 4ms, application-code: 61ms)
+[WebServer]  GET /manifest.webmanifest 200 in 15ms (next.js: 3ms, application-code: 12ms)
+  ✓  229 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/closure (733ms)
+  ✓  228 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/renewals (749ms)
+  ✓  230 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/eligibility (654ms)
+[WebServer]  GET /wallet/gift-wallet 200 in 60ms (next.js: 2ms, application-code: 58ms)
+[WebServer]  GET /wallet/subscriptions 200 in 29ms (next.js: 0.5ms, application-code: 28ms)
+[WebServer]  GET /manifest.webmanifest 200 in 21ms (next.js: 0.5ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.7ms, application-code: 4ms)
+[WebServer]  GET /wallet/claims 200 in 58ms (next.js: 0.4ms, application-code: 58ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 2ms, application-code: 3ms)
+  ✓  232 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/subscriptions (666ms)
+  ✓  231 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/gift-wallet (684ms)
+  ✓  233 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/claims (597ms)
+[WebServer]  GET /wallet/payments 200 in 31ms (next.js: 2ms, application-code: 29ms)
+[WebServer]  GET /wallet/bank-bonuses 200 in 87ms (next.js: 0.6ms, application-code: 87ms)
+[WebServer]  GET /manifest.webmanifest 200 in 13ms (next.js: 3ms, application-code: 11ms)
+[WebServer]  GET /wallet/transactions 200 in 68ms (next.js: 0.3ms, application-code: 68ms)
+[WebServer]  GET /manifest.webmanifest 200 in 12ms (next.js: 0.5ms, application-code: 12ms)
+[WebServer]  GET /manifest.webmanifest 200 in 16ms (next.js: 0.8ms, application-code: 16ms)
+  ✓  234 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/payments (730ms)
+  ✓  235 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/bank-bonuses (757ms)
+  ✓  236 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/transactions (723ms)
+[WebServer]  GET /wallet/offer-history 200 in 45ms (next.js: 3ms, application-code: 43ms)
+[WebServer]  GET /wallet/losses 200 in 57ms (next.js: 0.8ms, application-code: 56ms)
+[WebServer]  GET /wallet/actions 200 in 37ms (next.js: 0.5ms, application-code: 37ms)
+[WebServer]  GET /manifest.webmanifest 200 in 12ms (next.js: 3ms, application-code: 9ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 1.3ms, application-code: 4ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 1.0ms, application-code: 4ms)
+  ✓  237 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/offer-history (701ms)
+  ✓  238 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/losses (702ms)
+  ✓  239 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/actions (665ms)
+[WebServer]  GET /wallet/sources 200 in 109ms (next.js: 1.9ms, application-code: 108ms)
+[WebServer]  GET /wallet/concierge 200 in 76ms (next.js: 0.5ms, application-code: 76ms)
+[WebServer]  GET /wallet/settings 200 in 58ms (next.js: 0.4ms, application-code: 58ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /manifest.webmanifest 200 in 11ms (next.js: 1.1ms, application-code: 10ms)
+[WebServer]  GET /manifest.webmanifest 200 in 6ms (next.js: 1.0ms, application-code: 5ms)
+  ✓  242 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/settings (665ms)
+  ✓  240 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/sources (720ms)
+  ✓  241 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:22:5 › Family OS screen contracts › renders /wallet/concierge (673ms)
+[WebServer]  GET / 200 in 80ms (next.js: 1.0ms, application-code: 79ms)
+[WebServer]  GET / 200 in 63ms (next.js: 0.4ms, application-code: 62ms)
+[WebServer]  GET / 200 in 42ms (next.js: 0.4ms, application-code: 42ms)
+[WebServer]  GET /manifest.webmanifest 200 in 11ms (next.js: 2ms, application-code: 9ms)
+[WebServer]  GET /manifest.webmanifest 200 in 27ms (next.js: 1.2ms, application-code: 26ms)
+[WebServer]  GET /manifest.webmanifest 200 in 27ms (next.js: 3ms, application-code: 23ms)
+[WebServer]  GET /manifest.webmanifest 200 in 11ms (next.js: 1.8ms, application-code: 10ms)
+  ✓  243 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:33:3 › Family OS screen contracts › overview has no made-up financial amounts and shows an honest empty state (672ms)
+  ✓  245 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:52:3 › Family OS screen contracts › PWA manifest and service worker expose only public shell assets (688ms)
+[WebServer]  GET / 200 in 99ms (next.js: 0.6ms, application-code: 98ms)
+[WebServer]  GET / 200 in 40ms (next.js: 0.8ms, application-code: 40ms)
+[WebServer]  GET /manifest.webmanifest 200 in 10ms (next.js: 0.5ms, application-code: 9ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET / 200 in 35ms (next.js: 0.4ms, application-code: 35ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.9ms, application-code: 3ms)
+  ✓  246 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:86:3 › Family OS screen contracts › offline navigation shows a generic private-data-unavailable page (775ms)
+[WebServer]  GET / 200 in 26ms (next.js: 0.4ms, application-code: 26ms)
+[WebServer]  GET /orders 200 in 33ms (next.js: 2ms, application-code: 30ms)
+[WebServer]  GET /manifest.webmanifest 200 in 7ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 16ms (next.js: 1.3ms, application-code: 15ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 11ms (next.js: 1.4ms, application-code: 10ms)
+[WebServer]  GET /actions 200 in 42ms (next.js: 0.6ms, application-code: 42ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 1.5ms, application-code: 3ms)
+[WebServer]  GET /calendar 200 in 29ms (next.js: 2ms, application-code: 27ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.6ms, application-code: 3ms)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 40ms (next.js: 0.5ms, application-code: 40ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.6ms, application-code: 3ms)
+[WebServer]  GET /inbox 200 in 40ms (next.js: 0.4ms, application-code: 39ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.8ms, application-code: 2ms)
+[WebServer]  GET /api/v1/imports 200 in 12ms (next.js: 0.5ms, application-code: 11ms)
+[WebServer]  GET /api/v1/imports 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /orders 200 in 20ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 7ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /orders/synthetic-order 200 in 24ms (next.js: 0.5ms, application-code: 24ms)
+[WebServer]  GET /manifest.webmanifest 200 in 6ms (next.js: 0.6ms, application-code: 5ms)
+[WebServer]  GET /decisions 200 in 29ms (next.js: 1.6ms, application-code: 28ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+  ✓  247 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:101:3 › Family OS screen contracts › overview and sensitive-action pages have no serious or critical axe violations (2.3s)
+[WebServer]  GET /returns 200 in 20ms (next.js: 0.3ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /returns/synthetic-return 200 in 23ms (next.js: 1.4ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.9ms)
+[WebServer]  GET /returns/trips 200 in 20ms (next.js: 0.4ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.9ms)
+[WebServer]  GET /returns/trips/synthetic-trip/mode 200 in 22ms (next.js: 1.4ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /refunds 200 in 19ms (next.js: 0.3ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /exceptions 200 in 19ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer]  GET /purchases/history 200 in 19ms (next.js: 0.3ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /purchases/analytics 200 in 20ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+[WebServer]  GET /integrations 200 in 24ms (next.js: 0.4ms, application-code: 24ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.3ms, application-code: 1.6ms)
+[WebServer]  GET /household 200 in 21ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /search 200 in 24ms (next.js: 0.3ms, application-code: 23ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.9ms)
+[WebServer]  GET /wallet/today 200 in 23ms (next.js: 1.7ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /wallet 200 in 18ms (next.js: 0.3ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 7ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /wallet/bonuses 200 in 19ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.3ms, application-code: 1.5ms)
+[WebServer]  GET /wallet/calendar 200 in 21ms (next.js: 0.3ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /wallet/roadmap 200 in 20ms (next.js: 1.5ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.9ms)
+[WebServer]  GET /wallet/analytics 200 in 20ms (next.js: 0.3ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /wallet/offers 200 in 21ms (next.js: 1.4ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.7ms (next.js: 0.3ms, application-code: 1.4ms)
+[WebServer]  GET /wallet/rewards 200 in 21ms (next.js: 0.3ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2.0ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer]  GET /wallet/members/synthetic-member 200 in 25ms (next.js: 1.5ms, application-code: 24ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /wallet/synthetic-card 200 in 20ms (next.js: 0.3ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.9ms, application-code: 2ms)
+[WebServer]  GET /wallet/benefits 200 in 22ms (next.js: 1.4ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /wallet/expirations 200 in 19ms (next.js: 0.3ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.9ms)
+[WebServer]  GET /wallet/renewals 200 in 20ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /wallet/closure 200 in 19ms (next.js: 0.3ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /wallet/eligibility 200 in 21ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 10ms (next.js: 0.5ms, application-code: 9ms)
+[WebServer]  GET /wallet/gift-wallet 200 in 22ms (next.js: 0.4ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /wallet/subscriptions 200 in 22ms (next.js: 1.7ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer]  GET /wallet/claims 200 in 28ms (next.js: 0.6ms, application-code: 28ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /wallet/payments 200 in 23ms (next.js: 1.6ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /wallet/bank-bonuses 200 in 30ms (next.js: 0.4ms, application-code: 30ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 1.1ms, application-code: 4ms)
+[WebServer]  GET /wallet/transactions 200 in 23ms (next.js: 2ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer]  GET /wallet/offer-history 200 in 27ms (next.js: 0.4ms, application-code: 27ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.6ms (next.js: 0.3ms, application-code: 1.3ms)
+[WebServer]  GET /wallet/losses 200 in 24ms (next.js: 1.4ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /wallet/actions 200 in 21ms (next.js: 0.4ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer]  GET /wallet/sources 200 in 21ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.6ms (next.js: 0.3ms, application-code: 1.3ms)
+[WebServer]  GET /wallet/concierge 200 in 18ms (next.js: 0.3ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.7ms)
+[WebServer]  GET /wallet/settings 200 in 27ms (next.js: 1.7ms, application-code: 25ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.6ms)
+  ✓  248 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:109:3 › Family OS screen contracts › captures all required screen shells for this browser and viewport (7.7s)
+  ✘  194 [webkit-mobile] › tests/e2e/private-imports.spec.ts:24:1 › W-PERSIST-001, PL086: owner can save a private masked card summary through the encrypted wallet repository (30.2s)
+  ✘  197 [webkit-mobile] › tests/e2e/auth-boundary.spec.ts:36:1 › PL003, PL010: sign-in sets an HttpOnly session cookie without returning a session token (30.1s)
+  ✘  195 [webkit-mobile] › tests/e2e/private-imports.spec.ts:40:1 › PL086, PR022: authorized CSV upload persists privately and remains blocked without an available scanner (30.2s)
+  ✘  244 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:42:3 › Family OS screen contracts › mobile More opens the route list and closes after navigation (31.1s)
+  1) [webkit-desktop] › tests/e2e/auth-boundary.spec.ts:36:1 › PL003, PL010: sign-in sets an HttpOnly session cookie without returning a session token
+    Test timeout of 30000ms exceeded.
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/auth-boundary-PL003-PL010--17f4e-t-returning-a-session-token-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    Error Context: evidence/playwright-results/auth-boundary-PL003-PL010--17f4e-t-returning-a-session-token-webkit-desktop/error-context.md
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/auth-boundary-PL003-PL010--17f4e-t-returning-a-session-token-webkit-desktop/trace.zip
+    Usage:
+        npx playwright show-trace evidence/playwright-results/auth-boundary-PL003-PL010--17f4e-t-returning-a-session-token-webkit-desktop/trace.zip
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+  2) [webkit-desktop] › tests/e2e/private-imports.spec.ts:24:1 › W-PERSIST-001, PL086: owner can save a private masked card summary through the encrypted wallet repository
+    Test timeout of 30000ms exceeded.
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Browser logs:
+    <launching> $OWNER_HOME/Library/Caches/ms-playwright/webkit-2388/pw_run.sh --inspector-pipe --headless --no-startup-window
+    <launched> pid=27039
+    [pid=27039] <gracefully close start>
+    Call log:
+      - waiting for getByRole('button', { name: 'Save private card' })
+        - locator resolved to <button type="submit" class="button button-primary">Save private card</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - performing click action
+          - <html lang="en" data-theme="light">…</html> intercepts pointer events
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - performing click action
+          - <html lang="en" data-theme="light">…</html> intercepts pointer events
+        - retrying click action
+          - waiting 100ms
+        53 × waiting for element to be visible, enabled and stable
+           - element is visible, enabled and stable
+           - scrolling into view if needed
+           - done scrolling
+           - performing click action
+           - <html lang="en" data-theme="light">…</html> intercepts pointer events
+         - retrying click action
+           - waiting 500ms
+        - waiting for element to be visible, enabled and stable
+      29 |   await page.getByLabel("Last four digits (optional)").fill("7812");
+      30 |   await page.getByLabel("Annual fee in USD (optional)").fill("95.00");
+    > 31 |   await page.getByRole("button", { name: "Save private card" }).click();
+         |                                                                 ^
+      32 |   await expect(page.getByRole("status")).toContainText("saved privately as an owner assertion");
+      33 |   const card = page.locator(".wallet-card-row").filter({ hasText: product });
+      34 |   await expect(card).toContainText("Synthetic Bank");
+        at $OWNER_HOME/home/development/family/family-os/tests/e2e/private-imports.spec.ts:31:65
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/private-imports-W-PERSIST--0cf60-encrypted-wallet-repository-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/private-imports-W-PERSIST--0cf60-encrypted-wallet-repository-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    Error Context: evidence/playwright-results/private-imports-W-PERSIST--0cf60-encrypted-wallet-repository-webkit-desktop/error-context.md
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/private-imports-W-PERSIST--0cf60-encrypted-wallet-repository-webkit-desktop/trace.zip
+    Usage:
+        npx playwright show-trace evidence/playwright-results/private-imports-W-PERSIST--0cf60-encrypted-wallet-repository-webkit-desktop/trace.zip
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+  3) [webkit-desktop] › tests/e2e/private-imports.spec.ts:40:1 › PL086, PR022: authorized CSV upload persists privately and remains blocked without an available scanner
+    Test timeout of 30000ms exceeded.
+    Error: page.waitForResponse: Test timeout of 30000ms exceeded.
+      43 |   const bytes = Buffer.from(`order_id,item_name,amount,currency\n${orderId},Synthetic privacy fixture,12.34,USD\n`, "utf8");
+      44 |   await page.locator("#order-file").setInputFiles({ name: "synthetic-orders.csv", mimeType: "text/csv", buffer: bytes });
+    > 45 |   const uploaded = page.waitForResponse((response) => response.url().endsWith("/api/v1/imports") && response.request().method() === "POST");
+         |                         ^
+      46 |   await page.getByRole("button", { name: "Upload private CSV" }).click();
+      47 |   const uploadResponse = await uploaded;
+      48 |   expect(uploadResponse.status()).toBe(201);
+        at $OWNER_HOME/home/development/family/family-os/tests/e2e/private-imports.spec.ts:45:25
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Browser logs:
+    <launching> $OWNER_HOME/Library/Caches/ms-playwright/webkit-2388/pw_run.sh --inspector-pipe --headless --no-startup-window
+    <launched> pid=27045
+    [pid=27045] <gracefully close start>
+    [pid=27045] <process did exit: exitCode=0, signal=null>
+    [pid=27045] starting temporary directories cleanup
+    Call log:
+      - waiting for getByRole('button', { name: 'Upload private CSV' })
+        - locator resolved to <button type="submit" class="button button-primary">Upload private CSV</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - performing click action
+          - <html lang="en" data-theme="light">…</html> intercepts pointer events
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - performing click action
+          - <html lang="en" data-theme="light">…</html> intercepts pointer events
+        - retrying click action
+          - waiting 100ms
+        53 × waiting for element to be visible, enabled and stable
+           - element is visible, enabled and stable
+           - scrolling into view if needed
+           - done scrolling
+           - performing click action
+           - <html lang="en" data-theme="light">…</html> intercepts pointer events
+         - retrying click action
+           - waiting 500ms
+        - waiting for element to be visible, enabled and stable
+      44 |   await page.locator("#order-file").setInputFiles({ name: "synthetic-orders.csv", mimeType: "text/csv", buffer: bytes });
+      45 |   const uploaded = page.waitForResponse((response) => response.url().endsWith("/api/v1/imports") && response.request().method() === "POST");
+    > 46 |   await page.getByRole("button", { name: "Upload private CSV" }).click();
+         |                                                                  ^
+      47 |   const uploadResponse = await uploaded;
+      48 |   expect(uploadResponse.status()).toBe(201);
+      49 |   const receipt = await uploadResponse.json();
+        at $OWNER_HOME/home/development/family/family-os/tests/e2e/private-imports.spec.ts:46:66
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/private-imports-PL086-PR02-7596a-ithout-an-available-scanner-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    Error Context: evidence/playwright-results/private-imports-PL086-PR02-7596a-ithout-an-available-scanner-webkit-desktop/error-context.md
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/private-imports-PL086-PR02-7596a-ithout-an-available-scanner-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/private-imports-PL086-PR02-7596a-ithout-an-available-scanner-webkit-desktop/trace.zip
+    Usage:
+        npx playwright show-trace evidence/playwright-results/private-imports-PL086-PR02-7596a-ithout-an-available-scanner-webkit-desktop/trace.zip
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+  4) [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:42:3 › Family OS screen contracts › mobile More opens the route list and closes after navigation
+    Test timeout of 30000ms exceeded.
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/screen-contracts-Family-OS-309e2-and-closes-after-navigation-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/screen-contracts-Family-OS-309e2-and-closes-after-navigation-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    Error Context: evidence/playwright-results/screen-contracts-Family-OS-309e2-and-closes-after-navigation-webkit-desktop/error-context.md
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/screen-contracts-Family-OS-309e2-and-closes-after-navigation-webkit-desktop/trace.zip
+    Usage:
+        npx playwright show-trace evidence/playwright-results/screen-contracts-Family-OS-309e2-and-closes-after-navigation-webkit-desktop/trace.zip
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+  5) [webkit-mobile] › tests/e2e/auth-boundary.spec.ts:36:1 › PL003, PL010: sign-in sets an HttpOnly session cookie without returning a session token
+    Test timeout of 30000ms exceeded.
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/auth-boundary-PL003-PL010--17f4e-t-returning-a-session-token-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    Error Context: evidence/playwright-results/auth-boundary-PL003-PL010--17f4e-t-returning-a-session-token-webkit-mobile/error-context.md
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/auth-boundary-PL003-PL010--17f4e-t-returning-a-session-token-webkit-mobile/trace.zip
+    Usage:
+        npx playwright show-trace evidence/playwright-results/auth-boundary-PL003-PL010--17f4e-t-returning-a-session-token-webkit-mobile/trace.zip
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+  6) [webkit-mobile] › tests/e2e/private-imports.spec.ts:24:1 › W-PERSIST-001, PL086: owner can save a private masked card summary through the encrypted wallet repository
+    Test timeout of 30000ms exceeded.
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Browser logs:
+    <launching> $OWNER_HOME/Library/Caches/ms-playwright/webkit-2388/pw_run.sh --inspector-pipe --headless --no-startup-window
+    <launched> pid=27873
+    [pid=27873] <gracefully close start>
+    Call log:
+      - waiting for getByRole('button', { name: 'Save private card' })
+        - locator resolved to <button type="submit" class="button button-primary">Save private card</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - performing click action
+          - <html lang="en" data-theme="light">…</html> intercepts pointer events
+        - retrying click action
+        - waiting 20ms
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+        - performing click action
+        - <html lang="en" data-theme="light">…</html> intercepts pointer events
+      2 × retrying click action
+          - waiting 100ms
+          - waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <header class="topbar">…</header> intercepts pointer events
+      13 × retrying click action
+           - waiting 500ms
+           - waiting for element to be visible, enabled and stable
+           - element is visible, enabled and stable
+           - scrolling into view if needed
+           - done scrolling
+           - performing click action
+           - <html lang="en" data-theme="light">…</html> intercepts pointer events
+         - retrying click action
+           - waiting 500ms
+           - waiting for element to be visible, enabled and stable
+           - element is visible, enabled and stable
+           - scrolling into view if needed
+           - done scrolling
+           - performing click action
+           - <html lang="en" data-theme="light">…</html> intercepts pointer events
+         - retrying click action
+           - waiting 500ms
+           - waiting for element to be visible, enabled and stable
+           - element is visible, enabled and stable
+           - scrolling into view if needed
+           - done scrolling
+           - <header class="topbar">…</header> intercepts pointer events
+         - retrying click action
+           - waiting 500ms
+           - waiting for element to be visible, enabled and stable
+           - element is visible, enabled and stable
+           - scrolling into view if needed
+           - done scrolling
+           - <header class="topbar">…</header> intercepts pointer events
+      2 × retrying click action
+          - waiting 500ms
+          - waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - performing click action
+          - <html lang="en" data-theme="light">…</html> intercepts pointer events
+      - retrying click action
+        - waiting 500ms
+        - waiting for element to be visible, enabled and stable
+      29 |   await page.getByLabel("Last four digits (optional)").fill("7812");
+      30 |   await page.getByLabel("Annual fee in USD (optional)").fill("95.00");
+    > 31 |   await page.getByRole("button", { name: "Save private card" }).click();
+         |                                                                 ^
+      32 |   await expect(page.getByRole("status")).toContainText("saved privately as an owner assertion");
+      33 |   const card = page.locator(".wallet-card-row").filter({ hasText: product });
+      34 |   await expect(card).toContainText("Synthetic Bank");
+        at $OWNER_HOME/home/development/family/family-os/tests/e2e/private-imports.spec.ts:31:65
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/private-imports-W-PERSIST--0cf60-encrypted-wallet-repository-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/private-imports-W-PERSIST--0cf60-encrypted-wallet-repository-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    Error Context: evidence/playwright-results/private-imports-W-PERSIST--0cf60-encrypted-wallet-repository-webkit-mobile/error-context.md
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/private-imports-W-PERSIST--0cf60-encrypted-wallet-repository-webkit-mobile/trace.zip
+    Usage:
+        npx playwright show-trace evidence/playwright-results/private-imports-W-PERSIST--0cf60-encrypted-wallet-repository-webkit-mobile/trace.zip
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+  7) [webkit-mobile] › tests/e2e/private-imports.spec.ts:40:1 › PL086, PR022: authorized CSV upload persists privately and remains blocked without an available scanner
+    Test timeout of 30000ms exceeded.
+    Error: page.waitForResponse: Test timeout of 30000ms exceeded.
+      43 |   const bytes = Buffer.from(`order_id,item_name,amount,currency\n${orderId},Synthetic privacy fixture,12.34,USD\n`, "utf8");
+      44 |   await page.locator("#order-file").setInputFiles({ name: "synthetic-orders.csv", mimeType: "text/csv", buffer: bytes });
+    > 45 |   const uploaded = page.waitForResponse((response) => response.url().endsWith("/api/v1/imports") && response.request().method() === "POST");
+         |                         ^
+      46 |   await page.getByRole("button", { name: "Upload private CSV" }).click();
+      47 |   const uploadResponse = await uploaded;
+      48 |   expect(uploadResponse.status()).toBe(201);
+        at $OWNER_HOME/home/development/family/family-os/tests/e2e/private-imports.spec.ts:45:25
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/private-imports-PL086-PR02-7596a-ithout-an-available-scanner-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    Error Context: evidence/playwright-results/private-imports-PL086-PR02-7596a-ithout-an-available-scanner-webkit-mobile/error-context.md
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/private-imports-PL086-PR02-7596a-ithout-an-available-scanner-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/private-imports-PL086-PR02-7596a-ithout-an-available-scanner-webkit-mobile/trace.zip
+    Usage:
+        npx playwright show-trace evidence/playwright-results/private-imports-PL086-PR02-7596a-ithout-an-available-scanner-webkit-mobile/trace.zip
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+  8) [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:42:3 › Family OS screen contracts › mobile More opens the route list and closes after navigation
+    Test timeout of 30000ms exceeded.
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Browser logs:
+    <launching> $OWNER_HOME/Library/Caches/ms-playwright/webkit-2388/pw_run.sh --inspector-pipe --headless --no-startup-window
+    <launched> pid=28073
+    [pid=28073] <gracefully close start>
+    Call log:
+      - waiting for getByRole('button', { name: 'More' })
+        - locator resolved to <button type="button" aria-expanded="false" aria-controls="mobile-menu">…</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - performing click action
+          - <html lang="en" data-theme="light">…</html> intercepts pointer events
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - performing click action
+          - <html lang="en" data-theme="light">…</html> intercepts pointer events
+        - retrying click action
+          - waiting 100ms
+        56 × waiting for element to be visible, enabled and stable
+           - element is visible, enabled and stable
+           - scrolling into view if needed
+           - done scrolling
+           - performing click action
+           - <html lang="en" data-theme="light">…</html> intercepts pointer events
+         - retrying click action
+           - waiting 500ms
+        - waiting for element to be visible, enabled and stable
+      43 |     await page.setViewportSize({ width: 390, height: 844 });
+      44 |     await page.goto("/");
+    > 45 |     await page.getByRole("button", { name: "More" }).click();
+         |                                                      ^
+      46 |     await expect(page.getByRole("dialog", { name: "More navigation" })).toBeVisible();
+      47 |     await page.getByRole("dialog").getByRole("link", { name: "Returns", exact: true }).click();
+      48 |     await expect(page).toHaveURL(/\/returns$/);
+        at $OWNER_HOME/home/development/family/family-os/tests/e2e/screen-contracts.spec.ts:45:54
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/screen-contracts-Family-OS-309e2-and-closes-after-navigation-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/screen-contracts-Family-OS-309e2-and-closes-after-navigation-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    Error Context: evidence/playwright-results/screen-contracts-Family-OS-309e2-and-closes-after-navigation-webkit-mobile/error-context.md
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/screen-contracts-Family-OS-309e2-and-closes-after-navigation-webkit-mobile/trace.zip
+    Usage:
+        npx playwright show-trace evidence/playwright-results/screen-contracts-Family-OS-309e2-and-closes-after-navigation-webkit-mobile/trace.zip
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+  8 failed
+    [webkit-desktop] › tests/e2e/auth-boundary.spec.ts:36:1 › PL003, PL010: sign-in sets an HttpOnly session cookie without returning a session token
+    [webkit-desktop] › tests/e2e/private-imports.spec.ts:24:1 › W-PERSIST-001, PL086: owner can save a private masked card summary through the encrypted wallet repository
+    [webkit-desktop] › tests/e2e/private-imports.spec.ts:40:1 › PL086, PR022: authorized CSV upload persists privately and remains blocked without an available scanner
+    [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:42:3 › Family OS screen contracts › mobile More opens the route list and closes after navigation
+    [webkit-mobile] › tests/e2e/auth-boundary.spec.ts:36:1 › PL003, PL010: sign-in sets an HttpOnly session cookie without returning a session token
+    [webkit-mobile] › tests/e2e/private-imports.spec.ts:24:1 › W-PERSIST-001, PL086: owner can save a private masked card summary through the encrypted wallet repository
+    [webkit-mobile] › tests/e2e/private-imports.spec.ts:40:1 › PL086, PR022: authorized CSV upload persists privately and remains blocked without an available scanner
+    [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:42:3 › Family OS screen contracts › mobile More opens the route list and closes after navigation
+  240 passed (1.7m)
+[WebServer] (node:26706) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26708) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26725) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:26737) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26739) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26736) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26740) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26738) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26741) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26746) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26769) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26785) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26794) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26808) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26840) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26842) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26862) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26881) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26903) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26919) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26942) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26954) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26973) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:27002) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27004) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:27016) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27020) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:27017) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27019) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27022) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27036) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27060) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27073) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:27072) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27088) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27096) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27102) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27103) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27113) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27121) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27130) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27139) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27142) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27148) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27161) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27169) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27172) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27178) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27185) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27191) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27194) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27205) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:27208) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27217) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27234) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27241) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27252) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27261) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27271) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27281) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27289) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27298) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27322) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27332) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27344) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27347) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:27348) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27350) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27356) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27467) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27523) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27539) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27554) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27559) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27563) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27567) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27573) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27576) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27583) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27586) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27591) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27600) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27606) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27613) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:27618) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27619) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27631) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:27632) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27634) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27642) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27657) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27669) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27680) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:27681) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27696) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27719) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27735) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27762) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27777) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27825) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:27841) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27854) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27871) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27881) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27897) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27903) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:27904) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27906) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27907) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27920) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27950) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27955) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27958) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27972) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27980) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27986) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27996) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28000) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28006) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28017) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28028) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28033) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28041) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28045) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28049) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28059) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:28061) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28071) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28084) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28095) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:28096) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28109) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28125) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28138) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28148) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28164) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28178) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28189) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28201) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28214) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28238) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28241) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28244) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28245) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28246) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28247) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28250) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28252) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28255) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28256) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28258) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28260) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28261) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28262) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28266) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28267) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28268) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28270) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28271) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28274) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28275) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28276) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28277) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)

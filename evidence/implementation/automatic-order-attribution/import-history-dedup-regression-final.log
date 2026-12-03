@@ -1,0 +1,59 @@
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3300
+[WebServer]
+[WebServer] (node:67176) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:67177) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3300
+[WebServer] - Network:       http://127.0.0.1:3300
+[WebServer] ✓ Ready in 150ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer]  GET / 307 in 373ms (next.js: 98ms, application-code: 275ms)
+[WebServer]  GET /login 200 in 20ms (next.js: 3ms, application-code: 18ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 160ms (next.js: 65ms, application-code: 95ms)
+[WebServer] (node:67182) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 603ms (next.js: 543ms, application-code: 60ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 1.8ms, application-code: 54ms)
+[WebServer] (node:67184) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.5ms, application-code: 53ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.4ms, application-code: 54ms)
+
+Running 2 tests using 1 worker
+
+(node:67185) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:67193) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /inbox 200 in 318ms (next.js: 292ms, application-code: 26ms)
+[WebServer]  GET /api/v1/imports 200 in 25ms (next.js: 16ms, application-code: 9ms)
+[WebServer]  GET /api/v1/imports 200 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  POST /api/v1/imports 201 in 15ms (next.js: 0.5ms, application-code: 14ms)
+[WebServer]  GET /api/v1/imports 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer] (node:67195) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/imports/5f518017-b3f1-4852-9d23-275d0a268884/scan 200 in 528ms (next.js: 522ms, application-code: 6ms)
+[WebServer]  GET /api/v1/imports 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /api/v1/imports 200 in 5ms (next.js: 0.7ms, application-code: 4ms)
+[WebServer]  GET /orders 200 in 59ms (next.js: 3ms, application-code: 57ms)
+[WebServer] (node:67200) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 19ms (next.js: 11ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+  ✓  1 [chromium-desktop] › tests/e2e/private-imports.spec.mjs:107:1 › PL086, PR022: authorized CSV upload persists privately and remains blocked without an available scanner (2.2s)
+[WebServer]  GET /inbox 200 in 23ms (next.js: 1.6ms, application-code: 21ms)
+[WebServer] (node:67204) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/imports 200 in 7ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer]  GET /api/v1/imports 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/imports 200 in 5ms (next.js: 0.7ms, application-code: 4ms)
+  ✓  2 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:39:5 › Family OS screen contracts › renders /inbox (986ms)
+
+  2 passed (6.5s)

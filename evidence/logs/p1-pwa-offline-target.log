@@ -1,0 +1,66 @@
+> playwright test --grep offline navigation|PWA manifest
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 233ms
+[WebServer] ✓ Running next.config.ts took 60ms
+[WebServer]
+Running 8 tests using 6 workers
+[WebServer]  GET / 200 in 120ms (next.js: 47ms, application-code: 73ms)
+[WebServer]  GET / 200 in 120ms (next.js: 3ms, application-code: 117ms)
+[WebServer]  GET / 200 in 85ms (next.js: 1.1ms, application-code: 84ms)
+[WebServer]  GET / 200 in 73ms (next.js: 0.4ms, application-code: 73ms)
+[WebServer]  GET / 200 in 63ms (next.js: 0.7ms, application-code: 62ms)
+[WebServer]  GET / 200 in 198ms (next.js: 1.0ms, application-code: 197ms)
+[WebServer]  GET / 200 in 146ms (next.js: 1.3ms, application-code: 144ms)
+[WebServer]  GET /manifest.webmanifest 200 in 62ms (next.js: 39ms, application-code: 24ms)
+[WebServer]  GET /manifest.webmanifest 200 in 11ms (next.js: 3ms, application-code: 9ms)
+[WebServer]  GET / 200 in 156ms (next.js: 3ms, application-code: 153ms)
+[WebServer]  GET /manifest.webmanifest 200 in 20ms (next.js: 1.4ms, application-code: 18ms)
+[WebServer]  GET / 200 in 225ms (next.js: 1.2ms, application-code: 223ms)
+[WebServer]  GET /manifest.webmanifest 200 in 15ms (next.js: 0.8ms, application-code: 14ms)
+[WebServer]  GET /manifest.webmanifest 200 in 58ms (next.js: 1.2ms, application-code: 57ms)
+  ✓  3 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:52:3 › Family OS screen contracts › PWA manifest and service worker expose only public shell assets (1.9s)
+  ✓  5 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:52:3 › Family OS screen contracts › PWA manifest and service worker expose only public shell assets (1.9s)
+[WebServer]  GET / 200 in 139ms (next.js: 0.5ms, application-code: 138ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 1.1ms, application-code: 2ms)
+  ✓  6 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:86:3 › Family OS screen contracts › offline navigation shows a generic private-data-unavailable page (2.1s)
+  ✓  4 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:86:3 › Family OS screen contracts › offline navigation shows a generic private-data-unavailable page (2.1s)
+  ✓  1 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:52:3 › Family OS screen contracts › PWA manifest and service worker expose only public shell assets (2.2s)
+  ✓  2 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:86:3 › Family OS screen contracts › offline navigation shows a generic private-data-unavailable page (2.3s)
+[WebServer]  GET / 200 in 36ms (next.js: 0.5ms, application-code: 36ms)
+[WebServer]  GET / 200 in 36ms (next.js: 0.4ms, application-code: 35ms)
+[WebServer]  GET /manifest.webmanifest 200 in 7ms (next.js: 1.5ms, application-code: 5ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 0.9ms, application-code: 4ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET / 200 in 18ms (next.js: 0.3ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+  ✓  8 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:52:3 › Family OS screen contracts › PWA manifest and service worker expose only public shell assets (701ms)
+  ✓  7 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:86:3 › Family OS screen contracts › offline navigation shows a generic private-data-unavailable page (788ms)
+  8 passed (5.4s)
+[WebServer] (node:27061) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27064) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27070) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:27078) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27073) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27077) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27074) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27076) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27075) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27148) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27149) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)

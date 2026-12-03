@@ -1,0 +1,91 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --workers=2
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer] (node:5444) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 55ms
+[WebServer] ✓ Running next.config.ts took 14ms
+Error: Synthetic first-owner bootstrap failed with 503
+
+   at global-setup.mjs:41
+
+  39 |     }),
+  40 |   });
+> 41 |   if (!bootstrapResponse.ok) throw new Error(`Synthetic first-owner bootstrap failed with ${bootstrapResponse.status}`);
+     |                                    ^
+  42 |   const cookieHeaders = bootstrapResponse.headers.getSetCookie();
+  43 |   const cookie = cookieHeaders.map((value) => value.split(';', 1)[0]).join('; ');
+  44 |   const payloadCrypto = createPayloadCryptoFromEnvironment();
+    at globalSetup ($OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/global-setup.mjs:41:36)
+
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer] (node:5448) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 54ms
+[WebServer] ✓ Running next.config.ts took 13ms
+Error: Synthetic first-owner bootstrap failed with 503
+
+   at global-setup.mjs:41
+
+  39 |     }),
+  40 |   });
+> 41 |   if (!bootstrapResponse.ok) throw new Error(`Synthetic first-owner bootstrap failed with ${bootstrapResponse.status}`);
+     |                                    ^
+  42 |   const cookieHeaders = bootstrapResponse.headers.getSetCookie();
+  43 |   const cookie = cookieHeaders.map((value) => value.split(';', 1)[0]).join('; ');
+  44 |   const payloadCrypto = createPayloadCryptoFromEnvironment();
+    at globalSetup ($OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/global-setup.mjs:41:36)
+
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer] (node:5450) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 54ms
+[WebServer] ✓ Running next.config.ts took 13ms
+Error: Synthetic first-owner bootstrap failed with 503
+
+   at global-setup.mjs:41
+
+  39 |     }),
+  40 |   });
+> 41 |   if (!bootstrapResponse.ok) throw new Error(`Synthetic first-owner bootstrap failed with ${bootstrapResponse.status}`);
+     |                                    ^
+  42 |   const cookieHeaders = bootstrapResponse.headers.getSetCookie();
+  43 |   const cookie = cookieHeaders.map((value) => value.split(';', 1)[0]).join('; ');
+  44 |   const payloadCrypto = createPayloadCryptoFromEnvironment();
+    at globalSetup ($OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/global-setup.mjs:41:36)
+
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer] (node:5455) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 54ms
+[WebServer] ✓ Running next.config.ts took 13ms
+Error: Synthetic first-owner bootstrap failed with 503
+
+   at global-setup.mjs:41
+
+  39 |     }),
+  40 |   });
+> 41 |   if (!bootstrapResponse.ok) throw new Error(`Synthetic first-owner bootstrap failed with ${bootstrapResponse.status}`);
+     |                                    ^
+  42 |   const cookieHeaders = bootstrapResponse.headers.getSetCookie();
+  43 |   const cookie = cookieHeaders.map((value) => value.split(';', 1)[0]).join('; ');
+  44 |   const payloadCrypto = createPayloadCryptoFromEnvironment();
+    at globalSetup ($OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/global-setup.mjs:41:36)

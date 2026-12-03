@@ -12,16 +12,13 @@ Unknown values render as `Unknown`. Keep the extraction reason in the `title` an
 
 When a reliable connector can surface a candidate but the owner must still verify its scope, show the source candidate before owner-entered fallback controls. Keep source, confidence, match scope, and the consequence of choosing the candidate adjacent. A source candidate may open and prefill a review form, but it must not promote a fact to canonical state. Collapse long fallback forms until the owner asks to edit them. Keep the facts that answer the immediate question in a compact ledger, with concise human-readable reasons for unknown values. See `design/RETURN-WORKSPACE-INTERACTION.md` and the Returns route browser evidence.
 
-## Phone app bar
-
-On phones, show the Family OS home link and household identity in the app bar, while the page heading remains the single route title. Hide the desktop breadcrumb and its separator together; keep the home target at least 44px tall and visibly focused for keyboard users. Verify layout in Chromium and WebKit phone profiles and the visible keyboard focus ring in Chromium at the phone viewport.
-
 ## Empty states and household overview
 
 - Do not place a generic empty state in another rounded card. Keep it in a constrained desktop reading column with a quiet top and bottom rule and one direct next action. Add a status line only when it clarifies a domain decision; do not repeat global source coverage on unrelated empty screens. On desktop, place the action beside the explanation; on phones, use the available width and stack it below with a 44px target.
 - Build the household overview from authenticated, persisted action, wallet, and connector APIs. Keep each request private and uncached; treat an unavailable read as its own retryable state, never as zero or disconnected.
 - Group counts with shared dividers, not metric cards. Label member-scoped records accurately, avoid unsupported money totals, and show exact task dates only with their source status. Unknown timing stays explicit.
 - Keep the desktop overview summary as one divider-led row; on phones, reflow the same facts into a compact, readable ledger so labels and evidence notes do not compete in three narrow columns.
+- On phones, keep the sticky app bar for Family OS identity and place the route title in the page heading; do not repeat a short route title in both places. The brand remains a 44px home link, with a `--focus` keyboard ring tested at the phone viewport.
 - Show provider connection state separately from account/history coverage. A connected feed always retains `Coverage unknown` until reconciled; a last successful read timestamp does not prove completeness or freshness.
 - Lead with next actions and the visible card inventory, then show mailbox/issuer source health. Keep source setup and file backfill available in the empty state, without sending owners to routine manual data entry.
 - Verify the overview at desktop and phone widths, including persisted data after reload, disconnected sources, partial API failures, 44px touch targets, and no horizontal overflow. Keep its divider-led structure so future routes do not fall back to generic container stacks.
@@ -255,3 +252,10 @@ After changing an evidence layout, run the actual owner path in Chromium and Web
 - Keep statement transcription as an owner-assisted fallback in analytics. Routine transaction review should not open a manual-entry form. A source-status link does not itself establish a bank connection.
 - For phones, keep search full width, place two filters side by side, preserve 44px targets, and leave safe space for fixed navigation. Capture the initial viewport and a separate activity viewport; a full-page screenshot can overlay fixed navigation over rows.
 - Evidence for the current implementation is synthetic and owner-entered only: `evidence/implementation/wallet/transactions-workspace/` and `evidence/screens/wallet-transactions-*.png`.
+
+## Dense source-comparison rows
+
+- Use explicit integer line heights for compact state, date, count, and evidence text so small report rows keep a stable vertical rhythm across browser engines. When a mobile grid becomes a single column, align each row to its own start edge instead of sharing a desktop baseline.
+- For visual regression around native selects and checkboxes, keep semantic, touch-target, overflow, and keyboard assertions exact. Anchor long-page targets to an integer viewport position and use fixed viewport crops when an element's rasterized bounds vary by one pixel. Keep any pixel tolerance local to those control-heavy captures; do not raise the suite-wide threshold.
+- Inspect the actual desktop and phone captures after baseline changes. A refreshed image must represent the intended current composition, not merely silence a mismatch.
+- Evidence: `apps/web/app/globals.css`, `tests/e2e/gmail-import-review.spec.mjs`, and the Amazon coverage captures in `evidence/screens/`.

@@ -1,0 +1,42 @@
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3300
+[WebServer]
+[WebServer] (node:61587) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:61588) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3300
+[WebServer] - Network:       http://127.0.0.1:3300
+[WebServer] ✓ Ready in 182ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer]  GET / 307 in 428ms (next.js: 96ms, application-code: 331ms)
+[WebServer]  GET /login 200 in 19ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 158ms (next.js: 67ms, application-code: 91ms)
+[WebServer] (node:61597) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 568ms (next.js: 511ms, application-code: 57ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 1.7ms, application-code: 53ms)
+[WebServer] (node:61599) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 52ms (next.js: 0.5ms, application-code: 51ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 51ms (next.js: 0.4ms, application-code: 51ms)
+(node:61498) Warning: Failed to load the ES module: $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/packages/platform/authz/index.mjs. Make sure to set "type": "module" in the nearest package.json file or use the .mjs extension.
+(Use `node --trace-warnings ...` to show where the warning was created)
+SyntaxError: Cannot use import statement outside a module
+
+   at private-imports.spec.ts:6
+
+  4 | import { makeZipArchive } from "../helpers/zip-archive.mjs";
+  5 | import { activateControl } from "../helpers/activate-control.ts";
+> 6 | import { resolvePrincipal } from "../../packages/platform/authz/index.mjs";
+    | ^
+  7 | import { createEncryptedArtifactStore } from "../../packages/platform/artifacts/index.mjs";
+  8 | import { openDatabase } from "../../packages/platform/db/index.mjs";
+  9 | import { createPayloadCryptoFromEnvironment } from "../../packages/platform/runtime/payload-crypto.mjs";
+    at Object.<anonymous> ($OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/private-imports.spec.ts:6:1)
+Error: No tests found

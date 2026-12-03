@@ -1,0 +1,316 @@
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:70779) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:70785) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 135ms
+[WebServer] ✓ Running next.config.ts took 15ms
+[WebServer]
+[WebServer]  GET /login 200 in 112ms (next.js: 40ms, application-code: 72ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 319ms (next.js: 65ms, application-code: 255ms)
+[WebServer] (node:70788) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 595ms (next.js: 534ms, application-code: 61ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 61ms (next.js: 1.9ms, application-code: 59ms)
+[WebServer] (node:70790) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 0.5ms, application-code: 56ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.4ms, application-code: 53ms)
+
+Running 9 tests using 6 workers
+
+(node:70792) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:70796) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:70794) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:70791) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:70795) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:70793) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/session 200 in 21ms (next.js: 14ms, application-code: 7ms)
+[WebServer]  POST /api/auth/sign-up/email 400 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 400 in 3ms (next.js: 0.5ms, application-code: 2ms)
+  ✓  2 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:64:1 › PL001, PL003: first-owner bootstrap creates a persistent owner-scoped household session (59ms)
+  ✓  5 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:128:1 › PL002, PL003: signup cannot be used as an open registration endpoint (52ms)
+[WebServer]  POST /api/auth/sign-in/email 403 in 6ms (next.js: 2ms, application-code: 4ms)
+[WebServer]  POST /api/v1/session 413 in 3ms (next.js: 0.5ms, application-code: 2ms)
+[WebServer]  POST /api/v1/session 403 in 1.8ms (next.js: 0.4ms, application-code: 1.5ms)
+  ✓  8 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:154:1 › PL010: oversized household selection bodies are rejected before JSON parsing (14ms)
+  ✓  7 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:141:1 › PL010: unsafe auth and household writes reject cross-origin requests (24ms)
+[WebServer]  POST /api/v1/bootstrap 409 in 6ms (next.js: 0.6ms, application-code: 6ms)
+  ✓  9 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:163:1 › PL001: a one-time bootstrap token cannot initialize an already configured household (51ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 98ms (next.js: 0.5ms, application-code: 97ms)
+[WebServer]  GET /api/v1/session 200 in 6ms (next.js: 0.9ms, application-code: 5ms)
+  ✓  6 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:102:1 › PL002, PL010: invite email binding, one-time acceptance, and session scoping are enforced (164ms)
+[WebServer] (node:70800) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /login 200 in 85ms (next.js: 0.5ms, application-code: 85ms)
+[WebServer]  GET /setup 200 in 20ms (next.js: 2ms, application-code: 17ms)
+[WebServer] (node:70810) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-in/email 200 in 61ms (next.js: 0.9ms, application-code: 60ms)
+[WebServer]  POST /api/v1/bootstrap 403 in 9ms (next.js: 0.3ms, application-code: 8ms)
+[WebServer]  GET /wallet/benefits 307 in 636ms (next.js: 462ms, application-code: 175ms)
+[WebServer]  GET / 200 in 86ms (next.js: 3ms, application-code: 83ms)
+[WebServer]  GET /login 200 in 24ms (next.js: 0.4ms, application-code: 24ms)
+  ✓  1 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:27:1 › PL001: first-owner setup is private, understandable, and rejects a wrong bootstrap token (792ms)
+[WebServer]  GET /api/auth/get-session 200 in 10ms (next.js: 3ms, application-code: 7ms)
+[WebServer]  POST /api/auth/sign-out 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer] (node:70813) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 26ms (next.js: 0.5ms, application-code: 25ms)
+[WebServer]  GET /login 200 in 20ms (next.js: 0.4ms, application-code: 19ms)
+  ✓  3 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:17:1 › PL003, PL010: private pages redirect unauthenticated requests to sign-in (976ms)
+  ✓  4 [chromium-desktop] › tests/e2e/auth-boundary.spec.ts:74:1 › PL003, PL010: sign-in sets an HttpOnly session cookie without returning a session token (1.1s)
+
+  9 passed (3.7s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3110
+[WebServer]
+[WebServer] (node:70840) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:70846) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 139ms
+[WebServer] ✓ Running next.config.ts took 15ms
+[WebServer]
+[WebServer]  GET /login 200 in 115ms (next.js: 39ms, application-code: 77ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 324ms (next.js: 67ms, application-code: 257ms)
+[WebServer] (node:70850) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 575ms (next.js: 520ms, application-code: 55ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 1.7ms, application-code: 56ms)
+[WebServer] (node:70851) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.5ms, application-code: 53ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 51ms (next.js: 0.4ms, application-code: 50ms)
+
+Running 9 tests using 6 workers
+
+(node:70855) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:70853) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:70854) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:70852) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:70856) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:70857) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 400 in 6ms (next.js: 1.1ms, application-code: 5ms)
+[WebServer]  POST /api/auth/sign-up/email 400 in 3ms (next.js: 0.4ms, application-code: 2ms)
+  ✓  5 [webkit-desktop] › tests/e2e/auth-boundary.spec.ts:128:1 › PL002, PL003: signup cannot be used as an open registration endpoint (28ms)
+[WebServer]  POST /api/auth/sign-in/email 403 in 3ms (next.js: 0.5ms, application-code: 2ms)
+[WebServer]  POST /api/v1/session 403 in 12ms (next.js: 0.5ms, application-code: 12ms)
+[WebServer]  GET /api/v1/session 200 in 38ms (next.js: 14ms, application-code: 24ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 63ms (next.js: 0.4ms, application-code: 63ms)
+  ✓  7 [webkit-desktop] › tests/e2e/auth-boundary.spec.ts:141:1 › PL010: unsafe auth and household writes reject cross-origin requests (43ms)
+  ✓  6 [webkit-desktop] › tests/e2e/auth-boundary.spec.ts:64:1 › PL001, PL003: first-owner bootstrap creates a persistent owner-scoped household session (83ms)
+[WebServer]  GET /api/v1/session 200 in 5ms (next.js: 0.9ms, application-code: 4ms)
+[WebServer]  POST /api/v1/session 413 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+  ✓  8 [webkit-desktop] › tests/e2e/auth-boundary.spec.ts:154:1 › PL010: oversized household selection bodies are rejected before JSON parsing (9ms)
+[WebServer]  POST /api/v1/bootstrap 409 in 2ms (next.js: 0.4ms, application-code: 2ms)
+  ✓  3 [webkit-desktop] › tests/e2e/auth-boundary.spec.ts:102:1 › PL002, PL010: invite email binding, one-time acceptance, and session scoping are enforced (112ms)
+  ✓  9 [webkit-desktop] › tests/e2e/auth-boundary.spec.ts:163:1 › PL001: a one-time bootstrap token cannot initialize an already configured household (10ms)
+[WebServer]  GET /login 200 in 13ms (next.js: 0.4ms, application-code: 13ms)
+[WebServer]  GET /manifest.webmanifest 200 in 13ms (next.js: 9ms, application-code: 4ms)
+[WebServer]  GET /setup 200 in 25ms (next.js: 2ms, application-code: 23ms)
+[WebServer] (node:70888) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-in/email 200 in 68ms (next.js: 2ms, application-code: 65ms)
+[WebServer] (node:70889) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/bootstrap 403 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /wallet/benefits 307 in 628ms (next.js: 577ms, application-code: 51ms)
+[WebServer]  GET / 200 in 183ms (next.js: 4ms, application-code: 179ms)
+[WebServer]  GET /login 200 in 25ms (next.js: 0.5ms, application-code: 24ms)
+  ✓  2 [webkit-desktop] › tests/e2e/auth-boundary.spec.ts:27:1 › PL001: first-owner setup is private, understandable, and rejects a wrong bootstrap token (1.1s)
+[WebServer]  GET /manifest.webmanifest 200 in 19ms (next.js: 1.2ms, application-code: 18ms)
+[WebServer]  GET /manifest.webmanifest 200 in 10ms (next.js: 0.6ms, application-code: 9ms)
+[WebServer]  GET /api/auth/get-session 200 in 5ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  POST /api/auth/sign-out 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET / 307 in 29ms (next.js: 0.4ms, application-code: 28ms)
+[WebServer]  GET /login 200 in 11ms (next.js: 0.3ms, application-code: 11ms)
+  ✓  1 [webkit-desktop] › tests/e2e/auth-boundary.spec.ts:17:1 › PL003, PL010: private pages redirect unauthenticated requests to sign-in (1.3s)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+  ✓  4 [webkit-desktop] › tests/e2e/auth-boundary.spec.ts:74:1 › PL003, PL010: sign-in sets an HttpOnly session cookie without returning a session token (1.4s)
+
+  9 passed (4.0s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3120
+[WebServer]
+[WebServer] (node:70925) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:70931) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 138ms
+[WebServer] ✓ Running next.config.ts took 16ms
+[WebServer]
+[WebServer]  GET /login 200 in 110ms (next.js: 39ms, application-code: 71ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 324ms (next.js: 68ms, application-code: 257ms)
+[WebServer] (node:70934) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 590ms (next.js: 524ms, application-code: 66ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 59ms (next.js: 1.7ms, application-code: 57ms)
+[WebServer] (node:70935) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.5ms, application-code: 53ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 51ms (next.js: 0.4ms, application-code: 50ms)
+
+Running 9 tests using 6 workers
+
+(node:70937) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:70941) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:70939) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:70938) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:70936) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:70940) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 400 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-up/email 400 in 3ms (next.js: 0.9ms, application-code: 2ms)
+  ✓  1 [chromium-mobile] › tests/e2e/auth-boundary.spec.ts:128:1 › PL002, PL003: signup cannot be used as an open registration endpoint (37ms)
+[WebServer]  POST /api/auth/sign-in/email 403 in 3ms (next.js: 0.5ms, application-code: 2ms)
+[WebServer]  POST /api/v1/session 403 in 3ms (next.js: 0.4ms, application-code: 2ms)
+  ✓  7 [chromium-mobile] › tests/e2e/auth-boundary.spec.ts:141:1 › PL010: unsafe auth and household writes reject cross-origin requests (39ms)
+[WebServer]  GET /api/v1/session 200 in 91ms (next.js: 13ms, application-code: 78ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 104ms (next.js: 1.1ms, application-code: 102ms)
+[WebServer]  POST /api/v1/session 413 in 7ms (next.js: 1.2ms, application-code: 5ms)
+  ✓  8 [chromium-mobile] › tests/e2e/auth-boundary.spec.ts:154:1 › PL010: oversized household selection bodies are rejected before JSON parsing (66ms)
+[WebServer]  GET /api/v1/session 200 in 6ms (next.js: 0.9ms, application-code: 5ms)
+  ✓  6 [chromium-mobile] › tests/e2e/auth-boundary.spec.ts:64:1 › PL001, PL003: first-owner bootstrap creates a persistent owner-scoped household session (140ms)
+  ✓  4 [chromium-mobile] › tests/e2e/auth-boundary.spec.ts:102:1 › PL002, PL010: invite email binding, one-time acceptance, and session scoping are enforced (183ms)
+[WebServer]  POST /api/v1/bootstrap 409 in 5ms (next.js: 0.9ms, application-code: 4ms)
+  ✓  9 [chromium-mobile] › tests/e2e/auth-boundary.spec.ts:163:1 › PL001: a one-time bootstrap token cannot initialize an already configured household (27ms)
+[WebServer]  GET /login 200 in 16ms (next.js: 0.5ms, application-code: 16ms)
+[WebServer]  GET /setup 200 in 28ms (next.js: 2.0ms, application-code: 26ms)
+[WebServer] (node:70955) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-in/email 200 in 64ms (next.js: 2ms, application-code: 62ms)
+[WebServer] (node:70964) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/bootstrap 403 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /wallet/benefits 307 in 653ms (next.js: 470ms, application-code: 183ms)
+[WebServer]  GET / 200 in 89ms (next.js: 3ms, application-code: 86ms)
+[WebServer]  GET /login 200 in 27ms (next.js: 0.6ms, application-code: 26ms)
+[WebServer]  GET /api/auth/get-session 200 in 6ms (next.js: 0.6ms, application-code: 5ms)
+  ✓  2 [chromium-mobile] › tests/e2e/auth-boundary.spec.ts:27:1 › PL001: first-owner setup is private, understandable, and rejects a wrong bootstrap token (888ms)
+[WebServer]  POST /api/auth/sign-out 200 in 9ms (next.js: 0.5ms, application-code: 8ms)
+[WebServer]  GET / 307 in 39ms (next.js: 0.4ms, application-code: 38ms)
+[WebServer]  GET /login 200 in 15ms (next.js: 0.5ms, application-code: 15ms)
+  ✓  5 [chromium-mobile] › tests/e2e/auth-boundary.spec.ts:17:1 › PL003, PL010: private pages redirect unauthenticated requests to sign-in (1.1s)
+  ✓  3 [chromium-mobile] › tests/e2e/auth-boundary.spec.ts:74:1 › PL003, PL010: sign-in sets an HttpOnly session cookie without returning a session token (1.2s)
+
+  9 passed (3.7s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3130
+[WebServer]
+[WebServer] (node:70999) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:71005) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 138ms
+[WebServer] ✓ Running next.config.ts took 15ms
+[WebServer]
+[WebServer]  GET /login 200 in 112ms (next.js: 39ms, application-code: 73ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 324ms (next.js: 69ms, application-code: 255ms)
+[WebServer] (node:71008) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 563ms (next.js: 506ms, application-code: 57ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 1.7ms, application-code: 57ms)
+[WebServer] (node:71010) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.5ms, application-code: 53ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 51ms (next.js: 0.4ms, application-code: 50ms)
+
+Running 9 tests using 6 workers
+
+(node:71011) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:71012) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:71015) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:71016) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:71014) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:71013) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 400 in 9ms (next.js: 0.5ms, application-code: 9ms)
+[WebServer]  POST /api/auth/sign-up/email 400 in 9ms (next.js: 0.9ms, application-code: 8ms)
+  ✓  5 [webkit-mobile] › tests/e2e/auth-boundary.spec.ts:128:1 › PL002, PL003: signup cannot be used as an open registration endpoint (44ms)
+[WebServer]  GET /api/v1/session 200 in 22ms (next.js: 16ms, application-code: 6ms)
+[WebServer]  POST /api/auth/sign-in/email 403 in 3ms (next.js: 0.6ms, application-code: 2ms)
+  ✓  4 [webkit-mobile] › tests/e2e/auth-boundary.spec.ts:64:1 › PL001, PL003: first-owner bootstrap creates a persistent owner-scoped household session (69ms)
+[WebServer]  POST /api/v1/session 403 in 2ms (next.js: 0.5ms, application-code: 1.8ms)
+  ✓  7 [webkit-mobile] › tests/e2e/auth-boundary.spec.ts:141:1 › PL010: unsafe auth and household writes reject cross-origin requests (20ms)
+[WebServer]  POST /api/v1/session 413 in 2.0ms (next.js: 0.4ms, application-code: 1.6ms)
+  ✓  8 [webkit-mobile] › tests/e2e/auth-boundary.spec.ts:154:1 › PL010: oversized household selection bodies are rejected before JSON parsing (11ms)
+[WebServer]  POST /api/v1/bootstrap 409 in 2ms (next.js: 0.4ms, application-code: 2ms)
+  ✓  9 [webkit-mobile] › tests/e2e/auth-boundary.spec.ts:163:1 › PL001: a one-time bootstrap token cannot initialize an already configured household (9ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 66ms (next.js: 1.0ms, application-code: 65ms)
+[WebServer]  GET /api/v1/session 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+  ✓  3 [webkit-mobile] › tests/e2e/auth-boundary.spec.ts:102:1 › PL002, PL010: invite email binding, one-time acceptance, and session scoping are enforced (144ms)
+[WebServer]  GET /login 200 in 13ms (next.js: 0.4ms, application-code: 13ms)
+[WebServer]  GET /manifest.webmanifest 200 in 13ms (next.js: 9ms, application-code: 5ms)
+[WebServer]  GET /setup 200 in 26ms (next.js: 2ms, application-code: 23ms)
+[WebServer] (node:71048) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 0.8ms, application-code: 4ms)
+[WebServer]  POST /api/auth/sign-in/email 200 in 64ms (next.js: 2ms, application-code: 62ms)
+[WebServer] (node:71051) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/bootstrap 403 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /wallet/benefits 307 in 582ms (next.js: 535ms, application-code: 47ms)
+[WebServer]  GET / 200 in 167ms (next.js: 3ms, application-code: 164ms)
+[WebServer]  GET /login 200 in 23ms (next.js: 0.7ms, application-code: 23ms)
+  ✓  6 [webkit-mobile] › tests/e2e/auth-boundary.spec.ts:27:1 › PL001: first-owner setup is private, understandable, and rejects a wrong bootstrap token (1.1s)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.7ms, application-code: 3ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.7ms, application-code: 2ms)
+[WebServer]  GET /api/auth/get-session 200 in 6ms (next.js: 1.1ms, application-code: 5ms)
+[WebServer]  POST /api/auth/sign-out 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET / 307 in 29ms (next.js: 0.4ms, application-code: 29ms)
+[WebServer]  GET /login 200 in 14ms (next.js: 0.5ms, application-code: 14ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2.0ms (next.js: 0.4ms, application-code: 1.6ms)
+  ✓  1 [webkit-mobile] › tests/e2e/auth-boundary.spec.ts:17:1 › PL003, PL010: private pages redirect unauthenticated requests to sign-in (1.3s)
+  ✓  2 [webkit-mobile] › tests/e2e/auth-boundary.spec.ts:74:1 › PL003, PL010: sign-in sets an HttpOnly session cookie without returning a session token (1.3s)
+
+  9 passed (3.9s)

@@ -1,0 +1,22 @@
+✔ T-PL-GMAIL-01 PL036, PL043: reader verifies owner mailbox and returns list estimates as unverified (31.772792ms)
+✔ T-PL-GMAIL-02 PL046, PL047: raw message fetch returns bounded bytes for local preview without mutating the mailbox (0.784042ms)
+✔ T-PL-GMAIL-03 PL043, PL047: token, query, message ID, page size, and page cursor inputs are bounded (0.396875ms)
+✔ T-PL-GMAIL-04 PL047: provider errors are fixed codes and never include access tokens or response bodies (0.517042ms)
+✔ T-PL-GMAIL-05 PL043, PL047: revoked scope and expired tokens stop without retries (0.191959ms)
+✔ T-PL-GMAIL-06 PL047: a bounded list response larger than the cap fails before JSON parsing (0.685708ms)
+✔ PL099, PL100: worker health is durable and the idle worker stops cleanly (43.658291ms)
+✔ PL017, PL077, PL099: worker periodically projects new action events and inbox reads remain idempotent (34.578166ms)
+✔ T-PL068 PL068: overdue work and private action projection recover once after worker outage and restart (134.178083ms)
+✔ T-PL038-GMAIL-WORKER-01 PL038, PL093, PL099: optional Gmail service configuration fails closed on missing or mismatched origin (28.131916ms)
+✔ T-PL038-GMAIL-WORKER-02 PL038, PL093, PL099: Gmail worker ticks are bounded, serialized, and persisted across restarts (175.650417ms)
+✔ T-PL038-GMAIL-WORKER-03 PL038, PL093, PL099: revoked consent and disabled configuration never invoke the injected Gmail service (118.077458ms)
+✔ T-PL038-GMAIL-WORKER-04 PL038, PL093, PL099: only the latest accepted Gmail disclosure version authorizes polling (75.533667ms)
+✔ PL086, PL099: worker fails closed on a missing keyring before creating its data directory or database (0.866333ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1070.091333

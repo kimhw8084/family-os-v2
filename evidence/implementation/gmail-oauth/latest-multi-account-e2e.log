@@ -1,0 +1,854 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs tests/e2e/gmail-disclosure.spec.ts
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3351
+[WebServer]
+[WebServer] (node:17882) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:17904) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3351
+[WebServer] - Network:       http://127.0.0.1:3351
+[WebServer] ✓ Ready in 182ms
+[WebServer] ✓ Running next.config.ts took 18ms
+[WebServer]
+[WebServer] (node:17950) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /login 200 in 111ms (next.js: 46ms, application-code: 65ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 357ms (next.js: 74ms, application-code: 283ms)
+[WebServer] (node:18039) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 606ms (next.js: 544ms, application-code: 62ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 60ms (next.js: 1.7ms, application-code: 58ms)
+[WebServer] (node:18077) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 59ms (next.js: 0.5ms, application-code: 59ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 0.4ms, application-code: 57ms)
+
+Running 3 tests using 3 workers
+
+(node:18095) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18093) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18094) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/household/invites 201 in 22ms (next.js: 15ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 96ms (next.js: 12ms, application-code: 84ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 79ms (next.js: 2ms, application-code: 77ms)
+[WebServer] (node:18138) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 19ms (next.js: 13ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=1000 400 in 7ms (next.js: 1.2ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?cursor=not-a-cursor 400 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:18143) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/session 200 in 17ms (next.js: 12ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer] (node:18153) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 578ms (next.js: 455ms, application-code: 124ms)
+[WebServer]  GET /integrations 200 in 273ms (next.js: 149ms, application-code: 124ms)
+[WebServer]  GET /api/v1/session 200 in 22ms (next.js: 1.0ms, application-code: 21ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 20ms (next.js: 0.5ms, application-code: 19ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 30ms (next.js: 0.9ms, application-code: 29ms)
+[WebServer]  GET /api/v1/session 200 in 26ms (next.js: 3ms, application-code: 23ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 19ms (next.js: 0.4ms, application-code: 18ms)
+[WebServer]  GET /api/v1/session 200 in 33ms (next.js: 0.6ms, application-code: 33ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/not-an-import 404 in 695ms (next.js: 664ms, application-code: 31ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 33ms (next.js: 13ms, application-code: 20ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 19ms (next.js: 0.4ms, application-code: 18ms)
+[WebServer]  GET /api/v1/session 200 in 22ms (next.js: 0.7ms, application-code: 21ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 20ms (next.js: 0.7ms, application-code: 19ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 16ms (next.js: 0.4ms, application-code: 16ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 10ms (next.js: 1.0ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 401 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 22ms (next.js: 14ms, application-code: 8ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 4ms (next.js: 0.6ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports 401 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/not-an-import 401 in 3ms (next.js: 1.8ms, application-code: 1.5ms)
+[WebServer]  POST /api/v1/connectors/google-gmail 401 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 401 in 15ms (next.js: 12ms, application-code: 2ms)
+[WebServer]  DELETE /api/v1/connectors/google-gmail/account-mapping 401 in 4ms (next.js: 0.7ms, application-code: 4ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 403 in 1.9ms (next.js: 0.4ms, application-code: 1.5ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 400 in 9ms (next.js: 0.5ms, application-code: 9ms)
+  ✓  1 [chromium-desktop] › tests/e2e/gmail-disclosure.spec.ts:200:1 › T-PL093-GMAIL-MEMBER-01 PL093: an invited member sees the own-mailbox privacy boundary and an empty private source register (1.4s)
+[WebServer]  POST /api/v1/connectors/google-gmail 400 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/connectors/google-gmail 400 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✘  3 [chromium-desktop] › tests/e2e/gmail-disclosure.spec.ts:145:1 › T-PL093-GMAIL-MULTI-ACCOUNT-02: multiple mailbox status stays private and the Integrations desktop layout uses two purposeful columns (1.4s)
+[WebServer] (node:18184) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 26ms (next.js: 1.7ms, application-code: 24ms)
+[WebServer] (node:18185) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/session 200 in 19ms (next.js: 0.8ms, application-code: 18ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 16ms (next.js: 0.4ms, application-code: 16ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 14ms (next.js: 0.7ms, application-code: 13ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 11ms (next.js: 0.5ms, application-code: 11ms)
+[WebServer]  GET /api/v1/session 200 in 8ms (next.js: 0.3ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 8ms (next.js: 0.3ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 9ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 6ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+  ✘  2 [chromium-desktop] › tests/e2e/gmail-disclosure.spec.ts:9:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent (2.2s)
+
+
+  1) [chromium-desktop] › tests/e2e/gmail-disclosure.spec.ts:9:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.gmail-disclosure')
+      Expected an image 956px by 128px, received 601px by 147px. 2502 pixels (ratio 0.02 of all image pixels) are different.
+
+      Snapshot: gmail-disclosure-collapsed.png
+
+    Call log:
+      - Expect "toHaveScreenshot(gmail-disclosure-collapsed.png)" locator('.gmail-disclosure') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.gmail-disclosure')
+        - locator resolved to <div class="gmail-disclosure" aria-label="Gmail data use disclosure">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - Expected an image 956px by 128px, received 601px by 147px. 2502 pixels (ratio 0.02 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.gmail-disclosure')
+        - locator resolved to <div class="gmail-disclosure" aria-label="Gmail data use disclosure">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - Expected an image 956px by 128px, received 601px by 147px. 2502 pixels (ratio 0.02 of all image pixels) are different.
+
+
+       96 |   expect(collapsedCue.content).not.toBe("none");
+       97 |   expect(collapsedCue.content).not.toBe("normal");
+    >  98 |   await expect(page.locator(".gmail-disclosure")).toHaveScreenshot("gmail-disclosure-collapsed.png", { animations: "disabled" });
+          |                                                   ^
+       99 |   const disclosureConsent = page.getByLabel(/I have read this disclosure/);
+      100 |   await expect(disclosureConsent).toBeDisabled();
+      101 |   await mkdir("evidence/screens", { recursive: true });
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-disclosure.spec.ts:98:51
+
+    attachment #1: gmail-disclosure-collapsed (image/png) ──────────────────────────────────────────
+    Expected: tests/e2e/gmail-disclosure.spec.ts-snapshots/gmail-disclosure-collapsed-chromium-desktop-darwin.png
+    Received: evidence/playwright-results/chromium-desktop/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-desktop/gmail-disclosure-collapsed-actual.png
+    Diff:     evidence/playwright-results/chromium-desktop/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-desktop/gmail-disclosure-collapsed-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-desktop/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium-desktop] › tests/e2e/gmail-disclosure.spec.ts:145:1 › T-PL093-GMAIL-MULTI-ACCOUNT-02: multiple mailbox status stays private and the Integrations desktop layout uses two purposeful columns
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('Household Amazon', { exact: true })
+    Expected: visible
+    Error: strict mode violation: getByText('Household Amazon', { exact: true }) resolved to 2 elements:
+        1) <strong>Household Amazon</strong> aka getByRole('strong').filter({ hasText: 'Household Amazon' })
+        2) <span>Household Amazon</span> aka locator('span').filter({ hasText: 'Household Amazon' })
+
+    Call log:
+      - Expect "toBeVisible" getByText('Household Amazon', { exact: true }) with timeout 5000ms
+      - waiting for getByText('Household Amazon', { exact: true })
+
+
+      176 |   await expect(page.getByRole("heading", { name: "Sources and coverage" })).toBeVisible();
+      177 |   await expect(page.getByText("Gmail source a11111", { exact: true })).toBeVisible();
+    > 178 |   await expect(page.getByText("Household Amazon", { exact: true })).toBeVisible();
+          |                                                                     ^
+      179 |   await expect(page.locator(".gmail-status")).toHaveCount(2);
+      180 |   await expect(page.getByRole("button", { name: "Add another Gmail mailbox" })).toBeVisible();
+      181 |   await expect(page.getByText(/@example\.test/)).toHaveCount(0, "provider mailbox addresses are never rendered into the source register");
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-disclosure.spec.ts:178:69
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/gmail-disclosure-T-PL093-G-b9d73-uses-two-purposeful-columns-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/gmail-disclosure-T-PL093-G-b9d73-uses-two-purposeful-columns-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/gmail-disclosure-T-PL093-G-b9d73-uses-two-purposeful-columns-chromium-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/gmail-disclosure-T-PL093-G-b9d73-uses-two-purposeful-columns-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/gmail-disclosure-T-PL093-G-b9d73-uses-two-purposeful-columns-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium-desktop] › tests/e2e/gmail-disclosure.spec.ts:9:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent
+    [chromium-desktop] › tests/e2e/gmail-disclosure.spec.ts:145:1 › T-PL093-GMAIL-MULTI-ACCOUNT-02: multiple mailbox status stays private and the Integrations desktop layout uses two purposeful columns
+  1 passed (6.5s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3361
+[WebServer]
+[WebServer] (node:18293) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:18302) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3361
+[WebServer] - Network:       http://127.0.0.1:3361
+[WebServer] ✓ Ready in 176ms
+[WebServer] ✓ Running next.config.ts took 18ms
+[WebServer]
+[WebServer] (node:18348) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /login 200 in 106ms (next.js: 45ms, application-code: 61ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 339ms (next.js: 71ms, application-code: 268ms)
+[WebServer] (node:18403) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 592ms (next.js: 530ms, application-code: 62ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 59ms (next.js: 1.7ms, application-code: 58ms)
+[WebServer] (node:18444) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 59ms (next.js: 0.4ms, application-code: 59ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 0.5ms, application-code: 56ms)
+
+Running 3 tests using 3 workers
+
+(node:18458) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18457) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18459) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/household/invites 201 in 17ms (next.js: 12ms, application-code: 6ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 101ms (next.js: 2ms, application-code: 99ms)
+[WebServer] (node:18512) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/session 200 in 16ms (next.js: 12ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 17ms (next.js: 12ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 6ms (next.js: 0.8ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 30ms (next.js: 19ms, application-code: 11ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=1000 400 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?cursor=not-a-cursor 400 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:18527) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:18529) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 621ms (next.js: 486ms, application-code: 135ms)
+[WebServer]  GET /integrations 200 in 514ms (next.js: 378ms, application-code: 135ms)
+[WebServer]  GET /manifest.webmanifest 200 in 25ms (next.js: 16ms, application-code: 10ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.8ms, application-code: 3ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/not-an-import 404 in 657ms (next.js: 641ms, application-code: 16ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 401 in 4ms (next.js: 0.6ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports 401 in 3ms (next.js: 0.7ms, application-code: 1.9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/not-an-import 401 in 9ms (next.js: 3ms, application-code: 6ms)
+[WebServer]  POST /api/v1/connectors/google-gmail 401 in 11ms (next.js: 0.9ms, application-code: 10ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 28ms (next.js: 1.3ms, application-code: 26ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 24ms (next.js: 0.7ms, application-code: 24ms)
+[WebServer]  GET /api/v1/session 200 in 22ms (next.js: 0.5ms, application-code: 22ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 18ms (next.js: 1.5ms, application-code: 17ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 401 in 31ms (next.js: 17ms, application-code: 14ms)
+[WebServer]  GET /api/v1/session 200 in 10ms (next.js: 0.9ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 31ms (next.js: 13ms, application-code: 18ms)
+[WebServer]  GET /api/v1/session 200 in 16ms (next.js: 1.3ms, application-code: 15ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 19ms (next.js: 0.5ms, application-code: 18ms)
+[WebServer] (node:18549) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/session 200 in 26ms (next.js: 0.7ms, application-code: 25ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 23ms (next.js: 0.4ms, application-code: 23ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 15ms (next.js: 1.0ms, application-code: 14ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 11ms (next.js: 0.8ms, application-code: 11ms)
+[WebServer]  DELETE /api/v1/connectors/google-gmail/account-mapping 401 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 21ms (next.js: 12ms, application-code: 9ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 403 in 2ms (next.js: 0.6ms, application-code: 1.7ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 400 in 9ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  POST /api/v1/connectors/google-gmail 400 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/connectors/google-gmail 400 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /integrations 200 in 34ms (next.js: 1.7ms, application-code: 32ms)
+  ✓  2 [webkit-desktop] › tests/e2e/gmail-disclosure.spec.ts:200:1 › T-PL093-GMAIL-MEMBER-01 PL093: an invited member sees the own-mailbox privacy boundary and an empty private source register (1.8s)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.6ms, application-code: 2ms)
+  ✘  1 [webkit-desktop] › tests/e2e/gmail-disclosure.spec.ts:145:1 › T-PL093-GMAIL-MULTI-ACCOUNT-02: multiple mailbox status stays private and the Integrations desktop layout uses two purposeful columns (1.8s)
+[WebServer] (node:18550) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/session 200 in 14ms (next.js: 0.5ms, application-code: 13ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 16ms (next.js: 1.0ms, application-code: 15ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 12ms (next.js: 0.5ms, application-code: 12ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 10ms (next.js: 0.3ms, application-code: 9ms)
+[WebServer]  GET /api/v1/session 200 in 8ms (next.js: 0.3ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 8ms (next.js: 0.3ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 9ms (next.js: 0.3ms, application-code: 8ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 8ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 5ms (next.js: 0.8ms, application-code: 4ms)
+  ✘  3 [webkit-desktop] › tests/e2e/gmail-disclosure.spec.ts:9:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent (2.6s)
+
+
+  1) [webkit-desktop] › tests/e2e/gmail-disclosure.spec.ts:9:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.gmail-disclosure')
+      Expected an image 956px by 128px, received 601px by 147px. 2412 pixels (ratio 0.02 of all image pixels) are different.
+
+      Snapshot: gmail-disclosure-collapsed.png
+
+    Call log:
+      - Expect "toHaveScreenshot(gmail-disclosure-collapsed.png)" locator('.gmail-disclosure') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.gmail-disclosure')
+        - locator resolved to <div class="gmail-disclosure" aria-label="Gmail data use disclosure">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - Expected an image 956px by 128px, received 601px by 147px. 2412 pixels (ratio 0.02 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.gmail-disclosure')
+        - locator resolved to <div class="gmail-disclosure" aria-label="Gmail data use disclosure">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - Expected an image 956px by 128px, received 601px by 147px. 2412 pixels (ratio 0.02 of all image pixels) are different.
+
+
+       96 |   expect(collapsedCue.content).not.toBe("none");
+       97 |   expect(collapsedCue.content).not.toBe("normal");
+    >  98 |   await expect(page.locator(".gmail-disclosure")).toHaveScreenshot("gmail-disclosure-collapsed.png", { animations: "disabled" });
+          |                                                   ^
+       99 |   const disclosureConsent = page.getByLabel(/I have read this disclosure/);
+      100 |   await expect(disclosureConsent).toBeDisabled();
+      101 |   await mkdir("evidence/screens", { recursive: true });
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-disclosure.spec.ts:98:51
+
+    attachment #1: gmail-disclosure-collapsed (image/png) ──────────────────────────────────────────
+    Expected: tests/e2e/gmail-disclosure.spec.ts-snapshots/gmail-disclosure-collapsed-webkit-desktop-darwin.png
+    Received: evidence/playwright-results/webkit-desktop/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-webkit-desktop/gmail-disclosure-collapsed-actual.png
+    Diff:     evidence/playwright-results/webkit-desktop/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-webkit-desktop/gmail-disclosure-collapsed-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-webkit-desktop/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit-desktop] › tests/e2e/gmail-disclosure.spec.ts:145:1 › T-PL093-GMAIL-MULTI-ACCOUNT-02: multiple mailbox status stays private and the Integrations desktop layout uses two purposeful columns
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('Household Amazon', { exact: true })
+    Expected: visible
+    Error: strict mode violation: getByText('Household Amazon', { exact: true }) resolved to 2 elements:
+        1) <strong>Household Amazon</strong> aka getByRole('strong').filter({ hasText: 'Household Amazon' })
+        2) <span>Household Amazon</span> aka locator('span').filter({ hasText: 'Household Amazon' })
+
+    Call log:
+      - Expect "toBeVisible" getByText('Household Amazon', { exact: true }) with timeout 5000ms
+      - waiting for getByText('Household Amazon', { exact: true })
+
+
+      176 |   await expect(page.getByRole("heading", { name: "Sources and coverage" })).toBeVisible();
+      177 |   await expect(page.getByText("Gmail source a11111", { exact: true })).toBeVisible();
+    > 178 |   await expect(page.getByText("Household Amazon", { exact: true })).toBeVisible();
+          |                                                                     ^
+      179 |   await expect(page.locator(".gmail-status")).toHaveCount(2);
+      180 |   await expect(page.getByRole("button", { name: "Add another Gmail mailbox" })).toBeVisible();
+      181 |   await expect(page.getByText(/@example\.test/)).toHaveCount(0, "provider mailbox addresses are never rendered into the source register");
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-disclosure.spec.ts:178:69
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/gmail-disclosure-T-PL093-G-b9d73-uses-two-purposeful-columns-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/gmail-disclosure-T-PL093-G-b9d73-uses-two-purposeful-columns-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop/gmail-disclosure-T-PL093-G-b9d73-uses-two-purposeful-columns-webkit-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/gmail-disclosure-T-PL093-G-b9d73-uses-two-purposeful-columns-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/gmail-disclosure-T-PL093-G-b9d73-uses-two-purposeful-columns-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [webkit-desktop] › tests/e2e/gmail-disclosure.spec.ts:9:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent
+    [webkit-desktop] › tests/e2e/gmail-disclosure.spec.ts:145:1 › T-PL093-GMAIL-MULTI-ACCOUNT-02: multiple mailbox status stays private and the Integrations desktop layout uses two purposeful columns
+  1 passed (5.9s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3371
+[WebServer]
+[WebServer] (node:18667) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:18676) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3371
+[WebServer] - Network:       http://127.0.0.1:3371
+[WebServer] ✓ Ready in 165ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer] (node:18706) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /login 200 in 102ms (next.js: 43ms, application-code: 59ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 340ms (next.js: 77ms, application-code: 264ms)
+[WebServer] (node:18747) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 611ms (next.js: 551ms, application-code: 60ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 60ms (next.js: 1.6ms, application-code: 59ms)
+[WebServer] (node:18772) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 0.5ms, application-code: 58ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 0.4ms, application-code: 57ms)
+
+Running 3 tests using 3 workers
+
+(node:18795) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18796) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18794) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/household/invites 201 in 20ms (next.js: 13ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 87ms (next.js: 11ms, application-code: 76ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 73ms (next.js: 2.0ms, application-code: 71ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 17ms (next.js: 12ms, application-code: 5ms)
+[WebServer] (node:18826) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=1000 400 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?cursor=not-a-cursor 400 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /api/v1/session 200 in 15ms (next.js: 11ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer] (node:18827) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:18829) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 332ms (next.js: 218ms, application-code: 114ms)
+[WebServer]  GET /integrations 200 in 523ms (next.js: 408ms, application-code: 115ms)
+[WebServer]  GET /api/v1/session 200 in 25ms (next.js: 2ms, application-code: 23ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 33ms (next.js: 0.9ms, application-code: 32ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 35ms (next.js: 0.4ms, application-code: 34ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 37ms (next.js: 14ms, application-code: 23ms)
+[WebServer]  GET /api/v1/session 200 in 21ms (next.js: 0.5ms, application-code: 20ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/not-an-import 404 in 669ms (next.js: 650ms, application-code: 19ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 16ms (next.js: 0.4ms, application-code: 15ms)
+[WebServer]  GET /api/v1/session 200 in 16ms (next.js: 0.4ms, application-code: 16ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 17ms (next.js: 0.4ms, application-code: 16ms)
+[WebServer]  GET /api/v1/session 200 in 18ms (next.js: 0.4ms, application-code: 18ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 17ms (next.js: 0.4ms, application-code: 17ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 14ms (next.js: 0.4ms, application-code: 13ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 9ms (next.js: 1.1ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 401 in 5ms (next.js: 0.6ms, application-code: 4ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 21ms (next.js: 13ms, application-code: 9ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports 401 in 2ms (next.js: 0.5ms, application-code: 1.8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/not-an-import 401 in 3ms (next.js: 1.8ms, application-code: 1.7ms)
+[WebServer]  POST /api/v1/connectors/google-gmail 401 in 1.9ms (next.js: 0.3ms, application-code: 1.6ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 401 in 17ms (next.js: 14ms, application-code: 3ms)
+[WebServer]  DELETE /api/v1/connectors/google-gmail/account-mapping 401 in 2ms (next.js: 0.4ms, application-code: 1.9ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 403 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 400 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  POST /api/v1/connectors/google-gmail 400 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/connectors/google-gmail 400 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /integrations 200 in 27ms (next.js: 1.7ms, application-code: 26ms)
+  ✓  1 [chromium-mobile] › tests/e2e/gmail-disclosure.spec.ts:200:1 › T-PL093-GMAIL-MEMBER-01 PL093: an invited member sees the own-mailbox privacy boundary and an empty private source register (1.2s)
+[WebServer] (node:18837) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  3 [chromium-mobile] › tests/e2e/gmail-disclosure.spec.ts:145:1 › T-PL093-GMAIL-MULTI-ACCOUNT-02: multiple mailbox status stays private and the Integrations desktop layout uses two purposeful columns (1.2s)
+[WebServer] (node:18838) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/session 200 in 22ms (next.js: 1.1ms, application-code: 21ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 19ms (next.js: 0.4ms, application-code: 18ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 11ms (next.js: 0.5ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 10ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /api/v1/session 200 in 9ms (next.js: 0.5ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 9ms (next.js: 0.8ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 6ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 6ms (next.js: 0.7ms, application-code: 5ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+  ✘  2 [chromium-mobile] › tests/e2e/gmail-disclosure.spec.ts:9:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent (1.9s)
+
+
+  1) [chromium-mobile] › tests/e2e/gmail-disclosure.spec.ts:9:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.gmail-disclosure')
+      Expected an image 326px by 166px, received 326px by 185px. 2329 pixels (ratio 0.04 of all image pixels) are different.
+
+      Snapshot: gmail-disclosure-collapsed.png
+
+    Call log:
+      - Expect "toHaveScreenshot(gmail-disclosure-collapsed.png)" locator('.gmail-disclosure') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.gmail-disclosure')
+        - locator resolved to <div class="gmail-disclosure" aria-label="Gmail data use disclosure">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - Expected an image 326px by 166px, received 326px by 185px. 2329 pixels (ratio 0.04 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.gmail-disclosure')
+        - locator resolved to <div class="gmail-disclosure" aria-label="Gmail data use disclosure">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - Expected an image 326px by 166px, received 326px by 185px. 2329 pixels (ratio 0.04 of all image pixels) are different.
+
+
+       96 |   expect(collapsedCue.content).not.toBe("none");
+       97 |   expect(collapsedCue.content).not.toBe("normal");
+    >  98 |   await expect(page.locator(".gmail-disclosure")).toHaveScreenshot("gmail-disclosure-collapsed.png", { animations: "disabled" });
+          |                                                   ^
+       99 |   const disclosureConsent = page.getByLabel(/I have read this disclosure/);
+      100 |   await expect(disclosureConsent).toBeDisabled();
+      101 |   await mkdir("evidence/screens", { recursive: true });
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-disclosure.spec.ts:98:51
+
+    attachment #1: gmail-disclosure-collapsed (image/png) ──────────────────────────────────────────
+    Expected: tests/e2e/gmail-disclosure.spec.ts-snapshots/gmail-disclosure-collapsed-chromium-mobile-darwin.png
+    Received: evidence/playwright-results/chromium-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-mobile/gmail-disclosure-collapsed-actual.png
+    Diff:     evidence/playwright-results/chromium-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-mobile/gmail-disclosure-collapsed-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-mobile/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium-mobile] › tests/e2e/gmail-disclosure.spec.ts:145:1 › T-PL093-GMAIL-MULTI-ACCOUNT-02: multiple mailbox status stays private and the Integrations desktop layout uses two purposeful columns
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('Household Amazon', { exact: true })
+    Expected: visible
+    Error: strict mode violation: getByText('Household Amazon', { exact: true }) resolved to 2 elements:
+        1) <strong>Household Amazon</strong> aka getByRole('strong').filter({ hasText: 'Household Amazon' })
+        2) <span>Household Amazon</span> aka locator('span').filter({ hasText: 'Household Amazon' })
+
+    Call log:
+      - Expect "toBeVisible" getByText('Household Amazon', { exact: true }) with timeout 5000ms
+      - waiting for getByText('Household Amazon', { exact: true })
+
+
+      176 |   await expect(page.getByRole("heading", { name: "Sources and coverage" })).toBeVisible();
+      177 |   await expect(page.getByText("Gmail source a11111", { exact: true })).toBeVisible();
+    > 178 |   await expect(page.getByText("Household Amazon", { exact: true })).toBeVisible();
+          |                                                                     ^
+      179 |   await expect(page.locator(".gmail-status")).toHaveCount(2);
+      180 |   await expect(page.getByRole("button", { name: "Add another Gmail mailbox" })).toBeVisible();
+      181 |   await expect(page.getByText(/@example\.test/)).toHaveCount(0, "provider mailbox addresses are never rendered into the source register");
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-disclosure.spec.ts:178:69
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/gmail-disclosure-T-PL093-G-b9d73-uses-two-purposeful-columns-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/gmail-disclosure-T-PL093-G-b9d73-uses-two-purposeful-columns-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-mobile/gmail-disclosure-T-PL093-G-b9d73-uses-two-purposeful-columns-chromium-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/gmail-disclosure-T-PL093-G-b9d73-uses-two-purposeful-columns-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile/gmail-disclosure-T-PL093-G-b9d73-uses-two-purposeful-columns-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium-mobile] › tests/e2e/gmail-disclosure.spec.ts:9:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent
+    [chromium-mobile] › tests/e2e/gmail-disclosure.spec.ts:145:1 › T-PL093-GMAIL-MULTI-ACCOUNT-02: multiple mailbox status stays private and the Integrations desktop layout uses two purposeful columns
+  1 passed (5.2s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3381
+[WebServer]
+[WebServer] (node:18875) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:18876) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3381
+[WebServer] - Network:       http://127.0.0.1:3381
+[WebServer] ✓ Ready in 160ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer] (node:18884) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /login 200 in 115ms (next.js: 52ms, application-code: 63ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 335ms (next.js: 68ms, application-code: 267ms)
+[WebServer] (node:18886) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 604ms (next.js: 544ms, application-code: 60ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 1.7ms, application-code: 56ms)
+[WebServer] (node:18890) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 0.5ms, application-code: 57ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 0.4ms, application-code: 55ms)
+
+Running 3 tests using 3 workers
+
+(node:18891) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18893) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18892) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/household/invites 201 in 18ms (next.js: 13ms, application-code: 5ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 78ms (next.js: 1.9ms, application-code: 76ms)
+[WebServer] (node:18921) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/session 200 in 18ms (next.js: 13ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 93ms (next.js: 12ms, application-code: 81ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 71ms (next.js: 0.9ms, application-code: 71ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 19ms (next.js: 12ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=1000 400 in 4ms (next.js: 0.6ms, application-code: 3ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?cursor=not-a-cursor 400 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer] (node:18924) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:18927) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 559ms (next.js: 439ms, application-code: 119ms)
+[WebServer]  GET /integrations 200 in 312ms (next.js: 192ms, application-code: 119ms)
+[WebServer]  GET /manifest.webmanifest 200 in 30ms (next.js: 13ms, application-code: 17ms)
+[WebServer]  GET /manifest.webmanifest 200 in 10ms (next.js: 0.9ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 18ms (next.js: 0.9ms, application-code: 17ms)
+[WebServer]  GET /api/v1/session 200 in 42ms (next.js: 1.0ms, application-code: 41ms)
+[WebServer]  GET /api/v1/session 200 in 39ms (next.js: 0.4ms, application-code: 39ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 48ms (next.js: 1.0ms, application-code: 47ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 44ms (next.js: 1.0ms, application-code: 43ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 41ms (next.js: 14ms, application-code: 28ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/not-an-import 404 in 706ms (next.js: 684ms, application-code: 22ms)
+[WebServer]  GET /api/v1/session 200 in 17ms (next.js: 0.9ms, application-code: 16ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 16ms (next.js: 0.9ms, application-code: 15ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 14ms (next.js: 0.4ms, application-code: 14ms)
+[WebServer]  GET /api/v1/session 200 in 14ms (next.js: 0.7ms, application-code: 13ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 12ms (next.js: 0.8ms, application-code: 11ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 401 in 3ms (next.js: 0.7ms, application-code: 1.9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports 401 in 2ms (next.js: 0.5ms, application-code: 1.9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/not-an-import 401 in 26ms (next.js: 2.0ms, application-code: 24ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 21ms (next.js: 12ms, application-code: 9ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  POST /api/v1/connectors/google-gmail 401 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 401 in 16ms (next.js: 13ms, application-code: 4ms)
+[WebServer]  DELETE /api/v1/connectors/google-gmail/account-mapping 401 in 2ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 403 in 2ms (next.js: 0.5ms, application-code: 2.0ms)
+[WebServer]  POST /api/v1/connectors/google-gmail/account-mapping 400 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  POST /api/v1/connectors/google-gmail 400 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/v1/connectors/google-gmail 400 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:18939) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 35ms (next.js: 1.7ms, application-code: 33ms)
+  ✘  1 [webkit-mobile] › tests/e2e/gmail-disclosure.spec.ts:145:1 › T-PL093-GMAIL-MULTI-ACCOUNT-02: multiple mailbox status stays private and the Integrations desktop layout uses two purposeful columns (1.4s)
+  ✓  2 [webkit-mobile] › tests/e2e/gmail-disclosure.spec.ts:200:1 › T-PL093-GMAIL-MEMBER-01 PL093: an invited member sees the own-mailbox privacy boundary and an empty private source register (1.5s)
+[WebServer]  GET /manifest.webmanifest 200 in 8ms (next.js: 0.7ms, application-code: 7ms)
+[WebServer] (node:18945) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 16ms (next.js: 0.7ms, application-code: 15ms)
+[WebServer]  GET /api/v1/session 200 in 13ms (next.js: 0.9ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 11ms (next.js: 0.5ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 13ms (next.js: 0.4ms, application-code: 13ms)
+[WebServer]  GET /api/v1/session 200 in 9ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 10ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 10ms (next.js: 0.7ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/admin/system-health 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+  ✘  3 [webkit-mobile] › tests/e2e/gmail-disclosure.spec.ts:9:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent (2.2s)
+
+
+  1) [webkit-mobile] › tests/e2e/gmail-disclosure.spec.ts:9:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.gmail-disclosure')
+      Expected an image 326px by 166px, received 326px by 185px. 2388 pixels (ratio 0.04 of all image pixels) are different.
+
+      Snapshot: gmail-disclosure-collapsed.png
+
+    Call log:
+      - Expect "toHaveScreenshot(gmail-disclosure-collapsed.png)" locator('.gmail-disclosure') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.gmail-disclosure')
+        - locator resolved to <div class="gmail-disclosure" aria-label="Gmail data use disclosure">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - Expected an image 326px by 166px, received 326px by 185px. 2388 pixels (ratio 0.04 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.gmail-disclosure')
+        - locator resolved to <div class="gmail-disclosure" aria-label="Gmail data use disclosure">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - Expected an image 326px by 166px, received 326px by 185px. 2388 pixels (ratio 0.04 of all image pixels) are different.
+
+
+       96 |   expect(collapsedCue.content).not.toBe("none");
+       97 |   expect(collapsedCue.content).not.toBe("normal");
+    >  98 |   await expect(page.locator(".gmail-disclosure")).toHaveScreenshot("gmail-disclosure-collapsed.png", { animations: "disabled" });
+          |                                                   ^
+       99 |   const disclosureConsent = page.getByLabel(/I have read this disclosure/);
+      100 |   await expect(disclosureConsent).toBeDisabled();
+      101 |   await mkdir("evidence/screens", { recursive: true });
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-disclosure.spec.ts:98:51
+
+    attachment #1: gmail-disclosure-collapsed (image/png) ──────────────────────────────────────────
+    Expected: tests/e2e/gmail-disclosure.spec.ts-snapshots/gmail-disclosure-collapsed-webkit-mobile-darwin.png
+    Received: evidence/playwright-results/webkit-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-webkit-mobile/gmail-disclosure-collapsed-actual.png
+    Diff:     evidence/playwright-results/webkit-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-webkit-mobile/gmail-disclosure-collapsed-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-webkit-mobile/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-mobile/gmail-disclosure-T-PL038-G-07d7a-ays-data-use-before-consent-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit-mobile] › tests/e2e/gmail-disclosure.spec.ts:145:1 › T-PL093-GMAIL-MULTI-ACCOUNT-02: multiple mailbox status stays private and the Integrations desktop layout uses two purposeful columns
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('Household Amazon', { exact: true })
+    Expected: visible
+    Error: strict mode violation: getByText('Household Amazon', { exact: true }) resolved to 2 elements:
+        1) <strong>Household Amazon</strong> aka getByRole('strong').filter({ hasText: 'Household Amazon' })
+        2) <span>Household Amazon</span> aka locator('span').filter({ hasText: 'Household Amazon' })
+
+    Call log:
+      - Expect "toBeVisible" getByText('Household Amazon', { exact: true }) with timeout 5000ms
+      - waiting for getByText('Household Amazon', { exact: true })
+
+
+      176 |   await expect(page.getByRole("heading", { name: "Sources and coverage" })).toBeVisible();
+      177 |   await expect(page.getByText("Gmail source a11111", { exact: true })).toBeVisible();
+    > 178 |   await expect(page.getByText("Household Amazon", { exact: true })).toBeVisible();
+          |                                                                     ^
+      179 |   await expect(page.locator(".gmail-status")).toHaveCount(2);
+      180 |   await expect(page.getByRole("button", { name: "Add another Gmail mailbox" })).toBeVisible();
+      181 |   await expect(page.getByText(/@example\.test/)).toHaveCount(0, "provider mailbox addresses are never rendered into the source register");
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-disclosure.spec.ts:178:69
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/gmail-disclosure-T-PL093-G-b9d73-uses-two-purposeful-columns-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/gmail-disclosure-T-PL093-G-b9d73-uses-two-purposeful-columns-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-mobile/gmail-disclosure-T-PL093-G-b9d73-uses-two-purposeful-columns-webkit-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/gmail-disclosure-T-PL093-G-b9d73-uses-two-purposeful-columns-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-mobile/gmail-disclosure-T-PL093-G-b9d73-uses-two-purposeful-columns-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [webkit-mobile] › tests/e2e/gmail-disclosure.spec.ts:9:1 › T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disabled without owner configuration and displays data use before consent
+    [webkit-mobile] › tests/e2e/gmail-disclosure.spec.ts:145:1 › T-PL093-GMAIL-MULTI-ACCOUNT-02: multiple mailbox status stays private and the Integrations desktop layout uses two purposeful columns
+  1 passed (5.1s)

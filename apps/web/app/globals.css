@@ -604,6 +604,10 @@ button { color: inherit; }
 .wallet-benefits-workspace > section.section-card:first-of-type { border-top: 0; padding-top: 0; }
 .wallet-rewards-workspace .wallet-card-list { gap: 0; }
 .wallet-rewards-workspace .wallet-card-row { border: 0; border-top: 1px solid var(--border); border-radius: 0; padding: 12px 0; }
+.wallet-renewal-review-form > .renewal-evidence-section { grid-column: 1 / -1; border: 0; border-top: 1px solid var(--border); border-radius: 0; padding: 0; gap: 0; }
+.wallet-renewal-review-form > .renewal-evidence-section:last-of-type { border-bottom: 1px solid var(--border); }
+.wallet-renewal-review-form .renewal-evidence-section > summary { min-height: 48px; font-size: 12px; }
+.wallet-renewal-review-form .renewal-evidence-section .wallet-form { margin: 12px 0 16px; }
 .record-share-card { display: grid; gap: 11px; border: 1px solid var(--border); border-radius: 7px; padding: 12px; }
 .record-share-heading { display: flex; justify-content: space-between; gap: 10px; }
 .record-share-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; border-top: 1px solid var(--border); padding-top: 12px; }
@@ -903,6 +907,7 @@ button { color: inherit; }
   .wallet-renewal-review-form { grid-template-columns: minmax(0, 1fr); }
   .wallet-renewal-review-form input, .wallet-renewal-review-form select { font-size: 16px; }
   .wallet-renewal-review-form > button { width: 100%; }
+  .wallet-renewal-review-form .renewal-evidence-section .wallet-form { grid-template-columns: minmax(0, 1fr); }
   .wallet-bonus-center .wallet-form { grid-template-columns: minmax(0, 1fr); }
   .wallet-bonus-center .wallet-form input, .wallet-bonus-center .wallet-form select { font-size: 16px; }
   .wallet-eligibility-form { grid-template-columns: minmax(0, 1fr); }

@@ -1,0 +1,54 @@
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:52364) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:52370) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 306ms
+[WebServer] ✓ Running next.config.ts took 91ms
+[WebServer]
+[WebServer]  GET / 307 in 626ms (next.js: 119ms, application-code: 508ms)
+[WebServer]  GET /login 200 in 22ms (next.js: 2ms, application-code: 20ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 202ms (next.js: 77ms, application-code: 125ms)
+[WebServer] (node:52472) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 709ms (next.js: 638ms, application-code: 72ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 75ms (next.js: 2ms, application-code: 72ms)
+[WebServer] (node:52503) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 88ms (next.js: 0.5ms, application-code: 88ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 74ms (next.js: 0.9ms, application-code: 73ms)
+
+Running 1 test using 1 worker
+
+(node:52521) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:52565) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 396ms (next.js: 342ms, application-code: 54ms)
+[WebServer]  GET /manifest.webmanifest 200 in 20ms (next.js: 9ms, application-code: 11ms)
+[WebServer]  POST /api/v1/purchases/coverage 403 in 21ms (next.js: 17ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 28ms (next.js: 15ms, application-code: 14ms)
+[WebServer]  GET /inbox 200 in 53ms (next.js: 5ms, application-code: 48ms)
+[WebServer]  GET /manifest.webmanifest 200 in 10ms (next.js: 1.1ms, application-code: 8ms)
+[WebServer] (node:52602) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/imports 200 in 4ms (next.js: 1.9ms, application-code: 2ms)
+[WebServer]  GET /api/v1/imports 200 in 34ms (next.js: 19ms, application-code: 15ms)
+[WebServer]  GET /integrations 200 in 24ms (next.js: 0.5ms, application-code: 24ms)
+[WebServer]  GET /manifest.webmanifest 200 in 8ms (next.js: 3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 43ms (next.js: 0.9ms, application-code: 42ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 38ms (next.js: 21ms, application-code: 17ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 13ms (next.js: 1.0ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 7ms (next.js: 1.1ms, application-code: 6ms)
+  ✓  1 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:515:1 › T-PL054-COVERAGE-02: compare archive inventory without routine date or order entry (2.8s)
+
+  1 passed (8.4s)

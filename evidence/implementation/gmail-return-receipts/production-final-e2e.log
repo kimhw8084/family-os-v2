@@ -1,0 +1,80 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --grep=T-PL036-GMAIL-INBOX-01 --workers=1 --project=chromium-desktop --project=webkit-desktop --project=chromium-mobile --project=webkit-mobile
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer] (node:97522) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:97521) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:4000
+[WebServer] - Network:       http://127.0.0.1:4000
+[WebServer] ✓ Ready in 61ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 1 test using 1 worker
+
+(node:97528) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:314:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (2.0s)
+
+  1 passed (4.0s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer] (node:97635) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:97634) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:4010
+[WebServer] - Network:       http://127.0.0.1:4010
+[WebServer] ✓ Ready in 64ms
+[WebServer] ✓ Running next.config.ts took 16ms
+
+Running 1 test using 1 worker
+
+(node:97819) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:314:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (2.4s)
+
+  1 passed (4.4s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer] (node:98317) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:98316) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:4020
+[WebServer] - Network:       http://127.0.0.1:4020
+[WebServer] ✓ Ready in 65ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 1 test using 1 worker
+
+(node:98607) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:314:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (2.3s)
+
+  1 passed (4.3s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer] (node:98928) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:98927) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:4030
+[WebServer] - Network:       http://127.0.0.1:4030
+[WebServer] ✓ Ready in 72ms
+[WebServer] ✓ Running next.config.ts took 16ms
+
+Running 1 test using 1 worker
+
+(node:99123) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:314:1 › T-PL036-GMAIL-INBOX-01 PR002, PR022, PR028: owner reviews explicit item hints and confirms a private pending purchase review (1.9s)
+
+  1 passed (4.0s)

@@ -1,0 +1,19 @@
+✔ PL035, PL036, PL040, PL041, PL048, PL050, PL053, PL054: source coverage is evidence backed and imports are idempotent (18.804666ms)
+✔ PL035, PL053, PL054: connector health and last success can only come from reconciled source sync evidence (6.508584ms)
+✔ PL011, PL069, PL076: failed source syncs create one private owner action through an authorized persistent job (7.356875ms)
+✔ PL011, PL069: a source health job is blocked when its write grant is revoked before execution (5.20475ms)
+✔ PL076, PL077: leased outbox events expire safely, consumers are idempotent, and unknown versions dead-letter (4.460959ms)
+✔ PL010, PL026: event catch-up filters private subjects and strips source refs from a full-access stream (5.643959ms)
+✔ PL010, PL011, PL099: job keys deduplicate; expired leases recover; execution rechecks access before calling handlers (5.295625ms)
+✔ PL095, PL099: only internal synchronous jobs run, authorization is available at the commit point, and attempts settle once (4.374292ms)
+✔ PL099: failed internal jobs use bounded exponential retry and stop at the configured attempt limit (4.283583ms)
+✔ PL099, PL100: worker health is durable and the idle worker stops cleanly (16.197375ms)
+✔ PL086, PL099: worker fails closed on a missing keyring before creating its data directory or database (0.569458ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 157.119833

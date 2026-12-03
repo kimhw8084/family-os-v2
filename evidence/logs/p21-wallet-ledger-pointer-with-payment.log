@@ -1,0 +1,129 @@
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3240
+[WebServer]
+[WebServer] (node:41641) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:41643) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3240
+[WebServer] - Network:       http://127.0.0.1:3240
+[WebServer] ✓ Ready in 220ms
+[WebServer] ✓ Running next.config.ts took 67ms
+[WebServer]
+[WebServer]  GET / 307 in 624ms (next.js: 118ms, application-code: 506ms)
+[WebServer]  GET /login 200 in 21ms (next.js: 2ms, application-code: 18ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 188ms (next.js: 79ms, application-code: 110ms)
+[WebServer] (node:41789) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 649ms (next.js: 584ms, application-code: 65ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 62ms (next.js: 2ms, application-code: 60ms)
+[WebServer] (node:41810) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 62ms (next.js: 0.4ms, application-code: 61ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 61ms (next.js: 0.5ms, application-code: 60ms)
+
+Running 2 tests using 1 worker
+
+(node:41830) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/ledger 200 in 71ms (next.js: 19ms, application-code: 52ms)
+[WebServer] (node:41862) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /orders 200 in 509ms (next.js: 456ms, application-code: 53ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 34ms (next.js: 17ms, application-code: 16ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 9ms (next.js: 1.0ms, application-code: 8ms)
+[WebServer] (node:41900) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews/eea07cd8-bfd9-407f-87d0-8fd96510048d 200 in 585ms (next.js: 579ms, application-code: 6ms)
+[WebServer] (node:41938) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/purchases/orders/9cc58092-23eb-4d2b-b501-e90840a88411/confirm 200 in 579ms (next.js: 572ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 5ms (next.js: 1.4ms, application-code: 4ms)
+[WebServer] (node:41977) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/orders/9cc58092-23eb-4d2b-b501-e90840a88411/payments 200 in 580ms (next.js: 572ms, application-code: 7ms)
+[WebServer]  POST /api/v1/purchases/orders/9cc58092-23eb-4d2b-b501-e90840a88411/payments 200 in 10ms (next.js: 2ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/orders/9cc58092-23eb-4d2b-b501-e90840a88411/payments 200 in 9ms (next.js: 0.8ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/ledger 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer] (node:42036) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-desktop] › tests/e2e/purchase-returns.spec.mjs:352:1 › CX001 / CX002: owner links a confirmed purchase to a posted Wallet payment without duplicating Wallet totals (3.9s)
+[WebServer]  POST /api/v1/wallet/records 201 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/ledger 200 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/ledger 400 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/ledger 400 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /wallet/analytics 200 in 42ms (next.js: 1.7ms, application-code: 40ms)
+[WebServer] (node:42060) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 27ms (next.js: 2ms, application-code: 24ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 20ms (next.js: 1.1ms, application-code: 19ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 15ms (next.js: 1.0ms, application-code: 14ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 8ms (next.js: 0.6ms, application-code: 8ms)
+T-CX004 checkbox pointer geometry {"rect":{"x":274,"y":352.125,"width":16,"height":16},"scrollY":3470,"hit":"<section class=\"card section-card\"><div class=\"section-heading\"><div><h2>Economic summary</h2><p>Only posted, owner-confirmed records affect realized net and cash-flow totals.</p></div><button class=\"button\" type=\"button\">Refresh</button></"}
+  ✘  2 [chromium-desktop] › tests/e2e/wallet-ledger.spec.mjs:80:1 › CX004/CX030/CX031: private ledger separates categories and recalculates corrections without erasing history (4.0s)
+
+
+  1) [chromium-desktop] › tests/e2e/wallet-ledger.spec.mjs:80:1 › CX004/CX030/CX031: private ledger separates categories and recalculates corrections without erasing history
+
+    TimeoutError: locator.check: Timeout 3000ms exceeded.
+    Call log:
+      - waiting for locator('form.wallet-form').getByLabel('I checked this exact event and date against my private attachment.')
+        - locator resolved to <input type="checkbox" name="ownerConfirmed"/>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <section class="card section-card">…</section> intercepts pointer events
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <section class="card section-card">…</section> intercepts pointer events
+        - retrying click action
+          - waiting 100ms
+        6 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <section class="card section-card">…</section> intercepts pointer events
+        - retrying click action
+          - waiting 500ms
+
+
+      147 |   });
+      148 |   console.log("T-CX004 checkbox pointer geometry", JSON.stringify(confirmationGeometry));
+    > 149 |   await confirmation.check({ timeout: 3000 });
+          |                      ^
+      150 |   await expect(confirmation).toBeChecked();
+      151 |   const saveResponsePromise = page.waitForResponse((response) => response.url().endsWith("/api/v1/wallet/ledger") && response.request().method() === "POST");
+      152 |   const saveButton = form.getByRole("button", { name: "Save wallet activity" });
+        at $OWNER_HOME/.codex/worktrees/familyos-wallet-purchase-effects/family-os/tests/e2e/wallet-ledger.spec.mjs:149:22
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/wallet-ledger-CX004-CX030--8bd49-ons-without-erasing-history-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/wallet-ledger-CX004-CX030--8bd49-ons-without-erasing-history-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/wallet-ledger-CX004-CX030--8bd49-ons-without-erasing-history-chromium-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/wallet-ledger-CX004-CX030--8bd49-ons-without-erasing-history-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/wallet-ledger-CX004-CX030--8bd49-ons-without-erasing-history-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-desktop] › tests/e2e/wallet-ledger.spec.mjs:80:1 › CX004/CX030/CX031: private ledger separates categories and recalculates corrections without erasing history
+  1 passed (12.3s)

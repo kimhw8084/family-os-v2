@@ -1,0 +1,80 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs tests/e2e/system-health.spec.mjs
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer] (node:99375) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:99374) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3601
+[WebServer] - Network:       http://127.0.0.1:3601
+[WebServer] ✓ Ready in 74ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 1 test using 1 worker
+
+(node:99542) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-desktop] › tests/e2e/system-health.spec.mjs:7:1 › T-PL100: owner sees the live worker, owner-scoped queue and local capacity, then refreshes status (618ms)
+
+  1 passed (2.2s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer] (node:99667) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:99666) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3611
+[WebServer] - Network:       http://127.0.0.1:3611
+[WebServer] ✓ Ready in 66ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 1 test using 1 worker
+
+(node:99752) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-desktop] › tests/e2e/system-health.spec.mjs:7:1 › T-PL100: owner sees the live worker, owner-scoped queue and local capacity, then refreshes status (902ms)
+
+  1 passed (2.3s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer] (node:99850) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:99849) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3621
+[WebServer] - Network:       http://127.0.0.1:3621
+[WebServer] ✓ Ready in 61ms
+[WebServer] ✓ Running next.config.ts took 14ms
+
+Running 1 test using 1 worker
+
+(node:99920) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-mobile] › tests/e2e/system-health.spec.mjs:7:1 › T-PL100: owner sees the live worker, owner-scoped queue and local capacity, then refreshes status (711ms)
+
+  1 passed (2.0s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer] (node:112) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:111) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3631
+[WebServer] - Network:       http://127.0.0.1:3631
+[WebServer] ✓ Ready in 62ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 1 test using 1 worker
+
+(node:167) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-mobile] › tests/e2e/system-health.spec.mjs:7:1 › T-PL100: owner sees the live worker, owner-scoped queue and local capacity, then refreshes status (930ms)
+
+  1 passed (2.3s)

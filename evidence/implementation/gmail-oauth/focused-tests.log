@@ -1,0 +1,23 @@
+✔ T-PL093-GMAIL-OAUTH-01 PL038, PL093: owner config, explicit consent and owner role gate OAuth before any connector row exists (16.91625ms)
+✔ T-PL093-GMAIL-OAUTH-02 PL038, PL093: state cookie, PKCE, one-time callback and exact gmail.readonly scope protect encrypted tokens (13.357833ms)
+✔ T-PL038-GMAIL-INGEST-01 PL036, PL038, PL093: bounded owner polling creates encrypted previews and one private review action per Gmail message (19.038709ms)
+✔ T-PL093-GMAIL-OAUTH-03 PL093: an invalid refresh grant clears local OAuth state and requests owner reauthorization (9.303291ms)
+✔ T-PL093-GMAIL-OAUTH-04 PL038, PL093: explicit revoke clears local tokens, disables polling and records provider outcome (10.258958ms)
+✔ T-PL093-GMAIL-OAUTH-07 PL093: provider revocation is retry-safe while local access stops immediately (9.503333ms)
+✔ T-PL093-GMAIL-OAUTH-05 PL038, PL093: widened scopes are rejected and provider grant is revoked without persisting a token (7.534ms)
+✔ T-PL093-GMAIL-OAUTH-06 PL093: encrypted payload context mismatch, expired state and poll bounds fail closed (6.925625ms)
+✔ T-PL093-GMAIL-OAUTH-08 PL093: oversized token response is bounded before JSON parsing or token persistence (7.098ms)
+✔ T-PL-GMAIL-01 PL036, PL043: reader verifies owner mailbox and returns list estimates as unverified (16.22075ms)
+✔ T-PL-GMAIL-02 PL046, PL047: raw message fetch returns bounded bytes for local preview without mutating the mailbox (0.386833ms)
+✔ T-PL-GMAIL-03 PL043, PL047: token, query, message ID, page size, and page cursor inputs are bounded (0.408292ms)
+✔ T-PL-GMAIL-04 PL047: provider errors are fixed codes and never include access tokens or response bodies (0.309708ms)
+✔ T-PL-GMAIL-05 PL043, PL047: revoked scope and expired tokens stop without retries (0.178375ms)
+✔ T-PL-GMAIL-06 PL047: a bounded list response larger than the cap fails before JSON parsing (0.643042ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 450.707708

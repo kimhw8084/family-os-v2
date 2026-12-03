@@ -397,12 +397,12 @@ export function PurchaseOrders() {
       </div> : loading ? <p role="status">Loading private order reviews…</p> : reviews.length === 0 ? <div className="purchase-orders-empty-state" data-testid="purchase-orders-empty">
         <span className="eyebrow">AUTOMATIC INTAKE</span>
         <h2>No imported orders to review</h2>
-        <p>Connect Gmail or Outlook to automatically capture supported Amazon and retailer order, delivery, return and refund messages.</p>
+        <p>Connect a Gmail or Outlook account to prepare private reviews from supported order, delivery, return, refund and carrier-receipt messages. Email is incomplete; source coverage and return eligibility remain unknown until evidence confirms them.</p>
         <div className="button-row">
           <a className="button button-primary" href="/integrations">Connect an inbox</a>
           <a className="button" href="/inbox#archive-backfill">One-time backfill</a>
         </div>
-        <p className="status-line"><span className="status-mark" aria-hidden="true" /><span>Source coverage stays unknown until each inbox period is reconciled; return eligibility needs item-level evidence.</span></p>
+        <p className="status-line"><span className="status-mark" aria-hidden="true" /><span>Source coverage remains unknown until each authorized source and its search period are reconciled.</span></p>
       </div> :
         <div className="import-list">{reviews.map((review) => <article className="import-card" key={review.reviewRef} data-review-ref={review.reviewRef}>
           <div className="import-card-header"><div><strong>{review.orderCount} {review.orderCount === 1 ? "order" : "orders"} · {review.itemCount} item {review.itemCount === 1 ? "unit" : "units"}</strong><div className="muted-small">{review.reviewState.replaceAll("_", " ")} · {review.unknownFactCount} unknown facts · {review.staleFactCount} stale facts</div></div><button className="button" type="button" disabled={busy === review.reviewRef} onClick={() => void openReview(review.reviewRef)}>{busy === review.reviewRef ? "Loading…" : details[review.reviewRef] ? "Close review" : "Review items"}</button></div>
@@ -540,7 +540,7 @@ export function PurchaseOrders() {
                     {item.deadlineClaims.map((claim) => <span key={`${claim.kind}-${claim.version}`}>{claim.kind.replaceAll("_", " ")}: {claim.detail.date} · basis {claim.detail.dateBasis} · {claim.detail.timezone ?? "timezone unknown"} · owner reported, not independently verified · source {claim.evidenceArtifactRef.slice(0, 8)} / {claim.detail.sourceLocator}</span>)}
                   </div>
               {order.reviewState === "confirmed" && <>
-                    <details className="purchase-decision-note"><summary>Add a private note <span>(optional)</span></summary><label>Decision note<textarea maxLength={500} aria-describedby={`purchase-decision-note-help-${item.itemRef}`} value={decisionReason} onChange={(event) => setDecisionReasonDrafts((current) => ({ ...current, [item.itemRef]: event.target.value }))} /><span id={`purchase-decision-note-help-${item.itemRef}`} className="muted-small">Saved with this item unit if you choose a new outcome.</span></label></details>
+                    <details className="purchase-decision-note"><summary>Add a private note <span>(optional)</span></summary><label>Decision note<textarea maxLength={500} value={decisionReason} onChange={(event) => setDecisionReasonDrafts((current) => ({ ...current, [item.itemRef]: event.target.value }))} /><span className="muted-small">Saved with this item unit if you choose a new outcome.</span></label></details>
                     <div className="button-row">{(["keep", "return", "exchange"] as const).map((state) => <button key={state} className="button" type="button" disabled={busy === review.reviewRef} onClick={() => void postAction(`/api/v1/purchases/items/${encodeURIComponent(item.itemRef)}/decision`, { expectedVersion: item.version, clientActionId: crypto.randomUUID(), state, ...(decisionReason.trim() ? { reason: decisionReason.trim() } : {}) }, review.reviewRef, { refreshOrderRef: order.orderRef, afterSuccess: () => setDecisionReasonDrafts((current) => ({ ...current, [item.itemRef]: "" })) })}>{state === item.decisionState ? `Set ${state}` : `Mark ${state}`}</button>)}</div>
                   </>}
                   {deadline?.status !== "unverified" && <span className="inline-warning">No verified deadline</span>}

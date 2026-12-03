@@ -1,0 +1,38 @@
+✔ PR033, PR034 and PR035 decision edits use optimistic versions and separate units (0.993125ms)
+✔ PR036 batch decision validates all rows before returning a mutation set (0.140583ms)
+✔ PR063 and PR066 return intent is persisted as intent and never submits a merchant action (0.160625ms)
+✔ PR044 missing item deadline stays unknown; generic guidance stays an estimate (1.182875ms)
+✔ PR044 and PR056: an owner-cited item date remains estimated until authorized source verification (0.116917ms)
+✔ PR048 and PR059 keep request and drop-off date-only obligations distinct when timezone is unknown (0.109459ms)
+✔ PR044, PR055 and PR059 higher-priority conflicting authorization dates remain disputed (0.081667ms)
+✔ PR047, PR056 and PR058 exact policy offsets preserve date basis and use calendar dates (0.129666ms)
+✔ PR046 eligibility remains unknown or estimated without exact verified item evidence (0.138667ms)
+(node:10916) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://$OWNER_HOME/.codex/worktrees/familyos-wallet-purchase-effects/family-os/apps/web/lib/purchase-refund-http.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to $OWNER_HOME/.codex/worktrees/familyos-wallet-purchase-effects/family-os/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ PR022 — same clean source hash creates one owner-private import review with encrypted observations and explicit stale/unknown provenance (26.069083ms)
+✔ PR009 / PR010 / PR026 / Q7 — stable owner-scoped keyset pages traverse 10,000 orders and 50,000 unit observations without truncation (3670.692208ms)
+ℹ synthetic persisted AES-GCM import + complete order traversal: 3468ms on v26.13.0; normalized serialized payload=5735192 bytes
+✔ PR022 / PL086 — purchase repository stores real AES-GCM envelopes and binds decryption to owner, household, record, and purpose (17.378292ms)
+✔ PR035 / PR063 / PR066 — owner confirms an order, records a versioned one-unit decision, and prepares an internal return intent only (21.903958ms)
+✔ PR042 / PR044 / PR055 / PR056 — item deadline evidence is owner-private, versioned, append-only, and never self-verifies (18.696542ms)
+✔ PR022 — reject malformed provenance and do not accept artifacts outside the active owner household scope (14.989458ms)
+✔ PR022 — refuse credential and raw QR/label fields before persistence (14.984625ms)
+✔ PR035 — order rejection reason is encrypted and child item decisions stay blocked until owner confirmation (15.778792ms)
+✔ PR067 / PR069 / PR070 — persist owner-reported merchant options and versioned explicit method selection (19.092542ms)
+✔ PR109 / PR110 / PR111 / PR113 / PR124 — package checklist, receipt reference, and tracking correction stay owner-asserted (21.482209ms)
+✔ PR098 / PR101 / PR104 — trip assignment requires explicit sharing, infeasible routes stay unknown, and Return Mode rechecks the exact private artifact expiry/retention (34.60925ms)
+✔ PR126 / PR127 / PR135 — owner refund expectation is encrypted, idempotent, and keeps merchant and bank timing unknown (19.473167ms)
+✔ PR128 / PR130 / PR134 / CX003 — owner-posted partial refund needs evidence, source identity stays private, and replay does not double count (31.674541ms)
+✔ PR131 / PR133 / PR149 — duplicate source transactions are disputed; full advance refund reversal reopens the amount (24.719ms)
+✔ PR133 — a partial linked reversal remains disputed until its allocation is evidenced (19.709666ms)
+✔ PR126 / PR130 — authenticated refund routes are no-store, same-origin, and hide another owner’s records (18.332084ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4211.676625

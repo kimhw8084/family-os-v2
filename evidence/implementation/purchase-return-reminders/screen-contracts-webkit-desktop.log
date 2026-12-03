@@ -1,0 +1,47 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --project=webkit-desktop --workers=1 --grep Family OS screen contracts
+
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:54413) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:54547) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 6.9s
+[WebServer] ✓ Running next.config.ts took 3.3s
+[WebServer]
+[WebServer]  GET / 307 in 3.0s (next.js: 265ms, application-code: 2.7s)
+[WebServer]  GET /login 200 in 172ms (next.js: 114ms, application-code: 57ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 1193ms (next.js: 510ms, application-code: 682ms)
+[WebServer] (node:55868) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 7.3s (next.js: 6.8s, application-code: 461ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 605ms (next.js: 65ms, application-code: 540ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 351ms (next.js: 15ms, application-code: 335ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 110ms (next.js: 0.7ms, application-code: 109ms)
+[WebServer] (node:56198) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 61 tests using 1 worker
+
+(node:56370) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 200 in 262ms (next.js: 19ms, application-code: 243ms)
+  ✘   1 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders / (44.0s)
+(node:58023) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ○ Compiling /actions ...
+[WebServer]  GET /actions 200 in 542ms (next.js: 88ms, application-code: 454ms)
+[WebServer]  GET /manifest.webmanifest 200 in 192ms (next.js: 96ms, application-code: 96ms)
+  ✘   2 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /actions (42.6s)
+(node:59427) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘   3 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /calendar (8.1s)

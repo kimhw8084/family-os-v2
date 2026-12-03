@@ -1,0 +1,83 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --project=chromium-desktop --workers=1 --grep renders /inbox
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:14205) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:14263) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 773ms
+[WebServer] ✓ Running next.config.ts took 694ms
+[WebServer]
+[WebServer] node(14524) MallocStackLogging: can't turn off malloc stack logging because it was not enabled.
+[WebServer] ○ Compiling /login ...
+[WebServer] (node:14524) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /login 200 in 4.0s (next.js: 2.6s, application-code: 1387ms)
+[WebServer] ○ Compiling /api/v1/bootstrap ...
+[WebServer] ✓ Finished filesystem cache database compaction in 22.3s
+[WebServer]  POST /api/v1/bootstrap 200 in 18.8s (next.js: 3.2s, application-code: 15.5s)
+[WebServer] ○ Compiling /api/auth/[...all] ...
+[WebServer] (node:15801) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 27.7s (next.js: 27.4s, application-code: 317ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 1464ms (next.js: 633ms, application-code: 831ms)
+[WebServer] (node:16346) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 235ms (next.js: 3ms, application-code: 232ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 64ms (next.js: 0.7ms, application-code: 63ms)
+
+Running 1 test using 1 worker
+
+(node:16756) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ○ Compiling /[...segments] ...
+[WebServer]  GET /inbox 200 in 7.6s
+[WebServer] (node:17992) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /inbox (44.2s)
+
+
+  1) [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /inbox
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.goto: net::ERR_ABORTED; maybe frame was detached?
+    Call log:
+      - navigating to "http://127.0.0.1:3100/inbox", waiting until "domcontentloaded"
+
+
+      54 |       // can keep `load` pending on optional install metadata, so use the app's
+      55 |       // explicit hydration contract below instead of an unrelated browser event.
+    > 56 |       const response = await page.goto(route, { waitUntil: "domcontentloaded" });
+         |                                   ^
+      57 |       expect(response?.status()).toBe(200);
+      58 |       await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+      59 |       await expect(page.locator("#main-content h1")).toBeVisible();
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:56:35
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-screen-contracts-renders-inbox-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-screen-contracts-renders-inbox-chromium-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-screen-contracts-renders-inbox-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-screen-contracts-renders-inbox-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:47:5 › Family OS screen contracts › renders /inbox

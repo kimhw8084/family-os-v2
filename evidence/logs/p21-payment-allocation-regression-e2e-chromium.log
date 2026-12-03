@@ -1,0 +1,202 @@
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3200
+[WebServer]
+[WebServer] (node:15153) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:15155) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3200
+[WebServer] - Network:       http://127.0.0.1:3200
+[WebServer] ✓ Ready in 205ms
+[WebServer] ✓ Running next.config.ts took 59ms
+[WebServer]
+[WebServer]  GET / 307 in 521ms (next.js: 109ms, application-code: 412ms)
+[WebServer]  GET /login 200 in 19ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 175ms (next.js: 71ms, application-code: 104ms)
+[WebServer] (node:15174) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 626ms (next.js: 563ms, application-code: 63ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 61ms (next.js: 2.0ms, application-code: 59ms)
+[WebServer] (node:15176) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 59ms (next.js: 0.4ms, application-code: 59ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 0.4ms, application-code: 57ms)
+
+Running 3 tests using 1 worker
+
+(node:15177) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/ledger 200 in 20ms (next.js: 12ms, application-code: 8ms)
+[WebServer] (node:15184) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /orders 200 in 360ms (next.js: 328ms, application-code: 32ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 24ms (next.js: 14ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer] (node:15206) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews/96193ef4-ef60-4d86-baad-ade36ea9d40a 200 in 568ms (next.js: 561ms, application-code: 7ms)
+[WebServer] (node:15352) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/purchases/orders/96d79fbd-58f9-4299-95d9-82ae2e0323b2/confirm 200 in 617ms (next.js: 608ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 5ms (next.js: 1.3ms, application-code: 4ms)
+[WebServer] (node:15464) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/orders/96d79fbd-58f9-4299-95d9-82ae2e0323b2/payments 200 in 567ms (next.js: 559ms, application-code: 7ms)
+[WebServer]  POST /api/v1/purchases/orders/96d79fbd-58f9-4299-95d9-82ae2e0323b2/payments 200 in 9ms (next.js: 1.9ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/orders/96d79fbd-58f9-4299-95d9-82ae2e0323b2/payments 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/ledger 200 in 5ms (next.js: 0.6ms, application-code: 4ms)
+[WebServer] (node:15562) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-desktop] › tests/e2e/purchase-returns.spec.mjs:352:1 › CX001 / CX002: owner links a confirmed purchase to a posted Wallet payment without duplicating Wallet totals (3.7s)
+[WebServer]  GET /orders 200 in 36ms (next.js: 2ms, application-code: 34ms)
+[WebServer] (node:15612) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 12ms (next.js: 1.3ms, application-code: 11ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 6ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/reviews/43f2ae66-b7d6-4351-a180-d9526751e2fc 200 in 8ms (next.js: 3ms, application-code: 5ms)
+[WebServer] (node:15641) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/purchases/orders/8de695ed-a2d2-481a-a06e-d5b45cd4c709/confirm 200 in 11ms (next.js: 2.0ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer] (node:15658) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:15660) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews/43f2ae66-b7d6-4351-a180-d9526751e2fc/orders/8de695ed-a2d2-481a-a06e-d5b45cd4c709/items 200 in 576ms (next.js: 569ms, application-code: 7ms)
+[WebServer] (node:15794) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/purchases/items/b40f4f04-e50b-43d3-9ea3-8f99182a826a/decision 200 in 572ms (next.js: 566ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/purchases/reviews/43f2ae66-b7d6-4351-a180-d9526751e2fc/orders/8de695ed-a2d2-481a-a06e-d5b45cd4c709/items 200 in 6ms (next.js: 2ms, application-code: 4ms)
+[WebServer]  POST /api/v1/purchases/items/160a30f5-de29-4bfb-a149-855b1c515936/decision 200 in 6ms (next.js: 1.7ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 5ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/reviews/43f2ae66-b7d6-4351-a180-d9526751e2fc/orders/8de695ed-a2d2-481a-a06e-d5b45cd4c709/items 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer] (node:15875) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:15881) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:15915) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/purchases/items/160a30f5-de29-4bfb-a149-855b1c515936/deadline 200 in 576ms (next.js: 566ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/purchases/reviews/43f2ae66-b7d6-4351-a180-d9526751e2fc/orders/8de695ed-a2d2-481a-a06e-d5b45cd4c709/items 200 in 9ms (next.js: 2ms, application-code: 7ms)
+[WebServer] (node:16012) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /actions 200 in 31ms (next.js: 2ms, application-code: 29ms)
+[WebServer]  GET /api/v1/actions 200 in 22ms (next.js: 11ms, application-code: 11ms)
+[WebServer]  GET /api/v1/actions 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /orders?itemRef=160a30f5-de29-4bfb-a149-855b1c515936 200 in 24ms (next.js: 1.6ms, application-code: 22ms)
+[WebServer] (node:16063) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer] (node:16070) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/items/160a30f5-de29-4bfb-a149-855b1c515936/context 200 in 573ms (next.js: 564ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/items/160a30f5-de29-4bfb-a149-855b1c515936/context 200 in 559ms (next.js: 550ms, application-code: 9ms)
+  ✓  2 [chromium-desktop] › tests/e2e/purchase-returns.spec.mjs:390:1 › PR033, PR034, PR035, PR042, PR044, PR055, PR056, PR063, PR064: owner records per-unit outcome and reason with an unverified cited date (4.6s)
+[WebServer]  POST /api/v1/wallet/records 201 in 20ms (next.js: 11ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/ledger 200 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/ledger 400 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/ledger 400 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /wallet/analytics 200 in 25ms (next.js: 1.7ms, application-code: 23ms)
+[WebServer] (node:16239) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 10ms (next.js: 1.0ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/ledger?limit=100 200 in 9ms (next.js: 0.8ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+  ✘  3 [chromium-desktop] › tests/e2e/wallet-ledger.spec.mjs:80:1 › CX004/CX030/CX031: private ledger separates categories and recalculates corrections without erasing history (1.5m)
+
+
+  1) [chromium-desktop] › tests/e2e/wallet-ledger.spec.mjs:80:1 › CX004/CX030/CX031: private ledger separates categories and recalculates corrections without erasing history
+
+    Test timeout of 90000ms exceeded.
+
+    Error: locator.check: Test timeout of 90000ms exceeded.
+    Browser logs:
+
+    <launching> $OWNER_HOME/Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=/var/folders/nz/6q2p_ldx3txdbw_gttbpnwjr0000gn/T/playwright_chromiumdev_profile-rQtiPP --remote-debugging-pipe --no-startup-window
+    <launched> pid=15178
+    [pid=15178][err] [1128/084934.399984:ERROR:ui/display/mac/cv_display_link_mac.mm:192] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=15178][err] [1128/084935.015079:ERROR:ui/display/mac/cv_display_link_mac.mm:192] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=15178][err] [1128/084935.080989:INFO:CONSOLE:761] "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold", source: http://127.0.0.1:3200/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js (761)
+    [pid=15178][err] [1128/084935.179162:INFO:CONSOLE:761] "[HMR] connected", source: http://127.0.0.1:3200/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js (761)
+    [pid=15178][err] [1128/084938.089070:ERROR:ui/display/mac/cv_display_link_mac.mm:192] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=15178][err] [1128/084938.173357:ERROR:ui/display/mac/cv_display_link_mac.mm:192] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=15178][err] [1128/084938.257687:INFO:CONSOLE:761] "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold", source: http://127.0.0.1:3200/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js (761)
+    [pid=15178][err] [1128/084938.341462:INFO:CONSOLE:761] "[HMR] connected", source: http://127.0.0.1:3200/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js (761)
+    [pid=15178][err] [1128/084941.284417:ERROR:ui/display/mac/cv_display_link_mac.mm:192] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=15178][err] [1128/084941.347182:INFO:CONSOLE:761] "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold", source: http://127.0.0.1:3200/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js (761)
+    [pid=15178][err] [1128/084941.385303:INFO:CONSOLE:761] "[HMR] connected", source: http://127.0.0.1:3200/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js (761)
+    [pid=15178][err] [1128/084941.605084:ERROR:ui/display/mac/cv_display_link_mac.mm:192] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=15178][err] [1128/084941.690121:INFO:CONSOLE:761] "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold", source: http://127.0.0.1:3200/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js (761)
+    [pid=15178][err] [1128/084941.710265:INFO:CONSOLE:761] "[HMR] connected", source: http://127.0.0.1:3200/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js (761)
+    [pid=15178][err] [1128/084942.712347:ERROR:ui/display/mac/cv_display_link_mac.mm:192] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=15178][err] [1128/084942.856103:ERROR:ui/display/mac/cv_display_link_mac.mm:192] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=15178][err] [1128/084942.966638:INFO:CONSOLE:761] "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold", source: http://127.0.0.1:3200/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js (761)
+    [pid=15178][err] [1128/084943.016308:INFO:CONSOLE:761] "[HMR] connected", source: http://127.0.0.1:3200/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js (761)
+    [pid=15178] <gracefully close start>
+    Call log:
+      - waiting for locator('form.wallet-form').getByLabel('I checked this exact event and date against my private attachment.')
+        - locator resolved to <input type="checkbox" name="ownerConfirmed"/>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <section class="card section-card">…</section> intercepts pointer events
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <section class="card section-card">…</section> intercepts pointer events
+        - retrying click action
+          - waiting 100ms
+        173 × waiting for element to be visible, enabled and stable
+            - element is visible, enabled and stable
+            - scrolling into view if needed
+            - done scrolling
+            - <section class="card section-card">…</section> intercepts pointer events
+          - retrying click action
+            - waiting 500ms
+        - waiting for element to be visible, enabled and stable
+
+
+      12 |
+      13 | async function activateControl(_page, locator, projectName, mode = "click") {
+    > 14 |   if (mode === "check") await locator.check();
+         |                                       ^
+      15 |   else if (projectName.endsWith("mobile")) await locator.tap();
+      16 |   else if (projectName.startsWith("webkit")) await locator.press("Enter");
+      17 |   else await locator.click();
+        at activateControl ($OWNER_HOME/.codex/worktrees/familyos-wallet-purchase-effects/family-os/tests/e2e/wallet-ledger.spec.mjs:14:39)
+        at $OWNER_HOME/.codex/worktrees/familyos-wallet-purchase-effects/family-os/tests/e2e/wallet-ledger.spec.mjs:141:9
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/wallet-ledger-CX004-CX030--8bd49-ons-without-erasing-history-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/wallet-ledger-CX004-CX030--8bd49-ons-without-erasing-history-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/wallet-ledger-CX004-CX030--8bd49-ons-without-erasing-history-chromium-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/wallet-ledger-CX004-CX030--8bd49-ons-without-erasing-history-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/wallet-ledger-CX004-CX030--8bd49-ons-without-erasing-history-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-desktop] › tests/e2e/wallet-ledger.spec.mjs:80:1 › CX004/CX030/CX031: private ledger separates categories and recalculates corrections without erasing history
+  2 passed (1.7m)

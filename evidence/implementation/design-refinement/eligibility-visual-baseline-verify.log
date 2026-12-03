@@ -1,0 +1,88 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --project=chromium-mobile --project=webkit-mobile --grep=phone wallet review actions --workers=1
+
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:92809) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:92831) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 241ms
+[WebServer] ✓ Running next.config.ts took 20ms
+[WebServer]
+[WebServer]  GET / 307 in 483ms (next.js: 115ms, application-code: 368ms)
+[WebServer]  GET /login 200 in 30ms (next.js: 2ms, application-code: 28ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 195ms (next.js: 77ms, application-code: 117ms)
+[WebServer] (node:93001) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 601ms (next.js: 541ms, application-code: 59ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 63ms (next.js: 3ms, application-code: 60ms)
+[WebServer] (node:93087) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 60ms (next.js: 0.6ms, application-code: 60ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 0.4ms, application-code: 58ms)
+
+Running 1 test using 1 worker
+
+(node:93159) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/eligibility 200 in 43ms (next.js: 4ms, application-code: 39ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 24ms (next.js: 12ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 7ms (next.js: 0.7ms, application-code: 6ms)
+[WebServer]  GET /wallet/renewals 200 in 34ms (next.js: 2ms, application-code: 32ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 27ms (next.js: 14ms, application-code: 13ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 6ms (next.js: 0.6ms, application-code: 5ms)
+  ✓  1 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:105:3 › Family OS screen contracts › phone wallet review actions and eligibility fields use a readable touch layout (1.4s)
+
+  1 passed (5.1s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3110
+[WebServer]
+[WebServer] (node:93422) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:93436) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 215ms
+[WebServer] ✓ Running next.config.ts took 21ms
+[WebServer]
+[WebServer]  GET / 307 in 476ms (next.js: 117ms, application-code: 358ms)
+[WebServer]  GET /login 200 in 26ms (next.js: 2ms, application-code: 23ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 207ms (next.js: 87ms, application-code: 120ms)
+[WebServer] (node:93600) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 595ms (next.js: 533ms, application-code: 62ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 66ms (next.js: 1.8ms, application-code: 64ms)
+[WebServer] (node:93666) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 62ms (next.js: 0.5ms, application-code: 62ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 63ms (next.js: 0.8ms, application-code: 62ms)
+
+Running 1 test using 1 worker
+
+(node:93743) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/eligibility 200 in 50ms (next.js: 5ms, application-code: 45ms)
+[WebServer]  GET /manifest.webmanifest 200 in 50ms (next.js: 22ms, application-code: 28ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 26ms (next.js: 16ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /wallet/renewals 200 in 33ms (next.js: 4ms, application-code: 29ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.6ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 31ms (next.js: 16ms, application-code: 15ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 8ms (next.js: 1.1ms, application-code: 7ms)
+  ✓  1 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:105:3 › Family OS screen contracts › phone wallet review actions and eligibility fields use a readable touch layout (2.1s)
+
+  1 passed (6.0s)

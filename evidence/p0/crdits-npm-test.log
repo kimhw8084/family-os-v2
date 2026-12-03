@@ -1,0 +1,179 @@
+
+> crdits@0.1.0 test
+> npm run test:unit && npm run catalog:validate && npm run build && npm run test:render
+
+
+> crdits@0.1.0 test:unit
+> node --experimental-strip-types --test tests/awards.test.mjs tests/awards-ui.test.mjs tests/bilt-earned.test.mjs tests/bilt-earned-ui.test.mjs tests/entry-perks-ui.test.mjs tests/rolling.test.mjs tests/reporting-ui.test.mjs tests/catalog.test.mjs tests/cli.test.mjs tests/client.test.mjs tests/credit-state.test.mjs tests/credit-usage.test.mjs tests/db.test.mjs tests/engine.test.mjs tests/service.test.mjs tests/teleclaw.test.mjs
+
+✔ free-night surfaces and dialogs inherit host theme with visible primary and keyboard actions (19.878167ms)
+✔ free-night panel shows source, actual-expiry policy, and no invented balance for unrecorded awards (1.214333ms)
+✔ only available awards offer use; used and expired records retain correction controls (2.5065ms)
+✔ award text is escaped and user overrides are not falsely called sourced estimates (1.18375ms)
+✔ a tentative bookkeeping year remains explicit and missing expiry never looks like non-expiring value (1.26775ms)
+✔ world-of-hyatt-credit-card: sourced award estimate, private issuance, actual stay, and undo (56.870833ms)
+✔ marriott-bonvoy-boundless-credit-card: sourced award estimate, private issuance, actual stay, and undo (32.042208ms)
+✔ hilton-honors-american-express-aspire-card: sourced award estimate, private issuance, actual stay, and undo (42.152042ms)
+✔ CLEAR, entry and Priority Pass never enter net, including previously pinned ledger ratios (28.999083ms)
+✔ entry perks are absent from all remaining and potential totals while face balances and history survive (16.366375ms)
+✔ award writes fail closed on invalid dates, mismatched ownership, stale edits and conflicting retries (67.671625ms)
+✔ expired awards are zero until a retrospective actual stay is recorded; years do not double-count (178.957791ms)
+✔ award reminders use real expiry, and cancelled use preserves history (134.395333ms)
+✔ non-expiring certificates count on actual issuance once, not at redemption or in later years (5.680084ms)
+✔ community edits preserve certificate terms and do not reprice saved awards (79.803625ms)
+✔ hotel certificates promote otherwise quiet cards without a false warning or dollar-use button (0.5795ms)
+✔ remote award mutations use the existing bounded authenticated client (29.077208ms)
+✔ known expiry with unknown issuance is tracked without inventing a historical issue date (30.818041ms)
+✔ the next hotel anniversary is a calendar marker, never an invented issued award or expiry (23.40325ms)
+✔ year-only completed stays preserve unknown dates and tentative year allocation without automatic expiry value (50.704375ms)
+✔ earned cash always has its own log action, with no fake remaining-credit cap (97.487375ms)
+✔ simple redemption form supports cash, points, and historical dates without repeating the annual bonus (4.914792ms)
+✔ the host wallet keeps the earned-cash card open without fake availability or warnings (1.508833ms)
+✔ redemption dates default to the browser local day without exceeding the API date (0.250292ms)
+✔ earned Bilt Cash appends incremental value without modifying the exhausted annual bonus (35.622834ms)
+✔ earned cash follows actual redemption dates across rolling and historical reports (35.254584ms)
+✔ an ongoing redemption log keeps Bilt visible without inventing an available balance or warning (0.742833ms)
+✔ earned-cash date attribution never changes other cards' anniversary-window balances in historical views (9.854666ms)
+✔ community edits preserve the earned-cash ledger's zero forecast and separate redemption policy (11.253958ms)
+✔ Marriott publishes mutually exclusive airline offers with a $250 threshold (29.654417ms)
+✔ community edits preserve the spending requirement and exact offer windows (14.385583ms)
+✔ Bilt redemption policy survives community edits and rejects inconsistent incremental values (10.969458ms)
+✔ seed catalog is valid and preserves the eleven provided products (4.556084ms)
+✔ seed research dates preserve the full current-year benefit history (1.416708ms)
+✔ community title edits preserve a benefit-specific fixed point valuation (35.092208ms)
+✔ catalog updates archive the previous definition (3.949959ms)
+✔ CLI passes cash/points and audited reclassification fields to the shared service (1512.933958ms)
+✔ CLI records private free nights with unknown issuance and preserves default value on use (492.126125ms)
+✔ remote client reads its token file and bounds wallet calls (38.512459ms)
+✔ remote client sends private mutations only to the authenticated API (0.640542ms)
+✔ remote client fails closed on API errors (0.648958ms)
+✔ active credit periods say Used or Need to use, including partial usage (0.771125ms)
+✔ entry perks group independently and never promote a card or inflate available-credit badges (0.537959ms)
+✔ available-now credit value excludes entry perks and separately tracked free nights (0.1385ms)
+✔ reported likely use never presents as confirmed value and explicit ledger use takes precedence (0.594583ms)
+✔ catalog confirmation labels never call assumptions or legacy terms verified (0.119416ms)
+✔ availability is not a warning and unrelated enrollment does not promote a card (0.860584ms)
+✔ only expiring balances and missing anniversary dates produce explicit warnings (0.178167ms)
+✔ zero balances have no log action but retain retrospective editing (0.236791ms)
+✔ view links retain the bookkeeping year but clear irrelevant card focus (0.241458ms)
+✔ partial credit logs add to prior use and full remaining closes the balance (1.048833ms)
+✔ corrections replace the total, allow zero and reject invalid amounts (0.191791ms)
+✔ offer lifecycle retains history and excludes used offers from active recommendations (11.774ms)
+✔ anniversary corrections preserve usage allocation across calendar years (3.73625ms)
+✔ wallet and targeted offers remain in SQLite (3.622083ms)
+✔ finite airline promotions use exact windows and never recur or double-count cohorts (34.222542ms)
+✔ the existing-cardmember offer keeps both 2026 halves and ends December 31 (3.947833ms)
+✔ enumerates monthly and quarterly cycles deterministically (0.434ms)
+✔ partial usage and personal value drive annual projection (2.891875ms)
+✔ catalog values are used at 100% without asking for personal assumptions (3.104458ms)
+✔ credit availability, expiry warnings and enrollment setup remain independent (3.588625ms)
+✔ recommends by reward value and ignores conditional rules without a merchant (2.84125ms)
+✔ Bilt retains the 3.33X earning strategy and tallies only incremental annual Cash redemption value (4.861291ms)
+✔ automatic and enrollment benefits never behave like spend credits (2.899458ms)
+✔ monthly, quarterly, and semiannual credits expose independent period timelines (2.602375ms)
+✔ per-card entry disclosure starts closed, keeps controls intact and omits empty sections (9.557209ms)
+✔ renewal periods are the default view, calendar years are explicit history, and links preserve the choice (10.843333ms)
+✔ rolling periods follow each renewal, including leap-day anchors (5.373917ms)
+✔ portfolio sums independent active periods and never charges two fees or resets in January (44.035417ms)
+✔ default API and explicit rolling include prior-year Venture X use, not its next renewal (46.161375ms)
+✔ monthly, quarterly and semiannual timelines cross years without changing issuer windows (3.905042ms)
+✔ missing anchors keep availability but do not invent period net or deduct an unaligned fee (3.195792ms)
+✔ used nights are allocated by actual stay, and ambiguous year-only stays never count twice (0.820334ms)
+✔ past-year evidence persists privately without inventing a credit or an exact transaction date (305.433541ms)
+✔ only recorded card-credit amounts affect net value; evidence cannot overwrite monetary use (106.013375ms)
+✔ offer selection persists privately, preserves preferences and leaves all ledger entries untouched (50.243041ms)
+✔ airline purchases cannot be logged as credit or outside the selected earning window (57.182292ms)
+✔ Bilt cash and points consume the same balance but only cash adds incremental fee value (71.548042ms)
+✔ reclassifying historical Bilt Cash preserves the redemption date, old row and audit trail (11.181041ms)
+✔ automatic anniversary value offsets the active membership year across January without doubling at renewal (12.830541ms)
+✔ November anniversary expires November 2 and partial/full logs reset on November 3 (22.763208ms)
+✔ Venture X counts the automatic $100 bonus and caps the loggable $300 anniversary credit (25.713417ms)
+✔ Venture X anniversary miles begin at the first anniversary when opening date is known (8.305541ms)
+✔ period corrections are capped, duplicate-safe, concurrency checked and auditable (27.068292ms)
+✔ reporting a past year never authorizes future usage (4.031166ms)
+✔ a named merchant alone does not qualify portal or partner earnings (12.103333ms)
+✔ retrospective split-credit usage is constrained to its named period (14.765959ms)
+✔ seed recurring credits expose complete current-year history (10.550666ms)
+✔ retrospective monthly usage is constrained to its named month (11.794166ms)
+✔ poller emits the first actionable state then suppresses it (62.813541ms)
+✔ relative day wording alone does not repeat an alert (8.12725ms)
+✔ poller reads a bearer token from a protected file (5.68675ms)
+✔ empty reminders are silent and invalid fields are rejected (3.349333ms)
+✔ endpoint errors fail closed (1.267167ms)
+ℹ tests 94
+ℹ suites 0
+ℹ pass 94
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2122.131083
+
+> crdits@0.1.0 catalog:validate
+> node bin/crdits.mjs catalog validate
+
+Valid: 11 catalog cards checked.
+
+> crdits@0.1.0 build
+> vinext build
+
+
+  vinext build  (Vite 8.2.2)
+
+(node:4102) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[1/5] analyze client references...
+transforming...
+✓ 234 modules transformed.
+rendering chunks...
+✓ built in 424ms
+[2/5] analyze server references...
+transforming...
+✓ 90 modules transformed.
+rendering chunks...
+✓ built in 122ms
+[3/5] build rsc environment...
+transforming...
+✓ 226 modules transformed.
+rendering chunks...
+computing gzip size...
+✓ built in 599ms
+[4/5] build client environment...
+transforming...
+✓ 139 modules transformed.
+rendering chunks...
+computing gzip size...
+✓ built in 431ms
+[5/5] build ssr environment...
+transforming...
+✓ 91 modules transformed.
+rendering chunks...
+computing gzip size...
+✓ built in 170ms
+[0m
+  Route (app)
+  ┌ ? /
+  └ λ /api/crdits/:path+
+
+  λ API  ? Unknown
+
+  ? Some routes could not be classified. vinext currently uses static analysis
+    and cannot detect dynamic API usage (headers(), cookies(), etc.) at build time.
+    Automatic classification will be improved in a future release.
+
+  Build complete. Run `vinext start` to start the production server.
+
+
+> crdits@0.1.0 test:render
+> node --test tests/rendered-html.test.mjs
+
+✔ server-renders the crdits application shell (87.145542ms)
+✔ keeps private data out of the server-rendered shell (1.211125ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 172.997917

@@ -1,0 +1,80 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --workers=1 tests/e2e/purchase-returns.spec.mjs --grep=CX040
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer] (node:24565) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:24564) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3930
+[WebServer] - Network:       http://127.0.0.1:3930
+[WebServer] ✓ Ready in 88ms
+[WebServer] ✓ Running next.config.ts took 17ms
+
+Running 1 test using 1 worker
+
+(node:24567) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-desktop] › tests/e2e/purchase-returns.spec.mjs:810:1 › CX038 / CX040: refund projection reverses with bonus restoration and reopened payment and item actions (1.4s)
+
+  1 passed (3.3s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer] (node:24579) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:24578) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3940
+[WebServer] - Network:       http://127.0.0.1:3940
+[WebServer] ✓ Ready in 58ms
+[WebServer] ✓ Running next.config.ts took 16ms
+
+Running 1 test using 1 worker
+
+(node:24584) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-desktop] › tests/e2e/purchase-returns.spec.mjs:810:1 › CX038 / CX040: refund projection reverses with bonus restoration and reopened payment and item actions (2.0s)
+
+  1 passed (3.6s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer] (node:24611) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:24610) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3950
+[WebServer] - Network:       http://127.0.0.1:3950
+[WebServer] ✓ Ready in 56ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 1 test using 1 worker
+
+(node:24614) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium-mobile] › tests/e2e/purchase-returns.spec.mjs:810:1 › CX038 / CX040: refund projection reverses with bonus restoration and reopened payment and item actions (1.4s)
+
+  1 passed (2.9s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer] (node:24633) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:24632) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3960
+[WebServer] - Network:       http://127.0.0.1:3960
+[WebServer] ✓ Ready in 56ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 1 test using 1 worker
+
+(node:24634) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-mobile] › tests/e2e/purchase-returns.spec.mjs:810:1 › CX038 / CX040: refund projection reverses with bonus restoration and reopened payment and item actions (1.6s)
+
+  1 passed (3.1s)

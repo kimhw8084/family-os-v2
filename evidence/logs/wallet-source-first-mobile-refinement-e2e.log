@@ -1,0 +1,404 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs tests/e2e/wallet-benefits.spec.mjs tests/e2e/wallet-rewards.spec.mjs --workers=1
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer] (node:22621) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:22620) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 99ms
+[WebServer] ✓ Running next.config.ts took 54ms
+
+Running 2 tests using 1 worker
+
+(node:22631) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium-desktop] › tests/e2e/wallet-benefits.spec.mjs:71:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed (480ms)
+(node:22637) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 [chromium-desktop] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private (5.6s)
+
+
+  1) [chromium-desktop] › tests/e2e/wallet-benefits.spec.mjs:71:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "nowrap"
+    Received: "normal"
+
+      111 |   await expect(page.getByText("Issuer catalog coverage: unknown")).toBeVisible();
+      112 |   const refreshButton = page.locator(".wallet-benefits-workspace .section-card").filter({ has: page.getByRole("heading", { name: "Benefit allowances" }) }).getByRole("button", { name: "Refresh" });
+    > 113 |   expect(await refreshButton.evaluate((element) => getComputedStyle(element).whiteSpace)).toBe("nowrap");
+          |                                                                                           ^
+      114 |   const refreshBounds = await refreshButton.boundingBox();
+      115 |   expect(refreshBounds?.height ?? 0).toBeGreaterThanOrEqual(testInfo.project.name.endsWith("mobile") ? 44 : 36);
+      116 |   expect(refreshBounds?.height ?? 99).toBeLessThan(50);
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-benefits.spec.mjs:113:91
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-chromium-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium-desktop] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText(/Source coverage is unknown/)
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText(/Source coverage is unknown/) with timeout 5000ms
+      - waiting for getByText(/Source coverage is unknown/)
+
+
+      123 |   await page.goto("/wallet/rewards");
+      124 |   await expect(page.getByRole("heading", { name: "Rewards", level: 1 })).toBeVisible();
+    > 125 |   await expect(page.getByText(/Source coverage is unknown/)).toBeVisible();
+          |                                                              ^
+      126 |   await expect(page.getByText("Program terms and balances are not syncing from a provider.")).toBeVisible();
+      127 |   await expect(page.getByRole("link", { name: "Review sources" })).toHaveAttribute("href", "/integrations");
+      128 |   const refreshButton = page.locator(".wallet-rewards-workspace .section-card").filter({ has: page.getByRole("heading", { name: "Private reward programs" }) }).getByRole("button", { name: "Refresh" });
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-rewards.spec.mjs:125:62
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium-desktop] › tests/e2e/wallet-benefits.spec.mjs:71:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed
+    [chromium-desktop] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer] (node:22662) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:22661) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 58ms
+[WebServer] ✓ Running next.config.ts took 14ms
+
+Running 2 tests using 1 worker
+
+(node:22705) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [webkit-desktop] › tests/e2e/wallet-benefits.spec.mjs:71:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed (1.0s)
+(node:22721) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 [webkit-desktop] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private (5.7s)
+
+
+  1) [webkit-desktop] › tests/e2e/wallet-benefits.spec.mjs:71:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "nowrap"
+    Received: "normal"
+
+      111 |   await expect(page.getByText("Issuer catalog coverage: unknown")).toBeVisible();
+      112 |   const refreshButton = page.locator(".wallet-benefits-workspace .section-card").filter({ has: page.getByRole("heading", { name: "Benefit allowances" }) }).getByRole("button", { name: "Refresh" });
+    > 113 |   expect(await refreshButton.evaluate((element) => getComputedStyle(element).whiteSpace)).toBe("nowrap");
+          |                                                                                           ^
+      114 |   const refreshBounds = await refreshButton.boundingBox();
+      115 |   expect(refreshBounds?.height ?? 0).toBeGreaterThanOrEqual(testInfo.project.name.endsWith("mobile") ? 44 : 36);
+      116 |   expect(refreshBounds?.height ?? 99).toBeLessThan(50);
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-benefits.spec.mjs:113:91
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-webkit-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit-desktop] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText(/Source coverage is unknown/)
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText(/Source coverage is unknown/) with timeout 5000ms
+      - waiting for getByText(/Source coverage is unknown/)
+
+
+      123 |   await page.goto("/wallet/rewards");
+      124 |   await expect(page.getByRole("heading", { name: "Rewards", level: 1 })).toBeVisible();
+    > 125 |   await expect(page.getByText(/Source coverage is unknown/)).toBeVisible();
+          |                                                              ^
+      126 |   await expect(page.getByText("Program terms and balances are not syncing from a provider.")).toBeVisible();
+      127 |   await expect(page.getByRole("link", { name: "Review sources" })).toHaveAttribute("href", "/integrations");
+      128 |   const refreshButton = page.locator(".wallet-rewards-workspace .section-card").filter({ has: page.getByRole("heading", { name: "Private reward programs" }) }).getByRole("button", { name: "Refresh" });
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-rewards.spec.mjs:125:62
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-webkit-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [webkit-desktop] › tests/e2e/wallet-benefits.spec.mjs:71:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed
+    [webkit-desktop] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer] (node:22766) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:22765) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 58ms
+[WebServer] ✓ Running next.config.ts took 14ms
+
+Running 2 tests using 1 worker
+
+(node:22768) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium-mobile] › tests/e2e/wallet-benefits.spec.mjs:71:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed (447ms)
+(node:22782) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 [chromium-mobile] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private (5.5s)
+
+
+  1) [chromium-mobile] › tests/e2e/wallet-benefits.spec.mjs:71:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "nowrap"
+    Received: "normal"
+
+      111 |   await expect(page.getByText("Issuer catalog coverage: unknown")).toBeVisible();
+      112 |   const refreshButton = page.locator(".wallet-benefits-workspace .section-card").filter({ has: page.getByRole("heading", { name: "Benefit allowances" }) }).getByRole("button", { name: "Refresh" });
+    > 113 |   expect(await refreshButton.evaluate((element) => getComputedStyle(element).whiteSpace)).toBe("nowrap");
+          |                                                                                           ^
+      114 |   const refreshBounds = await refreshButton.boundingBox();
+      115 |   expect(refreshBounds?.height ?? 0).toBeGreaterThanOrEqual(testInfo.project.name.endsWith("mobile") ? 44 : 36);
+      116 |   expect(refreshBounds?.height ?? 99).toBeLessThan(50);
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-benefits.spec.mjs:113:91
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-mobile/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-chromium-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium-mobile] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText(/Source coverage is unknown/)
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText(/Source coverage is unknown/) with timeout 5000ms
+      - waiting for getByText(/Source coverage is unknown/)
+
+
+      123 |   await page.goto("/wallet/rewards");
+      124 |   await expect(page.getByRole("heading", { name: "Rewards", level: 1 })).toBeVisible();
+    > 125 |   await expect(page.getByText(/Source coverage is unknown/)).toBeVisible();
+          |                                                              ^
+      126 |   await expect(page.getByText("Program terms and balances are not syncing from a provider.")).toBeVisible();
+      127 |   await expect(page.getByRole("link", { name: "Review sources" })).toHaveAttribute("href", "/integrations");
+      128 |   const refreshButton = page.locator(".wallet-rewards-workspace .section-card").filter({ has: page.getByRole("heading", { name: "Private reward programs" }) }).getByRole("button", { name: "Refresh" });
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-rewards.spec.mjs:125:62
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-mobile/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium-mobile] › tests/e2e/wallet-benefits.spec.mjs:71:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed
+    [chromium-mobile] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer] (node:23556) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:23555) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 62ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 2 tests using 1 worker
+
+(node:23761) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [webkit-mobile] › tests/e2e/wallet-benefits.spec.mjs:71:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed (720ms)
+(node:23926) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 [webkit-mobile] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private (5.7s)
+
+
+  1) [webkit-mobile] › tests/e2e/wallet-benefits.spec.mjs:71:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "nowrap"
+    Received: "normal"
+
+      111 |   await expect(page.getByText("Issuer catalog coverage: unknown")).toBeVisible();
+      112 |   const refreshButton = page.locator(".wallet-benefits-workspace .section-card").filter({ has: page.getByRole("heading", { name: "Benefit allowances" }) }).getByRole("button", { name: "Refresh" });
+    > 113 |   expect(await refreshButton.evaluate((element) => getComputedStyle(element).whiteSpace)).toBe("nowrap");
+          |                                                                                           ^
+      114 |   const refreshBounds = await refreshButton.boundingBox();
+      115 |   expect(refreshBounds?.height ?? 0).toBeGreaterThanOrEqual(testInfo.project.name.endsWith("mobile") ? 44 : 36);
+      116 |   expect(refreshBounds?.height ?? 99).toBeLessThan(50);
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-benefits.spec.mjs:113:91
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-mobile/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-webkit-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-mobile/wallet-benefits-CX010-W-T--ca368-ss-owner-access-fail-closed-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit-mobile] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText(/Source coverage is unknown/)
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText(/Source coverage is unknown/) with timeout 5000ms
+      - waiting for getByText(/Source coverage is unknown/)
+
+
+      123 |   await page.goto("/wallet/rewards");
+      124 |   await expect(page.getByRole("heading", { name: "Rewards", level: 1 })).toBeVisible();
+    > 125 |   await expect(page.getByText(/Source coverage is unknown/)).toBeVisible();
+          |                                                              ^
+      126 |   await expect(page.getByText("Program terms and balances are not syncing from a provider.")).toBeVisible();
+      127 |   await expect(page.getByRole("link", { name: "Review sources" })).toHaveAttribute("href", "/integrations");
+      128 |   const refreshButton = page.locator(".wallet-rewards-workspace .section-card").filter({ has: page.getByRole("heading", { name: "Private reward programs" }) }).getByRole("button", { name: "Refresh" });
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-rewards.spec.mjs:125:62
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-mobile/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-webkit-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-mobile/wallet-rewards-W-T-R240-R2-2ea62--adjustments-remain-private-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [webkit-mobile] › tests/e2e/wallet-benefits.spec.mjs:71:1 › CX010 / W-T-R101/R130: evidenced issuer credit reversal recomputes allowance; unknowns and cross-owner access fail closed
+    [webkit-mobile] › tests/e2e/wallet-rewards.spec.mjs:77:1 › W-T-R240/R241/R243/R246/R255/R261/R262 and CX009: persisted rewards and exact purchase refund adjustments remain private

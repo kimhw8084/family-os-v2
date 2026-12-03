@@ -1,0 +1,19 @@
+✔ PL099, PL100: worker health is durable and the idle worker stops cleanly (63.499042ms)
+✔ worker process remains alive while idle between polls (534.287292ms)
+✔ PR037: persistent worker invokes bounded return-decision scheduling on each tick (52.088875ms)
+✔ T-PL041-WORKER-01: persistent worker retries owner-deleted source cleanup and records a safe backlog state (49.474583ms)
+✔ PL017, PL077, PL099: worker periodically projects new action events and inbox reads remain idempotent (53.0205ms)
+✔ T-PL068 PL068: overdue work and private action projection recover once after worker outage and restart (114.732666ms)
+✔ T-PL038-GMAIL-WORKER-01 PL038, PL093, PL099: optional Gmail service configuration fails closed on missing or mismatched origin (48.617333ms)
+✔ T-PL038-GMAIL-WORKER-02 PL038, PL093, PL099: Gmail worker ticks are bounded, serialized, and persisted across restarts (178.1415ms)
+✔ T-PL038-GMAIL-WORKER-03 PL038, PL093, PL099: revoked consent and disabled configuration never invoke the injected Gmail service (115.732583ms)
+✔ T-PL038-GMAIL-WORKER-04 PL038, PL093, PL099: only the latest accepted Gmail disclosure version authorizes polling (79.182708ms)
+✔ PL086, PL099: worker fails closed on a missing keyring before creating its data directory or database (0.61125ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3030.545625

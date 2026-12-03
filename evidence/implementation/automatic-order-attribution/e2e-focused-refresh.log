@@ -1,0 +1,552 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --grep PR126|T-PL038-GMAIL-AUTO-03|renewal and closure forms wait|CX012 --update-snapshots --workers=1
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:29655) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:29673) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 178ms
+[WebServer] ✓ Running next.config.ts took 36ms
+[WebServer]
+[WebServer]  GET / 307 in 377ms (next.js: 104ms, application-code: 273ms)
+[WebServer]  GET /login 200 in 20ms (next.js: 2ms, application-code: 18ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 180ms (next.js: 73ms, application-code: 107ms)
+[WebServer] (node:29964) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 625ms (next.js: 560ms, application-code: 64ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 59ms (next.js: 1.8ms, application-code: 57ms)
+[WebServer] (node:30034) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 0.5ms, application-code: 57ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 0.4ms, application-code: 56ms)
+
+Running 4 tests using 1 worker
+
+(node:30128) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:30283) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 351ms (next.js: 320ms, application-code: 31ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 27ms (next.js: 11ms, application-code: 16ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 7ms (next.js: 0.9ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 31ms (next.js: 17ms, application-code: 14ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 5ms (next.js: 0.7ms, application-code: 5ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 21ms (next.js: 12ms, application-code: 9ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+$OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-import-review.spec.mjs-snapshots/gmail-automatic-retry-summary-chromium-desktop-darwin.png is re-generated, writing actual.
+[WebServer] (node:30381) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/118ee8be-90ba-4564-a9f6-d7885192ef5d 200 in 538ms (next.js: 527ms, application-code: 11ms)
+  ✓  1 [chromium-desktop] › tests/e2e/gmail-import-review.spec.mjs:408:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry (2.4s)
+[WebServer]  GET /refunds 200 in 27ms (next.js: 2ms, application-code: 25ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 36ms (next.js: 11ms, application-code: 24ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 21ms (next.js: 11ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /orders 200 in 14ms (next.js: 3ms, application-code: 11ms)
+[WebServer] (node:30521) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 22ms (next.js: 13ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 7ms (next.js: 0.5ms, application-code: 7ms)
+  ✓  2 [chromium-desktop] › tests/e2e/purchase-returns.spec.mjs:403:1 › PR126: empty refund workflow shows the exact next step instead of a blocked form (726ms)
+[WebServer]  GET /wallet/renewals 200 in 29ms (next.js: 2ms, application-code: 26ms)
+[WebServer]  GET /wallet/closure 200 in 23ms (next.js: 1.7ms, application-code: 21ms)
+[WebServer] (node:30548) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  3 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:152:3 › Family OS screen contracts › renewal and closure forms wait for a private card-account prerequisite (601ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 18ms (next.js: 11ms, application-code: 7ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 29ms (next.js: 13ms, application-code: 16ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 7ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 17ms (next.js: 11ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/closure 403 in 2ms (next.js: 0.4ms, application-code: 1.8ms)
+[WebServer]  POST /api/v1/wallet/closure 400 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/closure 201 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/closure 201 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/closure 401 in 2ms (next.js: 0.4ms, application-code: 1.8ms)
+[WebServer]  POST /api/v1/wallet/closure 401 in 3ms (next.js: 0.6ms, application-code: 2.0ms)
+[WebServer]  POST /api/v1/household/invites 201 in 17ms (next.js: 11ms, application-code: 5ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 60ms (next.js: 1.8ms, application-code: 58ms)
+[WebServer]  GET /api/v1/wallet/closure 403 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/closure 403 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:30583) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/closure 200 in 34ms (next.js: 1.8ms, application-code: 32ms)
+[WebServer] (node:30584) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/closure 200 in 8ms (next.js: 1.0ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 6ms (next.js: 1.0ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/closure 200 in 8ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 5ms (next.js: 0.8ms, application-code: 5ms)
+  ✘  4 [chromium-desktop] › tests/e2e/wallet-closure.spec.mjs:54:1 › CX012 / W-T-R217/R226/R233/R234: private closure review preserves refund uncertainty and never closes the account (6.3s)
+
+
+  1) [chromium-desktop] › tests/e2e/wallet-closure.spec.mjs:54:1 › CX012 / W-T-R217/R226/R233/R234: private closure review preserves refund uncertainty and never closes the account
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('.state-chip').filter({ hasText: 'blocked' }).first()
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('.state-chip').filter({ hasText: 'blocked' }).first() with timeout 5000ms
+      - waiting for locator('.state-chip').filter({ hasText: 'blocked' }).first()
+
+
+      155 |   await activateControl(page, form.getByRole("button", { name: "Update closure review" }), testInfo.project.name);
+      156 |   await expect(page.getByRole("status")).toContainText("Unknown, stale, open, or unresolved obligations still block readiness.");
+    > 157 |   await expect(page.locator(".state-chip").filter({ hasText: "blocked" }).first()).toBeVisible();
+          |                                                                                    ^
+      158 |   await expect(page.getByRole("heading", { name: "Unmatched refund obligations" })).toBeVisible();
+      159 |   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+      160 |   const gridTrackCount = await page.locator(".closure-workspace").evaluate((element) => getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length);
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-closure.spec.mjs:157:84
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/wallet-closure-CX012-W-T-R-80baa-nd-never-closes-the-account-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/wallet-closure-CX012-W-T-R-80baa-nd-never-closes-the-account-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/wallet-closure-CX012-W-T-R-80baa-nd-never-closes-the-account-chromium-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/wallet-closure-CX012-W-T-R-80baa-nd-never-closes-the-account-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/wallet-closure-CX012-W-T-R-80baa-nd-never-closes-the-account-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-desktop] › tests/e2e/wallet-closure.spec.mjs:54:1 › CX012 / W-T-R217/R226/R233/R234: private closure review preserves refund uncertainty and never closes the account
+  3 passed (14.0s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3110
+[WebServer]
+[WebServer] (node:31029) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:31037) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 155ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer]  GET / 307 in 387ms (next.js: 102ms, application-code: 285ms)
+[WebServer]  GET /login 200 in 23ms (next.js: 3ms, application-code: 20ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 172ms (next.js: 71ms, application-code: 101ms)
+[WebServer] (node:31132) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 617ms (next.js: 555ms, application-code: 61ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 64ms (next.js: 1.8ms, application-code: 62ms)
+[WebServer] (node:31169) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 0.5ms, application-code: 56ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 0.5ms, application-code: 56ms)
+
+Running 4 tests using 1 worker
+
+(node:31188) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:31258) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 325ms (next.js: 288ms, application-code: 37ms)
+[WebServer]  GET /manifest.webmanifest 200 in 11ms (next.js: 7ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 24ms (next.js: 12ms, application-code: 12ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 7ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 45ms (next.js: 11ms, application-code: 34ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 30ms (next.js: 17ms, application-code: 13ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 4ms (next.js: 0.7ms, application-code: 4ms)
+$OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-import-review.spec.mjs-snapshots/gmail-automatic-retry-summary-webkit-desktop-darwin.png is re-generated, writing actual.
+[WebServer] (node:31269) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/f0aabf51-6f61-40f3-b6c9-c487afaa08a5 200 in 506ms (next.js: 500ms, application-code: 6ms)
+  ✓  1 [webkit-desktop] › tests/e2e/gmail-import-review.spec.mjs:408:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry (2.8s)
+[WebServer]  GET /refunds 200 in 25ms (next.js: 3ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 2ms, application-code: 2ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 45ms (next.js: 16ms, application-code: 29ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 24ms (next.js: 12ms, application-code: 13ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 8ms (next.js: 0.7ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 5ms (next.js: 0.6ms, application-code: 5ms)
+[WebServer]  GET /orders 200 in 11ms (next.js: 2ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 18ms (next.js: 13ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:31351) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 [webkit-desktop] › tests/e2e/purchase-returns.spec.mjs:403:1 › PR126: empty refund workflow shows the exact next step instead of a blocked form (923ms)
+[WebServer]  GET /wallet/renewals 200 in 22ms (next.js: 2ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /wallet/closure 200 in 24ms (next.js: 3ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.7ms, application-code: 2ms)
+[WebServer] (node:31355) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  3 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:152:3 › Family OS screen contracts › renewal and closure forms wait for a private card-account prerequisite (708ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 17ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 25ms (next.js: 10ms, application-code: 15ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 16ms (next.js: 10ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/closure 403 in 1.6ms (next.js: 0.3ms, application-code: 1.3ms)
+[WebServer]  POST /api/v1/wallet/closure 400 in 3ms (next.js: 0.2ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/closure 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/closure 201 in 6ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/closure 401 in 1.7ms (next.js: 0.3ms, application-code: 1.4ms)
+[WebServer]  POST /api/v1/wallet/closure 401 in 1.7ms (next.js: 0.3ms, application-code: 1.4ms)
+[WebServer]  POST /api/v1/household/invites 201 in 14ms (next.js: 10ms, application-code: 4ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 1.5ms, application-code: 53ms)
+[WebServer]  GET /api/v1/wallet/closure 403 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/closure 403 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:31362) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/closure 200 in 21ms (next.js: 1.7ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 1.0ms, application-code: 1.5ms)
+[WebServer] (node:31364) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/closure 200 in 7ms (next.js: 0.7ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/closure 200 in 8ms (next.js: 1.0ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+  ✘  4 [webkit-desktop] › tests/e2e/wallet-closure.spec.mjs:54:1 › CX012 / W-T-R217/R226/R233/R234: private closure review preserves refund uncertainty and never closes the account (6.3s)
+
+
+  1) [webkit-desktop] › tests/e2e/wallet-closure.spec.mjs:54:1 › CX012 / W-T-R217/R226/R233/R234: private closure review preserves refund uncertainty and never closes the account
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('.state-chip').filter({ hasText: 'blocked' }).first()
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('.state-chip').filter({ hasText: 'blocked' }).first() with timeout 5000ms
+      - waiting for locator('.state-chip').filter({ hasText: 'blocked' }).first()
+
+
+      155 |   await activateControl(page, form.getByRole("button", { name: "Update closure review" }), testInfo.project.name);
+      156 |   await expect(page.getByRole("status")).toContainText("Unknown, stale, open, or unresolved obligations still block readiness.");
+    > 157 |   await expect(page.locator(".state-chip").filter({ hasText: "blocked" }).first()).toBeVisible();
+          |                                                                                    ^
+      158 |   await expect(page.getByRole("heading", { name: "Unmatched refund obligations" })).toBeVisible();
+      159 |   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+      160 |   const gridTrackCount = await page.locator(".closure-workspace").evaluate((element) => getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length);
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-closure.spec.mjs:157:84
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/wallet-closure-CX012-W-T-R-80baa-nd-never-closes-the-account-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/wallet-closure-CX012-W-T-R-80baa-nd-never-closes-the-account-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop/wallet-closure-CX012-W-T-R-80baa-nd-never-closes-the-account-webkit-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/wallet-closure-CX012-W-T-R-80baa-nd-never-closes-the-account-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/wallet-closure-CX012-W-T-R-80baa-nd-never-closes-the-account-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-desktop] › tests/e2e/wallet-closure.spec.mjs:54:1 › CX012 / W-T-R217/R226/R233/R234: private closure review preserves refund uncertainty and never closes the account
+  3 passed (14.5s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3120
+[WebServer]
+[WebServer] (node:31513) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:31514) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 191ms
+[WebServer] ✓ Running next.config.ts took 21ms
+[WebServer]
+[WebServer]  GET / 307 in 442ms (next.js: 103ms, application-code: 339ms)
+[WebServer]  GET /login 200 in 21ms (next.js: 2ms, application-code: 19ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 181ms (next.js: 76ms, application-code: 105ms)
+[WebServer] (node:31522) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 584ms (next.js: 522ms, application-code: 61ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 2ms, application-code: 56ms)
+[WebServer] (node:31525) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 71ms (next.js: 0.5ms, application-code: 71ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 73ms (next.js: 0.7ms, application-code: 72ms)
+
+Running 4 tests using 1 worker
+
+(node:31558) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:31572) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 310ms (next.js: 273ms, application-code: 37ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 18ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 19ms (next.js: 11ms, application-code: 8ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 24ms (next.js: 16ms, application-code: 9ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 4ms (next.js: 0.7ms, application-code: 3ms)
+$OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-import-review.spec.mjs-snapshots/gmail-automatic-retry-summary-chromium-mobile-darwin.png is re-generated, writing actual.
+[WebServer] (node:31574) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/6a217401-330e-4e0c-8057-376eb2e6fe19 200 in 517ms (next.js: 511ms, application-code: 6ms)
+  ✓  1 [chromium-mobile] › tests/e2e/gmail-import-review.spec.mjs:408:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry (2.3s)
+[WebServer]  GET /refunds 200 in 23ms (next.js: 2ms, application-code: 21ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 17ms (next.js: 11ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 2ms (next.js: 0.3ms, application-code: 1.9ms)
+$OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/purchase-returns.spec.mjs-snapshots/refund-prerequisite-empty-chromium-mobile-darwin.png is re-generated, writing actual.
+[WebServer]  GET /orders 200 in 15ms (next.js: 2ms, application-code: 13ms)
+[WebServer] (node:31583) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 19ms (next.js: 12ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+  ✓  2 [chromium-mobile] › tests/e2e/purchase-returns.spec.mjs:403:1 › PR126: empty refund workflow shows the exact next step instead of a blocked form (874ms)
+[WebServer]  GET /wallet/renewals 200 in 24ms (next.js: 2ms, application-code: 22ms)
+[WebServer]  GET /wallet/closure 200 in 21ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer] (node:31589) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  3 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:152:3 › Family OS screen contracts › renewal and closure forms wait for a private card-account prerequisite (569ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 18ms (next.js: 11ms, application-code: 7ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 23ms (next.js: 11ms, application-code: 12ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 9ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 17ms (next.js: 11ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/closure 403 in 2ms (next.js: 0.3ms, application-code: 1.9ms)
+[WebServer]  POST /api/v1/wallet/closure 400 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/closure 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/closure 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/closure 401 in 1.9ms (next.js: 0.3ms, application-code: 1.5ms)
+[WebServer]  POST /api/v1/wallet/closure 401 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+[WebServer]  POST /api/v1/household/invites 201 in 16ms (next.js: 11ms, application-code: 5ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 2ms, application-code: 54ms)
+[WebServer]  GET /api/v1/wallet/closure 403 in 3ms (next.js: 0.5ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/closure 403 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:31594) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/closure 200 in 22ms (next.js: 1.7ms, application-code: 21ms)
+[WebServer] (node:31595) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/closure 200 in 6ms (next.js: 0.8ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 5ms (next.js: 0.6ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/closure 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+  ✘  4 [chromium-mobile] › tests/e2e/wallet-closure.spec.mjs:54:1 › CX012 / W-T-R217/R226/R233/R234: private closure review preserves refund uncertainty and never closes the account (6.1s)
+
+
+  1) [chromium-mobile] › tests/e2e/wallet-closure.spec.mjs:54:1 › CX012 / W-T-R217/R226/R233/R234: private closure review preserves refund uncertainty and never closes the account
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('.state-chip').filter({ hasText: 'blocked' }).first()
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('.state-chip').filter({ hasText: 'blocked' }).first() with timeout 5000ms
+      - waiting for locator('.state-chip').filter({ hasText: 'blocked' }).first()
+
+
+      155 |   await activateControl(page, form.getByRole("button", { name: "Update closure review" }), testInfo.project.name);
+      156 |   await expect(page.getByRole("status")).toContainText("Unknown, stale, open, or unresolved obligations still block readiness.");
+    > 157 |   await expect(page.locator(".state-chip").filter({ hasText: "blocked" }).first()).toBeVisible();
+          |                                                                                    ^
+      158 |   await expect(page.getByRole("heading", { name: "Unmatched refund obligations" })).toBeVisible();
+      159 |   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+      160 |   const gridTrackCount = await page.locator(".closure-workspace").evaluate((element) => getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length);
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-closure.spec.mjs:157:84
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/wallet-closure-CX012-W-T-R-80baa-nd-never-closes-the-account-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/wallet-closure-CX012-W-T-R-80baa-nd-never-closes-the-account-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-mobile/wallet-closure-CX012-W-T-R-80baa-nd-never-closes-the-account-chromium-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/wallet-closure-CX012-W-T-R-80baa-nd-never-closes-the-account-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile/wallet-closure-CX012-W-T-R-80baa-nd-never-closes-the-account-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-mobile] › tests/e2e/wallet-closure.spec.mjs:54:1 › CX012 / W-T-R217/R226/R233/R234: private closure review preserves refund uncertainty and never closes the account
+  3 passed (13.8s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3130
+[WebServer]
+[WebServer] (node:31648) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:31649) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 143ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer]  GET / 307 in 350ms (next.js: 96ms, application-code: 255ms)
+[WebServer]  GET /login 200 in 18ms (next.js: 2ms, application-code: 16ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 151ms (next.js: 62ms, application-code: 89ms)
+[WebServer] (node:31654) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 546ms (next.js: 494ms, application-code: 53ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 1.7ms, application-code: 52ms)
+[WebServer] (node:31663) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 52ms (next.js: 0.4ms, application-code: 51ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 51ms (next.js: 0.4ms, application-code: 51ms)
+
+Running 4 tests using 1 worker
+
+(node:31664) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:31689) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /integrations 200 in 312ms (next.js: 284ms, application-code: 28ms)
+[WebServer]  GET /manifest.webmanifest 200 in 12ms (next.js: 8ms, application-code: 4ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 52ms (next.js: 11ms, application-code: 41ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 40ms (next.js: 14ms, application-code: 25ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 24ms (next.js: 10ms, application-code: 14ms)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports?limit=25 200 in 11ms (next.js: 0.4ms, application-code: 11ms)
+[WebServer]  GET /api/v1/connectors/google-gmail 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/purchases/coverage 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+$OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/gmail-import-review.spec.mjs-snapshots/gmail-automatic-retry-summary-webkit-mobile-darwin.png is re-generated, writing actual.
+[WebServer] (node:31716) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/connectors/google-gmail/imports/b836b738-f851-42e7-859e-7072f08adcf0 200 in 557ms (next.js: 551ms, application-code: 6ms)
+  ✓  1 [webkit-mobile] › tests/e2e/gmail-import-review.spec.mjs:408:1 › T-PL038-GMAIL-AUTO-03: a recoverable ingestion state explains automatic retry without requesting routine re-entry (2.3s)
+[WebServer]  GET /refunds 200 in 25ms (next.js: 2ms, application-code: 23ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.6ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 37ms (next.js: 11ms, application-code: 26ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 23ms (next.js: 12ms, application-code: 11ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 9ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 7ms (next.js: 0.3ms, application-code: 7ms)
+$OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/purchase-returns.spec.mjs-snapshots/refund-prerequisite-empty-webkit-mobile-darwin.png is re-generated, writing actual.
+[WebServer]  GET /orders 200 in 13ms (next.js: 3ms, application-code: 10ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 28ms (next.js: 14ms, application-code: 14ms)
+[WebServer]  GET /api/v1/purchases/reviews 200 in 9ms (next.js: 1.5ms, application-code: 7ms)
+[WebServer] (node:31806) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 [webkit-mobile] › tests/e2e/purchase-returns.spec.mjs:403:1 › PR126: empty refund workflow shows the exact next step instead of a blocked form (885ms)
+[WebServer]  GET /wallet/renewals 200 in 27ms (next.js: 2ms, application-code: 24ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.6ms, application-code: 1.7ms)
+[WebServer]  GET /wallet/closure 200 in 24ms (next.js: 1.8ms, application-code: 23ms)
+[WebServer]  GET /manifest.webmanifest 200 in 5ms (next.js: 0.6ms, application-code: 5ms)
+[WebServer] (node:31898) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  3 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:152:3 › Family OS screen contracts › renewal and closure forms wait for a private card-account prerequisite (672ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 20ms (next.js: 12ms, application-code: 8ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 27ms (next.js: 12ms, application-code: 16ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 18ms (next.js: 12ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/closure 403 in 2ms (next.js: 0.3ms, application-code: 1.8ms)
+[WebServer]  POST /api/v1/wallet/closure 400 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/closure 201 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/closure 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/closure 401 in 1.9ms (next.js: 0.3ms, application-code: 1.6ms)
+[WebServer]  POST /api/v1/wallet/closure 401 in 2ms (next.js: 0.4ms, application-code: 1.9ms)
+[WebServer]  POST /api/v1/household/invites 201 in 16ms (next.js: 11ms, application-code: 5ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 72ms (next.js: 1.7ms, application-code: 70ms)
+[WebServer]  GET /api/v1/wallet/closure 403 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer] (node:31950) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/closure 403 in 4ms (next.js: 0.6ms, application-code: 4ms)
+[WebServer]  GET /wallet/closure 200 in 34ms (next.js: 1.8ms, application-code: 32ms)
+[WebServer]  GET /manifest.webmanifest 200 in 4ms (next.js: 0.8ms, application-code: 3ms)
+[WebServer] (node:31967) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/closure 200 in 9ms (next.js: 1.0ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/closure 200 in 10ms (next.js: 0.7ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 6ms (next.js: 0.5ms, application-code: 5ms)
+  ✘  4 [webkit-mobile] › tests/e2e/wallet-closure.spec.mjs:54:1 › CX012 / W-T-R217/R226/R233/R234: private closure review preserves refund uncertainty and never closes the account (6.2s)
+
+
+  1) [webkit-mobile] › tests/e2e/wallet-closure.spec.mjs:54:1 › CX012 / W-T-R217/R226/R233/R234: private closure review preserves refund uncertainty and never closes the account
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('.state-chip').filter({ hasText: 'blocked' }).first()
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('.state-chip').filter({ hasText: 'blocked' }).first() with timeout 5000ms
+      - waiting for locator('.state-chip').filter({ hasText: 'blocked' }).first()
+
+
+      155 |   await activateControl(page, form.getByRole("button", { name: "Update closure review" }), testInfo.project.name);
+      156 |   await expect(page.getByRole("status")).toContainText("Unknown, stale, open, or unresolved obligations still block readiness.");
+    > 157 |   await expect(page.locator(".state-chip").filter({ hasText: "Needs review" }).first()).toBeVisible();
+          |                                                                                    ^
+      158 |   await expect(page.getByRole("heading", { name: "Unmatched refund obligations" })).toBeVisible();
+      159 |   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+      160 |   const gridTrackCount = await page.locator(".closure-workspace").evaluate((element) => getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length);
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-closure.spec.mjs:157:84
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/wallet-closure-CX012-W-T-R-80baa-nd-never-closes-the-account-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/wallet-closure-CX012-W-T-R-80baa-nd-never-closes-the-account-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-mobile/wallet-closure-CX012-W-T-R-80baa-nd-never-closes-the-account-webkit-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/wallet-closure-CX012-W-T-R-80baa-nd-never-closes-the-account-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-mobile/wallet-closure-CX012-W-T-R-80baa-nd-never-closes-the-account-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-mobile] › tests/e2e/wallet-closure.spec.mjs:54:1 › CX012 / W-T-R217/R226/R233/R234: private closure review preserves refund uncertainty and never closes the account
+  3 passed (13.4s)

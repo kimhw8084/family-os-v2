@@ -1,0 +1,396 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --project=chromium-desktop --project=webkit-desktop --project=chromium-mobile --project=webkit-mobile tests/e2e/screen-contracts.spec.ts --grep mobile More is|mobile header|renewal and closure|eligibility rules --workers=1
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:36852) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:36878) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 192ms
+[WebServer] ✓ Running next.config.ts took 58ms
+[WebServer]
+[WebServer] (node:36982) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:36991) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 437ms (next.js: 100ms, application-code: 337ms)
+[WebServer]  GET /login 200 in 21ms (next.js: 2ms, application-code: 18ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 179ms (next.js: 76ms, application-code: 102ms)
+[WebServer] (node:37148) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 610ms (next.js: 549ms, application-code: 61ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 1.9ms, application-code: 55ms)
+[WebServer] (node:37260) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.4ms, application-code: 53ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.4ms, application-code: 52ms)
+
+Running 4 tests using 1 worker
+
+(node:37267) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 200 in 43ms (next.js: 1.6ms, application-code: 41ms)
+  ✓  1 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:68:3 › Family OS screen contracts › mobile More is a keyboard-contained dialog and restores focus when dismissed (794ms)
+[WebServer]  GET / 200 in 24ms (next.js: 0.5ms, application-code: 23ms)
+  ✘  2 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:90:3 › Family OS screen contracts › mobile header keeps household identity without an orphan breadcrumb separator (631ms)
+(node:37532) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/renewals 200 in 27ms (next.js: 2ms, application-code: 25ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 20ms (next.js: 11ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 4ms (next.js: 0.7ms, application-code: 3ms)
+[WebServer] (node:37657) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/closure 200 in 352ms (next.js: 328ms, application-code: 23ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 20ms (next.js: 13ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+  ✓  3 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:101:3 › Family OS screen contracts › renewal and closure forms wait for a private card-account prerequisite (1.2s)
+[WebServer]  GET /wallet/eligibility 200 in 26ms (next.js: 2ms, application-code: 23ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 25ms (next.js: 17ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+  ✓  4 [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:112:3 › Family OS screen contracts › eligibility rules use readable application status and role names (545ms)
+
+
+  1) [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:90:3 › Family OS screen contracts › mobile header keeps household identity without an orphan breadcrumb separator
+
+    Error: A snapshot doesn't exist at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts-snapshots/mobile-household-header-chromium-desktop-darwin.png, writing actual.
+
+       96 |     await expect(page.locator(".crumb > span").nth(1)).toHaveCSS("display", "none");
+       97 |     await expect(page.locator(".crumb > strong")).toHaveText("Overview");
+    >  98 |     await expect(page.locator(".topbar")).toHaveScreenshot("mobile-household-header.png", { animations: "disabled", caret: "hide" });
+          |     ^
+       99 |   });
+      100 |
+      101 |   test("renewal and closure forms wait for a private card-account prerequisite", async ({ page }) => {
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:98:5
+
+    attachment #1: mobile-household-header (image/png) ─────────────────────────────────────────────
+    Expected: tests/e2e/screen-contracts.spec.ts-snapshots/mobile-household-header-chromium-desktop-darwin.png
+    Received: evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-d6395-orphan-breadcrumb-separator-chromium-desktop/mobile-household-header-actual.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-d6395-orphan-breadcrumb-separator-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-d6395-orphan-breadcrumb-separator-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-d6395-orphan-breadcrumb-separator-chromium-desktop/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-d6395-orphan-breadcrumb-separator-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/screen-contracts-Family-OS-d6395-orphan-breadcrumb-separator-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-desktop] › tests/e2e/screen-contracts.spec.ts:90:3 › Family OS screen contracts › mobile header keeps household identity without an orphan breadcrumb separator
+  3 passed (7.6s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3110
+[WebServer]
+[WebServer] (node:37910) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:37931) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 159ms
+[WebServer] ✓ Running next.config.ts took 18ms
+[WebServer]
+[WebServer] (node:38030) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:38046) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 398ms (next.js: 100ms, application-code: 298ms)
+[WebServer]  GET /login 200 in 21ms (next.js: 2ms, application-code: 18ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 166ms (next.js: 70ms, application-code: 96ms)
+[WebServer] (node:38195) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 572ms (next.js: 514ms, application-code: 58ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 1.8ms, application-code: 55ms)
+[WebServer] (node:38274) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 0.5ms, application-code: 55ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 0.4ms, application-code: 55ms)
+
+Running 4 tests using 1 worker
+
+(node:38307) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 200 in 29ms (next.js: 0.8ms, application-code: 28ms)
+[WebServer]  GET /manifest.webmanifest 200 in 12ms (next.js: 8ms, application-code: 4ms)
+  ✓  1 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:68:3 › Family OS screen contracts › mobile More is a keyboard-contained dialog and restores focus when dismissed (941ms)
+[WebServer]  GET / 200 in 24ms (next.js: 0.7ms, application-code: 24ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.6ms, application-code: 2.0ms)
+  ✘  2 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:90:3 › Family OS screen contracts › mobile header keeps household identity without an orphan breadcrumb separator (672ms)
+(node:38637) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/renewals 200 in 30ms (next.js: 3ms, application-code: 27ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 2.0ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 19ms (next.js: 11ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:38720) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/closure 200 in 325ms (next.js: 301ms, application-code: 24ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.9ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 20ms (next.js: 12ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+  ✓  3 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:101:3 › Family OS screen contracts › renewal and closure forms wait for a private card-account prerequisite (1.2s)
+[WebServer]  GET /wallet/eligibility 200 in 27ms (next.js: 2ms, application-code: 25ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.6ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 17ms (next.js: 11ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+  ✓  4 [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:112:3 › Family OS screen contracts › eligibility rules use readable application status and role names (553ms)
+
+
+  1) [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:90:3 › Family OS screen contracts › mobile header keeps household identity without an orphan breadcrumb separator
+
+    Error: A snapshot doesn't exist at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts-snapshots/mobile-household-header-webkit-desktop-darwin.png, writing actual.
+
+       96 |     await expect(page.locator(".crumb > span").nth(1)).toHaveCSS("display", "none");
+       97 |     await expect(page.locator(".crumb > strong")).toHaveText("Overview");
+    >  98 |     await expect(page.locator(".topbar")).toHaveScreenshot("mobile-household-header.png", { animations: "disabled", caret: "hide" });
+          |     ^
+       99 |   });
+      100 |
+      101 |   test("renewal and closure forms wait for a private card-account prerequisite", async ({ page }) => {
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:98:5
+
+    attachment #1: mobile-household-header (image/png) ─────────────────────────────────────────────
+    Expected: tests/e2e/screen-contracts.spec.ts-snapshots/mobile-household-header-webkit-desktop-darwin.png
+    Received: evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-d6395-orphan-breadcrumb-separator-webkit-desktop/mobile-household-header-actual.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-d6395-orphan-breadcrumb-separator-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-d6395-orphan-breadcrumb-separator-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-d6395-orphan-breadcrumb-separator-webkit-desktop/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-d6395-orphan-breadcrumb-separator-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop/screen-contracts-Family-OS-d6395-orphan-breadcrumb-separator-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-desktop] › tests/e2e/screen-contracts.spec.ts:90:3 › Family OS screen contracts › mobile header keeps household identity without an orphan breadcrumb separator
+  3 passed (6.9s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3120
+[WebServer]
+[WebServer] (node:38887) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:38895) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 139ms
+[WebServer] ✓ Running next.config.ts took 15ms
+[WebServer]
+[WebServer] (node:38918) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 347ms (next.js: 100ms, application-code: 247ms)
+[WebServer]  GET /login 200 in 19ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 162ms (next.js: 66ms, application-code: 96ms)
+[WebServer] (node:38982) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 560ms (next.js: 504ms, application-code: 56ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 1.7ms, application-code: 54ms)
+[WebServer] (node:39026) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.5ms, application-code: 53ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.4ms, application-code: 53ms)
+
+Running 4 tests using 1 worker
+
+(node:39040) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 200 in 31ms (next.js: 0.8ms, application-code: 31ms)
+  ✓  1 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:68:3 › Family OS screen contracts › mobile More is a keyboard-contained dialog and restores focus when dismissed (519ms)
+[WebServer]  GET / 200 in 22ms (next.js: 0.5ms, application-code: 22ms)
+  ✘  2 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:90:3 › Family OS screen contracts › mobile header keeps household identity without an orphan breadcrumb separator (648ms)
+(node:39131) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/renewals 200 in 26ms (next.js: 2ms, application-code: 24ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 17ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:39177) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/closure 200 in 309ms (next.js: 287ms, application-code: 22ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 17ms (next.js: 11ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+  ✓  3 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:101:3 › Family OS screen contracts › renewal and closure forms wait for a private card-account prerequisite (978ms)
+[WebServer]  GET /wallet/eligibility 200 in 24ms (next.js: 2ms, application-code: 22ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 17ms (next.js: 10ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+  ✓  4 [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:112:3 › Family OS screen contracts › eligibility rules use readable application status and role names (435ms)
+
+
+  1) [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:90:3 › Family OS screen contracts › mobile header keeps household identity without an orphan breadcrumb separator
+
+    Error: A snapshot doesn't exist at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts-snapshots/mobile-household-header-chromium-mobile-darwin.png, writing actual.
+
+       96 |     await expect(page.locator(".crumb > span").nth(1)).toHaveCSS("display", "none");
+       97 |     await expect(page.locator(".crumb > strong")).toHaveText("Overview");
+    >  98 |     await expect(page.locator(".topbar")).toHaveScreenshot("mobile-household-header.png", { animations: "disabled", caret: "hide" });
+          |     ^
+       99 |   });
+      100 |
+      101 |   test("renewal and closure forms wait for a private card-account prerequisite", async ({ page }) => {
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:98:5
+
+    attachment #1: mobile-household-header (image/png) ─────────────────────────────────────────────
+    Expected: tests/e2e/screen-contracts.spec.ts-snapshots/mobile-household-header-chromium-mobile-darwin.png
+    Received: evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-d6395-orphan-breadcrumb-separator-chromium-mobile/mobile-household-header-actual.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-d6395-orphan-breadcrumb-separator-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-d6395-orphan-breadcrumb-separator-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-d6395-orphan-breadcrumb-separator-chromium-mobile/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-d6395-orphan-breadcrumb-separator-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile/screen-contracts-Family-OS-d6395-orphan-breadcrumb-separator-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-mobile] › tests/e2e/screen-contracts.spec.ts:90:3 › Family OS screen contracts › mobile header keeps household identity without an orphan breadcrumb separator
+  3 passed (5.6s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3130
+[WebServer]
+[WebServer] (node:39309) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:39316) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 138ms
+[WebServer] ✓ Running next.config.ts took 15ms
+[WebServer]
+[WebServer] (node:39348) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:39349) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 307 in 347ms (next.js: 100ms, application-code: 247ms)
+[WebServer]  GET /login 200 in 19ms (next.js: 2ms, application-code: 17ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 161ms (next.js: 66ms, application-code: 95ms)
+[WebServer] (node:39401) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 560ms (next.js: 504ms, application-code: 57ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 1.7ms, application-code: 54ms)
+[WebServer] (node:39443) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.4ms, application-code: 53ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.4ms, application-code: 53ms)
+
+Running 4 tests using 1 worker
+
+(node:39460) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET / 200 in 83ms (next.js: 2ms, application-code: 81ms)
+[WebServer]  GET /manifest.webmanifest 200 in 25ms (next.js: 15ms, application-code: 10ms)
+  ✓  1 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:68:3 › Family OS screen contracts › mobile More is a keyboard-contained dialog and restores focus when dismissed (833ms)
+[WebServer]  GET / 200 in 22ms (next.js: 0.6ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 1.9ms (next.js: 0.4ms, application-code: 1.4ms)
+  ✘  2 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:90:3 › Family OS screen contracts › mobile header keeps household identity without an orphan breadcrumb separator (729ms)
+(node:39573) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/renewals 200 in 31ms (next.js: 3ms, application-code: 28ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.9ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 18ms (next.js: 11ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/renewals 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:39644) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/closure 200 in 357ms (next.js: 334ms, application-code: 23ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.9ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 19ms (next.js: 13ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/closure 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+  ✓  3 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:101:3 › Family OS screen contracts › renewal and closure forms wait for a private card-account prerequisite (1.2s)
+[WebServer]  GET /wallet/eligibility 200 in 23ms (next.js: 2ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/eligibility 200 in 2ms (next.js: 0.3ms, application-code: 1.9ms)
+  ✓  4 [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:112:3 › Family OS screen contracts › eligibility rules use readable application status and role names (481ms)
+
+
+  1) [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:90:3 › Family OS screen contracts › mobile header keeps household identity without an orphan breadcrumb separator
+
+    Error: A snapshot doesn't exist at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts-snapshots/mobile-household-header-webkit-mobile-darwin.png, writing actual.
+
+       96 |     await expect(page.locator(".crumb > span").nth(1)).toHaveCSS("display", "none");
+       97 |     await expect(page.locator(".crumb > strong")).toHaveText("Overview");
+    >  98 |     await expect(page.locator(".topbar")).toHaveScreenshot("mobile-household-header.png", { animations: "disabled", caret: "hide" });
+          |     ^
+       99 |   });
+      100 |
+      101 |   test("renewal and closure forms wait for a private card-account prerequisite", async ({ page }) => {
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/screen-contracts.spec.ts:98:5
+
+    attachment #1: mobile-household-header (image/png) ─────────────────────────────────────────────
+    Expected: tests/e2e/screen-contracts.spec.ts-snapshots/mobile-household-header-webkit-mobile-darwin.png
+    Received: evidence/playwright-results/webkit-mobile/screen-contracts-Family-OS-d6395-orphan-breadcrumb-separator-webkit-mobile/mobile-household-header-actual.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/screen-contracts-Family-OS-d6395-orphan-breadcrumb-separator-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/screen-contracts-Family-OS-d6395-orphan-breadcrumb-separator-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-mobile/screen-contracts-Family-OS-d6395-orphan-breadcrumb-separator-webkit-mobile/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile/screen-contracts-Family-OS-d6395-orphan-breadcrumb-separator-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-mobile/screen-contracts-Family-OS-d6395-orphan-breadcrumb-separator-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-mobile] › tests/e2e/screen-contracts.spec.ts:90:3 › Family OS screen contracts › mobile header keeps household identity without an orphan breadcrumb separator
+  3 passed (6.5s)

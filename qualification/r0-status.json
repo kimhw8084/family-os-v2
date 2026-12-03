@@ -1,0 +1,20 @@
+{
+  "scope": "R0 initial private controlled-use release",
+  "status": "NOT_READY",
+  "updated": "2026-12-02",
+  "evidencePolicy": "No live qualification from synthetic fixtures or emulation. Each pass needs linked evidence.",
+  "deferred": "Original 971-ID R1-R3 requirements and verifiers are preserved unchanged and are not R0 prerequisites.",
+  "gates": [
+    { "id": "private-deployment", "status": "OWNER_SETUP_REQUIRED", "evidence": [], "ownerRequired": ["private host", "private HTTPS origin", "network boundary"] },
+    { "id": "persistent-runtime", "status": "LOCAL_WORK", "evidence": [], "ownerRequired": ["host supervision and restart observation"] },
+    { "id": "encrypted-storage-and-recovery", "status": "LOCAL_WORK", "evidence": [], "ownerRequired": ["owner-host backup and restore drill"] },
+    { "id": "household-auth-and-sharing", "status": "LOCAL_WORK", "evidence": [], "ownerRequired": ["create owner and invited household accounts", "verify real scopes"] },
+    { "id": "wallet-core", "status": "LOCAL_WORK", "evidence": [], "ownerRequired": ["enter and confirm actual held-card data"] },
+    { "id": "authorized-email-and-amazon-coverage", "status": "OWNER_SETUP_REQUIRED", "evidence": [], "ownerRequired": ["register OAuth app", "authorize mailbox", "reconcile Amazon history and gaps"] },
+    { "id": "purchase-return-refund-flow", "status": "LOCAL_WORK", "evidence": [], "ownerRequired": ["review actual imported order and genuine return artifact"] },
+    { "id": "physical-pwa-and-notifications", "status": "OWNER_SETUP_REQUIRED", "evidence": [], "ownerRequired": ["install on actual iPhone and Android", "confirm real notification delivery"] },
+    { "id": "security-and-release-audit", "status": "LOCAL_WORK", "evidence": [], "ownerRequired": [] }
+  ],
+  "controlledUseAllowed": false,
+  "sevenDayObservation": "Starts only after controlled use begins; not an R0 start prerequisite."
+}

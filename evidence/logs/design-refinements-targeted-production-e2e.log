@@ -1,0 +1,178 @@
+
+> family-os-v2@2.0.0 test:e2e
+> node tools/run-e2e.mjs --grep PR139|W-T-R067|PR098 / PR101 / PR103 --update-snapshots
+
+
+=== Playwright chromium-desktop with isolated synthetic data ===
+[WebServer] (node:2141) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:2140) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 54ms
+[WebServer] ✓ Running next.config.ts took 15ms
+
+Running 4 tests using 3 workers
+
+(node:2165) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2167) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2166) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 2026-11-30T17:59:39.603Z ERROR [Better Auth]: Failed to create user SqliteError: database is locked
+[WebServer]     at ignore-listed frames {
+[WebServer]   code: 'SQLITE_BUSY_SNAPSHOT'
+[WebServer] }
+  ✘  1 [chromium-desktop] › tests/e2e/wallet-bonuses.spec.ts:103:1 › W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists privately and stays exact (144ms)
+  -  4 [chromium-desktop] › tests/e2e/wallet-bonuses.spec.ts:239:1 › W-T-R067/R068/R071/R075 — owner reviews an existing refund without changing its purchase or amount
+  ✓  3 [chromium-desktop] › tests/e2e/purchase-returns.spec.mjs:667:1 › PR098 / PR101 / PR103: a private trip plan keeps unknown route eligibility visible and opens one package in Return Mode (728ms)
+$OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-closure.spec.mjs-snapshots/pr139-closed-card-refund-followup-chromium-desktop-darwin.png is re-generated, writing actual.
+  ✓  2 [chromium-desktop] › tests/e2e/wallet-closure.spec.mjs:175:1 › CX013 / PR139: closed-card refund stays unresolved and owner can persist issuer follow-up history (2.2s)
+
+
+  1) [chromium-desktop] › tests/e2e/wallet-bonuses.spec.ts:103:1 › W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists privately and stays exact
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 422
+
+      134 |       data: { inviteToken: invite.token, name: "Synthetic Bonus Member", email: invite.email, password: "Synthetic-Bonus-Member-001!" },
+      135 |     });
+    > 136 |     expect(signup.status()).toBe(200);
+          |                             ^
+      137 |     const privateOffers = await member.request.get("/api/v1/wallet/bonus-progress");
+      138 |     expect(privateOffers.status()).toBe(200);
+      139 |     expect(await privateOffers.json()).toMatchObject({ offers: [], sourceCoverage: "unknown", liveSource: "not_connected" });
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-bonuses.spec.ts:136:29
+
+    Error Context: evidence/playwright-results/chromium-desktop/wallet-bonuses-W-T-R067-R0-bb178-s-privately-and-stays-exact-chromium-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop/wallet-bonuses-W-T-R067-R0-bb178-s-privately-and-stays-exact-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop/wallet-bonuses-W-T-R067-R0-bb178-s-privately-and-stays-exact-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-desktop] › tests/e2e/wallet-bonuses.spec.ts:103:1 › W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists privately and stays exact
+  1 did not run
+  2 passed (3.8s)
+
+=== Playwright webkit-desktop with isolated synthetic data ===
+[WebServer] (node:2192) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:2191) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 54ms
+[WebServer] ✓ Running next.config.ts took 16ms
+
+Running 4 tests using 3 workers
+
+(node:2197) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2199) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2198) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-desktop] › tests/e2e/wallet-bonuses.spec.ts:103:1 › W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists privately and stays exact (1.2s)
+  ✓  3 [webkit-desktop] › tests/e2e/purchase-returns.spec.mjs:667:1 › PR098 / PR101 / PR103: a private trip plan keeps unknown route eligibility visible and opens one package in Return Mode (1.5s)
+  ✓  4 [webkit-desktop] › tests/e2e/wallet-bonuses.spec.ts:239:1 › W-T-R067/R068/R071/R075 — owner reviews an existing refund without changing its purchase or amount (1.1s)
+  ✓  2 [webkit-desktop] › tests/e2e/wallet-closure.spec.mjs:175:1 › CX013 / PR139: closed-card refund stays unresolved and owner can persist issuer follow-up history (3.9s)
+
+  4 passed (5.6s)
+
+=== Playwright chromium-mobile with isolated synthetic data ===
+[WebServer] (node:2433) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:2432) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 69ms
+[WebServer] ✓ Running next.config.ts took 16ms
+
+Running 4 tests using 3 workers
+
+(node:2437) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2438) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2439) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 2026-11-30T17:59:49.928Z ERROR [Better Auth]: Failed to create user SqliteError: database is locked
+[WebServer]     at ignore-listed frames {
+[WebServer]   code: 'SQLITE_BUSY_SNAPSHOT'
+[WebServer] }
+  ✘  1 [chromium-mobile] › tests/e2e/wallet-bonuses.spec.ts:103:1 › W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists privately and stays exact (236ms)
+  -  4 [chromium-mobile] › tests/e2e/wallet-bonuses.spec.ts:239:1 › W-T-R067/R068/R071/R075 — owner reviews an existing refund without changing its purchase or amount
+  ✓  3 [chromium-mobile] › tests/e2e/purchase-returns.spec.mjs:667:1 › PR098 / PR101 / PR103: a private trip plan keeps unknown route eligibility visible and opens one package in Return Mode (867ms)
+$OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-closure.spec.mjs-snapshots/pr139-closed-card-refund-followup-chromium-mobile-darwin.png is re-generated, writing actual.
+  ✓  2 [chromium-mobile] › tests/e2e/wallet-closure.spec.mjs:175:1 › CX013 / PR139: closed-card refund stays unresolved and owner can persist issuer follow-up history (2.6s)
+
+
+  1) [chromium-mobile] › tests/e2e/wallet-bonuses.spec.ts:103:1 › W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists privately and stays exact
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 422
+
+      134 |       data: { inviteToken: invite.token, name: "Synthetic Bonus Member", email: invite.email, password: "Synthetic-Bonus-Member-001!" },
+      135 |     });
+    > 136 |     expect(signup.status()).toBe(200);
+          |                             ^
+      137 |     const privateOffers = await member.request.get("/api/v1/wallet/bonus-progress");
+      138 |     expect(privateOffers.status()).toBe(200);
+      139 |     expect(await privateOffers.json()).toMatchObject({ offers: [], sourceCoverage: "unknown", liveSource: "not_connected" });
+        at $OWNER_HOME/.codex/worktrees/familyos-evidence-privacy/family-os/tests/e2e/wallet-bonuses.spec.ts:136:29
+
+    Error Context: evidence/playwright-results/chromium-mobile/wallet-bonuses-W-T-R067-R0-bb178-s-privately-and-stays-exact-chromium-mobile/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile/wallet-bonuses-W-T-R067-R0-bb178-s-privately-and-stays-exact-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile/wallet-bonuses-W-T-R067-R0-bb178-s-privately-and-stays-exact-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-mobile] › tests/e2e/wallet-bonuses.spec.ts:103:1 › W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists privately and stays exact
+  1 did not run
+  2 passed (4.4s)
+
+=== Playwright webkit-mobile with isolated synthetic data ===
+[WebServer] (node:2534) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:2533) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 61ms
+[WebServer] ✓ Running next.config.ts took 16ms
+
+Running 4 tests using 3 workers
+
+(node:2538) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2539) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2537) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [webkit-mobile] › tests/e2e/wallet-bonuses.spec.ts:103:1 › W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists privately and stays exact (965ms)
+  ✓  3 [webkit-mobile] › tests/e2e/purchase-returns.spec.mjs:667:1 › PR098 / PR101 / PR103: a private trip plan keeps unknown route eligibility visible and opens one package in Return Mode (1.2s)
+  ✓  4 [webkit-mobile] › tests/e2e/wallet-bonuses.spec.ts:239:1 › W-T-R067/R068/R071/R075 — owner reviews an existing refund without changing its purchase or amount (663ms)
+  ✓  2 [webkit-mobile] › tests/e2e/wallet-closure.spec.mjs:175:1 › CX013 / PR139: closed-card refund stays unresolved and owner can persist issuer follow-up history (2.3s)
+
+  4 passed (4.0s)
