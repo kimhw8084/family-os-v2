@@ -39,7 +39,11 @@
     {
       "id": "household-auth-and-sharing",
       "status": "LOCAL_WORK",
-      "evidence": [],
+      "evidence": [
+        "tests/platform/authz-household.test.mjs",
+        "tests/e2e/household-admin.spec.ts",
+        "evidence/logs/p3-household-admin-e2e.log"
+      ],
       "ownerRequired": [
         "create owner and invited household accounts",
         "verify real scopes"
@@ -48,7 +52,15 @@
     {
       "id": "wallet-core",
       "status": "LOCAL_WORK",
-      "evidence": [],
+      "evidence": [
+        "tests/wallet/persistence.test.mjs",
+        "tests/wallet/benefit-workflow.test.mjs",
+        "tests/wallet/bonus-workflow.test.mjs",
+        "tests/wallet/eligibility-renewal-workflow.test.mjs",
+        "evidence/logs/p4-eligibility-integrated-e2e.log",
+        "evidence/logs/p15-wallet-bonuses-e2e.log",
+        "evidence/logs/p19-benefit-reversal-e2e-all-profiles.log"
+      ],
       "ownerRequired": [
         "enter and confirm actual held-card data"
       ]
@@ -59,7 +71,10 @@
       "evidence": [
         "tests/platform/gmail-oauth.test.mjs",
         "tests/platform/plaid-transactions.test.mjs",
-        "evidence/implementation/amazon-email-return-dates/qualification.md"
+        "evidence/implementation/amazon-email-return-dates/four-profile-e2e.log",
+        "evidence/implementation/amazon-email-return-dates/importer-tests.log",
+        "evidence/logs/gmail-amazon-e2e-20261202.log",
+        "evidence/logs/amazon-gmail-worker-unit-20261202.log"
       ],
       "ownerRequired": [
         "register a sustainable, policy-compliant read-only mailbox OAuth app and authorize the account holder",
@@ -70,7 +85,15 @@
     {
       "id": "purchase-return-refund-flow",
       "status": "LOCAL_WORK",
-      "evidence": [],
+      "evidence": [
+        "tests/purchases/repository.test.mjs",
+        "tests/purchases/returns-trips.test.mjs",
+        "tests/purchases/refund-wallet-effects.test.mjs",
+        "tests/e2e/purchase-returns.spec.mjs",
+        "evidence/logs/p3-purchase-return-e2e.log",
+        "evidence/logs/p10-purchase-deadline-review-e2e.log",
+        "evidence/logs/p20-cx038-e2e-all-profiles.log"
+      ],
       "ownerRequired": [
         "review actual imported order and genuine return artifact"
       ]
@@ -78,7 +101,12 @@
     {
       "id": "physical-pwa-and-notifications",
       "status": "OWNER_SETUP_REQUIRED",
-      "evidence": [],
+      "evidence": [
+        "tests/platform/push-notifications.test.mjs",
+        "tests/e2e/push-settings.spec.ts",
+        "evidence/implementation/notifications/e2e.log",
+        "evidence/implementation/notifications/unit.log"
+      ],
       "ownerRequired": [
         "install on actual iPhone and Android",
         "confirm real notification delivery"
@@ -87,7 +115,12 @@
     {
       "id": "security-and-release-audit",
       "status": "LOCAL_WORK",
-      "evidence": [],
+      "evidence": [
+        "evidence/implementation/deployment/release-check-2026-12-03.log",
+        "tests/platform/authz-household.test.mjs",
+        "tests/platform/backup-restore.test.mjs",
+        "tests/platform/artifacts.test.mjs"
+      ],
       "ownerRequired": []
     }
   ],
