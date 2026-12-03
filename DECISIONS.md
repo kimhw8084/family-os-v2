@@ -782,7 +782,7 @@
 
 ## ADR-092: Supervise the private macOS runtime with an owner-scoped LaunchAgent
 
-- Status: implemented; local safety tests passed; owner-host installation and restart observation remain open.
+- Status: implemented; local safety tests and a synthetic owner-host install/restart/removal drill passed. Household service configuration remains open.
 - Decision: provide an opt-in per-user LaunchAgent that starts the existing private web-and-worker launcher at login and uses launchd restart behavior after process failure. Require a clean stable `main` checkout, Node 26.13+, a built app, and an owner-only environment file. The plist stores only the environment-file path and constrained `PATH`; credentials remain in the private file. Installation requires both the login endpoint and encrypted worker heartbeat. Removal unloads and waits for the runtime lock to clear, and leaves records, keys, and backups untouched.
 - Limits: this does not run while the host sleeps or before user login, establish HTTPS, configure Tailscale, or qualify a physical device or real alert.
-- Evidence: `packages/platform/deploy/macos-launch-agent.mjs`, `tools/manage-launch-agent.mjs`, `scripts/manage-launch-agent.sh`, and `tests/platform/macos-launch-agent.test.mjs`; test log `evidence/implementation/deployment/macos-launch-agent.log`.
+- Evidence: `packages/platform/deploy/macos-launch-agent.mjs`, `tools/manage-launch-agent.mjs`, `scripts/manage-launch-agent.sh`, and `tests/platform/macos-launch-agent.test.mjs`; host drill `evidence/implementation/deployment/owner-host-launchagent-smoke-2026-12-03.log`.

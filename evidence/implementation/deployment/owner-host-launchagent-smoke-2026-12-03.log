@@ -1,0 +1,12 @@
+Owner-host supervised runtime and recovery smoke
+Date: 2026-12-03
+Release: GitHub main bea284fdee63f358bc479a748da0e7771a759d37, clean stable checkout; Node 26.13.0.
+Network boundary: service bound only to 127.0.0.1; no Tailscale Serve/Funnel or public endpoint was configured.
+Data: disposable empty database, generated synthetic keys and auth secret. No owner account, financial records, mailbox, merchant data, or real credentials.
+- LaunchAgent install succeeded and waited for login HTTP 200 plus an independently readable healthy worker heartbeat in the encrypted SQLite database.
+- Terminated the worker with SIGTERM. The supervised web+worker pair restarted; a new worker heartbeat was healthy and the login endpoint returned HTTP 200.
+- Removed the LaunchAgent. Confirmed its plist and service lock were absent; no worker process remained.
+- Created an encrypted backup (3 files; payload-smoke and database-smoke keys); backup SHA-256: 814b5503b756c45cabf65a7efba2de67b268f6a3e29832630f22641e5878adfd.
+- Restored to a new directory. Restore verified all file checksums and artifact inventory; the restored encrypted database opened, SQLite integrity returned ok, and foreign-key violations were zero.
+- Owner-only file modes were 0600 for environment, passphrase, and backup. Temporary synthetic environment, keys, source database, backup, and restored copy were deleted after verification.
+Qualification limit: actual process supervision and empty-database recovery were tested on the host, but no service remains installed or running. Private HTTPS, owner source authorization/coverage, household records, physical PWA, real push delivery, and recovery of owner records/artifacts remain unverified. This does not permit controlled family use.
