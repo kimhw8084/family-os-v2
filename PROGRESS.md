@@ -62,3 +62,7 @@ The checked public main and active worktree have separate audit records and dist
 ## Private startup/recovery guard — 2026-12-02
 
 The launcher now checks bind and port settings before taking its private service lock and installs cleanup immediately after lock creation. The focused synthetic launcher, backup/restore and Tailscale helper tests pass 8/8 with no skips; shell syntax checks pass. No deployment, real HTTPS route, or release qualification is established. Evidence: evidence/implementation/private-launcher-recovery-2026-12-02.md and evidence/logs/private-launcher-recovery-20261202.log.
+
+## Active-checkout verification — 2026-12-02
+
+This verification applies to the active development checkout based at `c8737c1731c47a73015aade8d3cda986fc79d986`; its uncommitted feature code is not present on this public `main` snapshot. The full synthetic unit suite passes 407/407; TypeScript and production build pass; immutable bundle and 971-ID release-scope checks pass; production dependency audit reports zero vulnerabilities; Gitleaks reports no findings in source/config/test/docs artifacts or fresh logs after excluding archived synthetic logs and dependency installs. Gmail/Amazon automation has 99 focused passing unit assertions and 28 rendered E2E executions across Chromium/WebKit desktop/mobile. See `evidence/implementation/active-checkout-verification-2026-12-02.md` and the linked logs. No real source or household qualification is established.

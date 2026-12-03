@@ -50,3 +50,7 @@ Neither public main nor the active worktree is ready for household use. Real-sou
 ## Private deployment and recovery remains unqualified — 2026-12-02
 
 Tailscale is not installed in the current environment, and no private HTTPS route, persistent host, household device, delivered alert, or witnessed restore has been exercised. The new launcher and synthetic backup tests reduce local startup risk but do not pass R1 deployment/recovery gates.
+
+## Active-checkout audit and live blockers — 2026-12-02
+
+Fresh exact audit on the active development checkout remains blocked: R1 has 209/794 `IMPLEMENTED_UNVERIFIED`, 585 `NOT_STARTED`, six open gates, 801 failures, no release commit; full scope has 213/971 unverified, 758 not started, zero engineering passes, 981 failures. Live status is blocked. All new verification used synthetic fixtures and the active feature code is not yet on public `main`. Gmail/Outlook/Plaid/Amazon/issuer/merchant source authorization and reconciliation, private deployment, physical devices, delivered alerts, witnessed restore, and seven-day operation remain outstanding.

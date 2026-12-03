@@ -47,3 +47,10 @@ No live credentials, household data, device screenshots or private source artifa
 ## Private launcher/recovery delta — 2026-12-02
 
 Fixed bind/port validation order in the private start script so rejected configuration cannot acquire a long-lived service lock. Eight focused synthetic launcher, encrypted backup/restore and Tailscale-helper tests pass with zero skips; shell syntax checks pass. This does not install Tailscale, configure a real private HTTPS route, change requirement counts, or qualify household deployment/recovery. Evidence: evidence/implementation/private-launcher-recovery-2026-12-02.md and evidence/logs/private-launcher-recovery-20261202.log.
+
+
+## Active-checkout verification snapshot — 2026-12-02
+
+The new test/build artifacts in this snapshot were produced against the local development tree at base `c8737c1731c47a73015aade8d3cda986fc79d986`, whose uncommitted application changes are **not included** on public `main`. Full unit suite: 407 passed, zero failed/skipped. Focused Gmail/Amazon/worker suite: 99 passed, zero failed/skipped. Rendered Gmail/source coverage E2E: seven cases passed on each Chromium/WebKit desktop/mobile profile, 28 total, zero failed/skipped. Typecheck, production build, 638-wallet/971-total bundle integrity, 971-ID R1/R2/R3 mapping, and `npm audit --omit=dev` (zero vulnerabilities) pass in that active tree. Gitleaks found no secrets in 601 source/config/test/documentation artifacts or the six fresh logs. Logs and scope boundaries are in `evidence/implementation/active-checkout-verification-2026-12-02.md`.
+
+Fresh active-tree exact audit remains blocked: R1 209 `IMPLEMENTED_UNVERIFIED` / 585 `NOT_STARTED`, 801 failures and six open gates; full scope 213 unverified / 758 not started, zero engineering passes, 981 failures, no release commit, live blocked. The local UI and automation fixtures are synthetic; there is no owner-authorized mailbox, source coverage, deployment, physical phone, delivered alert, witnessed restore, or seven-day household observation. This evidence does not qualify household use.
