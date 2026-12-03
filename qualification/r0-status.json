@@ -56,10 +56,14 @@
     {
       "id": "authorized-email-and-amazon-coverage",
       "status": "OWNER_SETUP_REQUIRED",
-      "evidence": [],
+      "evidence": [
+        "tests/platform/gmail-oauth.test.mjs",
+        "tests/platform/plaid-transactions.test.mjs",
+        "evidence/implementation/amazon-email-return-dates/qualification.md"
+      ],
       "ownerRequired": [
-        "register OAuth app",
-        "authorize mailbox",
+        "register a sustainable, policy-compliant read-only mailbox OAuth app and authorize the account holder",
+        "if using Plaid Transactions, confirm the free Trial and remaining 10-item allowance; do not upgrade",
         "reconcile Amazon history and gaps"
       ]
     },
