@@ -1,12 +1,18 @@
 # Family OS v2 progress
 
-Last updated: 2026-12-02 (America/Chicago)
+Last updated: 2026-12-03 (America/Chicago)
 
-## Active delivery target — R0 private household release — 2026-12-02
+## Active delivery target — R0 private household release — 2026-12-03
 
 - The active goal is now the finite initial R0 controlled-use release in `qualification/R0-ACCEPTANCE.md`; it is not gated on finishing R1–R3. Original 971-ID scope, the 638 immutable wallet controls, and original release verifiers remain preserved for later work. The previous root instructions and hashes were archived under `evidence/specification/archive/` before updating active instructions.
 - Current R0 state is `NOT_READY` in `qualification/r0-status.json`. The owner-controlled production host, provider authorization, physical devices, live notification delivery, and witnessed owner-host recovery have not been qualified. This checkout has no Tailscale CLI; no live route is configured.
 - This reset changes release priority only. Existing synthetic evidence remains useful engineering evidence but is not evidence of real household coverage or permission to enter live data. Next work: complete locally possible private deployment supervision and focused R0 regression, then issue one consolidated owner setup/authorization checklist.
+
+## R0 owner handoff checkpoint — 2026-12-03
+
+- Exact GitHub `main` release checks at `963ca5579baa9504e7791c256ab0e3b3eafb7bbd` passed auth schema, strict typecheck, production build, bundle validation, and 9 focused platform tests with zero skips. R0 desktop/mobile navigation E2E passed 4/4 in Chromium and WebKit; all source and household fixtures were synthetic.
+- On the owner Mac, the loopback-only LaunchAgent and web/worker restart were exercised with an empty synthetic encrypted database; backup and restore integrity passed. The service and test data were removed. No production service, private URL, household data, OAuth source, Plaid Item, physical phone, or live alert is configured.
+- The finite R0 ledger remains `NOT_READY`; `controlledUseAllowed` is false. The single consolidated owner authorization and device/recovery checklist is `qualification/R0-OWNER-ONBOARDING.md`. Live mailbox/card coverage, physical PWA and notification checks, and restore of real owner records remain required before controlled use.
 
 ## Current checkpoint — dashboard availability and wallet interaction matrix — 2026-12-02
 

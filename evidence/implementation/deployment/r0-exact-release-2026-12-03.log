@@ -1,0 +1,13 @@
+R0 exact-main local release verification
+Date: 2026-12-03
+Current release: 963ca5579baa9504e7791c256ab0e3b3eafb7bbd; GitHub main matched before the check. The stable main checkout is clean. Later commits since application code commit bea284fdee63f358bc479a748da0e7771a759d37 changed only qualification/status documents and evidence.
+Runtime: Node 26.13.0.
+- npm ci: pinned dependencies installed; 0 vulnerabilities reported by npm.
+- npm run auth:schema: PASS.
+- npm run typecheck: PASS.
+- npm run build: PASS on the exact current main checkout.
+- python3 tools/check_bundle.py: PASS; all 638 wallet IDs, 971 requirement/test rows, frozen checksums, traceability, 45 screen contracts, and root manifest retained.
+- node --test tests/platform/macos-launch-agent.test.mjs tests/platform/navigation-release-scope.test.mjs tests/platform/private-launcher.test.mjs: 9 passed, zero failed, zero skipped.
+- R0 navigation E2E: Chromium/WebKit desktop and mobile, 4/4 passed; captured renders were inspected locally. The public status index links the core synthetic household, wallet, email/Amazon, return/refund, and safety E2E records.
+- Owner-host synthetic LaunchAgent restart plus encrypted backup/restore drill: passed; service, keys, empty test database, backup, and restored copy were removed after verification.
+Qualification: this establishes local engineering/build and synthetic workflow checks only. No household mailbox, Plaid Item, real cards, Amazon coverage, genuine household QR/label, physical phone, notification delivery, private HTTPS origin, or restore of family records was qualified. R0 remains NOT_READY and controlledUseAllowed remains false.
