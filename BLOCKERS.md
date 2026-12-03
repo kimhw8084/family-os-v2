@@ -46,3 +46,7 @@ R1 remains blocked at 210/794 IMPLEMENTED_UNVERIFIED, 584 NOT_STARTED, six open 
 ## Current verified blockers — 2026-12-02
 
 Neither public main nor the active worktree is ready for household use. Real-source authorization/coverage, private HTTPS deployment, malware scanning for retained attachments, worker supervision, real phone installation and push delivery, encrypted restore/rollback observation, complete family purchase-sharing behavior, and seven-day operation remain unqualified. The exact public and active verifier outcomes are in `evidence/implementation/current-status-2026-12-02.md`; no live data is in Git.
+
+## Private deployment and recovery remains unqualified — 2026-12-02
+
+Tailscale is not installed in the current environment, and no private HTTPS route, persistent host, household device, delivered alert, or witnessed restore has been exercised. The new launcher and synthetic backup tests reduce local startup risk but do not pass R1 deployment/recovery gates.

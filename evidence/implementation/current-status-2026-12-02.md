@@ -43,3 +43,7 @@ rtk proxy node tools/verify-release.mjs
 ```
 
 No live credentials, household data, device screenshots or private source artifacts are included in this snapshot.
+
+## Private launcher/recovery delta — 2026-12-02
+
+Fixed bind/port validation order in the private start script so rejected configuration cannot acquire a long-lived service lock. Eight focused synthetic launcher, encrypted backup/restore and Tailscale-helper tests pass with zero skips; shell syntax checks pass. This does not install Tailscale, configure a real private HTTPS route, change requirement counts, or qualify household deployment/recovery. Evidence: evidence/implementation/private-launcher-recovery-2026-12-02.md and evidence/logs/private-launcher-recovery-20261202.log.

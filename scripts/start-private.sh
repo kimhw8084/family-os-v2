@@ -23,11 +23,14 @@ if [[ -z "${FAMILY_OS_KEY_DIRECTORY:-}" || "$FAMILY_OS_KEY_DIRECTORY" != /* || "
 fi
 node "$REPO_ROOT/tools/ensure-private-directory.mjs" "$FAMILY_OS_KEY_DIRECTORY"
 
-LOCK_DIR="$FAMILY_OS_DATA_DIR/.family-os-running.lock"
-if ! mkdir -m 700 "$LOCK_DIR" 2>/dev/null; then
-  printf '%s\n' 'A Family OS service lock already exists; verify no service is running before clearing a stale lock.' >&2
-  exit 1
+BIND_HOST="${FAMILY_OS_BIND_HOST:-127.0.0.1}"
+PORT="${FAMILY_OS_PORT:-3000}"
+node "$REPO_ROOT/tools/validate-private-bind.mjs" "$BIND_HOST"
+if [[ ! "$PORT" =~ ^[0-9]{1,5}$ ]] || (( PORT < 1 || PORT > 65535 )); then
+  printf '%s\n' 'FAMILY_OS_PORT must be a valid TCP port.' >&2
+  exit 2
 fi
+LOCK_DIR="$FAMILY_OS_DATA_DIR/.family-os-running.lock"
 WEB_PID=''
 WORKER_PID=''
 STOPPING=0
@@ -43,20 +46,16 @@ cleanup() {
   rm -f "$LOCK_DIR/pid"
   rmdir "$LOCK_DIR" 2>/dev/null || true
 }
-trap cleanup EXIT INT TERM
 
+if ! mkdir -m 700 "$LOCK_DIR" 2>/dev/null; then
+  printf '%s\n' 'A Family OS service lock already exists; verify no service is running before clearing a stale lock.' >&2
+  exit 1
+fi
+trap cleanup EXIT INT TERM
 printf '%s\n' "$$" > "$LOCK_DIR/pid"
 chmod 600 "$LOCK_DIR/pid"
 export FAMILY_OS_PRIVATE_RUNTIME=1
 export FAMILY_OS_RUNTIME_LOCK_DIR="$LOCK_DIR"
-
-BIND_HOST="${FAMILY_OS_BIND_HOST:-127.0.0.1}"
-PORT="${FAMILY_OS_PORT:-3000}"
-node "$REPO_ROOT/tools/validate-private-bind.mjs" "$BIND_HOST"
-if [[ ! "$PORT" =~ ^[0-9]{1,5}$ ]] || (( PORT < 1 || PORT > 65535 )); then
-  printf '%s\n' 'FAMILY_OS_PORT must be a valid TCP port.' >&2
-  exit 2
-fi
 
 cd "$REPO_ROOT"
 NEXT_TELEMETRY_DISABLED=1 node node_modules/next/dist/bin/next start apps/web --hostname "$BIND_HOST" --port "$PORT" &

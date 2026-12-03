@@ -58,3 +58,7 @@ After recording CX039 as partial engineering evidence, the scoped R1 verifier re
 ## Current status snapshot — 2026-12-02
 
 The checked public main and active worktree have separate audit records and distinct ledger counts. Public main is R1 BLOCKED (210/794 IMPLEMENTED_UNVERIFIED, 584 NOT_STARTED, 801 failures) and full-scope BLOCKED (214/971 unverified, 757 not started, zero passes, 982 failures). The active worktree is R1 BLOCKED (209/794, 585 not started, 801 failures) and full-scope BLOCKED (213/971, 758 not started, zero passes, 981 failures). The full 971-ID scope and bundle check remain intact. See `evidence/implementation/current-status-2026-12-02.md` and the four hash-recorded audit logs listed there.
+
+## Private startup/recovery guard — 2026-12-02
+
+The launcher now checks bind and port settings before taking its private service lock and installs cleanup immediately after lock creation. The focused synthetic launcher, backup/restore and Tailscale helper tests pass 8/8 with no skips; shell syntax checks pass. No deployment, real HTTPS route, or release qualification is established. Evidence: evidence/implementation/private-launcher-recovery-2026-12-02.md and evidence/logs/private-launcher-recovery-20261202.log.
