@@ -54,3 +54,13 @@ Tailscale is not installed in the current environment, and no private HTTPS rout
 ## Active-checkout audit and live blockers — 2026-12-02
 
 Fresh exact audit on the active development checkout remains blocked: R1 has 209/794 `IMPLEMENTED_UNVERIFIED`, 585 `NOT_STARTED`, six open gates, 801 failures, no release commit; full scope has 213/971 unverified, 758 not started, zero engineering passes, 981 failures. Live status is blocked. All new verification used synthetic fixtures and the active feature code is not yet on public `main`. Gmail/Outlook/Plaid/Amazon/issuer/merchant source authorization and reconciliation, private deployment, physical devices, delivered alerts, witnessed restore, and seven-day operation remain outstanding.
+
+
+## PL021 remains unverified — 2026-12-02
+
+The public synthetic regression covers same-process same-version owner writes and grant revocation. It does not verify multi-process or physical-device races, the browser family-sharing flow, live household operation, or any release gate. Current exact audit remains blocked; source coverage, private deployment, devices, delivered alerts, observed restore and seven-day operation remain open.
+
+
+## Public-main exact qualification after PL021 — 2026-12-02
+
+Public main is still blocked: R1 211/794 IMPLEMENTED_UNVERIFIED, 583 NOT_STARTED, 801 failures, six open gates, no release commit; full scope 215/971 unverified, 756 not started, zero engineering passes, 982 failures. Live qualification remains blocked. Real source authorization/coverage, private deployment, phone installation, alert delivery, observed recovery, and seven-day household operation remain outstanding.

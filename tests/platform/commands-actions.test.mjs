@@ -4,6 +4,7 @@ import { fixture, NOW } from './helpers.mjs';
 import { registerEntity, getScopedEntity, ConflictError, NotFoundError } from '../../packages/platform/authz/index.mjs';
 import { applyVersionedCommand } from '../../packages/platform/commands/index.mjs';
 import { createAction, getAction, transitionAction } from '../../packages/platform/actions/index.mjs';
+import { acceptInvite, issueInvite } from '../../packages/platform/household/index.mjs';
 
 test('PL025, PL027, PL076: optimistic commands commit event, audit and replay receipt atomically', () => {
   const { db, principal, close } = fixture();
@@ -64,6 +65,71 @@ test('PL009, PL018, PL019, PL020, PL021, PL022: shared action metadata does not 
     assert.equal(getAction(db, owner, created.actionId).subjectRef, 'purchase-private-source-01');
     assert.equal(getAction(db, member, created.actionId).subjectRef, null);
     assert.equal(db.prepare('SELECT COUNT(*) AS count FROM action_transitions WHERE action_id = ?').get(created.actionId).count, 4);
+  } finally { close(); }
+});
+
+test('PL021 / PL022: competing same-version owner reassignment rejects stale writes and revokes the prior claim', async () => {
+  const { db, principal, close } = fixture();
+  try {
+    const owner = principal();
+    const firstAssignee = principal('user_member_001');
+    const administrator = principal('user_admin_001');
+    const expiresAt = new Date(Date.parse(NOW) + 86_400_000).toISOString();
+    const invite = issueInvite(db, owner, { intendedUserId: 'user_member_002', role: 'member', expiresAt, now: NOW });
+    acceptInvite(db, { token: invite.token, userId: 'user_member_002', now: NOW });
+    const secondMember = principal('user_member_002');
+
+    registerEntity(db, owner, { entityRef: 'purchase-shared-action-source-01', moduleId: 'purchases', entityType: 'purchase', now: NOW });
+    const action = createAction(db, owner, {
+      subjectRef: 'purchase-shared-action-source-01', obligationKey: 'household-return-assign-01', kind: 'purchases.return_decision',
+      assigneeUserId: firstAssignee.userId, confirmedShareTask: true, label: 'Review return timing', now: NOW,
+    });
+    const accepted = transitionAction(db, firstAssignee, action.actionId, {
+      expectedVersion: action.version, clientActionId: 'accept-assigned-task-01', command: 'accept', now: NOW,
+    });
+    assert.equal(accepted.state, 'acknowledged');
+
+    const candidates = [
+      { assigneeUserId: administrator.userId, clientActionId: 'reassign-to-admin-01' },
+      { assigneeUserId: secondMember.userId, clientActionId: 'reassign-to-member-01' },
+    ];
+    const writes = await Promise.allSettled(candidates.map((candidate) => Promise.resolve().then(() => transitionAction(db, owner, action.actionId, {
+      expectedVersion: accepted.version, clientActionId: candidate.clientActionId, command: 'delegate',
+      assigneeUserId: candidate.assigneeUserId, confirmedShareTask: true, now: NOW,
+    }))));
+    const winnerIndex = writes.findIndex((write) => write.status === 'fulfilled');
+    const loserIndex = winnerIndex === 0 ? 1 : 0;
+    assert.notEqual(winnerIndex, -1, 'one explicit owner reassignment commits');
+    assert.equal(writes[loserIndex].status, 'rejected', 'the stale competing reassignment is rejected');
+    assert.ok(writes[loserIndex].reason instanceof ConflictError);
+
+    const winnerId = candidates[winnerIndex].assigneeUserId;
+    const loserId = candidates[loserIndex].assigneeUserId;
+    const current = getAction(db, owner, action.actionId);
+    assert.equal(current.version, accepted.version + 1);
+    assert.equal(current.assigneeUserId, winnerId);
+    const assignments = db.prepare('SELECT from_user_id, to_user_id, assigned_by_user_id, reason_code, acknowledged_at FROM action_assignments WHERE action_id = ? ORDER BY rowid')
+      .all(action.actionId);
+    assert.equal(assignments.length, 2, 'only creation and the winning reassignment are retained');
+    assert.deepEqual(assignments.map(({ from_user_id, to_user_id, reason_code }) => ({ from_user_id, to_user_id, reason_code })), [
+      { from_user_id: null, to_user_id: firstAssignee.userId, reason_code: 'created' },
+      { from_user_id: firstAssignee.userId, to_user_id: winnerId, reason_code: 'delegated' },
+    ]);
+    assert.equal(assignments[0].acknowledged_at, NOW, 'the previous claim acknowledgement remains in assignment history');
+    assert.equal(assignments[1].assigned_by_user_id, owner.userId);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM action_transitions WHERE action_id = ?').get(action.actionId).count, 3);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM event_outbox WHERE subject_ref = ? AND event_type = 'action.changed'").get(action.actionId).count, 3);
+
+    assert.throws(() => getScopedEntity(db, firstAssignee, action.actionId), NotFoundError, 'the former assignee loses record access after reassignment');
+    assert.throws(() => getScopedEntity(db, principal(loserId), action.actionId), NotFoundError, 'the losing device receives no record grant');
+    assert.doesNotThrow(() => getScopedEntity(db, principal(winnerId), action.actionId), 'only the winning assignee receives metadata access');
+    const replay = transitionAction(db, owner, action.actionId, {
+      expectedVersion: accepted.version, clientActionId: candidates[winnerIndex].clientActionId, command: 'delegate',
+      assigneeUserId: winnerId, confirmedShareTask: true, now: NOW,
+    });
+    assert.equal(replay.replayed, true);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM action_assignments WHERE action_id = ?').get(action.actionId).count, 2,
+      'replaying the winner does not append another assignment');
   } finally { close(); }
 });
 

@@ -65,4 +65,19 @@ The launcher now checks bind and port settings before taking its private service
 
 ## Active-checkout verification — 2026-12-02
 
-This verification applies to the active development checkout based at `c8737c1731c47a73015aade8d3cda986fc79d986`; its uncommitted feature code is not present on this public `main` snapshot. The full synthetic unit suite passes 407/407; TypeScript and production build pass; immutable bundle and 971-ID release-scope checks pass; production dependency audit reports zero vulnerabilities; Gitleaks reports no findings in source/config/test/docs artifacts or fresh logs after excluding archived synthetic logs and dependency installs. Gmail/Amazon automation has 99 focused passing unit assertions and 28 rendered E2E executions across Chromium/WebKit desktop/mobile. See `evidence/implementation/active-checkout-verification-2026-12-02.md` and the linked logs. No real source or household qualification is established.
+This verification applies to the active development checkout based at `c8737c1731c47a73015aade8d3cda986fc79d986`; its uncommitted feature code is not present on this public `main` snapshot. The full synthetic unit suite passes 408/408; TypeScript and production build pass; immutable bundle and 971-ID release-scope checks pass; production dependency audit reports zero vulnerabilities; Gitleaks reports no findings in source/config/test/docs artifacts or fresh logs after excluding archived synthetic logs and dependency installs. Gmail/Amazon automation has 99 focused passing unit assertions and 28 rendered E2E executions across Chromium/WebKit desktop/mobile. See `evidence/implementation/active-checkout-verification-2026-12-02.md` and the linked logs. No real source or household qualification is established.
+
+
+## PL021 assignment guard — 2026-12-02
+
+Added a direct ID-level regression for an acknowledged task: one explicit owner reassignment wins when two writes use the same version, the stale write conflicts, the prior assignee grant is revoked, the winner receives access, and replay adds no duplicate history. The test passes 4/4 with zero skips on public main. PL021 is IMPLEMENTED_UNVERIFIED, not qualified. Evidence: evidence/implementation/platform/action-assignment-concurrency-2026-12-02.md and evidence/logs/action-assignment-concurrency-20261202-public.log.
+
+
+## PL021 exact-audit checkpoint — 2026-12-02
+
+Public main: 215/971 IMPLEMENTED_UNVERIFIED, 756 NOT_STARTED, zero engineering passes; R1 is 211/794 unverified and 583 not started. R1 verifier reports 801 failures, six open gates and no release commit; the full verifier reports 982 failures and no release commit. The PL021 action test is in public main, but it does not pass a release gate. The broader active development code remains separate. Logs: evidence/logs/pl021-public-r1-audit-20261202.log and evidence/logs/pl021-public-full-audit-20261202.log.
+
+
+## Public evidence path cleanup — 2026-12-02
+
+Before this update, the publishable CX039 ledger command contained a workstation-specific Node executable path from its prior test record. It is now represented as a portable node command; the test result and source commit reference remain unchanged. The pre-push scan now covers this corrected ledger row.
