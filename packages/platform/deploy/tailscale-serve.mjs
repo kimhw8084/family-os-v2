@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { isDeepStrictEqual } from 'node:util';
 
 const TAILSCALE_MINIMUM = [1, 52, 0];
 
@@ -36,6 +37,43 @@ function hasRoutes(value) {
   });
 }
 
+function listenerPort(key) {
+  const match = /(?:^|:)(\d+)$/.exec(String(key));
+  return match ? Number(match[1]) : null;
+}
+
+function hasListenerOnPort(status, port) {
+  return ['Web', 'TCP', 'Services', 'web', 'tcp', 'services'].some((key) => {
+    const listeners = status?.[key];
+    return listeners && typeof listeners === 'object' && Object.keys(listeners).some((listener) => listenerPort(listener) === port);
+  });
+}
+
+function hasPublicFunnelRoutes(value) {
+  if (!value || typeof value !== 'object') return true;
+  if (Array.isArray(value)) return value.some(hasPublicFunnelRoutes);
+  return Object.entries(value).some(([key, item]) => {
+    if (['AllowFunnel', 'allowFunnel'].includes(key)) return hasRoutes(item);
+    // Funnel status also lists tailnet-only Serve listeners. Those do not make
+    // a service public; only an explicit AllowFunnel route does.
+    if (['Web', 'TCP', 'Services', 'web', 'tcp', 'services'].includes(key)) return false;
+    // Unknown nonempty fields may describe a future public listener; fail closed.
+    return hasRoutes(item);
+  });
+}
+
+function withoutPort(status, port) {
+  const result = structuredClone(status);
+  for (const key of ['Web', 'TCP', 'Services', 'web', 'tcp', 'services']) {
+    const listeners = result?.[key];
+    if (!listeners || typeof listeners !== 'object') continue;
+    for (const listener of Object.keys(listeners)) {
+      if (listenerPort(listener) === port) delete listeners[listener];
+    }
+  }
+  return result;
+}
+
 function hostFromOrigin(origin) {
   let parsed;
   try { parsed = new URL(origin); }
@@ -67,9 +105,10 @@ function validateLocalSettings({ origin, port, bindHost }) {
 
 function servesExpectedLoopback(status, host, port) {
   const web = status?.Web;
-  const expected = web?.[`${host}:443`];
+  const expected = web?.[`${host}:443`] ?? web?.['443'];
   const handlers = expected?.Handlers;
-  return Boolean(web && Object.keys(web).length === 1 && expected && handlers && Object.keys(handlers).length === 1 &&
+  const httpsListeners = Object.keys(web ?? {}).filter((listener) => listenerPort(listener) === 443);
+  return Boolean(web && httpsListeners.length === 1 && expected && handlers && Object.keys(handlers).length === 1 &&
     handlers['/']?.Proxy === `http://127.0.0.1:${port}`);
 }
 
@@ -88,9 +127,9 @@ export async function configurePrivateTailscaleServe({
   if (currentTailnetHost(network) !== expectedHost) throw new Error('FAMILY_OS_ORIGIN does not match this Tailscale node');
 
   const existingServe = parseJsonCommand(['serve', 'status', '--json'], runOptions);
-  if (hasRoutes(existingServe)) throw new Error('Existing Tailscale Serve routes were left unchanged; review them before configuring Family OS');
+  if (hasListenerOnPort(existingServe, 443)) throw new Error('Tailscale Serve already has a listener on HTTPS port 443; existing routes were left unchanged');
   const existingFunnel = parseJsonCommand(['funnel', 'status', '--json'], runOptions);
-  if (hasRoutes(existingFunnel)) throw new Error('Existing Tailscale Funnel routes were left unchanged; disable/review them before configuring Family OS');
+  if (hasPublicFunnelRoutes(existingFunnel)) throw new Error('An existing public Tailscale Funnel route was left unchanged; disable/review it before configuring Family OS');
 
   if (typeof fetchImpl !== 'function') throw new TypeError('A local HTTP check is required before configuring HTTPS');
   let localResponse;
@@ -103,12 +142,17 @@ export async function configurePrivateTailscaleServe({
 
   runTailscale(['serve', '--bg', '--https=443', `http://127.0.0.1:${port}`], runOptions);
   const activeServe = parseJsonCommand(['serve', 'status', '--json'], runOptions);
-  if (!servesExpectedLoopback(activeServe, expectedHost, port)) {
+  if (!servesExpectedLoopback(activeServe, expectedHost, port) ||
+      !isDeepStrictEqual(withoutPort(activeServe, 443), existingServe)) {
     throw new Error('Tailscale Serve did not report the expected loopback reverse proxy; inspect `tailscale serve status` before making further changes');
   }
   const activeFunnel = parseJsonCommand(['funnel', 'status', '--json'], runOptions);
-  if (hasRoutes(activeFunnel)) throw new Error('A public Funnel route appeared; review the Tailscale configuration immediately');
+  if (hasPublicFunnelRoutes(activeFunnel)) throw new Error('A public Funnel route appeared; review the Tailscale configuration immediately');
   return { origin, localTarget: `http://127.0.0.1:${port}`, mode: 'tailnet_only_https', publicFunnel: false };
 }
 
-export { hasRoutes as tailscaleStatusHasRoutes, hostFromOrigin as parseTailscaleServeOrigin };
+export {
+  hasRoutes as tailscaleStatusHasRoutes,
+  hasPublicFunnelRoutes as tailscaleStatusHasPublicFunnelRoutes,
+  hostFromOrigin as parseTailscaleServeOrigin,
+};
