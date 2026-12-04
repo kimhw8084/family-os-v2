@@ -2,6 +2,14 @@
 
 Last updated: 2026-12-03 (America/Chicago)
 
+## GitHub `main` synchronization — 2026-12-03
+
+- Pushed and verified the current private-release engineering checkpoint on public GitHub `main`: `b9d303753d00dc211f3f43e74ae73b6c327bc065` (`Record backup lifecycle requalification`). `git ls-remote` matched this exact SHA; the production checkout was clean and synchronized before this status record.
+- R0 remains `NOT_READY`; `controlledUseAllowed` is false. The latest local backup hardening has focused tests (39/39), a synthetic owner-host backup/restore smoke, and an independent backup-scope review. These results use disposable synthetic data and do not qualify a household deployment.
+- The remaining gates require the owner-controlled private HTTPS host/network, account-holder read-only mailbox authorization and Amazon history reconciliation, actual held-card/offer confirmation, install and notification tests on physical household phones, and review of a restored owner-data backup. See `qualification/R0-OWNER-ONBOARDING.md` for the single consolidated checklist.
+- The separate detached integration worktree has substantial uncommitted changes and no configured Git remote. It is not represented as released `main` code; it must pass preservation, privacy, build, and integration review before any of those changes are published.
+- No production service, owner record, source authorization, device, alert, or live household activity is configured. No live integration or controlled-use readiness is claimed.
+
 ## Active delivery target — R0 private household release — 2026-12-03
 
 - The active goal is now the finite initial R0 controlled-use release in `qualification/R0-ACCEPTANCE.md`; it is not gated on finishing R1–R3. Original 971-ID scope, the 638 immutable wallet controls, and original release verifiers remain preserved for later work. The previous root instructions and hashes were archived under `evidence/specification/archive/` before updating active instructions.
