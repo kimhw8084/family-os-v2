@@ -1,13 +1,13 @@
 Scheduled encrypted-backup host smoke
 Observed: 2026-12-03 America/Chicago; archive timestamp is UTC.
-Source: public main commit 917a07b05b5d513cff75b4458bcdf2372eeb25e7
+Source: public main commit f3c297d65f6bf779e4f9a8af8dc4bd827c1d0f40
+Host runtime: macOS, Node 26.13.0; app bound only to loopback.
 
 Host-level scheduler smoke: PASS
-Temporary encrypted APFS sparsebundle mounted as a separate filesystem; synthetic data and keys only.
-Service and backup LaunchAgents installed. Schedule removal during an active backup was refused without unloading the job. After verification and service recovery, schedule removal succeeded. Archive: family-os-20261204T021738Z.fosb, mode 0600.
-Backup job restored the archive to a temporary target, released its lock, and recorded healthy service recovery; the login route returned HTTP 200.
-Service LaunchAgent cleanup: PASS
-Temporary APFS test volume detach: PASS
+Temporary AES-256-encrypted APFS sparsebundle mounted as a separate filesystem; synthetic data and generated keys only.
+During an active backup, schedule install, schedule removal, service install and service removal each failed closed with the configuration-lock message. Both LaunchAgents remained registered.
+The backup completed with archive family-os-20261204T023530Z.fosb (mode 0600), restored into an isolated target, released the run/configuration locks, restarted the supervised app and worker, and recorded healthy recovery; `/login` returned HTTP 200.
+After verification and recovery, schedule removal succeeded. The service LaunchAgent was removed, the sparsebundle detached and the temporary data/key/restore tree deleted.
 
-No owner data, mailboxes, financial accounts, retailer accounts, physical devices, real notifications, Tailscale routes, or external merchant actions were used.
-Qualification limit: this synthetic sparsebundle is not an independent physical backup device; the owner must mount the actual encrypted volume and repeat the recovery review with household data during onboarding.
+No owner data, mailboxes, financial accounts, retailer accounts, physical devices, real notifications, Tailscale routes or external merchant actions were used.
+Qualification limit: the sparsebundle is not an independent physical backup device. The owner must mount the actual encrypted volume and repeat the recovery review with household records during onboarding.

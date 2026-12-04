@@ -242,7 +242,11 @@ test('scheduled orchestration holds the startup gate through snapshot verificati
       makeBackup: async ({ backupPath }) => { events.push('backup'); return { path: backupPath, bytes: 100, fileCount: 4 }; },
       verifyBackup: async () => { events.push('restore-verify'); },
       prune: () => { events.push('prune'); return 0; },
-      waitForService: async () => { events.push('service-healthy'); return true; },
+      waitForService: async () => {
+        events.push('service-healthy');
+        assert.throws(() => acquireBackupConfigurationLock(dataDirectory), (error) => error.code === 'backup_configuration_lock_active');
+        return true;
+      },
       log: (event) => events.push(event),
     });
     assert.match(result.path, /family-os-20261203T031500Z\.fosb$/);
@@ -250,6 +254,7 @@ test('scheduled orchestration holds the startup gate through snapshot verificati
       'backup_started', 'loaded', 'stop', 'service-stopped', 'backup', 'restore-verify', 'prune',
       'backup_verified', 'release', 'service-healthy', 'service_restarted',
     ]);
+    assert.equal(existsSync(join(dataDirectory, FAMILY_OS_BACKUP_CONFIGURATION_LOCK_NAME)), false);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 

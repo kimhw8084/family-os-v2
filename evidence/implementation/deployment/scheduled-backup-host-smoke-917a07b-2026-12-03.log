@@ -1,0 +1,13 @@
+Scheduled encrypted-backup host smoke
+Observed: 2026-12-03 America/Chicago; archive timestamp is UTC.
+Source: public main commit 917a07b05b5d513cff75b4458bcdf2372eeb25e7
+
+Host-level scheduler smoke: PASS
+Temporary encrypted APFS sparsebundle mounted as a separate filesystem; synthetic data and keys only.
+Service and backup LaunchAgents installed. Schedule removal during an active backup was refused without unloading the job. After verification and service recovery, schedule removal succeeded. Archive: family-os-20261204T021738Z.fosb, mode 0600.
+Backup job restored the archive to a temporary target, released its lock, and recorded healthy service recovery; the login route returned HTTP 200.
+Service LaunchAgent cleanup: PASS
+Temporary APFS test volume detach: PASS
+
+No owner data, mailboxes, financial accounts, retailer accounts, physical devices, real notifications, Tailscale routes, or external merchant actions were used.
+Qualification limit: this synthetic sparsebundle is not an independent physical backup device; the owner must mount the actual encrypted volume and repeat the recovery review with household data during onboarding.
