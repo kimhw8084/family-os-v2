@@ -23,6 +23,7 @@ test('T-R0-NAV-01: family navigation exposes core household workflows and hides 
     await activateControl(page, more, testInfo.project.name);
     navigation = page.getByRole('dialog', { name: 'More navigation' });
     await expect(navigation).toBeVisible();
+    await page.screenshot({ path: `evidence/screens/r0-navigation-menu-${testInfo.project.name}.png` });
   } else {
     navigation = page.getByRole('complementary', { name: 'Main navigation' });
     await expect(navigation).toBeVisible();

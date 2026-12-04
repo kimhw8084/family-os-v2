@@ -10,6 +10,12 @@ Last updated: 2026-12-03 (America/Chicago)
 - The separate detached integration worktree has substantial uncommitted changes and no configured Git remote. It is not represented as released `main` code; it must pass preservation, privacy, build, and integration review before any of those changes are published.
 - No production service, owner record, source authorization, device, alert, or live household activity is configured. No live integration or controlled-use readiness is claimed.
 
+## Rendered R0 navigation review — 2026-12-03
+
+- The current `main` navigation already filters to R0 workspace, wallet, purchase-return, and household routes. Review found the older `evidence/screenshots/overview-*.png` captures were stale and still showed deferred tools, so I captured fresh rendered desktop/mobile views and the open mobile “More” sheet. Deferred routes and their titles remain in the catalog for later release qualification.
+- The mobile sheet was opened by touch and closed with Escape; focus restoration is visible in the phone overview capture. Focused navigation scope tests pass 4/4, and the actual journey passes 4/4 across Chromium and WebKit desktop and phone emulation. Evidence: `evidence/screens/r0-navigation-*.png`, `evidence/screens/r0-navigation-menu-*.png`, and `evidence/logs/r0-navigation-focused-20261203.log`.
+- Strict typecheck, production build, and `python3 tools/check_bundle.py` pass; the build log is `evidence/logs/r0-navigation-build-20261203.log`. This slice updates evidence and mobile-menu capture coverage only; it does not change app behavior or the R0 gate (`NOT_READY`, `controlledUseAllowed=false`). The captures contain empty synthetic home data only.
+
 ## Active delivery target — R0 private household release — 2026-12-03
 
 - The active goal is now the finite initial R0 controlled-use release in `qualification/R0-ACCEPTANCE.md`; it is not gated on finishing R1–R3. Original 971-ID scope, the 638 immutable wallet controls, and original release verifiers remain preserved for later work. The previous root instructions and hashes were archived under `evidence/specification/archive/` before updating active instructions.
