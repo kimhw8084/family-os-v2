@@ -43,9 +43,22 @@ function listenerPort(key) {
 }
 
 function hasListenerOnPort(status, port) {
-  return ['Web', 'TCP', 'Services', 'web', 'tcp', 'services'].some((key) => {
+  const direct = ['Web', 'TCP', 'Services', 'web', 'tcp', 'services'].some((key) => {
     const listeners = status?.[key];
     return listeners && typeof listeners === 'object' && Object.keys(listeners).some((listener) => listenerPort(listener) === port);
+  });
+  const foreground = status?.Foreground ?? status?.foreground;
+  return direct || Boolean(foreground && typeof foreground === 'object' && Object.values(foreground).some((session) => hasListenerOnPort(session, port)));
+}
+
+function foregroundHasPublicFunnelRoutes(config) {
+  if (!config || typeof config !== 'object') return true;
+  if (Array.isArray(config)) return config.some(foregroundHasPublicFunnelRoutes);
+  return Object.entries(config).some(([key, item]) => {
+    if (['AllowFunnel', 'allowFunnel'].includes(key)) return hasRoutes(item);
+    if (['Web', 'TCP', 'Services', 'web', 'tcp', 'services'].includes(key)) return false;
+    // Nested foreground configs are not part of Tailscale's ServeConfig schema.
+    return hasRoutes(item);
   });
 }
 
@@ -54,6 +67,10 @@ function hasPublicFunnelRoutes(value) {
   if (Array.isArray(value)) return value.some(hasPublicFunnelRoutes);
   return Object.entries(value).some(([key, item]) => {
     if (['AllowFunnel', 'allowFunnel'].includes(key)) return hasRoutes(item);
+    if (['Foreground', 'foreground'].includes(key)) {
+      if (!item || typeof item !== 'object') return true;
+      return Object.values(item).some(foregroundHasPublicFunnelRoutes);
+    }
     // Funnel status also lists tailnet-only Serve listeners. Those do not make
     // a service public; only an explicit AllowFunnel route does.
     if (['Web', 'TCP', 'Services', 'web', 'tcp', 'services'].includes(key)) return false;

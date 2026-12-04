@@ -96,8 +96,22 @@ test('R1-Q2/Q6 Tailscale status helper treats an unparseable or active route as 
   assert.equal(tailscaleStatusHasRoutes({ UnknownRouteType: { destination: 'public' } }), true);
 });
 
-test('R0 Funnel qualification distinguishes tailnet-only Serve listings from explicit public exposure', () => {
+test('R0 Funnel qualification distinguishes tailnet-only Serve listings from explicit public exposure', async () => {
   assert.equal(tailscaleStatusHasPublicFunnelRoutes({ Web: { 'host.ts.net:8443': { Handlers: { '/': { Proxy: 'http://127.0.0.1:3000' } } } }, TCP: {}, AllowFunnel: {} }), false);
+  assert.equal(tailscaleStatusHasPublicFunnelRoutes({ Web: {}, AllowFunnel: {}, Foreground: { 'session-1': { Web: { 'host.ts.net:8443': { Handlers: { '/': { Proxy: 'http://127.0.0.1:3000' } } } }, AllowFunnel: {} } } }), false);
+  assert.equal(tailscaleStatusHasPublicFunnelRoutes({ Web: {}, AllowFunnel: {}, Foreground: { 'session-1': { Web: {}, AllowFunnel: { 'host.ts.net:8443': true } } } }), true);
   assert.equal(tailscaleStatusHasPublicFunnelRoutes({ Web: {}, AllowFunnel: { 'host.ts.net:8443': true } }), true);
   assert.equal(tailscaleStatusHasPublicFunnelRoutes(null), true);
+  const foregroundCollision = fakeTailnet({
+    serve: {
+      Web: {},
+      Foreground: {
+        'session-1': {
+          Web: { 'host.ts.net:443': { Handlers: { '/': { Proxy: 'http://127.0.0.1:9000' } } } },
+        },
+      },
+    },
+  });
+  await assert.rejects(configurePrivateTailscaleServe({ origin: 'https://family-os.host.tail1234.ts.net', port: 3000, spawn: foregroundCollision.spawn }), /listener on HTTPS port 443/);
+  assert.equal(foregroundCollision.configured(), false);
 });
