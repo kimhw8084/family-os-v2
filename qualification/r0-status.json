@@ -1,14 +1,17 @@
 {
   "scope": "R0 initial private controlled-use release",
   "status": "NOT_READY",
-  "updated": "2026-12-03",
+  "updated": "2026-12-04",
   "evidencePolicy": "No live qualification from synthetic fixtures or emulation. Each pass needs linked evidence.",
   "deferred": "Original 971-ID R1-R3 requirements and verifiers are preserved unchanged and are not R0 prerequisites.",
   "gates": [
     {
       "id": "private-deployment",
       "status": "OWNER_SETUP_REQUIRED",
-      "evidence": [],
+      "evidence": [
+        "evidence/implementation/deployment/r0-current-release-e0e895c-2026-12-03.md",
+        "tests/platform/tailscale-serve.test.mjs"
+      ],
       "ownerRequired": [
         "private host",
         "private HTTPS origin",
@@ -17,25 +20,27 @@
     },
     {
       "id": "persistent-runtime",
-      "status": "LOCAL_WORK",
+      "status": "OWNER_SETUP_REQUIRED",
       "evidence": [
         "evidence/implementation/deployment/macos-launch-agent.log",
         "evidence/implementation/deployment/owner-host-launchagent-smoke-2026-12-03.log"
       ],
       "ownerRequired": [
-        "enable the service with the household environment at the selected private origin"
+        "create owner-only private environment/data/key paths",
+        "install the service and verify worker heartbeat and restart on the owner configuration"
       ]
     },
     {
       "id": "encrypted-storage-and-recovery",
-      "status": "LOCAL_WORK",
+      "status": "OWNER_SETUP_REQUIRED",
       "evidence": [
         "evidence/implementation/deployment/owner-host-launchagent-smoke-2026-12-03.log",
         "evidence/implementation/deployment/scheduled-backup-focused-2026-12-03.log",
         "evidence/implementation/deployment/scheduled-backup-host-smoke-2026-12-03.log",
         "tests/platform/scheduled-backup.test.mjs",
         "tests/platform/macos-backup-agent.test.mjs",
-        "evidence/implementation/deployment/scheduled-backup-audit-2026-12-03.md"
+        "evidence/implementation/deployment/scheduled-backup-audit-2026-12-03.md",
+        "evidence/implementation/deployment/r0-backup-host-concurrency-002625b-2026-12-03.log"
       ],
       "ownerRequired": [
         "mount an owner-controlled separate encrypted backup volume",
@@ -45,20 +50,20 @@
     },
     {
       "id": "household-auth-and-sharing",
-      "status": "LOCAL_WORK",
+      "status": "OWNER_SETUP_REQUIRED",
       "evidence": [
         "tests/platform/authz-household.test.mjs",
         "tests/e2e/household-admin.spec.ts",
         "evidence/logs/p3-household-admin-e2e.log"
       ],
       "ownerRequired": [
-        "create owner and invited household accounts",
-        "verify real scopes"
+        "bootstrap the real owner and invite intended household members",
+        "verify actual sharing scopes and revocation"
       ]
     },
     {
       "id": "wallet-core",
-      "status": "LOCAL_WORK",
+      "status": "OWNER_SETUP_REQUIRED",
       "evidence": [
         "tests/wallet/persistence.test.mjs",
         "tests/wallet/benefit-workflow.test.mjs",
@@ -91,7 +96,7 @@
     },
     {
       "id": "purchase-return-refund-flow",
-      "status": "LOCAL_WORK",
+      "status": "OWNER_SETUP_REQUIRED",
       "evidence": [
         "tests/purchases/repository.test.mjs",
         "tests/purchases/returns-trips.test.mjs",
@@ -102,7 +107,8 @@
         "evidence/logs/p20-cx038-e2e-all-profiles.log"
       ],
       "ownerRequired": [
-        "review actual imported order and genuine return artifact"
+        "review actual imported item deadlines and genuine QR/labels",
+        "complete merchant return/drop-off externally and verify receipt, refund and wallet/bonus/closure effects"
       ]
     },
     {
@@ -121,8 +127,17 @@
     },
     {
       "id": "security-and-release-audit",
-      "status": "LOCAL_WORK",
+      "status": "OWNER_QUALIFICATION",
       "evidence": [
+        "evidence/implementation/deployment/r0-current-release-e0e895c-2026-12-03.md",
+        "evidence/implementation/deployment/r0-independent-review-e0e895c-2026-12-03.md",
+        "evidence/implementation/deployment/r0-current-main-safety-e0e895c-2026-12-03.log",
+        "evidence/implementation/deployment/r0-current-main-auth-schema-e0e895c-2026-12-03.log",
+        "evidence/implementation/deployment/r0-current-main-typecheck-e0e895c-2026-12-03.log",
+        "evidence/implementation/deployment/r0-current-main-build-e0e895c-2026-12-03.log",
+        "evidence/implementation/deployment/r0-current-main-npm-audit-e0e895c-2026-12-03.log",
+        "evidence/implementation/deployment/r0-current-main-bundle-check-e0e895c-2026-12-03.log",
+        "tests/platform/tailscale-serve.test.mjs",
         "evidence/implementation/deployment/r0-exact-release-2026-12-03.log",
         "evidence/implementation/deployment/r0-exact-release-a94cc68-2026-12-03.log",
         "tests/platform/authz-household.test.mjs",
@@ -132,7 +147,10 @@
         "evidence/implementation/deployment/scheduled-backup-host-smoke-2026-12-03.log",
         "evidence/implementation/deployment/scheduled-backup-focused-2026-12-03.log"
       ],
-      "ownerRequired": []
+      "ownerRequired": [
+        "verify the running URL is unreachable off-tailnet and retains sign-in",
+        "complete private-host notification and owner-data recovery checks"
+      ]
     }
   ],
   "controlledUseAllowed": false,

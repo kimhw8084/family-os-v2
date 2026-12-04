@@ -1,0 +1,23 @@
+Current release SHA: 002625b6b08adc42d326c2ed2e4f0e64b032fc0b
+Host runtime: macOS 26.6.2; Node v26.13.0; loopback-only synthetic data.
+Created encryption key payload-v1 in the configured private key directory.
+Created encryption key database-v1 in the configured private key directory.
+PASS: encrypted APFS sparsebundle mounted on a distinct filesystem.
+Family OS LaunchAgent is installed; the private web and worker reported healthy.
+The service starts at login and restarts after a process failure. It does not configure Tailscale Serve.
+Family OS encrypted backup is scheduled daily at 03:15 local time.
+The job pauses only the supervised app and worker, verifies a restore, then releases them.
+PASS: synthetic web/worker service and daily backup agent installed.
+PASS: active backup owns both locks; racing all four schedule/service changes.
+PASS: schedule-install rejected during active backup.
+PASS: schedule-remove rejected during active backup.
+PASS: service-install rejected during active backup.
+PASS: service-remove rejected during active backup.
+PASS: encrypted archive mode 0600; internal restore verification and service recovery passed; /login returned HTTP 200.
+2026-12-04T03:12:32.011Z event=backup_started
+2026-12-04T03:12:33.875Z event=backup_verified bytes=1905405 files=3 pruned=0
+2026-12-04T03:12:52.046Z event=service_restarted
+Scheduled backup LaunchAgent removed. Existing backups and Family OS data were not changed.
+Family OS LaunchAgent removed. Application data, keys, and backups were not deleted.
+PASS: current-main synthetic encrypted backup concurrency regression completed.
+PASS: synthetic service/backup LaunchAgents unloaded; encrypted test volume detached.

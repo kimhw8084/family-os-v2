@@ -1,6 +1,15 @@
 # Family OS v2 progress
 
-Last updated: 2026-12-03 (America/Chicago)
+Last updated: 2026-12-04 (America/Chicago)
+
+## R0 current-release handoff — 2026-12-04
+
+- Stable production checkout is clean and pushed to public `main` at `e0e895c` (`Handle foreground Tailscale status routes`); `git ls-remote` was verified after push. Do not use the detached integration worktree as production code.
+- The latest host backup-concurrency drill used only synthetic records, an encrypted APFS sparsebundle, and temporary LaunchAgents. It rejected all four overlapping service/schedule install/remove operations, verified the backup archive and restore, restarted the app, and removed all test agents/data. Exact host log: `evidence/implementation/deployment/r0-backup-host-concurrency-002625b-2026-12-03.log`. Its code commit precedes only the Tailscale helper change; backup source did not change in `586fdd0`.
+- On current main: 67 focused privacy/runtime/backup/Tailscale tests passed, 0 failed, 0 skipped; Better Auth schema check, strict typecheck, production build, production dependency audit (0 vulnerabilities), and bundle integrity check passed. Exact command logs are under `evidence/implementation/deployment/r0-current-main-*-e0e895c-2026-12-03.log`; summary and SHA256 register are `evidence/implementation/deployment/r0-current-release-e0e895c-2026-12-03.md`.
+- Tailscale is present and connected on the Mac. Read-only inspection found private listeners on 8443/8711/8765, 443 unused, and no explicit public Funnel allowance. The deployment helper now permits an unused 443 route while proving other route configuration remains identical. No Family OS service, origin, or Tailscale route was configured; the owner must choose a non-identifying hostname and accept the public Certificate Transparency disclosure before enabling HTTPS.
+- All nine R0 gates remain not ready overall. No live mailbox, Amazon history, actual cards, real returns/refunds, physical-device install, push receipt, or owner-data restore has been qualified. Automation reduction and true source coverage remain unmeasured; see `qualification/R0-BLOCKERS.md` and the executable owner actions in `qualification/R0-OWNER-ONBOARDING.md`.
+- Engineering is at the owner onboarding boundary: private host/origin and encryption setup, mailbox provider consent, actual records, phone use and separate physical recovery all require owner accounts/devices. Do not begin R1–R3 or claim controlled household use.
 
 ## GitHub `main` synchronization — 2026-12-03
 
@@ -19,7 +28,7 @@ Last updated: 2026-12-03 (America/Chicago)
 ## Active delivery target — R0 private household release — 2026-12-03
 
 - The active goal is now the finite initial R0 controlled-use release in `qualification/R0-ACCEPTANCE.md`; it is not gated on finishing R1–R3. Original 971-ID scope, the 638 immutable wallet controls, and original release verifiers remain preserved for later work. The previous root instructions and hashes were archived under `evidence/specification/archive/` before updating active instructions.
-- Current R0 state is `NOT_READY` in `qualification/r0-status.json`. The owner-controlled production host, provider authorization, physical devices, live notification delivery, and witnessed owner-host recovery have not been qualified. This checkout has no Tailscale CLI; no live route is configured.
+- Current R0 state is `NOT_READY` in `qualification/r0-status.json`. The owner-controlled production host, provider authorization, physical devices, live notification delivery, and witnessed owner-host recovery have not been qualified. The Tailscale macOS app is installed and connected; no Family OS route is configured.
 - This reset changes release priority only. Existing synthetic evidence remains useful engineering evidence but is not evidence of real household coverage or permission to enter live data. Next work: complete locally possible private deployment supervision and focused R0 regression, then issue one consolidated owner setup/authorization checklist.
 
 ## R0 owner handoff checkpoint — 2026-12-03

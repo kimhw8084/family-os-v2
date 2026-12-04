@@ -809,3 +809,11 @@
 - Rationale: serializing only removals left an install/remove race, while check-then-unlink stale cleanup could delete a replacement live guard. Fail-closed recovery preserves exclusive ownership without a non-atomic stale-lock cleanup path.
 - Guardrails: the guard contains only the process ID and mode 0600. The run lock remains separate and destination checks still pin the backup filesystem identity. An ambiguous or stale guard blocks further manager operations until operator review.
 - Evidence: `packages/platform/backup/schedule-lock.mjs`, `packages/platform/backup/scheduled-runner.mjs`, `tools/manage-backup-agent.mjs`, `tools/manage-launch-agent.mjs`, `tests/platform/scheduled-backup.test.mjs`, `evidence/implementation/deployment/scheduled-backup-focused-2026-12-03.log`, `evidence/implementation/deployment/scheduled-backup-audit-2026-12-03.md`, and `evidence/implementation/deployment/scheduled-backup-host-smoke-2026-12-03.log`.
+
+## ADR-096: Add Family OS to an unused private Tailscale HTTPS port without disturbing peer routes
+
+- Status: accepted and implemented in `e0e895c`.
+- The owner Mac already hosts unrelated tailnet-only Serve routes. Rejecting every nonempty Serve configuration prevented the prepared private deployment path even though HTTPS port 443 was unused.
+- Permit an added HTTPS 443 listener only when that port is free and no explicit `AllowFunnel` route exists. After configuration, verify the Family OS loopback target and require every pre-existing Serve/TCP/Service entry (after removing only the new 443 listener) to deep-equal the original status. Refuse collisions and unknown Funnel status shapes; never reset or disable existing routes.
+- Current host inspection was read-only: routes on 8443/8711/8765, no 443 listener, and no explicit public Funnel setting. No Family OS route was installed. The owner must choose a non-identifying hostname and accept public certificate-name disclosure before using Tailscale HTTPS.
+- Evidence: `packages/platform/deploy/tailscale-serve.mjs`, `tests/platform/tailscale-serve.test.mjs`, `evidence/implementation/deployment/r0-current-release-e0e895c-2026-12-03.md`, and `evidence/implementation/deployment/r0-independent-review-e0e895c-2026-12-03.md`.

@@ -54,7 +54,7 @@ Set `FAMILY_OS_ORIGIN` in the owner-only environment file to this host's exact `
 FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run serve:private:tailscale
 ```
 
-The helper checks the connected node name, local login page, and existing Serve/Funnel configuration. It refuses to replace any existing route. Confirm the resulting origin from a phone with Tailscale connected; then sign in to Family OS. If the helper reports that post-configuration verification failed, inspect `tailscale serve status` before changing anything. To stop the route, first confirm it is only the Family OS route, then run `tailscale serve --https=443 off`. Keep the origin and machine name private where practical; the certificate hostname itself is publicly observable.
+The helper checks the connected node name, local login page, and existing Serve/Funnel configuration. It can add Family OS on unused HTTPS port `443` alongside existing tailnet-only listeners on other ports; it refuses a `443` collision or an explicitly public Funnel route, then verifies that every pre-existing Serve route stayed unchanged. Confirm the resulting origin from a phone with Tailscale connected; then sign in to Family OS. If the helper reports that post-configuration verification failed, inspect `tailscale serve status` before changing anything. To stop the route, first confirm only Family OS uses port `443`, then run `tailscale serve --https=443 off`. Keep the origin and machine name private where practical; the certificate hostname itself is publicly observable.
 
 Create the private directories and files before first run. Then source the environment file only in the current shell when explicitly creating keys:
 
