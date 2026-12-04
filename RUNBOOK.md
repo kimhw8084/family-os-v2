@@ -51,8 +51,11 @@ Before using it, install and sign in to Tailscale on the host and each household
 Set `FAMILY_OS_ORIGIN` in the owner-only environment file to this host's exact `https://<machine>.<tailnet>.ts.net` name. Keep `FAMILY_OS_BIND_HOST=127.0.0.1` and `FAMILY_OS_PORT=3000`. Start Family OS first, then from a second terminal run:
 
 ```sh
+PATH="/Applications/Tailscale.app/Contents/MacOS:$PATH" \
 FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run serve:private:tailscale
 ```
+
+On this Mac, the Tailscale app's bundled CLI works, but it is not installed in the default shell `PATH`; keep the prefix above when starting or inspecting Serve from a terminal.
 
 The helper checks the connected node name, local login page, and existing Serve/Funnel configuration. It can add Family OS on unused HTTPS port `443` alongside existing tailnet-only listeners on other ports; it refuses a `443` collision or an explicitly public Funnel route, then verifies that every pre-existing Serve route stayed unchanged. Confirm the resulting origin from a phone with Tailscale connected; then sign in to Family OS. If the helper reports that post-configuration verification failed, inspect `tailscale serve status` before changing anything. To stop the route, first confirm only Family OS uses port `443`, then run `tailscale serve --https=443 off`. Keep the origin and machine name private where practical; the certificate hostname itself is publicly observable.
 

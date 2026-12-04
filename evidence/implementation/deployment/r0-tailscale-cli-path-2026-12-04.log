@@ -1,0 +1,10 @@
+Host: macOS owner workstation; sanitized output, no tailnet hostname or device names
+Default shell lookup: `tailscale` not found on PATH
+Bundled CLI: /Applications/Tailscale.app/Contents/MacOS/Tailscale, version 1.104.7
+Bundled CLI status: exit 0; BackendState=Running; SelfPresent=true
+PATH-prefixed lookup: /Applications/Tailscale.app/Contents/MacOS/tailscale
+PATH-prefixed status: exit 0; backend running
+Serve JSON: existing listeners on 8443, 8711, 8765; three HTTPS entries; no listener on 443
+Funnel status: existing listeners are reported tailnet-only; no public Funnel route
+Family OS service/LaunchAgent/env file: absent; no Family OS listener configured
+Conclusion: Tailscale route setup is owner-gated by private origin selection and HTTPS certificate consent. The runbook now includes the required bundled-CLI PATH prefix.
