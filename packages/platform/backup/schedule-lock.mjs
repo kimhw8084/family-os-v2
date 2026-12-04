@@ -45,7 +45,7 @@ function processAlive(pid) {
   }
 }
 
-/** Fail closed during backup-agent configuration; clear only a PID-confirmed dead guard. */
+/** Fail closed when any launchd or backup-run operation already owns configuration. */
 export function assertNoBackupConfigurationLock(dataDirectory) {
   const data = safeDirectory(dataDirectory);
   const path = join(data, FAMILY_OS_BACKUP_CONFIGURATION_LOCK_NAME);
@@ -58,12 +58,13 @@ export function assertNoBackupConfigurationLock(dataDirectory) {
   const text = readFileSync(path, 'utf8').trim();
   if (!/^\d{1,10}$/.test(text)) throw new Error('backup_configuration_lock_invalid');
   if (processAlive(Number(text))) {
-    const error = new Error('backup_configuration_lock_active');
+    const error = new Error('A backup run or LaunchAgent change is in progress; retry after it completes.');
     error.code = 'backup_configuration_lock_active';
     throw error;
   }
-  unlinkSync(path);
-  return false;
+  const error = new Error('A stale backup configuration lock requires operator recovery; see RUNBOOK.md.');
+  error.code = 'backup_configuration_lock_stale';
+  throw error;
 }
 
 /** Serialize schedule install/removal against a scheduled backup run. */
@@ -74,7 +75,11 @@ export function acquireBackupConfigurationLock(dataDirectory) {
   let descriptor;
   try { descriptor = openSync(path, 'wx', 0o600); }
   catch (error) {
-    if (error.code === 'EEXIST') throw new Error('backup_configuration_lock_active');
+    if (error.code === 'EEXIST') {
+      const conflict = new Error('A backup run or LaunchAgent change is in progress; retry after it completes.');
+      conflict.code = 'backup_configuration_lock_active';
+      throw conflict;
+    }
     throw error;
   }
   try {
@@ -131,6 +136,17 @@ function readLock(dataDirectory, scriptPath, probe = processState) {
   if (state === 'active') return { state, lock, owner };
   if (state === 'dead') return { state: 'stale', lock, owner };
   throw new Error(state === 'other' ? 'backup_lock_pid_reused' : 'backup_lock_process_unknown');
+}
+
+/** Refuse launchd changes when a backup run is active or its run lock needs recovery. */
+export function assertNoScheduledBackupRun(dataDirectory) {
+  const state = readLock(dataDirectory, EXPECTED_SCRIPT);
+  if (state.state === 'missing') return false;
+  const error = state.state === 'active'
+    ? new Error('A scheduled encrypted backup is active; retry after its verified completion.')
+    : new Error('The scheduled backup run lock requires operator recovery; see RUNBOOK.md.');
+  error.code = state.state === 'active' ? 'backup_run_active' : 'backup_run_stale';
+  throw error;
 }
 
 function removeStale(state) {

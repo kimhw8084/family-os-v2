@@ -1,11 +1,13 @@
-Host-level scheduled backup and service recovery smoke
-Date: 2026-12-03 America/Chicago (2026-12-04 UTC)
-Release: GitHub main 74d48de7407f164e9dabbedf014fb22ce89aee56, clean stable checkout; Node 26.13.0.
-Network boundary: service bound to 127.0.0.1 only; no Tailscale Serve/Funnel or public endpoint.
-Data: disposable empty encrypted database, random synthetic keys/auth/passphrase; no owner account, financial records, mailbox, merchant data, or real credentials.
-- Created and mounted a temporary AES-256-encrypted APFS sparsebundle with a distinct filesystem device from the app data directory. This validates the separate-filesystem guard, not physical-device independence.
-- Installed the supervised web/worker LaunchAgent and daily scheduled-backup LaunchAgent from clean stable main.
-- Forced one scheduled run with launchctl. The job paused the supervised app, produced a timestamped encrypted archive with mode 0600, restored it into an isolated temporary directory for verification, and retained the backup lock through verification.
-- After lock release, the supervised app and worker recovered; the scheduler recorded a healthy restart and the private login route returned HTTP 200.
-- Removed both LaunchAgents, confirmed successful cleanup, detached the temporary encrypted image, and deleted synthetic data, keys, passphrase, archive, and restore target.
-Qualification limit: no owner physical backup volume, household records, real source, physical device, delivered notification, or public/private HTTPS route was configured. Owner must repeat scheduled backup and record/artifact restore review with the actual encrypted backup device before controlled use.
+Scheduled encrypted-backup host smoke
+Observed: 2026-12-03 America/Chicago; archive timestamp is UTC.
+Source: public main commit 917a07b05b5d513cff75b4458bcdf2372eeb25e7
+
+Host-level scheduler smoke: PASS
+Temporary encrypted APFS sparsebundle mounted as a separate filesystem; synthetic data and keys only.
+Service and backup LaunchAgents installed. Schedule removal during an active backup was refused without unloading the job. After verification and service recovery, schedule removal succeeded. Archive: family-os-20261204T021738Z.fosb, mode 0600.
+Backup job restored the archive to a temporary target, released its lock, and recorded healthy service recovery; the login route returned HTTP 200.
+Service LaunchAgent cleanup: PASS
+Temporary APFS test volume detach: PASS
+
+No owner data, mailboxes, financial accounts, retailer accounts, physical devices, real notifications, Tailscale routes, or external merchant actions were used.
+Qualification limit: this synthetic sparsebundle is not an independent physical backup device; the owner must mount the actual encrypted volume and repeat the recovery review with household data during onboarding.

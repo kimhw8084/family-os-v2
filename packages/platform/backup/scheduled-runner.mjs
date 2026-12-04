@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { closeDatabase, openDatabase } from '../db/index.mjs';
 import { createPayloadCryptoFromEnvironment } from '../runtime/payload-crypto.mjs';
 import { restoreEncryptedBackup, createEncryptedBackup } from './index.mjs';
-import { acquireScheduledBackupLock, assertNoBackupConfigurationLock } from './schedule-lock.mjs';
+import { acquireBackupConfigurationLock, acquireScheduledBackupLock } from './schedule-lock.mjs';
 import { FAMILY_OS_LAUNCH_AGENT_LABEL } from '../deploy/macos-launch-agent.mjs';
 
 export const FAMILY_OS_SCHEDULED_BACKUP_RETENTION = 30;
@@ -319,11 +319,18 @@ export async function runScheduledBackup({
   waitForServiceLock = waitForServiceLockToClear,
   waitForService = waitForRuntime,
 } = {}) {
-  assertNoBackupConfigurationLock(dataDirectory);
-  const destination = validateDestination({
-    dataDirectory, backupDirectory, keyDirectory: environment.FAMILY_OS_KEY_DIRECTORY, passphraseFile,
-  });
-  const lock = await acquireLock(dataDirectory);
+  const configurationLock = acquireBackupConfigurationLock(dataDirectory);
+  let destination;
+  let lock;
+  try {
+    destination = validateDestination({
+      dataDirectory, backupDirectory, keyDirectory: environment.FAMILY_OS_KEY_DIRECTORY, passphraseFile,
+    });
+    lock = await acquireLock(dataDirectory);
+  } catch (error) {
+    configurationLock.release();
+    throw error;
+  }
   let destinationHandle;
   let backupPath;
   let result;
@@ -334,7 +341,6 @@ export async function runScheduledBackup({
   let failure;
   safeLog('backup_started');
   try {
-    assertNoBackupConfigurationLock(dataDirectory);
     destinationHandle = holdBackupDestination(destination);
     cleanupInterruptedBackupArchives(destinationHandle.path, { assertCurrent: destinationHandle.assertCurrent });
     loadedBefore = serviceLoaded();
@@ -371,17 +377,21 @@ export async function runScheduledBackup({
       failure.code = 'backup_lock_release_failed';
       safeLog('backup_failed', { code: failure.code });
     }
-    if (loadedBefore) {
-      let recovered = await waitForService(dataDirectory, environment, Number(environment.FAMILY_OS_PORT || '3000'));
-      if (!recovered) {
-        launchctl(['kickstart', '-k', `gui/${process.getuid()}/${FAMILY_OS_LAUNCH_AGENT_LABEL}`]);
-        recovered = await waitForService(dataDirectory, environment, Number(environment.FAMILY_OS_PORT || '3000'));
+    try {
+      if (loadedBefore) {
+        let recovered = await waitForService(dataDirectory, environment, Number(environment.FAMILY_OS_PORT || '3000'));
+        if (!recovered) {
+          launchctl(['kickstart', '-k', `gui/${process.getuid()}/${FAMILY_OS_LAUNCH_AGENT_LABEL}`]);
+          recovered = await waitForService(dataDirectory, environment, Number(environment.FAMILY_OS_PORT || '3000'));
+        }
+        if (!recovered) {
+          failure = new Error('backup_service_restart_failed');
+          failure.code = 'backup_service_restart_failed';
+          safeLog('service_restart_failed');
+        } else safeLog('service_restarted');
       }
-      if (!recovered) {
-        failure = new Error('backup_service_restart_failed');
-        failure.code = 'backup_service_restart_failed';
-        safeLog('service_restart_failed');
-      } else safeLog('service_restarted');
+    } finally {
+      configurationLock.release();
     }
   }
   if (failure) throw failure;

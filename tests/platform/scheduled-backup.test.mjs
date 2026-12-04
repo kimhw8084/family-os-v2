@@ -4,8 +4,8 @@ import test from 'node:test';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  acquireBackupConfigurationLock, acquireScheduledBackupLock, FAMILY_OS_BACKUP_CONFIGURATION_LOCK_NAME,
-  FAMILY_OS_BACKUP_LOCK_NAME, waitForScheduledBackup,
+  acquireBackupConfigurationLock, acquireScheduledBackupLock, assertNoBackupConfigurationLock,
+  FAMILY_OS_BACKUP_CONFIGURATION_LOCK_NAME, FAMILY_OS_BACKUP_LOCK_NAME, waitForScheduledBackup,
 } from '../../packages/platform/backup/schedule-lock.mjs';
 import {
   cleanupInterruptedBackupArchives, pruneScheduledBackups, runScheduledBackup,
@@ -57,6 +57,7 @@ test('backup configuration guard serializes schedule changes and blocks a new sn
   try {
     assert.equal(guard.path, join(dataDirectory, FAMILY_OS_BACKUP_CONFIGURATION_LOCK_NAME));
     assert.equal(lstatSync(guard.path).mode & 0o777, 0o600);
+    assert.throws(() => acquireBackupConfigurationLock(dataDirectory), (error) => error.code === 'backup_configuration_lock_active');
     await assert.rejects(runScheduledBackup({
       dataDirectory,
       environment: {},
@@ -67,6 +68,35 @@ test('backup configuration guard serializes schedule changes and blocks a new sn
     guard.release();
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('scheduled backup owns the configuration guard before destination validation', async () => {
+  const root = privateRoot();
+  const dataDirectory = directory(join(root, 'data'));
+  try {
+    await assert.rejects(runScheduledBackup({
+      dataDirectory,
+      environment: {},
+      validateDestination: () => {
+        assert.throws(() => acquireBackupConfigurationLock(dataDirectory), (error) => error.code === 'backup_configuration_lock_active');
+        throw new Error('synthetic_destination_stop');
+      },
+    }), /synthetic_destination_stop/);
+    assert.equal(existsSync(join(dataDirectory, FAMILY_OS_BACKUP_CONFIGURATION_LOCK_NAME)), false);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('stale backup configuration guards fail closed without unlinking a possible replacement', () => {
+  const root = privateRoot();
+  const dataDirectory = directory(join(root, 'data'));
+  const guardPath = join(dataDirectory, FAMILY_OS_BACKUP_CONFIGURATION_LOCK_NAME);
+  writeFileSync(guardPath, '2000000000\n', { mode: 0o600 });
+  chmodSync(guardPath, 0o600);
+  try {
+    assert.throws(() => assertNoBackupConfigurationLock(dataDirectory), (error) => error.code === 'backup_configuration_lock_stale');
+    assert.throws(() => acquireBackupConfigurationLock(dataDirectory), (error) => error.code === 'backup_configuration_lock_stale');
+    assert.equal(existsSync(guardPath), true);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test('service startup waits for a live scheduled snapshot and removes only a dead-owner lock', async () => {

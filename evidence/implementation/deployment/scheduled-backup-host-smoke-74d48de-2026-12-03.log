@@ -1,0 +1,11 @@
+Host-level scheduled backup and service recovery smoke
+Date: 2026-12-03 America/Chicago (2026-12-04 UTC)
+Release: GitHub main 74d48de7407f164e9dabbedf014fb22ce89aee56, clean stable checkout; Node 26.13.0.
+Network boundary: service bound to 127.0.0.1 only; no Tailscale Serve/Funnel or public endpoint.
+Data: disposable empty encrypted database, random synthetic keys/auth/passphrase; no owner account, financial records, mailbox, merchant data, or real credentials.
+- Created and mounted a temporary AES-256-encrypted APFS sparsebundle with a distinct filesystem device from the app data directory. This validates the separate-filesystem guard, not physical-device independence.
+- Installed the supervised web/worker LaunchAgent and daily scheduled-backup LaunchAgent from clean stable main.
+- Forced one scheduled run with launchctl. The job paused the supervised app, produced a timestamped encrypted archive with mode 0600, restored it into an isolated temporary directory for verification, and retained the backup lock through verification.
+- After lock release, the supervised app and worker recovered; the scheduler recorded a healthy restart and the private login route returned HTTP 200.
+- Removed both LaunchAgents, confirmed successful cleanup, detached the temporary encrypted image, and deleted synthetic data, keys, passphrase, archive, and restore target.
+Qualification limit: no owner physical backup volume, household records, real source, physical device, delivered notification, or public/private HTTPS route was configured. Owner must repeat scheduled backup and record/artifact restore review with the actual encrypted backup device before controlled use.

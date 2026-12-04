@@ -147,7 +147,7 @@ FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run backup:schedule:
 
 Each run pauses only the supervised Family OS web/worker launcher, creates an encrypted snapshot, restores it into an isolated temporary directory to verify it, retains the newest 30 scheduled archives, then waits for a healthy app and worker. The private maintenance log is `FAMILY_OS_DATA_DIR/maintenance/backup-scheduler.log`; it records event names, sizes, counts and sanitized error codes only. If backup validation or restore verification fails, the job does not rotate older archives and still tries to restart the service. A missing or unmounted volume causes the backup to fail; it must not be treated as a successful backup. The runner pins and rechecks the mounted directory identity before writing, verifying and pruning; a replaced mountpoint is rejected and an unverified fallback-path archive is removed. Startup is gated for the duration of a valid scheduled backup lock, and a dead-owner lock is reclaimed only after its owner process is confirmed gone. A live backup lock blocks app startup for up to four hours, then startup fails closed with `backup_lock_wait_timeout`; inspect the job before clearing anything.
 
-Remove the schedule without deleting backups or records. The command uses a private configuration guard so no timer run can start during removal. If a snapshot is already active, it leaves the schedule installed and asks you to retry after `backup_verified`; it never terminates an active run. Once idle, it unloads future timer events and removes the plist:
+Remove the schedule without deleting backups or records. The backup runner and all service/schedule LaunchAgent installs and removals use the same private configuration guard. A backup holds it until the snapshot and service recovery finish, so an overlapping change fails closed without unloading either job. If a backup is active, retry after `backup_verified`:
 
 ```sh
 FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run backup:schedule:remove
@@ -156,6 +156,21 @@ FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run backup:schedule:
 Do not store the only backup copy on the same physical device as the application. Mount and unlock the destination before installing the schedule and confirm the first successful snapshot in the maintenance log.
 
 ### Scheduled-backup lock recovery
+
+#### Configuration guard
+
+The configuration guard is `$FAMILY_OS_DATA_DIR/.family-os-backup-config.lock` and contains only the owner PID. It is shared by backup runs and LaunchAgent changes. Neither the application nor a manager automatically removes a stale configuration guard; this avoids a check-then-unlink race that could remove a newly acquired live guard. If a command reports `backup_configuration_lock_stale`, inspect the owner before recovery:
+
+1. Read the PID and inspect its command with `ps -p <pid> -o pid=,command=`. If it is a Family OS backup runner or a LaunchAgent manager, leave the guard in place and wait. If the PID is absent or belongs to an unrelated process, confirm there is no Family OS backup runner or install/removal command in progress.
+2. Quarantine the stale owner-only file, then retry one operation. Never remove a guard with an active or ambiguous owner.
+
+   ```sh
+   install -d -m 700 "$FAMILY_OS_DATA_DIR/maintenance"
+   mv "$FAMILY_OS_DATA_DIR/.family-os-backup-config.lock" \
+     "$FAMILY_OS_DATA_DIR/maintenance/backup-config-lock-review-$(date -u +%Y%m%dT%H%M%SZ)"
+   ```
+
+#### Backup run lock
 
 The backup lock contains only a version, PID and the scheduled script path. A dead owner is reclaimed on the next start. If the startup waiter reports `backup_lock_pid_reused` or `backup_lock_process_unknown`, do not delete the lock while a backup process might still be active.
 

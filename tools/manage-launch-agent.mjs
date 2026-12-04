@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { closeDatabase, openDatabase } from '../packages/platform/db/index.mjs';
 import { createPayloadCryptoFromEnvironment } from '../packages/platform/runtime/payload-crypto.mjs';
 import { FAMILY_OS_BACKUP_AGENT_LABEL } from '../packages/platform/deploy/macos-backup-agent.mjs';
-import { FAMILY_OS_BACKUP_CONFIGURATION_LOCK_NAME } from '../packages/platform/backup/schedule-lock.mjs';
+import { acquireBackupConfigurationLock, assertNoScheduledBackupRun } from '../packages/platform/backup/schedule-lock.mjs';
 import { FAMILY_OS_LAUNCH_AGENT_LABEL, isFamilyOSProductionCheckout, renderFamilyOSLaunchAgentPlist } from '../packages/platform/deploy/macos-launch-agent.mjs';
 
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
@@ -104,73 +104,87 @@ async function install() {
   if (!envInfo.isFile() || envInfo.isSymbolicLink() || envInfo.nlink !== 1 || envInfo.uid !== process.getuid() || (envInfo.mode & 0o777) !== 0o600) {
     throw new Error('Owner environment file must be a single-link regular file with mode 0600');
   }
-  validateProductionCheckout();
-  validateLaunchAgentDirectory();
-  if (existsSync(plistPath) || runLaunchctl(['print', `gui/${process.getuid()}/${label}`])) {
-    throw new Error('Family OS LaunchAgent already exists; inspect it before changing service state');
+  const dataDirectory = process.env.FAMILY_OS_DATA_DIR;
+  if (typeof dataDirectory !== 'string' || !dataDirectory.startsWith('/') || dataDirectory.includes('\0') ||
+      resolve(dataDirectory) === root || resolve(dataDirectory).startsWith(`${root}${sep}`)) {
+    throw new Error('FAMILY_OS_DATA_DIR must be an absolute private path outside the production checkout');
   }
-  const port = Number(process.env.FAMILY_OS_PORT || '3000');
-  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('FAMILY_OS_PORT must be a valid TCP port');
-  const xml = renderFamilyOSLaunchAgentPlist({ repoRoot: root, environmentFile: envFile, nodePath: process.execPath });
-  writeFileSync(plistPath, xml, { flag: 'wx', mode: 0o600 });
-  chmodSync(plistPath, 0o600);
-  if (!runLaunchctl(['bootstrap', `gui/${process.getuid()}`, plistPath])) {
-    unlinkSync(plistPath);
-    throw new Error('launchd rejected the Family OS service. The owner environment and data remain unchanged.');
+  const configurationLock = acquireBackupConfigurationLock(dataDirectory);
+  try {
+    assertNoScheduledBackupRun(dataDirectory);
+    validateProductionCheckout();
+    validateLaunchAgentDirectory();
+    if (existsSync(plistPath) || runLaunchctl(['print', `gui/${process.getuid()}/${label}`])) {
+      throw new Error('Family OS LaunchAgent already exists; inspect it before changing service state');
+    }
+    const port = Number(process.env.FAMILY_OS_PORT || '3000');
+    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('FAMILY_OS_PORT must be a valid TCP port');
+    const xml = renderFamilyOSLaunchAgentPlist({ repoRoot: root, environmentFile: envFile, nodePath: process.execPath });
+    writeFileSync(plistPath, xml, { flag: 'wx', mode: 0o600 });
+    chmodSync(plistPath, 0o600);
+    if (!runLaunchctl(['bootstrap', `gui/${process.getuid()}`, plistPath])) {
+      unlinkSync(plistPath);
+      throw new Error('launchd rejected the Family OS service. The owner environment and data remain unchanged.');
+    }
+    if (!await waitForPrivateRuntime(port)) {
+      const unloaded = runLaunchctl(['bootout', `gui/${process.getuid()}`, plistPath]);
+      if (!unloaded) throw new Error('The private web and worker did not both become healthy, and launchd could not unload the service. The LaunchAgent file was kept for inspection.');
+      const lockPath = join(process.env.FAMILY_OS_DATA_DIR, '.family-os-running.lock');
+      const stopDeadline = Date.now() + 15_000;
+      while (existsSync(lockPath) && Date.now() < stopDeadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 250));
+      if (existsSync(lockPath)) throw new Error('The private web and worker did not both become healthy. launchd unloaded the job, but the runtime lock remains; inspect running processes before removing the LaunchAgent file.');
+      unlinkSync(plistPath);
+      throw new Error('The private web and worker did not both become healthy. Service was unloaded; inspect the owner environment before retrying.');
+    }
+    process.stdout.write('Family OS LaunchAgent is installed; the private web and worker reported healthy.\n');
+    process.stdout.write('The service starts at login and restarts after a process failure. It does not configure Tailscale Serve.\n');
+  } finally {
+    configurationLock.release();
   }
-  if (!await waitForPrivateRuntime(port)) {
-    const unloaded = runLaunchctl(['bootout', `gui/${process.getuid()}`, plistPath]);
-    if (!unloaded) throw new Error('The private web and worker did not both become healthy, and launchd could not unload the service. The LaunchAgent file was kept for inspection.');
-    const lockPath = join(process.env.FAMILY_OS_DATA_DIR, '.family-os-running.lock');
-    const stopDeadline = Date.now() + 15_000;
-    while (existsSync(lockPath) && Date.now() < stopDeadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 250));
-    if (existsSync(lockPath)) throw new Error('The private web and worker did not both become healthy. launchd unloaded the job, but the runtime lock remains; inspect running processes before removing the LaunchAgent file.');
-    unlinkSync(plistPath);
-    throw new Error('The private web and worker did not both become healthy. Service was unloaded; inspect the owner environment before retrying.');
-  }
-  process.stdout.write('Family OS LaunchAgent is installed; the private web and worker reported healthy.\n');
-  process.stdout.write('The service starts at login and restarts after a process failure. It does not configure Tailscale Serve.\n');
 }
 
 async function remove() {
   if (process.platform !== 'darwin' || typeof process.getuid !== 'function') throw new Error('The supervised LaunchAgent is supported on macOS only');
-  if (!existsSync(plistPath)) {
-    process.stdout.write('No Family OS LaunchAgent file is installed. Application data and backups were not changed.\n');
-    return;
-  }
-  const info = lstatSync(plistPath);
-  if (!info.isFile() || info.isSymbolicLink() || info.uid !== process.getuid() || (info.mode & 0o077) !== 0) {
-    throw new Error('Existing LaunchAgent file has unsafe type, owner, or permissions');
-  }
-  const contents = readFileSync(plistPath, 'utf8');
-  if (!contents.includes(`<string>${label}</string>`)) throw new Error('Existing LaunchAgent file does not belong to Family OS');
   const dataDirectory = process.env.FAMILY_OS_DATA_DIR;
   if (typeof dataDirectory !== 'string' || !dataDirectory.startsWith('/') || dataDirectory.includes('\0')) {
     throw new Error('FAMILY_OS_DATA_DIR must be loaded from the owner-only environment file before removing the service');
   }
-  if (existsSync(join(dataDirectory, '.family-os-backup-running.lock'))) {
-    throw new Error('A scheduled offline backup is running. Retry service removal after it completes.');
+  const configurationLock = acquireBackupConfigurationLock(dataDirectory);
+  try {
+    assertNoScheduledBackupRun(dataDirectory);
+    if (!existsSync(plistPath)) {
+      process.stdout.write('No Family OS LaunchAgent file is installed. Application data and backups were not changed.\n');
+      return;
+    }
+    const info = lstatSync(plistPath);
+    if (!info.isFile() || info.isSymbolicLink() || info.uid !== process.getuid() || (info.mode & 0o077) !== 0) {
+      throw new Error('Existing LaunchAgent file has unsafe type, owner, or permissions');
+    }
+    const contents = readFileSync(plistPath, 'utf8');
+    if (!contents.includes(`<string>${label}</string>`)) throw new Error('Existing LaunchAgent file does not belong to Family OS');
+    if (existsSync(join(dataDirectory, '.family-os-backup-running.lock'))) {
+      throw new Error('A scheduled offline backup is running. Retry service removal after it completes.');
+    }
+    const domain = `gui/${process.getuid()}`;
+    if (existsSync(backupPlistPath) || runLaunchctl(['print', `${domain}/${FAMILY_OS_BACKUP_AGENT_LABEL}`])) {
+      throw new Error('Remove the scheduled backup LaunchAgent before removing the Family OS service.');
+    }
+    if (runLaunchctl(['print', `${domain}/${label}`]) && !runLaunchctl(['bootout', domain, plistPath])) {
+      throw new Error('launchd could not stop the Family OS service; the LaunchAgent file was kept');
+    }
+    const dataInfo = lstatSync(dataDirectory);
+    if (!dataInfo.isDirectory() || dataInfo.isSymbolicLink() || dataInfo.uid !== process.getuid() || (dataInfo.mode & 0o077) !== 0) {
+      throw new Error('Service data directory has unsafe type, owner, or permissions; the LaunchAgent file was kept');
+    }
+    const lockPath = join(dataDirectory, '.family-os-running.lock');
+    const deadline = Date.now() + 15_000;
+    while (existsSync(lockPath) && Date.now() < deadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 250));
+    if (existsSync(lockPath)) throw new Error('Service lock still exists after unload. Inspect running processes before removing the LaunchAgent file.');
+    unlinkSync(plistPath);
+    process.stdout.write('Family OS LaunchAgent removed. Application data, keys, and backups were not deleted.\n');
+  } finally {
+    configurationLock.release();
   }
-  const domain = `gui/${process.getuid()}`;
-  if (existsSync(join(dataDirectory, FAMILY_OS_BACKUP_CONFIGURATION_LOCK_NAME))) {
-    throw new Error('A scheduled backup change is in progress. Retry service removal after it completes.');
-  }
-  if (existsSync(backupPlistPath) || runLaunchctl(['print', `${domain}/${FAMILY_OS_BACKUP_AGENT_LABEL}`])) {
-    throw new Error('Remove the scheduled backup LaunchAgent before removing the Family OS service.');
-  }
-  if (runLaunchctl(['print', `${domain}/${label}`]) && !runLaunchctl(['bootout', domain, plistPath])) {
-    throw new Error('launchd could not stop the Family OS service; the LaunchAgent file was kept');
-  }
-  const dataInfo = lstatSync(dataDirectory);
-  if (!dataInfo.isDirectory() || dataInfo.isSymbolicLink() || dataInfo.uid !== process.getuid() || (dataInfo.mode & 0o077) !== 0) {
-    throw new Error('Service data directory has unsafe type, owner, or permissions; the LaunchAgent file was kept');
-  }
-  const lockPath = join(dataDirectory, '.family-os-running.lock');
-  const deadline = Date.now() + 15_000;
-  while (existsSync(lockPath) && Date.now() < deadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 250));
-  if (existsSync(lockPath)) throw new Error('Service lock still exists after unload. Inspect running processes before removing the LaunchAgent file.');
-  unlinkSync(plistPath);
-  process.stdout.write('Family OS LaunchAgent removed. Application data, keys, and backups were not deleted.\n');
 }
 
 function status() {

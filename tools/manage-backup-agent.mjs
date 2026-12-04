@@ -5,7 +5,7 @@ import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateScheduledBackupDestination } from '../packages/platform/backup/scheduled-runner.mjs';
 import {
-  acquireBackupConfigurationLock, FAMILY_OS_BACKUP_LOCK_NAME, waitForScheduledBackup,
+  acquireBackupConfigurationLock, assertNoScheduledBackupRun, waitForScheduledBackup,
 } from '../packages/platform/backup/schedule-lock.mjs';
 import { FAMILY_OS_LAUNCH_AGENT_LABEL } from '../packages/platform/deploy/macos-launch-agent.mjs';
 import { FAMILY_OS_BACKUP_AGENT_LABEL, renderFamilyOSBackupLaunchAgentPlist } from '../packages/platform/deploy/macos-backup-agent.mjs';
@@ -76,65 +76,74 @@ function validScheduleValue(raw, fallback, maximum, name) {
 function install() {
   if (process.platform !== 'darwin' || typeof process.getuid !== 'function') throw new Error('Scheduled backup supervision is supported on macOS only');
   secureOwnerFile(process.env.FAMILY_OS_ENV_FILE);
-  validateProductionCheckout();
-  validateLaunchAgentDirectory();
-  if (!existsSync(servicePlistPath) || !runLaunchctl(['print', `gui/${process.getuid()}/${FAMILY_OS_LAUNCH_AGENT_LABEL}`])) {
-    throw new Error('Install and verify the supervised Family OS service before scheduling offline backups');
+  const dataDirectory = process.env.FAMILY_OS_DATA_DIR;
+  if (typeof dataDirectory !== 'string' || !dataDirectory.startsWith('/') || dataDirectory.includes('\0')) {
+    throw new Error('FAMILY_OS_DATA_DIR must be loaded from the owner-only environment file before changing backup scheduling');
   }
-  if (existsSync(backupPlistPath) || runLaunchctl(['print', `gui/${process.getuid()}/${FAMILY_OS_BACKUP_AGENT_LABEL}`])) {
-    throw new Error('The Family OS backup LaunchAgent already exists; inspect it before changing the schedule');
+  const configurationLock = acquireBackupConfigurationLock(dataDirectory);
+  try {
+    assertNoScheduledBackupRun(dataDirectory);
+    validateProductionCheckout();
+    validateLaunchAgentDirectory();
+    if (!existsSync(servicePlistPath) || !runLaunchctl(['print', `gui/${process.getuid()}/${FAMILY_OS_LAUNCH_AGENT_LABEL}`])) {
+      throw new Error('Install and verify the supervised Family OS service before scheduling offline backups');
+    }
+    if (existsSync(backupPlistPath) || runLaunchctl(['print', `gui/${process.getuid()}/${FAMILY_OS_BACKUP_AGENT_LABEL}`])) {
+      throw new Error('The Family OS backup LaunchAgent already exists; inspect it before changing the schedule');
+    }
+    validateScheduledBackupDestination({
+      dataDirectory: process.env.FAMILY_OS_DATA_DIR,
+      backupDirectory: process.env.FAMILY_OS_BACKUP_DIRECTORY,
+      keyDirectory: process.env.FAMILY_OS_KEY_DIRECTORY,
+      passphraseFile: process.env.FAMILY_OS_BACKUP_PASSPHRASE_FILE,
+    });
+    const hour = validScheduleValue(process.env.FAMILY_OS_BACKUP_HOUR, 3, 23, 'FAMILY_OS_BACKUP_HOUR');
+    const minute = validScheduleValue(process.env.FAMILY_OS_BACKUP_MINUTE, 15, 59, 'FAMILY_OS_BACKUP_MINUTE');
+    const xml = renderFamilyOSBackupLaunchAgentPlist({
+      repoRoot: root, environmentFile: process.env.FAMILY_OS_ENV_FILE, nodePath: process.execPath, hour, minute,
+    });
+    writeFileSync(backupPlistPath, xml, { flag: 'wx', mode: 0o600 });
+    chmodSync(backupPlistPath, 0o600);
+    const lint = spawnSync('/usr/bin/plutil', ['-lint', backupPlistPath], { encoding: 'utf8', stdio: ['ignore', 'ignore', 'ignore'] });
+    if (lint.status !== 0) {
+      unlinkSync(backupPlistPath);
+      throw new Error('The scheduled backup LaunchAgent plist did not validate');
+    }
+    if (!runLaunchctl(['bootstrap', `gui/${process.getuid()}`, backupPlistPath])) {
+      unlinkSync(backupPlistPath);
+      throw new Error('launchd rejected the scheduled backup LaunchAgent');
+    }
+    process.stdout.write(`Family OS encrypted backup is scheduled daily at ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')} local time.\n`);
+    process.stdout.write('The job pauses only the supervised app and worker, verifies a restore, then releases them.\n');
+  } finally {
+    configurationLock.release();
   }
-  validateScheduledBackupDestination({
-    dataDirectory: process.env.FAMILY_OS_DATA_DIR,
-    backupDirectory: process.env.FAMILY_OS_BACKUP_DIRECTORY,
-    keyDirectory: process.env.FAMILY_OS_KEY_DIRECTORY,
-    passphraseFile: process.env.FAMILY_OS_BACKUP_PASSPHRASE_FILE,
-  });
-  const hour = validScheduleValue(process.env.FAMILY_OS_BACKUP_HOUR, 3, 23, 'FAMILY_OS_BACKUP_HOUR');
-  const minute = validScheduleValue(process.env.FAMILY_OS_BACKUP_MINUTE, 15, 59, 'FAMILY_OS_BACKUP_MINUTE');
-  const xml = renderFamilyOSBackupLaunchAgentPlist({
-    repoRoot: root, environmentFile: process.env.FAMILY_OS_ENV_FILE, nodePath: process.execPath, hour, minute,
-  });
-  writeFileSync(backupPlistPath, xml, { flag: 'wx', mode: 0o600 });
-  chmodSync(backupPlistPath, 0o600);
-  const lint = spawnSync('/usr/bin/plutil', ['-lint', backupPlistPath], { encoding: 'utf8', stdio: ['ignore', 'ignore', 'ignore'] });
-  if (lint.status !== 0) {
-    unlinkSync(backupPlistPath);
-    throw new Error('The scheduled backup LaunchAgent plist did not validate');
-  }
-  if (!runLaunchctl(['bootstrap', `gui/${process.getuid()}`, backupPlistPath])) {
-    unlinkSync(backupPlistPath);
-    throw new Error('launchd rejected the scheduled backup LaunchAgent');
-  }
-  process.stdout.write(`Family OS encrypted backup is scheduled daily at ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')} local time.\n`);
-  process.stdout.write('The job pauses only the supervised app and worker, verifies a restore, then releases them.\n');
 }
 
 async function remove() {
   if (process.platform !== 'darwin' || typeof process.getuid !== 'function') throw new Error('Scheduled backup supervision is supported on macOS only');
-  if (!existsSync(backupPlistPath)) {
-    process.stdout.write('No scheduled backup LaunchAgent is installed. Existing backups were not changed.\n');
-    return;
-  }
-  if (typeof process.env.FAMILY_OS_DATA_DIR !== 'string' || !process.env.FAMILY_OS_DATA_DIR.startsWith('/')) {
+  const dataDirectory = process.env.FAMILY_OS_DATA_DIR;
+  if (typeof dataDirectory !== 'string' || !dataDirectory.startsWith('/') || dataDirectory.includes('\0')) {
     throw new Error('FAMILY_OS_DATA_DIR must be loaded from the owner-only environment file before removing backup scheduling');
   }
-  const info = lstatSync(backupPlistPath);
-  if (!info.isFile() || info.isSymbolicLink() || info.uid !== process.getuid() || (info.mode & 0o077) !== 0) {
-    throw new Error('Existing backup LaunchAgent file has unsafe type, owner, or permissions');
-  }
-  const contents = readFileSync(backupPlistPath, 'utf8');
-  if (!contents.includes(`<string>${FAMILY_OS_BACKUP_AGENT_LABEL}</string>`)) throw new Error('Existing plist does not belong to the Family OS backup agent');
-  const domain = `gui/${process.getuid()}`;
-  const configurationLock = acquireBackupConfigurationLock(process.env.FAMILY_OS_DATA_DIR);
+  const configurationLock = acquireBackupConfigurationLock(dataDirectory);
   try {
-    if (existsSync(join(process.env.FAMILY_OS_DATA_DIR, FAMILY_OS_BACKUP_LOCK_NAME))) {
-      throw new Error('A scheduled encrypted backup is active. Wait for its verified completion and retry removal; the schedule remains installed.');
+    assertNoScheduledBackupRun(dataDirectory);
+    if (!existsSync(backupPlistPath)) {
+      process.stdout.write('No scheduled backup LaunchAgent is installed. Existing backups were not changed.\n');
+      return;
     }
+    const info = lstatSync(backupPlistPath);
+    if (!info.isFile() || info.isSymbolicLink() || info.uid !== process.getuid() || (info.mode & 0o077) !== 0) {
+      throw new Error('Existing backup LaunchAgent file has unsafe type, owner, or permissions');
+    }
+    const contents = readFileSync(backupPlistPath, 'utf8');
+    if (!contents.includes(`<string>${FAMILY_OS_BACKUP_AGENT_LABEL}</string>`)) throw new Error('Existing plist does not belong to the Family OS backup agent');
+    const domain = `gui/${process.getuid()}`;
     if (runLaunchctl(['print', `${domain}/${FAMILY_OS_BACKUP_AGENT_LABEL}`]) && !runLaunchctl(['bootout', domain, backupPlistPath])) {
       throw new Error('launchd could not unload the scheduled backup job; the plist was kept');
     }
-    await waitForScheduledBackup(process.env.FAMILY_OS_DATA_DIR);
+    await waitForScheduledBackup(dataDirectory);
     unlinkSync(backupPlistPath);
   } finally {
     configurationLock.release();
