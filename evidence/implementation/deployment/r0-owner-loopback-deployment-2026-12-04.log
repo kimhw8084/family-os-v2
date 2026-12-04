@@ -1,0 +1,12 @@
+R0 owner-host setup evidence — sanitized; no secret values, device names, Tailscale hostnames, or household records
+Release checkout: clean main at db7b17f83ed0c175f608e246a7838c2dfb14286b before this evidence update
+Host: macOS 26.6.2; Node 26.13.0; npm 11.20.0; FileVault On
+Environment-first install: owner-only FAMILY_OS_ENV_FILE existed with mode 0600 and absolute private data/key paths before `npm run install:private`
+Install result: npm ci completed; 0 reported vulnerabilities; auth schema PASS; strict typecheck PASS; production build PASS (Next.js 16.4.6)
+Local secrets: payload/database key files, stable auth secret, backup passphrase, and VAPID keypair generated directly into owner-only paths; no values were displayed or logged. VAPID subject remains unset, so push transport is not enabled.
+Private paths: app support/data/key directories mode 0700; env, key files, passphrase, and SQLite database mode 0600
+Supervised runtime: `service:install` reported web and worker healthy; `service:status` reported LaunchAgent loaded; actual label com.familyos.private
+Loopback checks: listener is 127.0.0.1:3000; GET /login returned 200; unauthenticated GET /api/v1/household returned 401
+Network: no Family OS Serve route was added; existing tailnet-only Serve routes on 8443/8711/8765 remain; Funnel not enabled. Owner approval for neutral name, MagicDNS/HTTPS certificate issuance, and Serve 443 is pending.
+Backup: no separate physical encrypted volume is attached; only an iOS Simulator disk image was listed. No backup LaunchAgent was installed and no simulator/internal volume was used as backup storage.
+Household qualification: no owner bootstrap, real mailbox/cards/orders, physical device, delivered notification, or owner-data restore performed. Overall R0 remains NOT_READY and controlledUseAllowed=false.

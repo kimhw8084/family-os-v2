@@ -20,14 +20,14 @@
     },
     {
       "id": "persistent-runtime",
-      "status": "OWNER_SETUP_REQUIRED",
+      "status": "LOCAL_WORK",
       "evidence": [
         "evidence/implementation/deployment/macos-launch-agent.log",
-        "evidence/implementation/deployment/owner-host-launchagent-smoke-2026-12-03.log"
+        "evidence/implementation/deployment/owner-host-launchagent-smoke-2026-12-03.log",
+        "evidence/implementation/deployment/r0-owner-loopback-deployment-2026-12-04.log"
       ],
       "ownerRequired": [
-        "create owner-only private environment/data/key paths",
-        "install the service and verify worker heartbeat and restart on the owner configuration"
+        "finalize the owner-approved private origin and verify the supervised service after that change"
       ]
     },
     {
