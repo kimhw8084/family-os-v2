@@ -31,6 +31,7 @@ if [[ ! "$PORT" =~ ^[0-9]{1,5}$ ]] || (( PORT < 1 || PORT > 65535 )); then
   exit 2
 fi
 LOCK_DIR="$FAMILY_OS_DATA_DIR/.family-os-running.lock"
+BACKUP_LOCK_DIR="$FAMILY_OS_DATA_DIR/.family-os-backup-running.lock"
 WEB_PID=''
 WORKER_PID=''
 STOPPING=0
@@ -47,13 +48,25 @@ cleanup() {
   rmdir "$LOCK_DIR" 2>/dev/null || true
 }
 
-if ! mkdir -m 700 "$LOCK_DIR" 2>/dev/null; then
-  printf '%s\n' 'A Family OS service lock already exists; verify no service is running before clearing a stale lock.' >&2
-  exit 1
-fi
+while true; do
+  node "$REPO_ROOT/tools/wait-for-scheduled-backup.mjs" "$FAMILY_OS_DATA_DIR"
+  if ! mkdir -m 700 "$LOCK_DIR" 2>/dev/null; then
+    printf '%s\n' 'A Family OS service lock already exists; verify no service is running before clearing a stale lock.' >&2
+    exit 1
+  fi
+  printf '%s\n' "$$" > "$LOCK_DIR/pid"
+  chmod 600 "$LOCK_DIR/pid"
+  if [[ -e "$BACKUP_LOCK_DIR" ]]; then
+    rm -f "$LOCK_DIR/pid"
+    rmdir "$LOCK_DIR" 2>/dev/null || {
+      printf '%s\n' 'Family OS startup could not release its lock while an offline backup was scheduled.' >&2
+      exit 1
+    }
+    continue
+  fi
+  break
+done
 trap cleanup EXIT INT TERM
-printf '%s\n' "$$" > "$LOCK_DIR/pid"
-chmod 600 "$LOCK_DIR/pid"
 export FAMILY_OS_PRIVATE_RUNTIME=1
 export FAMILY_OS_RUNTIME_LOCK_DIR="$LOCK_DIR"
 

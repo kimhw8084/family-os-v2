@@ -31,6 +31,7 @@ FAMILY_OS_KEY_IDS=payload-v1,database-v1
 FAMILY_OS_AUTH_SECRET=owner_generated_stable_secret
 FAMILY_OS_ORIGIN=https://private-hostname.example
 FAMILY_OS_BACKUP_PASSPHRASE_FILE=/absolute/private/path/backup-passphrase.txt
+FAMILY_OS_BACKUP_DIRECTORY=/absolute/path/on/separate-encrypted-volume/FamilyOS
 FAMILY_OS_BIND_HOST=127.0.0.1
 FAMILY_OS_PORT=3000
 ```
@@ -38,6 +39,8 @@ FAMILY_OS_PORT=3000
 Set `FAMILY_OS_ORIGIN` to the exact private HTTPS origin used by household devices. The start script accepts loopback, private IPv4, and private IPv6 addresses; it rejects wildcard and public addresses. The default bind is loopback. Do not expose the app on a public interface. If phones need access, bind to an owner-controlled private VPN or LAN address and provide trusted HTTPS at that private origin.
 
 The backup passphrase file must contain one random passphrase of at least 32 bytes and have mode `0600`. Keep it separately from the backup files and the data directory. The stable auth secret and any future OAuth client settings are not embedded in the backup; retain the environment file separately in a private secret manager or encrypted offline copy.
+
+`FAMILY_OS_BACKUP_DIRECTORY` must be an owner-only (`0700`) directory on a separately mounted encrypted volume, outside the app checkout, live data and key directories. Keep the passphrase outside that volume where practical. The scheduled macOS job refuses a same-filesystem destination, symlinked paths, unsafe permissions, and destinations overlapping the checkout or live data.
 
 ### Optional private phone access with Tailscale Serve
 
@@ -118,7 +121,7 @@ In **Inbox → Private import history**, expand **Source file and retention** to
 
 ## Encrypted offline backup
 
-Stop Family OS with `Ctrl+C`. Backups are refused while the launcher lock exists. Create a backup in an owner-only destination outside the checkout and application data directory:
+For a foreground session, stop Family OS with `Ctrl+C` before a manual backup. If the supervised LaunchAgent is active, unload it first with `npm run service:remove`; backups are refused while the launcher lock exists. Create a backup in an owner-only destination outside the checkout and application data directory:
 
 ```sh
 install -d -m 700 /absolute/private/path/backups
@@ -128,6 +131,25 @@ FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run backup -- /absol
 The backup command checkpoints SQLite, checks its integrity and artifact inventory, snapshots the encrypted database, copies encrypted artifact envelopes and the configured key files, then protects the complete stream with AES-256-GCM using a scrypt-derived key. The backup file is created atomically with mode `0600`; existing files are never overwritten. Store at least one copy on a separate owner-controlled encrypted device. The passphrase file is not copied into the backup.
 
 The offline format and scrypt parameters are versioned in `packages/platform/backup/index.mjs`. Treat both the backup and its passphrase as recovery-critical. Keep the OS encrypted-volume backup as an independent recovery layer.
+
+### Daily scheduled backup on macOS
+
+Keep the host logged in and awake at the chosen schedule time. After the private service is installed and verified, mount the separate encrypted backup volume and add `FAMILY_OS_BACKUP_DIRECTORY` to the owner-only environment file. The scheduler defaults to 03:15 local time; optional `FAMILY_OS_BACKUP_HOUR` and `FAMILY_OS_BACKUP_MINUTE` assignments select another daily time.
+
+```sh
+FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run backup:schedule:install
+FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run backup:schedule:status
+```
+
+Each run pauses only the supervised Family OS web/worker launcher, creates an encrypted snapshot, restores it into an isolated temporary directory to verify it, retains the newest 30 scheduled archives, then waits for a healthy app and worker. The private maintenance log is `FAMILY_OS_DATA_DIR/maintenance/backup-scheduler.log`; it records event names, sizes, counts and sanitized error codes only. If backup validation or restore verification fails, the job does not rotate older archives and still tries to restart the service. A missing or unmounted volume causes the backup to fail; it must not be treated as a successful backup. Startup is gated for the duration of a valid scheduled backup lock, and a dead scheduler lock is reclaimed only after its owner process is confirmed gone.
+
+Remove the schedule without deleting backups or records:
+
+```sh
+FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run backup:schedule:remove
+```
+
+Do not store the only backup copy on the same physical device as the application. Mount and unlock the destination before installing the schedule and confirm the first successful snapshot in the maintenance log.
 
 ## Restore drill
 
@@ -140,6 +162,24 @@ FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run restore -- \
 ```
 
 After a successful restore, change the environment file so `FAMILY_OS_DATA_DIR` names the restored directory, `FAMILY_OS_KEY_DIRECTORY` names its `keyring` subdirectory, and `FAMILY_OS_KEY_IDS` / active key IDs match the restore output. Confirm the auth secret and origin are correct. Run installation checks, start privately, sign in, and confirm imported records and artifacts through owner review. Keep the original backup unchanged until that exercise succeeds.
+
+### Code and data rollback
+
+If a release causes an operational failure, preserve the current checkout SHA and the live data directory before changing anything. From the stable private checkout, stop the scheduled backup job and app service, then move the local `main` checkout to a previously verified code SHA and rebuild it. This is a private-host rollback only; do not force-push or rewrite GitHub history.
+
+```sh
+FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run backup:schedule:remove
+FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run service:remove
+git status --short
+git rev-parse HEAD
+git reset --hard <previously-verified-code-sha>
+npm ci
+npm run auth:schema
+npm run typecheck
+npm run build
+```
+
+If data recovery is also needed, restore a verified archive to a new empty private directory. Update the owner environment file to point `FAMILY_OS_DATA_DIR` at that restored directory and `FAMILY_OS_KEY_DIRECTORY` at its `keyring`; preserve the owner auth secret and private origin. Start the app, confirm the worker heartbeat, sign in, and verify expected records and genuine evidence with the owner. Keep the original live directory and backup untouched until recovery is accepted. Reinstall service supervision and the backup schedule only after the recovered app has passed those checks and the separate encrypted volume is mounted.
 
 ## Qualification boundary
 

@@ -10,10 +10,11 @@
 
 ## 2. Prepare owner-only secrets and start the service
 
-- Follow [RUNBOOK.md](../RUNBOOK.md) to create the environment file outside Git with mode `0600`, private data/key directories with mode `0700`, and a separate backup passphrase file with mode `0600`.
+- Follow [RUNBOOK.md](../RUNBOOK.md) to create the environment file outside Git with mode `0600`, private data/key directories with mode `0700`, and a separate backup passphrase file with mode `0600`. Set `FAMILY_OS_BACKUP_DIRECTORY` to an owner-only directory on a separately mounted encrypted volume; the scheduler refuses the live data filesystem and symlinked destinations.
 - Set a random stable auth secret, private origin, loopback bind/port, database and payload key IDs, and OAuth credentials only after provider setup below. Do not send passwords, client secrets, passphrases, or tokens in chat or store them in Git.
 - Create the two encryption keys with the runbook commands. Generate a one-time first-owner bootstrap token without displaying it in shell history or logs: `umask 077; openssl rand -hex 32 > "$FAMILY_OS_DATA_DIR/bootstrap.token"; chmod 600 "$FAMILY_OS_DATA_DIR/bootstrap.token"`. On macOS, copy it locally with `pbcopy < "$FAMILY_OS_DATA_DIR/bootstrap.token"`, paste it into `/setup`, and clear the clipboard with `pbcopy </dev/null`; the app consumes the token. Invite household members afterward and set only the intended sharing scopes.
 - Install and verify the macOS LaunchAgent with `FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run service:install`. Then start the optional Tailscale Serve route if selected. Confirm both the private login route and worker heartbeat before continuing.
+- With the encrypted backup volume mounted and the app service healthy, install the daily backup job using `FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run backup:schedule:install`. Confirm status and the first restore-verified snapshot in `FAMILY_OS_DATA_DIR/maintenance/backup-scheduler.log`.
 
 ## 3. Authorize one read-only mailbox and the optional free financial feed
 
@@ -33,7 +34,7 @@
 
 - Install the PWA on the household's actual iPhone and Android devices over the private HTTPS origin. Sign in as the intended members and test scoped sharing, touch navigation, and mobile Return Mode with a genuine imported label.
 - Enable notifications on those devices, send a consented test, and confirm actual delivery. Keep undelivered reminders visibly pending; a browser-emulation pass does not count.
-- Create a fresh encrypted backup and restore it to a different private location. Confirm the owner, member scopes, cards, source coverage, orders, evidence, and return/refund state after restore.
+- Confirm a scheduled encrypted backup exists on the separate volume, then restore it to a different private location. Confirm the owner, member scopes, cards, source coverage, orders, evidence, and return/refund state after restore.
 - Only after every R0 gate passes should the household begin controlled use and the seven-day observation period.
 
 ## Automation and limits

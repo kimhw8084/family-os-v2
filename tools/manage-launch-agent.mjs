@@ -141,13 +141,16 @@ async function remove() {
   }
   const contents = readFileSync(plistPath, 'utf8');
   if (!contents.includes(`<string>${label}</string>`)) throw new Error('Existing LaunchAgent file does not belong to Family OS');
-  const domain = `gui/${process.getuid()}`;
-  if (runLaunchctl(['print', `${domain}/${label}`]) && !runLaunchctl(['bootout', domain, plistPath])) {
-    throw new Error('launchd could not stop the Family OS service; the LaunchAgent file was kept');
-  }
   const dataDirectory = process.env.FAMILY_OS_DATA_DIR;
   if (typeof dataDirectory !== 'string' || !dataDirectory.startsWith('/') || dataDirectory.includes('\0')) {
     throw new Error('FAMILY_OS_DATA_DIR must be loaded from the owner-only environment file before removing the service');
+  }
+  if (existsSync(join(dataDirectory, '.family-os-backup-running.lock'))) {
+    throw new Error('A scheduled offline backup is running. Retry service removal after it completes.');
+  }
+  const domain = `gui/${process.getuid()}`;
+  if (runLaunchctl(['print', `${domain}/${label}`]) && !runLaunchctl(['bootout', domain, plistPath])) {
+    throw new Error('launchd could not stop the Family OS service; the LaunchAgent file was kept');
   }
   const dataInfo = lstatSync(dataDirectory);
   if (!dataInfo.isDirectory() || dataInfo.isSymbolicLink() || dataInfo.uid !== process.getuid() || (dataInfo.mode & 0o077) !== 0) {

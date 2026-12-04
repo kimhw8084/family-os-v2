@@ -30,10 +30,15 @@
       "id": "encrypted-storage-and-recovery",
       "status": "LOCAL_WORK",
       "evidence": [
-        "evidence/implementation/deployment/owner-host-launchagent-smoke-2026-12-03.log"
+        "evidence/implementation/deployment/owner-host-launchagent-smoke-2026-12-03.log",
+        "evidence/implementation/deployment/scheduled-backup-focused-2026-12-03.log",
+        "tests/platform/scheduled-backup.test.mjs",
+        "tests/platform/macos-backup-agent.test.mjs"
       ],
       "ownerRequired": [
-        "confirm real household records and evidence after restore"
+        "mount an owner-controlled separate encrypted backup volume",
+        "install the daily backup LaunchAgent and confirm a restore-verified archive",
+        "restore household records and evidence to a separate private location and review them"
       ]
     },
     {
