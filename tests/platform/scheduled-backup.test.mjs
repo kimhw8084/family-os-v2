@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
-import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import test from 'node:test';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { acquireScheduledBackupLock, FAMILY_OS_BACKUP_LOCK_NAME, waitForScheduledBackup } from '../../packages/platform/backup/schedule-lock.mjs';
 import {
-  pruneScheduledBackups, runScheduledBackup, validateScheduledBackupDestination,
+  cleanupInterruptedBackupArchives, pruneScheduledBackups, runScheduledBackup,
+  validateScheduledBackupDestination, waitForServiceLauncherReady,
 } from '../../packages/platform/backup/scheduled-runner.mjs';
-import { createEncryptedBackup, restoreEncryptedBackup } from '../../packages/platform/backup/index.mjs';
+import { cleanupInterruptedBackupStaging, createEncryptedBackup, restoreEncryptedBackup } from '../../packages/platform/backup/index.mjs';
 import { createKeyFile } from '../../packages/platform/crypto/index.mjs';
 import { createHousehold } from '../../packages/platform/household/index.mjs';
 import { resolvePrincipal } from '../../packages/platform/authz/index.mjs';
@@ -64,6 +65,26 @@ test('service startup waits for a live scheduled snapshot and removes only a dea
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+test('service startup bounds its wait for a live but wedged backup process', async () => {
+  const root = privateRoot();
+  const dataDirectory = directory(join(root, 'data'));
+  const lockDirectory = directory(join(dataDirectory, FAMILY_OS_BACKUP_LOCK_NAME));
+  writeFileSync(join(lockDirectory, 'owner.json'), `${JSON.stringify({ version: 1, pid: 45123, script: SCRIPT })}\n`, { mode: 0o600 });
+  chmodSync(join(lockDirectory, 'owner.json'), 0o600);
+  let elapsed = 0;
+  try {
+    await assert.rejects(waitForScheduledBackup(dataDirectory, {
+      scriptPath: SCRIPT,
+      processProbe: () => 'active',
+      pollMs: 10,
+      timeoutMs: 25,
+      now: () => elapsed,
+      sleep: async (ms) => { elapsed += ms; },
+    }), (error) => error.code === 'backup_lock_wait_timeout');
+    assert.equal(existsSync(lockDirectory), true, 'an active or unknown owner lock remains fail-closed');
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
 test('unsafe backup locks fail closed instead of allowing a concurrent app start', async () => {
   const root = privateRoot();
   const dataDirectory = directory(join(root, 'data'));
@@ -75,6 +96,59 @@ test('unsafe backup locks fail closed instead of allowing a concurrent app start
       scriptPath: SCRIPT, processProbe: () => 'other', sleep: async () => {},
     }), /backup_lock_pid_reused/);
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('stale private backup staging is cleaned only when its owner PID is confirmed absent', () => {
+  const root = privateRoot();
+  const dataDirectory = directory(join(root, 'data'));
+  const stale = directory(join(dataDirectory, '.family-os-backup-stage-45123-ABC123'));
+  const active = directory(join(dataDirectory, '.family-os-backup-verify-45124-ABC123'));
+  writeFileSync(join(stale, 'key.json'), 'synthetic key fixture', { mode: 0o600 });
+  chmodSync(join(stale, 'key.json'), 0o600);
+  try {
+    assert.equal(cleanupInterruptedBackupStaging(dataDirectory, { pidIsAlive: (pid) => pid === 45124 }), 1);
+    assert.equal(existsSync(stale), false);
+    assert.equal(existsSync(active), true);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('stale encrypted archive temporaries are removed only for confirmed dead owners', () => {
+  const root = privateRoot();
+  const backupDirectory = directory(join(root, 'backups'));
+  const stale = join(backupDirectory, '.family-os-20261203T031542Z.fosb.45123.0123456789abcdef.tmp');
+  const active = join(backupDirectory, '.family-os-20261203T031543Z.fosb.45124.0123456789abcdef.tmp');
+  writeFileSync(stale, 'encrypted partial', { mode: 0o600 });
+  chmodSync(stale, 0o600);
+  writeFileSync(active, 'encrypted active', { mode: 0o600 });
+  chmodSync(active, 0o600);
+  try {
+    assert.equal(cleanupInterruptedBackupArchives(backupDirectory, { pidIsAlive: (pid) => pid === 45124 }), 1);
+    assert.equal(existsSync(stale), false);
+    assert.equal(existsSync(active), true);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('startup does not signal the supervised launcher until its cleanup trap is ready', async () => {
+  let inspections = 0;
+  const state = await waitForServiceLauncherReady('/synthetic/data', {
+    timeoutMs: 100,
+    pollMs: 10,
+    inspect: () => ({ ready: ++inspections >= 3, pid: 45123 }),
+    sleep: async () => {},
+  });
+  assert.equal(state.ready, true);
+  assert.equal(inspections, 3);
+});
+
+test('startup fails safely when a launcher never installs its cleanup trap', async () => {
+  let elapsed = 0;
+  await assert.rejects(waitForServiceLauncherReady('/synthetic/data', {
+    timeoutMs: 20,
+    pollMs: 10,
+    now: () => elapsed,
+    inspect: () => ({ ready: false, pid: 45123 }),
+    sleep: async (ms) => { elapsed += ms; },
+  }), (error) => error.code === 'backup_service_start_timeout');
 });
 
 test('scheduled backup requires an owner-only destination on a separate mounted filesystem', () => {
@@ -124,6 +198,41 @@ test('scheduled orchestration holds the startup gate through snapshot verificati
       'backup_started', 'loaded', 'stop', 'service-stopped', 'backup', 'restore-verify', 'prune',
       'backup_verified', 'release', 'service-healthy', 'service_restarted',
     ]);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('backup destination identity is rechecked and a fallback-path archive is removed before prune', async () => {
+  const root = privateRoot();
+  const dataDirectory = directory(join(root, 'data'));
+  const backupDirectory = directory(join(root, 'backups'));
+  const movedDirectory = join(root, 'backups-mounted-volume');
+  const keyDirectory = directory(join(root, 'keys'));
+  const passphraseFile = join(root, 'passphrase.txt');
+  writeFileSync(passphraseFile, 'synthetic backup passphrase with enough entropy\n', { mode: 0o600 });
+  chmodSync(passphraseFile, 0o600);
+  try {
+    writeFileSync(join(backupDirectory, 'family-os-20261201T000000Z.fosb'), 'older verified archive', { mode: 0o600 });
+    chmodSync(join(backupDirectory, 'family-os-20261201T000000Z.fosb'), 0o600);
+    await assert.rejects(runScheduledBackup({
+      dataDirectory, backupDirectory, passphraseFile,
+      environment: { FAMILY_OS_KEY_DIRECTORY: keyDirectory },
+      now: () => new Date(OWNER_TIME),
+      validateDestination: () => backupDirectory,
+      acquireLock: async () => ({ release() {} }),
+      serviceLoaded: () => false,
+      stopService: () => false,
+      makeBackup: async ({ backupPath }) => {
+        renameSync(backupDirectory, movedDirectory);
+        directory(backupDirectory);
+        writeFileSync(backupPath, 'unverified fallback archive', { mode: 0o600 });
+        chmodSync(backupPath, 0o600);
+        return { path: backupPath, bytes: 26, fileCount: 1 };
+      },
+      verifyBackup: async () => assert.fail('restore verification must not read from a replaced mountpoint'),
+      prune: () => assert.fail('retention must not run on a replaced mountpoint'),
+    }), (error) => error.code === 'backup_destination_identity_changed');
+    assert.equal(existsSync(join(backupDirectory, 'family-os-20261203T031500Z.fosb')), false);
+    assert.equal(existsSync(join(movedDirectory, 'family-os-20261201T000000Z.fosb')), true);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 

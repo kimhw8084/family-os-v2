@@ -32,6 +32,7 @@ if [[ ! "$PORT" =~ ^[0-9]{1,5}$ ]] || (( PORT < 1 || PORT > 65535 )); then
 fi
 LOCK_DIR="$FAMILY_OS_DATA_DIR/.family-os-running.lock"
 BACKUP_LOCK_DIR="$FAMILY_OS_DATA_DIR/.family-os-backup-running.lock"
+READY_FILE="$LOCK_DIR/ready"
 WEB_PID=''
 WORKER_PID=''
 STOPPING=0
@@ -44,6 +45,7 @@ cleanup() {
   if [[ -n "$WORKER_PID" ]]; then kill "$WORKER_PID" 2>/dev/null || true; fi
   if [[ -n "$WEB_PID" ]]; then wait "$WEB_PID" 2>/dev/null || true; fi
   if [[ -n "$WORKER_PID" ]]; then wait "$WORKER_PID" 2>/dev/null || true; fi
+  rm -f "$READY_FILE"
   rm -f "$LOCK_DIR/pid"
   rmdir "$LOCK_DIR" 2>/dev/null || true
 }
@@ -67,6 +69,8 @@ while true; do
   break
 done
 trap cleanup EXIT INT TERM
+printf '%s\n' "$$" > "$READY_FILE"
+chmod 600 "$READY_FILE"
 export FAMILY_OS_PRIVATE_RUNTIME=1
 export FAMILY_OS_RUNTIME_LOCK_DIR="$LOCK_DIR"
 

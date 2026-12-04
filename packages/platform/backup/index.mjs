@@ -2,13 +2,12 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes, scryptSync }
 import {
   chmodSync, closeSync, copyFileSync, createReadStream, createWriteStream, existsSync, fchmodSync,
   fstatSync, fsyncSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync,
-  linkSync, readdirSync, realpathSync, renameSync, rmSync, unlinkSync, writeSync,
+  linkSync, readdirSync, renameSync, rmSync, unlinkSync, writeSync,
 } from 'node:fs';
 import { createReadStream as createPromiseReadStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 import { Readable } from 'node:stream';
 import { dirname, isAbsolute, join, parse, relative, resolve, sep } from 'node:path';
-import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { closeDatabase, databaseHealth, openDatabase } from '../db/index.mjs';
 import { createPayloadCryptoFromEnvironment } from '../runtime/payload-crypto.mjs';
@@ -142,6 +141,35 @@ function verifyArtifactInventory(db, directory) {
   if (actual.some((name) => !ARTIFACT_NAME.test(name)) || JSON.stringify(expected) !== JSON.stringify(actual)) fail('backup_artifact_inventory_mismatch');
 }
 
+function processIsAlive(pid) {
+  try { process.kill(pid, 0); return true; }
+  catch (error) {
+    if (error.code === 'ESRCH') return false;
+    if (error.code === 'EPERM') return true;
+    throw error;
+  }
+}
+
+/** Remove only well-formed private backup staging directories whose recorded PID is no longer running. */
+export function cleanupInterruptedBackupStaging(dataDirectory, { pidIsAlive = processIsAlive } = {}) {
+  const data = secureDirectory(requiredAbsolute(dataDirectory, 'backup_data_directory_required'), { exactMode: 0o700 });
+  let removed = 0;
+  for (const name of readdirSync(data)) {
+    const match = /^\.family-os-(?:backup-stage|backup-verify|restore)-(\d+)-[A-Za-z0-9_-]{1,32}$/.exec(name);
+    if (!match) continue;
+    const pid = Number(match[1]);
+    if (!Number.isSafeInteger(pid) || pid < 1 || pidIsAlive(pid)) continue;
+    const path = join(data, name);
+    const stat = lstatSync(path);
+    if (!stat.isDirectory() || stat.isSymbolicLink() || stat.uid !== process.getuid() || (stat.mode & 0o777) !== 0o700) {
+      fail('backup_staged_directory_unsafe');
+    }
+    rmSync(path, { recursive: true, force: false });
+    removed += 1;
+  }
+  return removed;
+}
+
 function validateManifest(value) {
   const exact = ['version', 'createdAt', 'activeKeyId', 'databaseKeyId', 'keyIds', 'files'];
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).sort().join(',') !== exact.sort().join(',')) fail('backup_manifest_invalid');
@@ -253,8 +281,10 @@ export async function createEncryptedBackup({ dataDirectory, backupPath, passphr
   let settings;
   let staging;
   try {
+    cleanupInterruptedBackupStaging(data);
     settings = createPayloadCryptoFromEnvironment(environment);
-    staging = mkdtempSync(join(realpathSync(tmpdir()), 'family-os-backup-'));
+    // Staging includes raw keyring files, so keep it on the owner-protected data volume rather than a generic OS temp volume.
+    staging = mkdtempSync(join(data, `.family-os-backup-stage-${process.pid}-`));
     chmodSync(staging, 0o700);
     const databasePath = join(data, 'family-os.sqlite3');
     const databaseStat = secureFile(databasePath);

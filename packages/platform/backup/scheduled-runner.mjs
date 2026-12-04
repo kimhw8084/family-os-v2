@@ -1,8 +1,9 @@
 import { spawnSync } from 'node:child_process';
 import {
-  existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, unlinkSync,
+  closeSync, constants as fsConstants, existsSync, fstatSync, lstatSync, mkdtempSync, openSync,
+  readFileSync, readdirSync, rmSync, unlinkSync,
 } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, parse, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { closeDatabase, openDatabase } from '../db/index.mjs';
@@ -16,6 +17,7 @@ const APP_ROOT = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
 const APP_SERVICE_PLIST = join(homedir(), 'Library', 'LaunchAgents', `${FAMILY_OS_LAUNCH_AGENT_LABEL}.plist`);
 const BACKUP_FILE = /^family-os-\d{8}T\d{6}Z\.fosb$/;
 const SERVICE_LOCK = '.family-os-running.lock';
+const SCHEDULED_TEMPORARY = /^\.family-os-\d{8}T\d{6}Z\.fosb\.(\d+)\.[0-9a-f]{16}\.tmp$/;
 
 function within(parent, child) {
   const value = relative(resolve(parent), resolve(child));
@@ -43,6 +45,37 @@ function secureDirectory(path) {
   return { path: absolute, stat };
 }
 
+function holdBackupDestination(path) {
+  const initial = secureDirectory(path);
+  const descriptor = openSync(initial.path, fsConstants.O_RDONLY);
+  try {
+    const opened = fstatSync(descriptor);
+    const current = secureDirectory(initial.path).stat;
+    if (!opened.isDirectory() || opened.uid !== process.getuid() || (opened.mode & 0o777) !== 0o700 ||
+        opened.dev !== initial.stat.dev || opened.ino !== initial.stat.ino || current.dev !== opened.dev || current.ino !== opened.ino) {
+      const error = new Error('backup_destination_identity_changed');
+      error.code = 'backup_destination_identity_changed';
+      throw error;
+    }
+    return {
+      path: initial.path,
+      assertCurrent() {
+        const held = fstatSync(descriptor);
+        const visible = secureDirectory(initial.path).stat;
+        if (held.dev !== opened.dev || held.ino !== opened.ino || visible.dev !== opened.dev || visible.ino !== opened.ino) {
+          const error = new Error('backup_destination_identity_changed');
+          error.code = 'backup_destination_identity_changed';
+          throw error;
+        }
+      },
+      close() { closeSync(descriptor); },
+    };
+  } catch (error) {
+    closeSync(descriptor);
+    throw error;
+  }
+}
+
 function securePassphraseFile(path) {
   const absolute = checkNoSymlinkComponents(path);
   const stat = lstatSync(absolute);
@@ -50,6 +83,15 @@ function securePassphraseFile(path) {
     throw new Error('backup_passphrase_unsafe');
   }
   return absolute;
+}
+
+function processAlive(pid) {
+  try { process.kill(pid, 0); return true; }
+  catch (error) {
+    if (error.code === 'ESRCH') return false;
+    if (error.code === 'EPERM') return true;
+    throw error;
+  }
 }
 
 /** Require a private directory on a different mounted filesystem from the live database. */
@@ -90,7 +132,17 @@ function serviceLockInfo(dataDirectory) {
       (pidStat.mode & 0o777) !== 0o600 || pidStat.size > 24) throw new Error('backup_service_pid_unsafe');
   const pidText = readFileSync(pidPath, 'utf8').trim();
   if (!/^\d{1,10}$/.test(pidText)) throw new Error('backup_service_pid_invalid');
-  return { path: lockPath, pid: Number(pidText) };
+  const readyPath = join(lockPath, 'ready');
+  let ready = false;
+  try {
+    const readyStat = lstatSync(readyPath);
+    if (!readyStat.isFile() || readyStat.isSymbolicLink() || readyStat.nlink !== 1 || readyStat.uid !== process.getuid() ||
+        (readyStat.mode & 0o777) !== 0o600 || readyStat.size > 24 || readFileSync(readyPath, 'utf8').trim() !== pidText) {
+      throw new Error('backup_service_ready_unsafe');
+    }
+    ready = true;
+  } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  return { path: lockPath, pid: Number(pidText), ready };
 }
 
 function processCommand(pid) {
@@ -138,15 +190,37 @@ async function waitForServiceLockToClear(dataDirectory, timeoutMs = 45_000) {
   return false;
 }
 
-function stopSupervisedService(dataDirectory) {
+export async function waitForServiceLauncherReady(dataDirectory, {
+  timeoutMs = 15_000,
+  pollMs = 50,
+  now = () => Date.now(),
+  sleep = (ms) => new Promise((resolveDelay) => setTimeout(resolveDelay, ms)),
+  inspect = serviceLockInfo,
+} = {}) {
+  const deadline = now() + timeoutMs;
+  while (true) {
+    const locked = inspect(dataDirectory);
+    if (!locked || locked.ready) return locked;
+    const remaining = deadline - now();
+    if (remaining <= 0) {
+      const error = new Error('backup_service_start_timeout');
+      error.code = 'backup_service_start_timeout';
+      throw error;
+    }
+    await sleep(Math.min(pollMs, remaining));
+  }
+}
+
+async function stopSupervisedService(dataDirectory) {
   const domain = `gui/${process.getuid()}`;
   const serviceLoaded = launchctl(['print', `${domain}/${FAMILY_OS_LAUNCH_AGENT_LABEL}`]);
-  const locked = serviceLockInfo(dataDirectory);
+  let locked = serviceLockInfo(dataDirectory);
   if (!serviceLoaded) {
     if (locked) throw new Error('backup_service_running_without_supervisor');
     return false;
   }
   if (!existsSync(APP_SERVICE_PLIST)) throw new Error('backup_service_plist_missing');
+  if (locked && !locked.ready) locked = await waitForServiceLauncherReady(dataDirectory);
   if (!locked) return true;
   const command = processCommand(locked.pid);
   const expectedLauncher = resolve(APP_ROOT, 'scripts', 'start-private.sh');
@@ -163,23 +237,55 @@ function scheduledPath(backupDirectory, now) {
   return join(backupDirectory, `family-os-${stamp}.fosb`);
 }
 
-export function pruneScheduledBackups(backupDirectory, { keep = FAMILY_OS_SCHEDULED_BACKUP_RETENTION } = {}) {
+export function pruneScheduledBackups(backupDirectory, { keep = FAMILY_OS_SCHEDULED_BACKUP_RETENTION, assertCurrent = () => {} } = {}) {
   if (!Number.isInteger(keep) || keep < 2 || keep > 365) throw new RangeError('Backup retention must be between 2 and 365 files');
   const entries = readdirSync(backupDirectory).filter((name) => BACKUP_FILE.test(name)).sort().reverse();
   const remove = entries.slice(keep);
-  for (const name of remove) {
-    const path = join(backupDirectory, name);
+  const removable = remove.map((name) => ({ name, path: join(backupDirectory, name) }));
+  for (const { path } of removable) {
     const stat = lstatSync(path);
     if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1 || stat.uid !== process.getuid() || (stat.mode & 0o777) !== 0o600) {
       throw new Error('backup_retention_file_unsafe');
     }
+  }
+  for (const { path } of removable) {
+    assertCurrent();
     unlinkSync(path);
   }
+  assertCurrent();
   return remove.length;
 }
 
+export function cleanupInterruptedBackupArchives(backupDirectory, { pidIsAlive = processAlive, assertCurrent = () => {} } = {}) {
+  const destination = secureDirectory(backupDirectory).path;
+  assertCurrent();
+  let removed = 0;
+  for (const name of readdirSync(destination)) {
+    const match = SCHEDULED_TEMPORARY.exec(name);
+    if (!match || pidIsAlive(Number(match[1]))) continue;
+    const path = join(destination, name);
+    const stat = lstatSync(path);
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1 || stat.uid !== process.getuid() || (stat.mode & 0o777) !== 0o600) {
+      throw new Error('backup_temporary_file_unsafe');
+    }
+    assertCurrent();
+    unlinkSync(path);
+    removed += 1;
+  }
+  assertCurrent();
+  return removed;
+}
+
+function removeUnverifiedArchive(path) {
+  try {
+    const stat = lstatSync(path);
+    if (stat.isFile() && !stat.isSymbolicLink() && stat.nlink === 1 && stat.uid === process.getuid() && (stat.mode & 0o777) === 0o600) unlinkSync(path);
+  } catch { /* Only remove a verified owner-only file created by this run. */ }
+}
+
 async function verifyBackupByRestore(backupPath, passphraseFile, environment) {
-  const parent = mkdtempSync(join(realpathSync(tmpdir()), 'family-os-backup-verify-'));
+  const data = secureDirectory(environment.FAMILY_OS_DATA_DIR);
+  const parent = mkdtempSync(join(data.path, `.family-os-backup-verify-${process.pid}-`));
   try {
     const stat = lstatSync(parent);
     if (!stat.isDirectory() || stat.uid !== process.getuid() || (stat.mode & 0o077) !== 0) throw new Error('backup_verify_directory_unsafe');
@@ -218,29 +324,46 @@ export async function runScheduledBackup({
     dataDirectory, backupDirectory, keyDirectory: environment.FAMILY_OS_KEY_DIRECTORY, passphraseFile,
   });
   const lock = await acquireLock(dataDirectory);
+  let destinationHandle;
+  let backupPath;
+  let result;
+  let backupVerified = false;
   const safeLog = (...args) => { try { log(...args); } catch { /* Logging must never retain a service lock. */ } };
   let loadedBefore = false;
   let serviceWasLoaded = false;
-  let result;
   let failure;
   safeLog('backup_started');
   try {
+    destinationHandle = holdBackupDestination(destination);
+    cleanupInterruptedBackupArchives(destinationHandle.path, { assertCurrent: destinationHandle.assertCurrent });
     loadedBefore = serviceLoaded();
-    serviceWasLoaded = stopService(dataDirectory);
+    serviceWasLoaded = await stopService(dataDirectory);
     if (loadedBefore && !serviceWasLoaded) throw new Error('backup_service_state_changed');
     loadedBefore = loadedBefore || serviceWasLoaded;
     if (serviceWasLoaded && !await waitForServiceLock(dataDirectory)) throw new Error('backup_service_stop_timeout');
     if (existsSync(join(dataDirectory, SERVICE_LOCK))) throw new Error('backup_services_running');
-    const backupPath = scheduledPath(destination, now);
+    backupPath = scheduledPath(destinationHandle.path, now);
+    destinationHandle.assertCurrent();
     result = await makeBackup({ dataDirectory, backupPath, passphraseFile, environment });
+    destinationHandle.assertCurrent();
     await verifyBackup(backupPath, passphraseFile, environment);
-    const pruned = prune(destination);
+    destinationHandle.assertCurrent();
+    backupVerified = true;
+    const pruned = prune(destinationHandle.path, { assertCurrent: destinationHandle.assertCurrent });
+    destinationHandle.assertCurrent();
     safeLog('backup_verified', { bytes: result.bytes, files: result.fileCount, pruned });
   } catch (error) {
+    if (result?.path && !backupVerified) removeUnverifiedArchive(result.path);
     failure = new Error(safeCode(error));
     failure.code = safeCode(error);
     safeLog('backup_failed', { code: failure.code });
   } finally {
+    try { destinationHandle?.close(); }
+    catch {
+      failure = new Error('backup_destination_release_failed');
+      failure.code = 'backup_destination_release_failed';
+      safeLog('backup_failed', { code: failure.code });
+    }
     try { lock.release(); }
     catch {
       failure = new Error('backup_lock_release_failed');

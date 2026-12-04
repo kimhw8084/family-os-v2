@@ -5,12 +5,14 @@ import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { closeDatabase, openDatabase } from '../packages/platform/db/index.mjs';
 import { createPayloadCryptoFromEnvironment } from '../packages/platform/runtime/payload-crypto.mjs';
+import { FAMILY_OS_BACKUP_AGENT_LABEL } from '../packages/platform/deploy/macos-backup-agent.mjs';
 import { FAMILY_OS_LAUNCH_AGENT_LABEL, isFamilyOSProductionCheckout, renderFamilyOSLaunchAgentPlist } from '../packages/platform/deploy/macos-launch-agent.mjs';
 
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const label = FAMILY_OS_LAUNCH_AGENT_LABEL;
 const launchAgentDirectory = join(homedir(), 'Library', 'LaunchAgents');
 const plistPath = join(launchAgentDirectory, `${label}.plist`);
+const backupPlistPath = join(launchAgentDirectory, `${FAMILY_OS_BACKUP_AGENT_LABEL}.plist`);
 const [action] = process.argv.slice(2);
 
 function fail(message) {
@@ -149,6 +151,9 @@ async function remove() {
     throw new Error('A scheduled offline backup is running. Retry service removal after it completes.');
   }
   const domain = `gui/${process.getuid()}`;
+  if (existsSync(backupPlistPath) || runLaunchctl(['print', `${domain}/${FAMILY_OS_BACKUP_AGENT_LABEL}`])) {
+    throw new Error('Remove the scheduled backup LaunchAgent before removing the Family OS service.');
+  }
   if (runLaunchctl(['print', `${domain}/${label}`]) && !runLaunchctl(['bootout', domain, plistPath])) {
     throw new Error('launchd could not stop the Family OS service; the LaunchAgent file was kept');
   }

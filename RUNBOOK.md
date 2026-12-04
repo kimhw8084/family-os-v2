@@ -113,6 +113,8 @@ FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run service:remove
 
 Removal unloads the job and waits for the service lock to clear before deleting the LaunchAgent file. If it reports a remaining lock, inspect the web and worker processes before retrying. Use `npm run start` for an owner-controlled foreground session after removal.
 
+If daily backup scheduling is installed, remove it first; service removal refuses to unload the web/worker while the backup agent remains configured. Schedule removal unloads future timer runs, lets any active snapshot finish cleanup, waits for its lock to clear, then removes its plist. Do not terminate the Node backup process or force-detach the backup volume while a run is active.
+
 ClamAV is an optional free local system dependency. Without a recent official signature database, uploads remain encrypted and blocked; there is no fallback that treats an unavailable scan as clean. Set `FAMILY_OS_CLAMSCAN_PATH` only to an owner-installed ClamAV executable. Signature refresh and operating-system package maintenance belong to the owner host.
 
 ## Source file retention
@@ -130,6 +132,8 @@ FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run backup -- /absol
 
 The backup command checkpoints SQLite, checks its integrity and artifact inventory, snapshots the encrypted database, copies encrypted artifact envelopes and the configured key files, then protects the complete stream with AES-256-GCM using a scrypt-derived key. The backup file is created atomically with mode `0600`; existing files are never overwritten. Store at least one copy on a separate owner-controlled encrypted device. The passphrase file is not copied into the backup.
 
+The archive builder stages the encrypted database/artifact envelopes and keyring under the private `FAMILY_OS_DATA_DIR` on the owner-controlled encrypted volume. The isolated scheduled-restore check also uses that volume and removes its temporary restore tree when finished. A power loss can leave a hidden `.family-os-backup-stage-*`, `.family-os-backup-verify-*`, or partial encrypted `.*.fosb.*.tmp` artifact. The next scheduled backup removes only matching owner-only artifacts whose recorded PID is confirmed absent. Keep the data volume encrypted and inspect unknown/reused PIDs before manually moving leftovers.
+
 The offline format and scrypt parameters are versioned in `packages/platform/backup/index.mjs`. Treat both the backup and its passphrase as recovery-critical. Keep the OS encrypted-volume backup as an independent recovery layer.
 
 ### Daily scheduled backup on macOS
@@ -141,15 +145,32 @@ FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run backup:schedule:
 FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run backup:schedule:status
 ```
 
-Each run pauses only the supervised Family OS web/worker launcher, creates an encrypted snapshot, restores it into an isolated temporary directory to verify it, retains the newest 30 scheduled archives, then waits for a healthy app and worker. The private maintenance log is `FAMILY_OS_DATA_DIR/maintenance/backup-scheduler.log`; it records event names, sizes, counts and sanitized error codes only. If backup validation or restore verification fails, the job does not rotate older archives and still tries to restart the service. A missing or unmounted volume causes the backup to fail; it must not be treated as a successful backup. Startup is gated for the duration of a valid scheduled backup lock, and a dead scheduler lock is reclaimed only after its owner process is confirmed gone.
+Each run pauses only the supervised Family OS web/worker launcher, creates an encrypted snapshot, restores it into an isolated temporary directory to verify it, retains the newest 30 scheduled archives, then waits for a healthy app and worker. The private maintenance log is `FAMILY_OS_DATA_DIR/maintenance/backup-scheduler.log`; it records event names, sizes, counts and sanitized error codes only. If backup validation or restore verification fails, the job does not rotate older archives and still tries to restart the service. A missing or unmounted volume causes the backup to fail; it must not be treated as a successful backup. The runner pins and rechecks the mounted directory identity before writing, verifying and pruning; a replaced mountpoint is rejected and an unverified fallback-path archive is removed. Startup is gated for the duration of a valid scheduled backup lock, and a dead-owner lock is reclaimed only after its owner process is confirmed gone. A live backup lock blocks app startup for up to four hours, then startup fails closed with `backup_lock_wait_timeout`; inspect the job before clearing anything.
 
-Remove the schedule without deleting backups or records:
+Remove the schedule without deleting backups or records. The command unloads future timer events, lets a currently active job finish, waits for its lock to clear, and only then removes the plist:
 
 ```sh
 FAMILY_OS_ENV_FILE=/absolute/private/path/family-os.env npm run backup:schedule:remove
 ```
 
 Do not store the only backup copy on the same physical device as the application. Mount and unlock the destination before installing the schedule and confirm the first successful snapshot in the maintenance log.
+
+### Scheduled-backup lock recovery
+
+The backup lock contains only a version, PID and the scheduled script path. A dead owner is reclaimed on the next start. If the startup waiter reports `backup_lock_pid_reused` or `backup_lock_process_unknown`, do not delete the lock while a backup process might still be active.
+
+1. Inspect `launchctl print gui/$(id -u)/com.familyos.private.backup` and the lock metadata at `$FAMILY_OS_DATA_DIR/.family-os-backup-running.lock/owner.json`. Confirm the `pid`, then inspect `ps -p <pid> -o pid=,command=`. The metadata contains no credentials.
+2. If the command is the Family OS scheduled backup, leave the lock in place and wait for the private maintenance log to report completion. If it is still alive after the four-hour bound, first check that the volume is mounted, has free space and is responsive. Do not kill a backup that is still making progress.
+3. If the PID is reused or process identity is unknown, unload the scheduled agent only if it is still loaded: `launchctl print gui/$(id -u)/com.familyos.private.backup` then, if present, `launchctl bootout gui/$(id -u) "$HOME/Library/LaunchAgents/com.familyos.private.backup.plist"`. Confirm no process command references this checkout's `tools/scheduled-backup.mjs` and no service/worker process is using the same data directory.
+4. After confirming the lock owner is absent and no backup is writing, quarantine rather than delete the owner-only lock directory:
+
+   ```sh
+   install -d -m 700 "$FAMILY_OS_DATA_DIR/maintenance"
+   mv "$FAMILY_OS_DATA_DIR/.family-os-backup-running.lock" \
+     "$FAMILY_OS_DATA_DIR/maintenance/backup-lock-review-$(date -u +%Y%m%dT%H%M%SZ)"
+   ```
+
+   Then rerun `backup:schedule:remove` and `service:remove` in that order. Do not touch an ambiguous lock or staging directory until process ownership is established. If a verified Family OS backup process is genuinely unresponsive and the owner accepts abandoning that run, send `SIGKILL` only after the checks above; the next start will reclaim its dead-owner lock and the next backup will clean interrupted staging artifacts.
 
 ## Restore drill
 

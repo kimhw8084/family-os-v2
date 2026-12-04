@@ -6,8 +6,9 @@ if (typeof dataDirectory !== 'string' || !dataDirectory.startsWith('/') || proce
   process.exitCode = 2;
 } else {
   try { await waitForScheduledBackup(dataDirectory); }
-  catch {
-    process.stderr.write('scheduled_backup_state_unsafe\n');
+  catch (error) {
+    const code = error?.code === 'backup_lock_wait_timeout' ? error.code : 'scheduled_backup_state_unsafe';
+    process.stderr.write(`${code}\n`);
     process.exitCode = 1;
   }
 }

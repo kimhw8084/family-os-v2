@@ -4,6 +4,7 @@ import { homedir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateScheduledBackupDestination } from '../packages/platform/backup/scheduled-runner.mjs';
+import { waitForScheduledBackup } from '../packages/platform/backup/schedule-lock.mjs';
 import { FAMILY_OS_LAUNCH_AGENT_LABEL } from '../packages/platform/deploy/macos-launch-agent.mjs';
 import { FAMILY_OS_BACKUP_AGENT_LABEL, renderFamilyOSBackupLaunchAgentPlist } from '../packages/platform/deploy/macos-backup-agent.mjs';
 
@@ -107,7 +108,7 @@ function install() {
   process.stdout.write('The job pauses only the supervised app and worker, verifies a restore, then releases them.\n');
 }
 
-function remove() {
+async function remove() {
   if (process.platform !== 'darwin' || typeof process.getuid !== 'function') throw new Error('Scheduled backup supervision is supported on macOS only');
   if (!existsSync(backupPlistPath)) {
     process.stdout.write('No scheduled backup LaunchAgent is installed. Existing backups were not changed.\n');
@@ -115,9 +116,6 @@ function remove() {
   }
   if (typeof process.env.FAMILY_OS_DATA_DIR !== 'string' || !process.env.FAMILY_OS_DATA_DIR.startsWith('/')) {
     throw new Error('FAMILY_OS_DATA_DIR must be loaded from the owner-only environment file before removing backup scheduling');
-  }
-  if (existsSync(join(process.env.FAMILY_OS_DATA_DIR, '.family-os-backup-running.lock'))) {
-    throw new Error('A scheduled encrypted backup is running; retry removal after it completes');
   }
   const info = lstatSync(backupPlistPath);
   if (!info.isFile() || info.isSymbolicLink() || info.uid !== process.getuid() || (info.mode & 0o077) !== 0) {
@@ -129,6 +127,8 @@ function remove() {
   if (runLaunchctl(['print', `${domain}/${FAMILY_OS_BACKUP_AGENT_LABEL}`]) && !runLaunchctl(['bootout', domain, backupPlistPath])) {
     throw new Error('launchd could not unload the scheduled backup job; the plist was kept');
   }
+  // Unload future timer events first; an in-flight run handles SIGTERM by finishing cleanup.
+  await waitForScheduledBackup(process.env.FAMILY_OS_DATA_DIR);
   unlinkSync(backupPlistPath);
   process.stdout.write('Scheduled backup LaunchAgent removed. Existing backups and Family OS data were not changed.\n');
 }
@@ -142,7 +142,7 @@ function status() {
 
 try {
   if (action === 'install') install();
-  else if (action === 'remove') remove();
+  else if (action === 'remove') await remove();
   else if (action === 'status') status();
   else fail('Usage: node tools/manage-backup-agent.mjs install|remove|status');
 } catch (error) {

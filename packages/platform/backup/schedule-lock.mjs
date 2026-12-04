@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const FAMILY_OS_BACKUP_LOCK_NAME = '.family-os-backup-running.lock';
+export const FAMILY_OS_BACKUP_STARTUP_WAIT_MS = 4 * 60 * 60 * 1000;
 const EXPECTED_SCRIPT = resolve(fileURLToPath(new URL('../../../tools/scheduled-backup.mjs', import.meta.url)));
 
 function safeDirectory(path) {
@@ -73,7 +74,11 @@ export async function waitForScheduledBackup(dataDirectory, {
   processProbe = processState,
   sleep = (ms) => new Promise((resolveDelay) => setTimeout(resolveDelay, ms)),
   pollMs = 250,
+  timeoutMs = FAMILY_OS_BACKUP_STARTUP_WAIT_MS,
+  now = () => Date.now(),
 } = {}) {
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || !Number.isSafeInteger(pollMs) || pollMs < 1) throw new RangeError('Backup lock wait settings are invalid');
+  const deadline = now() + timeoutMs;
   while (true) {
     const state = readLock(dataDirectory, scriptPath, processProbe);
     if (state.state === 'missing') return;
@@ -81,7 +86,13 @@ export async function waitForScheduledBackup(dataDirectory, {
       removeStale(state);
       continue;
     }
-    await sleep(pollMs);
+    const remaining = deadline - now();
+    if (remaining <= 0) {
+      const error = new Error('backup_lock_wait_timeout');
+      error.code = 'backup_lock_wait_timeout';
+      throw error;
+    }
+    await sleep(Math.min(pollMs, remaining));
   }
 }
 

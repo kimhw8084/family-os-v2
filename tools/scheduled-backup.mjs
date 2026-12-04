@@ -40,11 +40,20 @@ function log(event, fields = {}) {
   chmodSync(logPath, 0o600);
 }
 
+let terminationRequested = false;
+const deferTermination = () => { terminationRequested = true; };
+process.on('SIGTERM', deferTermination);
+process.on('SIGINT', deferTermination);
+
 try {
   if (process.platform !== 'darwin') throw Object.assign(new Error('macos_only'), { code: 'macos_only' });
   await runScheduledBackup({ environment: process.env, log });
+  if (terminationRequested) log('backup_completed_after_stop_request');
 } catch (error) {
   log('backup_failed', { code: typeof error?.code === 'string' ? error.code : 'backup_scheduled_failed' });
   process.stderr.write('scheduled_backup_failed_check_private_runbook\n');
   process.exitCode = 1;
+} finally {
+  process.off('SIGTERM', deferTermination);
+  process.off('SIGINT', deferTermination);
 }
