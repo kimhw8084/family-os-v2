@@ -159,7 +159,7 @@ function stopSupervisedService(dataDirectory) {
 function scheduledPath(backupDirectory, now) {
   const time = now();
   if (!(time instanceof Date) || !Number.isFinite(time.valueOf())) throw new Error('backup_clock_invalid');
-  const stamp = time.toISOString().replaceAll('-', '').replaceAll(':', '').replace('.000', '');
+  const stamp = time.toISOString().replaceAll('-', '').replaceAll(':', '').replace(/\.\d{3}Z$/, 'Z');
   return join(backupDirectory, `family-os-${stamp}.fosb`);
 }
 

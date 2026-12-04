@@ -127,6 +127,31 @@ test('scheduled orchestration holds the startup gate through snapshot verificati
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+test('scheduled archive timestamp is second-precise even when the clock has milliseconds', async () => {
+  const root = privateRoot();
+  const dataDirectory = directory(join(root, 'data'));
+  const backupDirectory = directory(join(root, 'backups'));
+  const keyDirectory = directory(join(root, 'keys'));
+  const passphraseFile = join(root, 'passphrase.txt');
+  writeFileSync(passphraseFile, 'synthetic backup passphrase with enough entropy\n', { mode: 0o600 });
+  chmodSync(passphraseFile, 0o600);
+  try {
+    const result = await runScheduledBackup({
+      dataDirectory, backupDirectory, passphraseFile,
+      environment: { FAMILY_OS_KEY_DIRECTORY: keyDirectory, FAMILY_OS_PORT: '4321' },
+      now: () => new Date('2026-12-03T03:15:42.437Z'),
+      validateDestination: () => backupDirectory,
+      acquireLock: async () => ({ release() {} }),
+      serviceLoaded: () => false,
+      stopService: () => false,
+      makeBackup: async ({ backupPath }) => ({ path: backupPath, bytes: 0, fileCount: 0 }),
+      verifyBackup: async () => {},
+      prune: () => 0,
+    });
+    assert.match(result.path, /family-os-20261203T031542Z\.fosb$/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
 test('backup failure still releases the startup gate and restarts the previously loaded service', async () => {
   const root = privateRoot();
   const dataDirectory = directory(join(root, 'data'));
