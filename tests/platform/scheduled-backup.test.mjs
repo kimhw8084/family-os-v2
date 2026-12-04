@@ -3,7 +3,10 @@ import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync,
 import test from 'node:test';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { acquireScheduledBackupLock, FAMILY_OS_BACKUP_LOCK_NAME, waitForScheduledBackup } from '../../packages/platform/backup/schedule-lock.mjs';
+import {
+  acquireBackupConfigurationLock, acquireScheduledBackupLock, FAMILY_OS_BACKUP_CONFIGURATION_LOCK_NAME,
+  FAMILY_OS_BACKUP_LOCK_NAME, waitForScheduledBackup,
+} from '../../packages/platform/backup/schedule-lock.mjs';
 import {
   cleanupInterruptedBackupArchives, pruneScheduledBackups, runScheduledBackup,
   validateScheduledBackupDestination, waitForServiceLauncherReady,
@@ -45,6 +48,25 @@ test('backup lock creation is private and release is owned by the creating proce
     lock.release();
     assert.equal(existsSync(lock.path), false);
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('backup configuration guard serializes schedule changes and blocks a new snapshot', async () => {
+  const root = privateRoot();
+  const dataDirectory = directory(join(root, 'data'));
+  const guard = acquireBackupConfigurationLock(dataDirectory);
+  try {
+    assert.equal(guard.path, join(dataDirectory, FAMILY_OS_BACKUP_CONFIGURATION_LOCK_NAME));
+    assert.equal(lstatSync(guard.path).mode & 0o777, 0o600);
+    await assert.rejects(runScheduledBackup({
+      dataDirectory,
+      environment: {},
+      validateDestination: () => assert.fail('runner must stop before destination work during a configuration change'),
+    }), (error) => error.code === 'backup_configuration_lock_active');
+    assert.equal(existsSync(guard.path), true);
+  } finally {
+    guard.release();
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('service startup waits for a live scheduled snapshot and removes only a dead-owner lock', async () => {

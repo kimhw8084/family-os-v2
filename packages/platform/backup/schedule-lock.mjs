@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const FAMILY_OS_BACKUP_LOCK_NAME = '.family-os-backup-running.lock';
+export const FAMILY_OS_BACKUP_CONFIGURATION_LOCK_NAME = '.family-os-backup-config.lock';
 export const FAMILY_OS_BACKUP_STARTUP_WAIT_MS = 4 * 60 * 60 * 1000;
 const EXPECTED_SCRIPT = resolve(fileURLToPath(new URL('../../../tools/scheduled-backup.mjs', import.meta.url)));
 
@@ -33,6 +34,76 @@ function processState(pid, scriptPath) {
   });
   if (probe.status !== 0 || typeof probe.stdout !== 'string' || probe.stdout.trim() === '') return 'unknown';
   return probe.stdout.includes(scriptPath) ? 'active' : 'other';
+}
+
+function processAlive(pid) {
+  try { process.kill(pid, 0); return true; }
+  catch (error) {
+    if (error.code === 'ESRCH') return false;
+    if (error.code === 'EPERM') return true;
+    throw error;
+  }
+}
+
+/** Fail closed during backup-agent configuration; clear only a PID-confirmed dead guard. */
+export function assertNoBackupConfigurationLock(dataDirectory) {
+  const data = safeDirectory(dataDirectory);
+  const path = join(data, FAMILY_OS_BACKUP_CONFIGURATION_LOCK_NAME);
+  let stat;
+  try { stat = lstatSync(path); }
+  catch (error) { if (error.code === 'ENOENT') return false; throw error; }
+  if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1 || stat.uid !== process.getuid() || (stat.mode & 0o777) !== 0o600 || stat.size > 24) {
+    throw new Error('backup_configuration_lock_unsafe');
+  }
+  const text = readFileSync(path, 'utf8').trim();
+  if (!/^\d{1,10}$/.test(text)) throw new Error('backup_configuration_lock_invalid');
+  if (processAlive(Number(text))) {
+    const error = new Error('backup_configuration_lock_active');
+    error.code = 'backup_configuration_lock_active';
+    throw error;
+  }
+  unlinkSync(path);
+  return false;
+}
+
+/** Serialize schedule install/removal against a scheduled backup run. */
+export function acquireBackupConfigurationLock(dataDirectory) {
+  const data = safeDirectory(dataDirectory);
+  assertNoBackupConfigurationLock(data);
+  const path = join(data, FAMILY_OS_BACKUP_CONFIGURATION_LOCK_NAME);
+  let descriptor;
+  try { descriptor = openSync(path, 'wx', 0o600); }
+  catch (error) {
+    if (error.code === 'EEXIST') throw new Error('backup_configuration_lock_active');
+    throw error;
+  }
+  try {
+    fchmodSync(descriptor, 0o600);
+    const bytes = Buffer.from(`${process.pid}\n`);
+    let offset = 0;
+    while (offset < bytes.length) offset += writeSync(descriptor, bytes, offset, bytes.length - offset);
+    fsyncSync(descriptor);
+    closeSync(descriptor);
+    descriptor = undefined;
+  } catch (error) {
+    if (descriptor !== undefined) closeSync(descriptor);
+    try { unlinkSync(path); } catch {}
+    throw error;
+  }
+  let released = false;
+  return {
+    path,
+    release() {
+      if (released) return;
+      const stat = lstatSync(path);
+      if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1 || stat.uid !== process.getuid() ||
+          (stat.mode & 0o777) !== 0o600 || readFileSync(path, 'utf8').trim() !== String(process.pid)) {
+        throw new Error('backup_configuration_lock_owner_mismatch');
+      }
+      unlinkSync(path);
+      released = true;
+    },
+  };
 }
 
 function readLock(dataDirectory, scriptPath, probe = processState) {

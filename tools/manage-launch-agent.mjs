@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { closeDatabase, openDatabase } from '../packages/platform/db/index.mjs';
 import { createPayloadCryptoFromEnvironment } from '../packages/platform/runtime/payload-crypto.mjs';
 import { FAMILY_OS_BACKUP_AGENT_LABEL } from '../packages/platform/deploy/macos-backup-agent.mjs';
+import { FAMILY_OS_BACKUP_CONFIGURATION_LOCK_NAME } from '../packages/platform/backup/schedule-lock.mjs';
 import { FAMILY_OS_LAUNCH_AGENT_LABEL, isFamilyOSProductionCheckout, renderFamilyOSLaunchAgentPlist } from '../packages/platform/deploy/macos-launch-agent.mjs';
 
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
@@ -151,6 +152,9 @@ async function remove() {
     throw new Error('A scheduled offline backup is running. Retry service removal after it completes.');
   }
   const domain = `gui/${process.getuid()}`;
+  if (existsSync(join(dataDirectory, FAMILY_OS_BACKUP_CONFIGURATION_LOCK_NAME))) {
+    throw new Error('A scheduled backup change is in progress. Retry service removal after it completes.');
+  }
   if (existsSync(backupPlistPath) || runLaunchctl(['print', `${domain}/${FAMILY_OS_BACKUP_AGENT_LABEL}`])) {
     throw new Error('Remove the scheduled backup LaunchAgent before removing the Family OS service.');
   }

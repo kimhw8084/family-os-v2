@@ -4,7 +4,9 @@ import { homedir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateScheduledBackupDestination } from '../packages/platform/backup/scheduled-runner.mjs';
-import { waitForScheduledBackup } from '../packages/platform/backup/schedule-lock.mjs';
+import {
+  acquireBackupConfigurationLock, FAMILY_OS_BACKUP_LOCK_NAME, waitForScheduledBackup,
+} from '../packages/platform/backup/schedule-lock.mjs';
 import { FAMILY_OS_LAUNCH_AGENT_LABEL } from '../packages/platform/deploy/macos-launch-agent.mjs';
 import { FAMILY_OS_BACKUP_AGENT_LABEL, renderFamilyOSBackupLaunchAgentPlist } from '../packages/platform/deploy/macos-backup-agent.mjs';
 
@@ -124,12 +126,19 @@ async function remove() {
   const contents = readFileSync(backupPlistPath, 'utf8');
   if (!contents.includes(`<string>${FAMILY_OS_BACKUP_AGENT_LABEL}</string>`)) throw new Error('Existing plist does not belong to the Family OS backup agent');
   const domain = `gui/${process.getuid()}`;
-  if (runLaunchctl(['print', `${domain}/${FAMILY_OS_BACKUP_AGENT_LABEL}`]) && !runLaunchctl(['bootout', domain, backupPlistPath])) {
-    throw new Error('launchd could not unload the scheduled backup job; the plist was kept');
+  const configurationLock = acquireBackupConfigurationLock(process.env.FAMILY_OS_DATA_DIR);
+  try {
+    if (existsSync(join(process.env.FAMILY_OS_DATA_DIR, FAMILY_OS_BACKUP_LOCK_NAME))) {
+      throw new Error('A scheduled encrypted backup is active. Wait for its verified completion and retry removal; the schedule remains installed.');
+    }
+    if (runLaunchctl(['print', `${domain}/${FAMILY_OS_BACKUP_AGENT_LABEL}`]) && !runLaunchctl(['bootout', domain, backupPlistPath])) {
+      throw new Error('launchd could not unload the scheduled backup job; the plist was kept');
+    }
+    await waitForScheduledBackup(process.env.FAMILY_OS_DATA_DIR);
+    unlinkSync(backupPlistPath);
+  } finally {
+    configurationLock.release();
   }
-  // Unload future timer events first; an in-flight run handles SIGTERM by finishing cleanup.
-  await waitForScheduledBackup(process.env.FAMILY_OS_DATA_DIR);
-  unlinkSync(backupPlistPath);
   process.stdout.write('Scheduled backup LaunchAgent removed. Existing backups and Family OS data were not changed.\n');
 }
 

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { closeDatabase, openDatabase } from '../db/index.mjs';
 import { createPayloadCryptoFromEnvironment } from '../runtime/payload-crypto.mjs';
 import { restoreEncryptedBackup, createEncryptedBackup } from './index.mjs';
-import { acquireScheduledBackupLock } from './schedule-lock.mjs';
+import { acquireScheduledBackupLock, assertNoBackupConfigurationLock } from './schedule-lock.mjs';
 import { FAMILY_OS_LAUNCH_AGENT_LABEL } from '../deploy/macos-launch-agent.mjs';
 
 export const FAMILY_OS_SCHEDULED_BACKUP_RETENTION = 30;
@@ -225,8 +225,7 @@ async function stopSupervisedService(dataDirectory) {
   const command = processCommand(locked.pid);
   const expectedLauncher = resolve(APP_ROOT, 'scripts', 'start-private.sh');
   if (!command || !command.includes(expectedLauncher)) throw new Error('backup_service_process_unverified');
-  try { process.kill(locked.pid, 'SIGTERM'); }
-  catch (error) { if (error.code !== 'ESRCH') throw new Error('backup_service_stop_failed'); }
+  if (!launchctl(['kill', 'TERM', `${domain}/${FAMILY_OS_LAUNCH_AGENT_LABEL}`])) throw new Error('backup_service_stop_failed');
   return true;
 }
 
@@ -320,6 +319,7 @@ export async function runScheduledBackup({
   waitForServiceLock = waitForServiceLockToClear,
   waitForService = waitForRuntime,
 } = {}) {
+  assertNoBackupConfigurationLock(dataDirectory);
   const destination = validateDestination({
     dataDirectory, backupDirectory, keyDirectory: environment.FAMILY_OS_KEY_DIRECTORY, passphraseFile,
   });
@@ -334,6 +334,7 @@ export async function runScheduledBackup({
   let failure;
   safeLog('backup_started');
   try {
+    assertNoBackupConfigurationLock(dataDirectory);
     destinationHandle = holdBackupDestination(destination);
     cleanupInterruptedBackupArchives(destinationHandle.path, { assertCurrent: destinationHandle.assertCurrent });
     loadedBefore = serviceLoaded();
