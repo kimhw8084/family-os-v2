@@ -2,6 +2,19 @@
 
 Last updated: 2026-12-04 (America/Chicago)
 
+> Historical checkpoints below are preserved as written. The first section is the current deployment state.
+
+## R0 private production deployment — 2026-12-04
+
+- Deployed the exact public `main` source release `a9dc4604cd63398881d038309f3e00a9a52a5e8f` from a clean, dedicated production clone. The separate development worktree remains untouched. The production build passed dependency install, auth schema, strict typecheck, and Next.js production build.
+- Installed the private app/worker under the owner LaunchAgent. The app remains bound to loopback; the private environment, data, keyring, database, and one-time bootstrap file are outside Git with owner-only permissions. The worker heartbeat is healthy with no backlog. ClamAV 1.5.5 has fresh official signatures dated 2026-12-04; the updater LaunchAgent is installed and the real benign stdin scan returned clean.
+- With explicit owner approval, enabled Tailscale MagicDNS/HTTPS, renamed the host to the approved neutral machine name, and added tailnet-only HTTPS Serve on 443 to the loopback app. The certificate hostname was inspected privately and contains no user-identifying text; the exact tailnet URL is intentionally omitted from this public repository. Funnel remains disabled.
+- Migrated the two existing working services to the new neutral hostname on 8443 and 8711. Both replacement HTTPS endpoints returned 200 with certificate verification. The operations dashboard's own Tailscale host allowlist was updated only for its new URL; its read-only doctor passed, including health/readiness, app assets, security headers, API, worker/Fabric view, loopback bind, LaunchAgent, and Serve route. Port 8765 was not changed.
+- Anonymous Family OS requests still fail closed: `/login` and `/setup` return 200; an unauthenticated household API request returns 401. No owner account, mailbox, card, Amazon order, merchant evidence, or household content has been added.
+- Remaining owner boundary: Tailscale Admin sign-in is needed to inspect the current policy and present an exact minimal household-only ACL diff for approval. The owner must also finish first-account setup and verify the private route from household devices. No ACL has been broadened or changed.
+- No external physical encrypted backup device or Time Machine destination is available. Recovery remains unqualified, so do not enter household cards, authorize mailbox ingestion, or begin normal sensitive-data use until an encrypted separate-location backup and restore review pass.
+- Evidence: `evidence/implementation/deployment/r0-private-network-migration-2026-12-04.md`, `evidence/implementation/deployment/r0-oauth-clamav-2026-12-04.md`, and `qualification/r0-status.json`. R1–R3 remain deferred.
+
 ## R0 owner-host setup — OAuth, scanner, and worker checks — 2026-12-04
 
 - Reproduced the OAuth callback issue in a real Chromium browser using a synthetic account and loopback provider. `SameSite=Strict` dropped the authenticated session on the provider's top-level return while the owner-bound Lax state cookie arrived. Changed only the session attribute to Lax and added a cross-site callback/replay regression. Chromium and WebKit desktop/mobile passed 4/4; focused auth/Gmail unit checks passed 40/40.

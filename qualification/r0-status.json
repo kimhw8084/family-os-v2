@@ -1,6 +1,6 @@
 {
   "scope": "R0 initial private controlled-use release",
-  "status": "NOT_READY",
+  "status": "OWNER_SETUP_REQUIRED",
   "updated": "2026-12-04",
   "evidencePolicy": "No live qualification from synthetic fixtures or emulation. Each pass needs linked evidence.",
   "deferred": "Original 971-ID R1-R3 requirements and verifiers are preserved unchanged and are not R0 prerequisites.",
@@ -10,12 +10,13 @@
       "status": "OWNER_SETUP_REQUIRED",
       "evidence": [
         "evidence/implementation/deployment/r0-current-release-e0e895c-2026-12-03.md",
+        "evidence/implementation/deployment/r0-private-network-migration-2026-12-04.md",
         "tests/platform/tailscale-serve.test.mjs"
       ],
       "ownerRequired": [
-        "approve migration to a neutral MagicDNS hostname because the current hostname is identifying and the existing service URLs will change",
-        "inspect the tailnet access policy and verify only intended household devices can reach the HTTPS app",
-        "verify sign-in remains mandatory and test that access fails outside the tailnet"
+        "sign in to Tailscale Admin so the current policy can be inspected without changing it",
+        "review and approve the exact minimal household-only access-policy diff before it is applied",
+        "verify only intended household devices can reach HTTPS and that off-tailnet requests fail closed"
       ]
     },
     {
@@ -24,10 +25,12 @@
       "evidence": [
         "evidence/implementation/deployment/macos-launch-agent.log",
         "evidence/implementation/deployment/owner-host-launchagent-smoke-2026-12-03.log",
-        "evidence/implementation/deployment/r0-owner-loopback-deployment-2026-12-04.log"
+        "evidence/implementation/deployment/r0-owner-loopback-deployment-2026-12-04.log",
+        "evidence/implementation/deployment/r0-private-network-migration-2026-12-04.md"
       ],
       "ownerRequired": [
-        "set the owner-approved private HTTPS origin and verify Secure/Lax cookies, app health, and worker heartbeat through that route"
+        "complete owner sign-in over HTTPS and verify the Secure/Lax session cookie persists through login",
+        "confirm app health and worker heartbeat after an observed supervised restart; keep the Mac awake and online for continuous automation"
       ]
     },
     {
@@ -130,6 +133,7 @@
       "status": "OWNER_QUALIFICATION",
       "evidence": [
         "evidence/implementation/deployment/r0-current-release-e0e895c-2026-12-03.md",
+        "evidence/implementation/deployment/r0-private-network-migration-2026-12-04.md",
         "evidence/implementation/deployment/r0-oauth-clamav-2026-12-04.md",
         "evidence/implementation/deployment/r0-independent-review-e0e895c-2026-12-03.md",
         "evidence/implementation/deployment/r0-current-main-safety-e0e895c-2026-12-03.log",
@@ -149,8 +153,8 @@
         "evidence/implementation/deployment/scheduled-backup-focused-2026-12-03.log"
       ],
       "ownerRequired": [
-        "verify the running URL is unreachable off-tailnet, retains sign-in, and exposes no services beyond the approved HTTPS route",
-        "complete private-host notification and owner-data recovery checks"
+        "verify the running URL is unreachable off-tailnet, retains sign-in, and exposes no new services beyond approved HTTPS while preserving the existing peer routes",
+        "complete actual mailbox/card/order, physical-device notification, and owner-data recovery checks"
       ]
     }
   ],

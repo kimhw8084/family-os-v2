@@ -819,8 +819,9 @@
 
 ## ADR-096: Add Family OS to an unused private Tailscale HTTPS port without disturbing peer routes
 
-- Status: accepted and implemented in `e0e895c`.
+- Status: accepted and deployed on the approved owner Mac on 2026-12-04; household-only ACL qualification is still pending.
 - The owner Mac already hosts unrelated tailnet-only Serve routes. Rejecting every nonempty Serve configuration prevented the prepared private deployment path even though HTTPS port 443 was unused.
-- Permit an added HTTPS 443 listener only when that port is free and no explicit `AllowFunnel` route exists. After configuration, verify the Family OS loopback target and require every pre-existing Serve/TCP/Service entry (after removing only the new 443 listener) to deep-equal the original status. Refuse collisions and unknown Funnel status shapes; never reset or disable existing routes.
-- Current host inspection was read-only: routes on 8443/8711/8765, no 443 listener, and no explicit public Funnel setting. No Family OS route was installed. The owner must choose a non-identifying hostname and accept public certificate-name disclosure before using Tailscale HTTPS.
-- Evidence: `packages/platform/deploy/tailscale-serve.mjs`, `tests/platform/tailscale-serve.test.mjs`, `evidence/implementation/deployment/r0-current-release-e0e895c-2026-12-03.md`, and `evidence/implementation/deployment/r0-independent-review-e0e895c-2026-12-03.md`.
+- Add HTTPS 443 only when free and no explicit public Funnel route exists. Preserve existing peer Serve entries; refuse collisions or unknown Funnel status shapes; never reset or disable existing routes.
+- The owner approved neutral machine name `family-hub` and Certificate Transparency disclosure. HTTPS 443 now proxies only to the app on loopback. Replacement aliases on 8443 and 8711 were verified with normal TLS validation and HTTP 200; the dashboard host allowlist was migrated and its read-only doctor passed. Existing 8765 configuration was left unchanged. Stale old-host aliases remain in Serve status because the old node hostname no longer resolves and clearing them via reset could disrupt 8765.
+- Funnel remains disabled. The pre-existing tailnet access policy is unchanged. Show the exact minimal household-only ACL diff after the owner signs in to Tailscale Admin; obtain approval before applying it. Verify off-tailnet denial and intended household devices afterward.
+- Evidence: `packages/platform/deploy/tailscale-serve.mjs`, `tests/platform/tailscale-serve.test.mjs`, `evidence/implementation/deployment/r0-private-network-migration-2026-12-04.md`, and `evidence/implementation/deployment/r0-oauth-clamav-2026-12-04.md`.
