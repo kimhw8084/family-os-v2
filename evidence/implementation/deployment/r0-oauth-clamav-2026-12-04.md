@@ -21,5 +21,5 @@ This is local engineering evidence only. All accounts and source data were synth
 
 - Auth schema check, TypeScript check, and production build passed after the cookie change.
 - No live Tailscale route or ACL change has been made. The current MagicDNS hostname is identifying; renaming it invalidates the two existing working service URLs, so the owner must choose whether to migrate those URLs to the proposed neutral hostname.
-- No external encrypted backup volume is attached. Owner-data recovery remains unqualified; nothing was formatted.
+- Read-only storage inspection found no external physical disk and no configured Time Machine destination. The current empty app data directory is 6.06 MB before owner records or artifacts. Minimum safe backup storage is a separate owner-controlled encrypted APFS volume with room for the database, encrypted artifact blobs, and the chosen retention history; capacity must be rechecked after real source authorization. Nothing was mounted, formatted, or overwritten.
 - This evidence does not qualify a real mailbox, Amazon history or coverage, card inventory, physical device, delivered notification, private tailnet ACL, or a household backup restore. Controlled household use remains blocked.
