@@ -13,9 +13,9 @@
         "tests/platform/tailscale-serve.test.mjs"
       ],
       "ownerRequired": [
-        "private host",
-        "private HTTPS origin",
-        "network boundary"
+        "approve migration to a neutral MagicDNS hostname because the current hostname is identifying and the existing service URLs will change",
+        "inspect the tailnet access policy and verify only intended household devices can reach the HTTPS app",
+        "verify sign-in remains mandatory and test that access fails outside the tailnet"
       ]
     },
     {
@@ -27,7 +27,7 @@
         "evidence/implementation/deployment/r0-owner-loopback-deployment-2026-12-04.log"
       ],
       "ownerRequired": [
-        "finalize the owner-approved private origin and verify the supervised service after that change"
+        "set the owner-approved private HTTPS origin and verify Secure/Lax cookies, app health, and worker heartbeat through that route"
       ]
     },
     {
@@ -130,6 +130,7 @@
       "status": "OWNER_QUALIFICATION",
       "evidence": [
         "evidence/implementation/deployment/r0-current-release-e0e895c-2026-12-03.md",
+        "evidence/implementation/deployment/r0-oauth-clamav-2026-12-04.md",
         "evidence/implementation/deployment/r0-independent-review-e0e895c-2026-12-03.md",
         "evidence/implementation/deployment/r0-current-main-safety-e0e895c-2026-12-03.log",
         "evidence/implementation/deployment/r0-current-main-auth-schema-e0e895c-2026-12-03.log",
@@ -148,7 +149,7 @@
         "evidence/implementation/deployment/scheduled-backup-focused-2026-12-03.log"
       ],
       "ownerRequired": [
-        "verify the running URL is unreachable off-tailnet and retains sign-in",
+        "verify the running URL is unreachable off-tailnet, retains sign-in, and exposes no services beyond the approved HTTPS route",
         "complete private-host notification and owner-data recovery checks"
       ]
     }

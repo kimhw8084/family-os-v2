@@ -2,6 +2,13 @@
 
 Last updated: 2026-12-04 (America/Chicago)
 
+## R0 owner-host setup — OAuth, scanner, and worker checks — 2026-12-04
+
+- Reproduced the OAuth callback issue in a real Chromium browser using a synthetic account and loopback provider. `SameSite=Strict` dropped the authenticated session on the provider's top-level return while the owner-bound Lax state cookie arrived. Changed only the session attribute to Lax and added a cross-site callback/replay regression. Chromium and WebKit desktop/mobile passed 4/4; focused auth/Gmail unit checks passed 40/40.
+- Refreshed the installed ClamAV database to signature 28201 (2026-12-04), configured the existing private runtime to call the absolute scanner path, and installed a user LaunchAgent that checks the official database every six hours. A real stdin scan returned clean; worker/artifact/scanner checks passed 20/20.
+- Rebuilt the production checkout and restarted only `com.familyos.private`. `/login` and `/setup` return 200, unauthenticated household API returns 401, and the persisted worker heartbeat is healthy with zero backlog. Production continues to bind to loopback; no live tailnet configuration has changed.
+- Owner data remain absent. The current tailnet hostname is identifying and changing it would invalidate the two existing working service URLs. The owner must approve whether to move them to the proposed neutral name. No separate encrypted backup device is attached. Tailnet ACL, owner bootstrap, source authorization, actual Amazon/card coverage, physical-device notification, and owner-data restore remain open. See `evidence/implementation/deployment/r0-oauth-clamav-2026-12-04.md` and `qualification/r0-status.json`.
+
 ## R0 current-release handoff — 2026-12-04
 
 - Stable production checkout is clean and pushed to public `main` at `db7b17f`; the code release remains `e0e895c`. The separate detached development worktree is preserved and was not used as production code.

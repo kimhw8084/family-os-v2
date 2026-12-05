@@ -2,6 +2,19 @@
 
 This runbook covers local installation, service start/stop, key setup, and encrypted offline backup recovery. It does not authorize mailbox or merchant access. Use synthetic data until the owner completes a separate onboarding and authorization step.
 
+## Local malware-scanner prerequisite
+
+Amazon email and archive artifacts stay blocked unless the local scanner reports a clean result from official signatures no older than seven days. On this Mac, the private environment names `/opt/homebrew/bin/clamscan`. The owner LaunchAgent `com.familyos.clamav-update` runs `freshclam` against the installed official mirror every six hours; it writes no log output and does not run while the Mac is asleep. A failed or stale scan is fail-closed.
+
+Check the updater without exposing its output file or environment secrets:
+
+```sh
+launchctl print "gui/$(id -u)/com.familyos.clamav-update" | rg 'state =|runs =|last exit code'
+clamscan --version
+```
+
+The supported scan entry point is `scanWithClamAV`; it scans stdin without a plaintext temporary file or shell and rejects missing, stale, incomplete, or ambiguous scans. Do not mark imports clean from a scanner version string alone.
+
 **Current qualification: not ready for family records or routine household use.** Gmail and Microsoft Graph OAuth are unconfigured; no mailbox, Amazon account, issuer feed, or source inventory has been reconciled. Synthetic tests exercise email ingestion only and do not establish provider access or household coverage. The local ClamAV installation described below was exercised only with synthetic archives on the development workstation. Do not treat this runbook's ability to start the app as live-source, device, alert, restore, or seven-day qualification. The intended use is automated ingestion; archive/CSV upload is only a free fallback, not an acceptable substitute for the unfinished automatic source coverage.
 
 Optional email source settings are `FAMILY_OS_GOOGLE_OAUTH_CLIENT_ID`, `FAMILY_OS_GOOGLE_OAUTH_CLIENT_SECRET`, `FAMILY_OS_GOOGLE_OAUTH_REDIRECT_URI`, `FAMILY_OS_MICROSOFT_OAUTH_CLIENT_ID`, `FAMILY_OS_MICROSOFT_OAUTH_CLIENT_SECRET`, and `FAMILY_OS_MICROSOFT_OAUTH_REDIRECT_URI`. Leave them unset until the household's private origin, provider app registrations, required provider policy reviews, and owner consent flow are ready. Gmail uses `/api/connectors/google-gmail/callback`; Outlook uses `/api/connectors/microsoft-graph/callback`. Mailbox integrations read only after explicit account-holder authorization and remain separate from Amazon and card issuer feeds. They do not establish complete history, eligibility, return method, or refund coverage.

@@ -86,7 +86,7 @@ test("PL003, PL010: sign-in sets an HttpOnly session cookie without returning a 
     const cookies = await context.cookies(origin);
     const sessionCookie = cookies.find((cookie) => cookie.name === "family-os.session_token");
     expect(sessionCookie?.httpOnly).toBe(true);
-    expect(sessionCookie?.sameSite).toBe("Strict");
+    expect(sessionCookie?.sameSite).toBe("Lax");
     expect(await page.evaluate(() => document.cookie)).not.toContain("session_token");
     const sessionResponse = await page.request.get(`${origin}/api/auth/get-session`);
     expect(await sessionResponse.json()).toEqual({ authenticated: true });

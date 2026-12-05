@@ -67,7 +67,10 @@ export function createAuth(db, { origin, secret } = {}) {
       defaultCookieAttributes: {
         httpOnly: true,
         secure,
-        sameSite: 'strict',
+        // OAuth providers return through a top-level cross-site GET. Lax still
+        // blocks cross-site POSTs while keeping the authenticated session on
+        // that callback; provider state, PKCE, and origin checks remain required.
+        sameSite: 'lax',
         path: '/',
       },
       database: {

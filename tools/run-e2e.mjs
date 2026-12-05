@@ -95,6 +95,11 @@ for (const [index, project] of projects.entries()) {
       FAMILY_OS_DATABASE_KEY_ID: 'e2e-db-v1',
       FAMILY_OS_KEY_IDS: 'e2e-v1,e2e-db-v1',
     };
+    if (safeGroupName === 'oauth-cross-site-callback-spec') {
+      environment.FAMILY_OS_GOOGLE_OAUTH_CLIENT_ID = 'synthetic-e2e-client-1234567890.apps.googleusercontent.com';
+      environment.FAMILY_OS_GOOGLE_OAUTH_CLIENT_SECRET = 'synthetic-e2e-only-oauth-client-secret';
+      environment.FAMILY_OS_GOOGLE_OAUTH_REDIRECT_URI = `${origin}/api/connectors/google-gmail/callback`;
+    }
 
     console.log(`\n=== Playwright ${project} / ${safeGroupName} with isolated synthetic data ===`);
     let result;

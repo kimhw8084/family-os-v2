@@ -1,5 +1,12 @@
 # Decisions
 
+## ADR-021: OAuth session cookies use Lax for the provider return
+
+- Status: accepted for R0 after a real-browser reproduction of the cross-site callback failure.
+- Set the authenticated session cookie to `SameSite=Lax`. OAuth providers return through a top-level GET; `Strict` withheld the owner session even though the callback-scoped Lax state cookie was sent. Lax permits that safe top-level navigation and continues to withhold the session on cross-site POSTs.
+- Keep the session HttpOnly and Secure on HTTPS origins. Keep unsafe writes same-origin checked. The callback still requires the current owner session, exact owner-bound state cookie and state parameter, encrypted PKCE verifier, ten-minute expiry, and one-time state consumption before any token exchange.
+- Evidence: `tests/e2e/oauth-cross-site-callback.spec.mjs`, `tests/e2e/auth-boundary.spec.ts`, `tests/platform/auth-session.test.mjs`, `tests/platform/gmail-oauth.test.mjs`, and `evidence/implementation/deployment/r0-oauth-clamav-2026-12-04.md`.
+
 ## ADR-001: One private application with a persistent worker
 
 - Status: accepted as the implementation direction; security qualification remains open.
