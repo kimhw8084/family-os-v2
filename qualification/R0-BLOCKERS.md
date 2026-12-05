@@ -2,7 +2,7 @@
 
 ## Current qualification state — 2026-12-05
 
-The production host milestone is live, but production deployment is not the same as qualified household automation. The release checkout is clean and separate from development. The app's HTTPS endpoint is tailnet-only; the owner is authenticated; the service and worker are healthy. Existing 8443/8711 services were verified after migration and 8765 is untouched. Current ACL membership/unauthorized-device denial and off-tailnet denial are still unverified.
+The production host milestone is live, but production deployment is not the same as qualified household automation. The release checkout is clean and separate from development. The app's HTTPS endpoint is tailnet-only; the owner is authenticated; the service and worker are healthy. Existing 8443/8711 services were verified after migration and 8765 is untouched. Read-only Tailscale Admin review confirms the only grant source is `group:household` with two accounts, but that rule permits all tailnet devices and ports. No ACL change was applied; off-tailnet denial and physical iPhone access remain unverified, and there is no non-household member available for an in-tailnet denial test.
 
 The production database and local keys are protected, but there is no mounted independent encrypted destination, scheduled backup, or actual restore. No real mailbox, orders, cards, benefits, returns, or refunds have been ingested. Source coverage is unknown and live automation quality or effort reduction cannot be measured. Household use of sensitive records must wait until the synthetic-data backup/restore boundary is qualified; staged actual records can then be imported and backed up/restored before routine use.
 

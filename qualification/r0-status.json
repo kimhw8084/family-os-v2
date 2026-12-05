@@ -12,12 +12,13 @@
         "evidence/implementation/deployment/r0-current-release-e0e895c-2026-12-03.md",
         "evidence/implementation/deployment/r0-private-network-migration-2026-12-04.md",
         "tests/platform/tailscale-serve.test.mjs",
-        "evidence/implementation/r0-live-automation-audit-2026-12-05.md"
+        "evidence/implementation/r0-live-automation-audit-2026-12-05.md",
+        "evidence/implementation/deployment/r0-acl-inspection-2026-12-05.md"
       ],
       "ownerRequired": [
-        "review the exact minimal household-only Tailscale ACL diff and explicitly approve it before application; the current policy remains unchanged",
-        "verify an intended household device can reach the private HTTPS origin and an unauthorized device and an off-tailnet device are denied",
-        "verify mandatory app sign-in and the Secure, SameSite=Lax session on the production HTTPS origin"
+        "verify the private HTTPS app from the intended iPhone while Tailscale is connected; the Family OS sign-in remains mandatory",
+        "from the iPhone, turn Tailscale off and use cellular to verify the private origin fails closed",
+        "the current sole grant is scoped to two household accounts but permits all their devices and ports; no non-household tailnet identity exists for an in-tailnet denial test. Request device/port narrowing only if desired, because it may disrupt existing connections"
       ]
     },
     {
@@ -158,11 +159,12 @@
         "evidence/implementation/deployment/scheduled-backup-audit-2026-12-03.md",
         "evidence/implementation/deployment/scheduled-backup-host-smoke-2026-12-03.log",
         "evidence/implementation/deployment/scheduled-backup-focused-2026-12-03.log",
-        "evidence/implementation/r0-live-automation-audit-2026-12-05.md"
+        "evidence/implementation/r0-live-automation-audit-2026-12-05.md",
+        "evidence/implementation/deployment/r0-acl-inspection-2026-12-05.md"
       ],
       "ownerRequired": [
-        "verify access policy, unauthorized-device denial, off-tailnet denial, app authentication, and Secure/Lax session behavior on the actual production boundary",
-        "complete the actual-source, physical-device notification, and separate-location recovery checks before controlled household use"
+        "verify the private HTTPS route from the intended household iPhone and from cellular with Tailscale disabled; confirm sign-in remains mandatory",
+        "complete actual mailbox/card/order, physical-device notification, and separate-location recovery checks before controlled household use"
       ]
     }
   ],
