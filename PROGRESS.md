@@ -1,8 +1,17 @@
 # Family OS v2 progress
 
-Last updated: 2026-12-04 (America/Chicago)
+Last updated: 2026-12-05 (America/Chicago)
 
 > Historical checkpoints below are preserved as written. The first section is the current deployment state.
+
+## R0 production qualification — 2026-12-05
+
+- The exact public `main` release `3379362764da64a11fa92c14c26fb6bb4a525fe3` is running from a clean, separate production checkout. This isolated audit checkout is not the production directory. No application code or live owner records were changed.
+- Private HTTPS on the neutral `family-hub` host is tailnet-only on 443; Funnel is off. Existing 8443 and 8711 services returned HTTP 200 with verified TLS, and 8765 was left untouched. The signed-in owner session survived a controlled app LaunchAgent restart; the worker heartbeat is healthy. An unauthenticated origin request redirects to sign-in. Household-only ACL, unauthorized-device denial, and off-tailnet denial have not been independently verified.
+- The production database and key/config paths are encrypted/owner-only, but there is no physical separate encrypted backup destination mounted, no scheduled-backup agent installed, and no restore rehearsal. Do not begin normal sensitive-data use until an empty-data restore passes; repeat restore after staged real data.
+- Current live source counts: 0 mailbox connections, 0 ingested messages, 0 order candidates/orders/items, 0 confirmed card/benefit records, 0 return/refund observations, and 0 evidence files. Coverage is **unknown**. Live field population, match accuracy, exception frequency, and owner time saved are **not measurable**.
+- Automatic behavior is limited to supported, explicitly authorized mailbox messages becoming provenance-bound review candidates and deterministic effects after owner-confirmed facts. No live issuer/card discovery, benefit catalog, Amazon history feed, return eligibility, carrier proof, or refund feed is qualified. Synthetic tests prove code paths only. See `evidence/implementation/r0-live-automation-audit-2026-12-05.md`.
+- Current gate states and exact owner actions are recorded in `qualification/r0-status.json` and `qualification/R0-BLOCKERS.md`. R0 remains `OWNER_SETUP_REQUIRED`, `controlledUseAllowed=false`; R1–R3 and the full immutable 971-ID specification remain deferred.
 
 ## R0 private production deployment — 2026-12-04
 

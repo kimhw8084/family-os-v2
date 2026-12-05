@@ -825,3 +825,11 @@
 - The owner approved neutral machine name `family-hub` and Certificate Transparency disclosure. HTTPS 443 now proxies only to the app on loopback. Replacement aliases on 8443 and 8711 were verified with normal TLS validation and HTTP 200; the dashboard host allowlist was migrated and its read-only doctor passed. Existing 8765 configuration was left unchanged. Stale old-host aliases remain in Serve status because the old node hostname no longer resolves and clearing them via reset could disrupt 8765.
 - Funnel remains disabled. The pre-existing tailnet access policy is unchanged. Show the exact minimal household-only ACL diff after the owner signs in to Tailscale Admin; obtain approval before applying it. Verify off-tailnet denial and intended household devices afterward.
 - Evidence: `packages/platform/deploy/tailscale-serve.mjs`, `tests/platform/tailscale-serve.test.mjs`, `evidence/implementation/deployment/r0-private-network-migration-2026-12-04.md`, and `evidence/implementation/deployment/r0-oauth-clamav-2026-12-04.md`.
+
+## ADR-097: Qualify backup before staged sensitive-data onboarding
+
+- Status: accepted; owner hardware and restore verification remain open.
+- Decision: require a non-sensitive backup and isolated restore on an owner-controlled, separately mounted encrypted volume before importing actual household financial or retailer records. After owner-authorized sources and actual records are staged, create and restore a second backup containing those records before routine household use.
+- Rationale: the app's database encryption and synthetic restore tests do not prove that the owner has a usable separate recovery destination or that real source artifacts and records can be recovered.
+- Guardrails: inspect an existing volume before using it; do not format, erase, or repurpose it. Keep backups outside the app checkout and live data/key directories; keep passphrases separate. If no eligible volume exists, do not enter sensitive data and do not call the recovery gate complete. The pause applies only to owner-dependent data qualification; unrelated R1–R3 work stays deferred.
+- Evidence: `evidence/implementation/r0-live-automation-audit-2026-12-05.md`, `qualification/r0-status.json`, and the backup/restore tests referenced by the R0 status file.

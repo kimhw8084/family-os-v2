@@ -1,36 +1,39 @@
 {
   "scope": "R0 initial private controlled-use release",
   "status": "OWNER_SETUP_REQUIRED",
-  "updated": "2026-12-04",
+  "updated": "2026-12-05",
   "evidencePolicy": "No live qualification from synthetic fixtures or emulation. Each pass needs linked evidence.",
   "deferred": "Original 971-ID R1-R3 requirements and verifiers are preserved unchanged and are not R0 prerequisites.",
   "gates": [
     {
       "id": "private-deployment",
-      "status": "OWNER_SETUP_REQUIRED",
+      "status": "OWNER_QUALIFICATION",
       "evidence": [
         "evidence/implementation/deployment/r0-current-release-e0e895c-2026-12-03.md",
         "evidence/implementation/deployment/r0-private-network-migration-2026-12-04.md",
-        "tests/platform/tailscale-serve.test.mjs"
+        "tests/platform/tailscale-serve.test.mjs",
+        "evidence/implementation/r0-live-automation-audit-2026-12-05.md"
       ],
       "ownerRequired": [
-        "sign in to Tailscale Admin so the current policy can be inspected without changing it",
-        "review and approve the exact minimal household-only access-policy diff before it is applied",
-        "verify only intended household devices can reach HTTPS and that off-tailnet requests fail closed"
+        "review the exact minimal household-only Tailscale ACL diff and explicitly approve it before application; the current policy remains unchanged",
+        "verify an intended household device can reach the private HTTPS origin and an unauthorized device and an off-tailnet device are denied",
+        "verify mandatory app sign-in and the Secure, SameSite=Lax session on the production HTTPS origin"
       ]
     },
     {
       "id": "persistent-runtime",
-      "status": "LOCAL_WORK",
+      "status": "OWNER_QUALIFICATION",
       "evidence": [
         "evidence/implementation/deployment/macos-launch-agent.log",
         "evidence/implementation/deployment/owner-host-launchagent-smoke-2026-12-03.log",
         "evidence/implementation/deployment/r0-owner-loopback-deployment-2026-12-04.log",
-        "evidence/implementation/deployment/r0-private-network-migration-2026-12-04.md"
+        "evidence/implementation/deployment/r0-private-network-migration-2026-12-04.md",
+        "evidence/implementation/r0-live-automation-audit-2026-12-05.md",
+        "evidence/implementation/deployment/r0-oauth-clamav-2026-12-04.md"
       ],
       "ownerRequired": [
-        "complete owner sign-in over HTTPS and verify the Secure/Lax session cookie persists through login",
-        "confirm app health and worker heartbeat after an observed supervised restart; keep the Mac awake and online for continuous automation"
+        "keep the owner Mac awake, signed in, and online for mailbox polling and deadline notifications; automation pauses while it sleeps or is unavailable",
+        "observe the service and worker heartbeat after a normal host restart during onboarding"
       ]
     },
     {
@@ -43,12 +46,13 @@
         "tests/platform/scheduled-backup.test.mjs",
         "tests/platform/macos-backup-agent.test.mjs",
         "evidence/implementation/deployment/scheduled-backup-audit-2026-12-03.md",
-        "evidence/implementation/deployment/r0-backup-host-concurrency-002625b-2026-12-03.log"
+        "evidence/implementation/deployment/r0-backup-host-concurrency-002625b-2026-12-03.log",
+        "evidence/implementation/r0-live-automation-audit-2026-12-05.md"
       ],
       "ownerRequired": [
-        "mount an owner-controlled separate encrypted backup volume",
-        "install the daily backup LaunchAgent and confirm a restore-verified archive",
-        "restore household records and evidence to a separate private location and review them"
+        "connect an owner-controlled, already-encrypted APFS volume; do not format or erase it",
+        "after operator inspection, install the scheduled backup and verify a non-sensitive archive by restoring to a separate private location",
+        "after authorized real records are staged, repeat backup and restore and review restored records and evidence before routine use"
       ]
     },
     {
@@ -57,11 +61,11 @@
       "evidence": [
         "tests/platform/authz-household.test.mjs",
         "tests/e2e/household-admin.spec.ts",
-        "evidence/logs/p3-household-admin-e2e.log"
+        "evidence/logs/p3-household-admin-e2e.log",
+        "evidence/implementation/r0-live-automation-audit-2026-12-05.md"
       ],
       "ownerRequired": [
-        "bootstrap the real owner and invite intended household members",
-        "verify actual sharing scopes and revocation"
+        "invite intended household members and verify only the approved records and scopes are visible; test revocation"
       ]
     },
     {
@@ -74,10 +78,11 @@
         "tests/wallet/eligibility-renewal-workflow.test.mjs",
         "evidence/logs/p4-eligibility-integrated-e2e.log",
         "evidence/logs/p15-wallet-bonuses-e2e.log",
-        "evidence/logs/p19-benefit-reversal-e2e-all-profiles.log"
+        "evidence/logs/p19-benefit-reversal-e2e-all-profiles.log",
+        "evidence/implementation/r0-live-automation-audit-2026-12-05.md"
       ],
       "ownerRequired": [
-        "enter and confirm actual held-card data"
+        "after the non-sensitive recovery check, provide/confirm the actual held-card inventory and review evidence-backed benefits and offer terms; no issuer discovery feed is qualified"
       ]
     },
     {
@@ -89,12 +94,12 @@
         "evidence/implementation/amazon-email-return-dates/four-profile-e2e.log",
         "evidence/implementation/amazon-email-return-dates/importer-tests.log",
         "evidence/logs/gmail-amazon-e2e-20261202.log",
-        "evidence/logs/amazon-gmail-worker-unit-20261202.log"
+        "evidence/logs/amazon-gmail-worker-unit-20261202.log",
+        "evidence/implementation/r0-live-automation-audit-2026-12-05.md"
       ],
       "ownerRequired": [
-        "register a sustainable, policy-compliant read-only mailbox OAuth app and authorize the account holder",
-        "if using Plaid Transactions, confirm the free Trial and remaining 10-item allowance; do not upgrade",
-        "reconcile Amazon history and gaps"
+        "select the mailbox that receives Amazon confirmations and establish sustainable read-only OAuth consent; authorize as its account holder through the app",
+        "after staged onboarding is authorized, reconcile imported Amazon history against the chosen account and period; record gaps and keep coverage unknown until reconciled"
       ]
     },
     {
@@ -107,11 +112,12 @@
         "tests/e2e/purchase-returns.spec.mjs",
         "evidence/logs/p3-purchase-return-e2e.log",
         "evidence/logs/p10-purchase-deadline-review-e2e.log",
-        "evidence/logs/p20-cx038-e2e-all-profiles.log"
+        "evidence/logs/p20-cx038-e2e-all-profiles.log",
+        "evidence/implementation/r0-live-automation-audit-2026-12-05.md"
       ],
       "ownerRequired": [
-        "review actual imported item deadlines and genuine QR/labels",
-        "complete merchant return/drop-off externally and verify receipt, refund and wallet/bonus/closure effects"
+        "review actual item-level deadline evidence and genuine historical return/refund evidence; import a genuine label/QR only when not present in authorized source data",
+        "verify receipt/refund observations and their wallet/bonus effects from real evidence; do not submit a merchant action through Family OS"
       ]
     },
     {
@@ -121,11 +127,12 @@
         "tests/platform/push-notifications.test.mjs",
         "tests/e2e/push-settings.spec.ts",
         "evidence/implementation/notifications/e2e.log",
-        "evidence/implementation/notifications/unit.log"
+        "evidence/implementation/notifications/unit.log",
+        "evidence/implementation/r0-live-automation-audit-2026-12-05.md",
+        "tests/platform/push-notifications.test.mjs"
       ],
       "ownerRequired": [
-        "install on actual iPhone and Android",
-        "confirm real notification delivery"
+        "install the private PWA on the actual iPhone and any intended Android device, sign in, enable consented notifications, and confirm a real delivery"
       ]
     },
     {
@@ -150,11 +157,12 @@
         "tests/platform/artifacts.test.mjs",
         "evidence/implementation/deployment/scheduled-backup-audit-2026-12-03.md",
         "evidence/implementation/deployment/scheduled-backup-host-smoke-2026-12-03.log",
-        "evidence/implementation/deployment/scheduled-backup-focused-2026-12-03.log"
+        "evidence/implementation/deployment/scheduled-backup-focused-2026-12-03.log",
+        "evidence/implementation/r0-live-automation-audit-2026-12-05.md"
       ],
       "ownerRequired": [
-        "verify the running URL is unreachable off-tailnet, retains sign-in, and exposes no new services beyond approved HTTPS while preserving the existing peer routes",
-        "complete actual mailbox/card/order, physical-device notification, and owner-data recovery checks"
+        "verify access policy, unauthorized-device denial, off-tailnet denial, app authentication, and Secure/Lax session behavior on the actual production boundary",
+        "complete the actual-source, physical-device notification, and separate-location recovery checks before controlled household use"
       ]
     }
   ],

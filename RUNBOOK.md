@@ -2,6 +2,14 @@
 
 This runbook covers local installation, service start/stop, key setup, and encrypted offline backup recovery. It does not authorize mailbox or merchant access. Use synthetic data until the owner completes a separate onboarding and authorization step.
 
+## Current R0 production state — 2026-12-05
+
+The exact public `main` release is running on the approved Mac behind private Tailscale HTTPS on port 443; the app remains bound to loopback and requires Family OS authentication. Funnel is disabled. Existing services on 8443 and 8711 returned HTTP 200 with verified TLS after their host migration; 8765 was not changed. The runtime LaunchAgent and worker are healthy after a controlled restart. Keep this host awake and online for polling; automation pauses when it sleeps or is unavailable.
+
+No household mailbox/card/order data exists. Gmail and Outlook OAuth are not configured, and issuer activity/benefit discovery is unavailable. A supported, consented email may create a pending review candidate; it is not a complete order history or an automatic keep/return decision. Coverage remains unknown until actual account/date ranges are reconciled. Do not use real sensitive records until a separate encrypted backup target is mounted and an empty-data archive is restored to a separate private path. After staged real-source import, repeat and inspect a restore before normal household use. No external volume is attached and the backup LaunchAgent is not installed yet. Nothing was formatted or erased.
+
+At onboarding, connect an already-encrypted APFS volume and leave it mounted. First inspect its identity and encryption state, then let the local operator prepare the owner-only destination, install the backup schedule, create a non-sensitive archive, and restore it separately. Do not copy the production URL, account details, or secrets into public notes. Current evidence and gate states: `evidence/implementation/r0-live-automation-audit-2026-12-05.md` and `qualification/r0-status.json`.
+
 ## Local malware-scanner prerequisite
 
 Amazon email and archive artifacts stay blocked unless the local scanner reports a clean result from official signatures no older than seven days. On this Mac, the private environment names `/opt/homebrew/bin/clamscan`. The owner LaunchAgent `com.familyos.clamav-update` runs `freshclam` against the installed official mirror every six hours; it writes no log output and does not run while the Mac is asleep. A failed or stale scan is fail-closed.
