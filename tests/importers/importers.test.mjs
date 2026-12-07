@@ -371,7 +371,7 @@ test("T-PL-AMZ-ITEMS-01 / T-PR011-ITEM-DETAILS-01 PR011, PR002, PR022, PR028: au
   assert.equal(first.observations[0].classification.value, "order", "item-level delivered dates do not relabel an order confirmation as a shipping notice");
   assert.deepEqual(candidate, second.observations[0].amazonOrderCandidate, "same evidence is processed deterministically");
   assert.equal(candidate.kind, "amazon_order_confirmation_candidate");
-  assert.equal(candidate.adapterVersion, "1.2.5");
+  assert.equal(candidate.adapterVersion, "1.2.6");
   assert.equal(candidate.state, "owner_review_required");
   assert.equal(candidate.sourceTrust, "unverified", "From is not trusted, even when it ends in amazon.com");
   assert.equal(candidate.coverageStatus, "unknown");
@@ -509,7 +509,7 @@ test("A1-AMAZON-TEMPLATE-EXPANSION-01: explicit product-label variants persist w
   const fixtures = JSON.parse(await readFile(new URL("../fixtures/amazon-email-template-expansion-v1.json", import.meta.url), "utf8"));
   assert.equal(fixtures.dataClass, "synthetic");
   assert.equal(fixtures.sourceCoverage, "unknown");
-  assert.equal(fixtures.cases.length, 4);
+  assert.equal(fixtures.cases.length, 5);
   const readPath = (value, path) => path.split(".").reduce((current, key) => current?.[key], value);
   let automaticCount = 0;
   let expectedAutomaticCount = 0;
@@ -524,7 +524,8 @@ test("A1-AMAZON-TEMPLATE-EXPANSION-01: explicit product-label variants persist w
     const candidate = preview.observations[0]?.amazonOrderCandidate;
     assert.ok(candidate, `${fixtureCase.id} remains visible as an order candidate`);
     for (const [path, expected] of Object.entries(fixtureCase.expectedFacts)) {
-      assert.deepEqual(readPath(candidate, path), expected, `${fixtureCase.id}: ${path}`);
+      const candidatePath = path.replace(/^amazonOrderCandidate\./, "");
+      assert.deepEqual(readPath(candidate, candidatePath), expected, `${fixtureCase.id}: ${path}`);
       checkedFacts += 1;
     }
 
@@ -554,10 +555,44 @@ test("A1-AMAZON-TEMPLATE-EXPANSION-01: explicit product-label variants persist w
 
   safeConflictRejections = fixtures.cases.filter((item) => !item.automaticOrderPersistence).length;
   assert.equal(automaticCount, expectedAutomaticCount);
-  assert.equal(automaticCount, 3);
+  assert.equal(automaticCount, 4);
   assert.equal(safeConflictRejections, 1);
-  assert.equal(checkedFacts, 32);
+  assert.equal(checkedFacts, 39);
   t.diagnostic(`synthetic alias fixtures: ${automaticCount}/${expectedAutomaticCount} eligible order reviews; ${safeConflictRejections}/1 ambiguous case withheld; ${checkedFacts} source fields/reasons exact; source coverage unknown`);
+});
+
+test("A1-AMAZON-ASIN-LINK-01: exact Amazon product links enrich matching item rows and conflicting links stay unknown", async () => {
+  const htmlWithConflictingLinks = [
+    '<html><body><p>Amazon.com order confirmation</p><p>Order # 123-1212121-2121212</p>',
+    '<table><tr><td>Product title: <a href="https://www.amazon.com/dp/B012345678?ref_=order_detail">Synthetic linked adapter</a></td></tr>',
+    '<tr><td>Quantity: 1</td></tr><tr><td>Item total: USD 12.00</td></tr>',
+    '<tr><td><a href="https://www.amazon.com/dp/B087654321">Synthetic linked adapter</a></td></tr></table></body></html>',
+  ].join("");
+  const conflicting = await parseEml({ bytes: bytes([
+    "Subject: Amazon.com order confirmation", "Content-Type: text/html; charset=utf-8", "", htmlWithConflictingLinks,
+  ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
+  const conflictAsin = conflicting.observations[0].amazonOrderCandidate.items.value[0].asin;
+  assert.equal(conflictAsin.value, null);
+  assert.equal(conflictAsin.status, "unknown");
+  assert.equal(conflictAsin.reason, "conflicting_item_asin_evidence");
+
+  const externalLink = await parseEml({ bytes: bytes([
+    "Subject: Amazon.com order confirmation", "Content-Type: text/html; charset=utf-8", "",
+    '<html><body><p>Amazon.com order confirmation</p><p>Order # 123-3434343-4343434</p>',
+    '<p>Product title: <a href="https://shop.example.test/dp/B012345678">Synthetic external adapter</a></p>',
+    "<p>Quantity: 1</p><p>Item total: USD 12.00</p></body></html>",
+  ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
+  assert.equal(externalLink.observations[0].amazonOrderCandidate.items.value[0].asin.value, null,
+    "a product-shaped URL on an unrelated host is not treated as an Amazon identifier");
+
+  const relativeLink = await parseEml({ bytes: bytes([
+    "Subject: Amazon.com order confirmation", "Content-Type: text/html; charset=utf-8", "",
+    '<html><body><p>Amazon.com order confirmation</p><p>Order # 123-4545454-5454545</p>',
+    '<p>Product title: <a href="/dp/B012345678">Synthetic relative adapter</a></p>',
+    "<p>Quantity: 1</p><p>Item total: USD 12.00</p></body></html>",
+  ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
+  assert.equal(relativeLink.observations[0].amazonOrderCandidate.items.value[0].asin.value, null,
+    "relative email links do not inherit a fabricated Amazon origin");
 });
 
 test("T-PL-AMZ-ITEMS-02 PR002, PR028: spoofed sender, template drift, malformed rows and arrival estimates stay unknown", async () => {
@@ -763,7 +798,7 @@ test("T-PR027 / T-PR004-AMAZON-EVENTS-01: authorized order, shipment, exception,
     ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
     const event = preview.observations[0].amazonEventCandidate;
     assert.equal(event.kind, "amazon_message_event_candidate", expectedType);
-    assert.equal(event.adapterVersion, "1.0.5", expectedType);
+    assert.equal(event.adapterVersion, "1.0.6", expectedType);
     assert.equal(event.state, "owner_review_required", expectedType);
     assert.equal(event.sourceTrust, "unverified", "sender header never authenticates the message");
     assert.equal(event.coverageStatus, "unknown");
@@ -800,6 +835,38 @@ test("T-PR027 / T-PR004-AMAZON-EVENTS-01: authorized order, shipment, exception,
   assert.equal(authorizationCandidate.itemReference.status, "unverified");
   assert.equal(authorizationCandidate.canonicalEffects.value, false);
   assert.equal(authorizationCandidate.eventDate.value, null, "the authorization date is not conflated with the lifecycle event date");
+
+  const htmlReturnBoundary = "family-os-return-product";
+  const htmlReturn = await parseEml({ bytes: bytes([
+    "From: spoofed@amazon.com", "Subject: Amazon.com return authorized",
+    `Content-Type: multipart/alternative; boundary=\"${htmlReturnBoundary}\"`, "",
+    `--${htmlReturnBoundary}`, "Content-Type: text/plain; charset=utf-8", "",
+    "Amazon.com return authorized", "Return authorization date: 2026-11-25", "Return by: 12/10/2026",
+    "Order # 123-1234567-1234567", "Item: Synthetic HDMI adapter",
+    `--${htmlReturnBoundary}`, "Content-Type: text/html; charset=utf-8", "",
+    "<html><body><p>Amazon.com return authorized</p><p>Order # 123-1234567-1234567</p>",
+    "<p>Return authorization date: 2026-11-25</p><p>Return by: 12/10/2026</p>",
+    "<p>Item: <a href=\"https://www.amazon.com/gp/product/B012345678?ref_=return_detail\">Synthetic HDMI adapter</a></p>",
+    "</body></html>", `--${htmlReturnBoundary}--`, "",
+  ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
+  const htmlReturnCandidate = htmlReturn.observations[0].amazonEventCandidate;
+  assert.equal(htmlReturnCandidate.itemReference.value, "B012345678");
+  assert.equal(htmlReturnCandidate.itemReference.status, "unverified");
+  assert.equal(htmlReturnCandidate.itemReference.provenance.extraction, "amazon_html_product_link_path");
+
+  const conflictingHtmlReturn = await parseEml({ bytes: bytes([
+    "From: spoofed@amazon.com", "Subject: Amazon.com return started",
+    "Content-Type: multipart/alternative; boundary=\"family-os-return-conflict\"", "",
+    "--family-os-return-conflict", "Content-Type: text/plain; charset=utf-8", "",
+    "Amazon.com return started", "Return started on: 2026-11-28", "Order # 123-1234567-1234567", "Item: Synthetic HDMI adapter",
+    "--family-os-return-conflict", "Content-Type: text/html; charset=utf-8", "",
+    "<p>Amazon.com return started</p><p>Order # 123-1234567-1234567</p>",
+    "<p>Item: <a href=\"https://www.amazon.com/dp/B012345678\">Synthetic HDMI adapter</a></p>",
+    "<p>Item: <a href=\"https://www.amazon.com/dp/B087654321\">Synthetic HDMI adapter</a></p>",
+    "--family-os-return-conflict--", "",
+  ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
+  assert.equal(conflictingHtmlReturn.observations[0].amazonEventCandidate.itemReference.value, null);
+  assert.equal(conflictingHtmlReturn.observations[0].amazonEventCandidate.itemReference.reason, "conflicting_item_asin_evidence");
 
   const duplicateReturnDeadlines = await parseEml({ bytes: bytes([
     "From: spoofed@amazon.com", "Subject: Amazon.com return label", "", "Amazon.com return label",

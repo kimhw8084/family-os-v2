@@ -190,7 +190,7 @@ function validateUnknownStaleProvenance(value, path = 'payload', counts = { unkn
 export function qualifiesForAutomaticAmazonOrderObservation({ automaticSourceKind, normalizedObservations, orders, sourceArtifactId, sourceSha256 }) {
   const sourcePolicy = AUTOMATIC_MAIL_ORDER_SOURCES.get(automaticSourceKind);
   if (!sourcePolicy ||
-      normalizedObservations?.parserId !== sourcePolicy.parserId || normalizedObservations?.parserVersion !== '1.2.5' ||
+      normalizedObservations?.parserId !== sourcePolicy.parserId || normalizedObservations?.parserVersion !== '1.2.6' ||
       normalizedObservations?.classification !== 'amazon_order_confirmation_candidate' ||
       normalizedObservations?.source?.trust !== sourcePolicy.trust ||
       normalizedObservations?.coverage?.status !== 'unknown' || !Array.isArray(orders) || orders.length !== 1) return false;

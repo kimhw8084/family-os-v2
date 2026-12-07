@@ -159,6 +159,7 @@ async function evaluateCase(example) {
     if (event) return event.eventType.value === null || event.orderReference.value === null ||
       (event.eventDate.value === null && !(event.eventType.value === 'return' &&
         (event.returnAuthorizedOn.value !== null || event.returnCompletionDeadline.value !== null))) ||
+      (['delivery', 'return'].includes(event.eventType.value) && event.itemReference?.value === null) ||
       event.matchedEventTypes.length > 1 || (event.eventType.value === 'refund' && event.refundAmount.value === null);
     if (receipt) return receipt.orderReference.value === null || receipt.receiptTimestamp.value === null ||
       receipt.trackingIdentifier.value === null || receipt.carrier.value === null;

@@ -687,7 +687,7 @@ function extractEmailFacts(context, subject, body) {
   return { orderIdFact, orderDateFact, totalFact };
 }
 
-const AMAZON_ORDER_ADAPTER_VERSION = "1.2.5";
+const AMAZON_ORDER_ADAPTER_VERSION = "1.2.6";
 const MAX_EMAIL_IDENTIFIER_FIELD_CHARACTERS = 65_536;
 
 function uniqueMatch(text, pattern) {
@@ -963,7 +963,43 @@ function parseAmazonItemRows(context, lines) {
   return rows;
 }
 
-function amazonOrderCandidate(context, subject, body, bodyLines) {
+function normalizedAmazonProductTitle(value) {
+  return cleanText(value, 512)?.toLocaleLowerCase("en-US")
+    .replace(/[®™©]/g, "").replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ") ?? "";
+}
+
+function amazonProductLinkFacts(context, html) {
+  if (typeof html !== "string" || html.length > 1_000_000) return [];
+  const safeHtml = html
+    .replace(/<!--[^]*?-->/g, " ")
+    .replace(/<\s*(script|style|template|iframe|object|svg|noscript)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, " ");
+  const results = [];
+  for (const [ordinal, match] of [...safeHtml.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi)].entries()) {
+    const hrefMatch = /(?:^|\s)href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(match[1]);
+    const rawHref = (hrefMatch?.[1] ?? hrefMatch?.[2] ?? hrefMatch?.[3] ?? "").replace(/&amp;/gi, "&").trim();
+    let url;
+    // An email link has no dependable base URL. Require a fully qualified
+    // Amazon URL instead of assuming that a relative href points to Amazon.
+    try { url = new URL(rawHref); } catch { continue; }
+    if (url.protocol !== "https:" || !new Set(["amazon.com", "www.amazon.com", "smile.amazon.com"]).has(url.hostname.toLowerCase()) ||
+        url.username || url.password || url.port) continue;
+    let path;
+    try { path = decodeURIComponent(url.pathname); } catch { continue; }
+    const asinMatch = /\/(?:dp|gp\/product|gp\/aw\/d)\/([A-Z0-9]{10})(?:\/|$)/i.exec(path);
+    if (!asinMatch) continue;
+    const title = htmlToText(match[2]).replace(/\s+/g, " ").trim();
+    const titleKey = normalizedAmazonProductTitle(title);
+    if (titleKey.length < 4 || /^(?:view|see|track|manage|cancel|return|review)\s+(?:your\s+)?(?:order|purchase|item|package|delivery|return)\b/i.test(titleKey)) continue;
+    results.push({
+      titleKey,
+      asin: fact(context, asinMatch[1].toUpperCase(),
+        { field: "asin", htmlAnchorOrdinal: ordinal + 1 }, "amazon_html_product_link_path"),
+    });
+  }
+  return results;
+}
+
+function amazonOrderCandidate(context, subject, body, bodyLines, html = "") {
   // These body/subject strings are only template clues. MIME sender and other
   // headers are deliberately excluded: neither a Gmail message ID nor a From
   // value authenticates Amazon or proves that an order exists.
@@ -976,6 +1012,21 @@ function amazonOrderCandidate(context, subject, body, bodyLines) {
   const date = uniqueMatch(body, new RegExp(String.raw`\b(?:order\s+date|ordered\s+on|order\s+placed\s+on)\s*[:：]?\s*(${EMAIL_DATE_SOURCE})\b`, "gi"));
   const total = uniqueMatch(body, /\border\s+total\s*[:：]?\s*([A-Z]{3})\s+(-?(?:0|[1-9]\d*|[1-9]\d{0,2}(?:,\d{3})+)(?:\.\d+)?)/gi);
   const itemRows = parseAmazonItemRows(context, bodyLines);
+  const linkedProducts = amazonProductLinkFacts(context, html);
+  for (const row of itemRows) {
+    const titleKey = normalizedAmazonProductTitle(row.itemName.value);
+    if (!titleKey) continue;
+    const linked = [...new Set(linkedProducts.filter((item) => item.titleKey === titleKey).map((item) => item.asin.value))];
+    if (linked.length === 0) continue;
+    const current = row.asin.value;
+    if (linked.length === 1 && (current === null || current === linked[0])) {
+      if (current === null) row.asin = linkedProducts.find((item) => item.titleKey === titleKey).asin;
+      continue;
+    }
+    row.asin = fact(context, null,
+      { field: "asin", itemOrdinal: row.ordinal, htmlCandidateCount: linked.length },
+      "amazon_html_product_link_conflict", "conflicting_item_asin_evidence");
+  }
   // Explicit negative purchase language distinguishes a quoted support
   // example from a sparse real confirmation. Keep the latter in review so a
   // missing reference or total cannot silently hide a genuine order.
@@ -1040,7 +1091,7 @@ function amazonOrderCandidate(context, subject, body, bodyLines) {
   };
 }
 
-const AMAZON_EVENT_ADAPTER_VERSION = "1.0.5";
+const AMAZON_EVENT_ADAPTER_VERSION = "1.0.6";
 const MERCHANT_OMITTED_EVENT_PATTERNS = Object.freeze({
   cancellation: ORDER_CANCELLATION_PATTERN,
   delivery_exception: /\b(?:delivery\s+exception|delivery\s+attempt(?:ed)?|unable\s+to\s+deliver|could\s+not\s+be\s+delivered|recipient\s+unavailable|carrier\s+exception)\b/i,
@@ -1055,7 +1106,7 @@ const MERCHANT_OMITTED_EVENT_PATTERNS = Object.freeze({
  * Gmail message. This never proves that Amazon sent the message and never
  * changes a purchase, return, refund, deadline, Wallet, or merchant state.
  */
-function amazonEventCandidate(context, subject, body, bodyLines) {
+function amazonEventCandidate(context, subject, body, bodyLines, html = "") {
   const visibleText = `${subject}\n${body}`;
   const hasAmazonMarker = /\bamazon\.com\b/i.test(visibleText);
 
@@ -1126,23 +1177,46 @@ function amazonEventCandidate(context, subject, body, bodyLines) {
   const eventBoundAsins = explicitlyEventBoundAsins.length > 0
     ? explicitlyEventBoundAsins
     : hasOrderItemContext ? [] : asinLabels;
+  const itemNameMatches = bodyLines.flatMap((line) => {
+    const match = /^\s*(?:item(?:\s+(?:name|title))?|product(?:\s+(?:name|title))?)\s*[:：]\s*(.+?)\s*$/i.exec(line);
+    const name = match ? cleanText(match[1], 512) : null;
+    return name ? [name] : [];
+  });
+  const linkedProducts = eventType === "delivery" || eventType === "return" ? amazonProductLinkFacts(context, html) : [];
+  const linkedForExactItemName = itemNameMatches.length === 1
+    ? linkedProducts.filter((item) => item.titleKey === normalizedAmazonProductTitle(itemNameMatches[0]))
+    : [];
   const normalizedAsins = eventBoundAsins.map(({ raw }) => raw.trim().toUpperCase());
   const distinctAsins = [...new Set(normalizedAsins)];
+  const linkedAsins = [...new Set(linkedForExactItemName.map((item) => item.asin.value))];
   const invalidAsin = normalizedAsins.some((asin) => !/^[A-Z0-9]{10}$/.test(asin));
-  const eventItemReference = eventBoundAsins.length === 0 || invalidAsin || distinctAsins.length !== 1
+  const bodyLinkConflict = distinctAsins.length === 1 && linkedAsins.length > 0 &&
+    (linkedAsins.length !== 1 || linkedAsins[0] !== distinctAsins[0]);
+  const linkedConflict = linkedAsins.length > 1;
+  const htmlItemReference = eventBoundAsins.length === 0 && itemNameMatches.length === 1 && linkedAsins.length === 1
+    ? linkedForExactItemName.find((item) => item.asin.value === linkedAsins[0])?.asin ?? null
+    : null;
+  const selectedEventAsin = eventBoundAsins.length > 0 && !bodyLinkConflict ? distinctAsins[0] : htmlItemReference?.value ?? null;
+  const eventItemReference = selectedEventAsin === null || invalidAsin || distinctAsins.length > 1 || bodyLinkConflict || linkedConflict
     ? {
       kind: "asin",
       value: null,
       status: "unknown",
-      reason: eventBoundAsins.length === 0 ? asinLabels.length === 0 ? "explicit_item_asin_not_found" : "event_asin_not_explicitly_associated"
+      reason: bodyLinkConflict || linkedConflict ? "conflicting_item_asin_evidence"
+        : eventBoundAsins.length === 0 ? itemNameMatches.length > 1 ? "multiple_explicit_item_names"
+          : asinLabels.length === 0 ? "explicit_item_asin_not_found" : "event_asin_not_explicitly_associated"
         : invalidAsin ? "explicit_item_asin_invalid" : "multiple_item_asins",
-      provenance: locatorSource(context, { field: "item_reference_asin", template: "amazon-message-event-v1", observedCount: eventBoundAsins.length || asinLabels.length }, "amazon_email_explicit_event_item_asin"),
+      provenance: locatorSource(context,
+        { field: "item_reference_asin", template: "amazon-message-event-v1", observedCount: eventBoundAsins.length || linkedForExactItemName.length || asinLabels.length },
+        bodyLinkConflict || linkedConflict ? "amazon_html_product_link_conflict" : "amazon_email_explicit_event_item_asin"),
     }
     : {
       kind: "asin",
-      value: distinctAsins[0],
+      value: selectedEventAsin,
       status: "unverified",
-      provenance: locatorSource(context, { field: "item_reference_asin", template: "amazon-message-event-v1", bodyLine: eventBoundAsins[0].line, observedCount: eventBoundAsins.length }, "amazon_email_explicit_event_item_asin"),
+      provenance: htmlItemReference
+        ? htmlItemReference.provenance
+        : locatorSource(context, { field: "item_reference_asin", template: "amazon-message-event-v1", bodyLine: eventBoundAsins[0].line, observedCount: eventBoundAsins.length }, "amazon_email_explicit_event_item_asin"),
     };
   const labeledReturnDate = (field, pattern, extraction) => {
     if (!classifiedTypes.includes("return")) return unknown(field, "not_a_return_event", { field, template: "amazon-return-date-v1" });
@@ -1333,10 +1407,10 @@ export async function parseEml(input, options = {}) {
     "owner-authorized-microsoft-graph-readonly",
   ].includes(options?.authorizedSource);
   const amazonCandidate = authorizedMailbox
-    ? amazonOrderCandidate(context, subject, body, bodyLines)
+    ? amazonOrderCandidate(context, subject, body, bodyLines, typeof message.html === "string" ? message.html : "")
     : null;
   const parsedAmazonEvent = authorizedMailbox
-    ? amazonEventCandidate(context, subject, body, bodyLines)
+    ? amazonEventCandidate(context, subject, body, bodyLines, typeof message.html === "string" ? message.html : "")
     : null;
   const returnReceipt = authorizedMailbox
     ? returnReceiptCandidate(context, subject, bodyLines.join("\n"))
@@ -1398,7 +1472,7 @@ export function normalizeAmazonMailboxCandidate(preview, { sourceId, evidenceId,
   if (!Array.isArray(observations) || observations.length !== 1) throw new ImportError('mailbox_candidate_unavailable');
   const candidate = observations[0]?.amazonOrderCandidate;
   if (!candidate || candidate.kind !== 'amazon_order_confirmation_candidate' || candidate.state !== 'owner_review_required' ||
-      !['1.1.0', '1.2.0', '1.2.1', '1.2.2', '1.2.3', '1.2.4', '1.2.5'].includes(candidate.adapterVersion) || !['unverified', 'unknown'].includes(candidate.sourceTrust) ||
+      !['1.1.0', '1.2.0', '1.2.1', '1.2.2', '1.2.3', '1.2.4', '1.2.5', '1.2.6'].includes(candidate.adapterVersion) || !['unverified', 'unknown'].includes(candidate.sourceTrust) ||
       candidate.coverageStatus !== 'unknown') throw new ImportError('mailbox_candidate_unsupported');
 
   const sourceHash = contentSha256.toLowerCase();

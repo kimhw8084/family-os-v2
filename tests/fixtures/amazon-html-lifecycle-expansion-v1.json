@@ -1,0 +1,55 @@
+{
+  "fixtureSet": "familyos-amazon-html-lifecycle-expansion-v1",
+  "dataClass": "synthetic",
+  "sourceCoverage": "unknown",
+  "cases": [
+    {
+      "id": "return-deadline-exact-item-html-link",
+      "template": "amazon-html-lifecycle-item-link-v1",
+      "workflow": "lifecycle",
+      "expectedCandidate": "amazonEventCandidate",
+      "eml": "From: attacker.invalid\r\nSubject: Amazon.com return authorized\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"lifecycle-one\"\r\n\r\n--lifecycle-one\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nAmazon.com return authorized\r\nOrder # 123-6767676-7676767\r\nReturn authorization date: 2026-12-02\r\nReturn by: 2026-12-14\r\nItem: Synthetic HDMI adapter\r\n--lifecycle-one\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<p>Amazon.com return authorized</p><p>Order # 123-6767676-7676767</p><p>Return authorization date: 2026-12-02</p><p>Return by: 2026-12-14</p><p>Item: <a href=\"https://www.amazon.com/gp/product/B012345678?ref_=return_detail\">Synthetic HDMI adapter</a></p>\r\n--lifecycle-one--\r\n",
+      "expectedFacts": {
+        "amazonEventCandidate.adapterVersion": "1.0.6",
+        "amazonEventCandidate.eventType.value": "return",
+        "amazonEventCandidate.orderReference.value": "123-6767676-7676767",
+        "amazonEventCandidate.returnAuthorizedOn.value": "2026-12-02",
+        "amazonEventCandidate.returnCompletionDeadline.value": "2026-12-14",
+        "amazonEventCandidate.itemReference.value": "B012345678",
+        "amazonEventCandidate.itemReference.status": "unverified",
+        "amazonEventCandidate.itemReference.provenance.extraction": "amazon_html_product_link_path",
+        "amazonEventCandidate.canonicalEffects.value": false
+      }
+    },
+    {
+      "id": "return-deadline-conflicting-exact-item-links",
+      "template": "amazon-html-lifecycle-item-link-v1",
+      "workflow": "lifecycle",
+      "expectedCandidate": "amazonEventCandidate",
+      "eml": "From: attacker.invalid\r\nSubject: Amazon.com return started\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"lifecycle-two\"\r\n\r\n--lifecycle-two\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nAmazon.com return started\r\nOrder # 123-7878787-8787878\r\nReturn started on: 2026-12-02\r\nItem: Synthetic HDMI adapter\r\n--lifecycle-two\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<p>Amazon.com return started</p><p>Order # 123-7878787-8787878</p><p>Return started on: 2026-12-02</p><p>Item: <a href=\"https://www.amazon.com/dp/B012345678\">Synthetic HDMI adapter</a></p><p>Item: <a href=\"https://www.amazon.com/dp/B087654321\">Synthetic HDMI adapter</a></p>\r\n--lifecycle-two--\r\n",
+      "expectedFacts": {
+        "amazonEventCandidate.eventType.value": "return",
+        "amazonEventCandidate.itemReference.value": null,
+        "amazonEventCandidate.canonicalEffects.value": false
+      },
+      "expectedReasons": {
+        "amazonEventCandidate.itemReference.reason": "conflicting_item_asin_evidence"
+      }
+    },
+    {
+      "id": "return-deadline-explicit-asin-conflicts-with-html-item-link",
+      "template": "amazon-html-lifecycle-item-link-v1",
+      "workflow": "lifecycle",
+      "expectedCandidate": "amazonEventCandidate",
+      "eml": "From: attacker.invalid\r\nSubject: Amazon.com return started\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"lifecycle-three\"\r\n\r\n--lifecycle-three\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nAmazon.com return started\r\nOrder # 123-8989898-9898989\r\nReturn started on: 2026-12-02 ASIN: B012345678\r\nItem: Synthetic HDMI adapter\r\n--lifecycle-three\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<p>Amazon.com return started</p><p>Order # 123-8989898-9898989</p><p>Return started on: 2026-12-02</p><p>Item: <a href=\"https://www.amazon.com/dp/B087654321\">Synthetic HDMI adapter</a></p>\r\n--lifecycle-three--\r\n",
+      "expectedFacts": {
+        "amazonEventCandidate.eventType.value": "return",
+        "amazonEventCandidate.itemReference.value": null,
+        "amazonEventCandidate.canonicalEffects.value": false
+      },
+      "expectedReasons": {
+        "amazonEventCandidate.itemReference.reason": "conflicting_item_asin_evidence"
+      }
+    }
+  ]
+}

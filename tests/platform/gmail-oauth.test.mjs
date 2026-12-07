@@ -1022,6 +1022,114 @@ test('T-PL038-GMAIL-AUTO-01 PR002, PR022, PR028: explicit automation consent cre
   }
 });
 
+test('A1-GMAIL-HTML-ASIN-RETURN-01: HTML product evidence persists and exact return evidence follows the owner-controlled item decision', async () => {
+  const { db, principal, close } = fixture();
+  const { cryptor, close: closeCrypto } = createTestCryptor();
+  const root = privateTempDirectory();
+  const artifactStore = createEncryptedArtifactStore(db, { directory: join(root, 'artifacts'), cryptor });
+  const purchaseRepository = createPurchaseRepository(db, cryptor);
+  const orderId = 'synthetic-amazon-html-product-order-01';
+  const returnId = 'synthetic-amazon-return-deadline-01';
+  const messages = [orderId];
+  const boundary = 'family-os-html-order';
+  const htmlOrder = Buffer.from([
+    'From: attacker.invalid', 'To: synthetic-owner@example.test',
+    'Subject: Amazon.com order confirmation', 'Date: Thu, 26 Nov 2026 12:00:00 +0000',
+    'MIME-Version: 1.0', `Content-Type: multipart/alternative; boundary="${boundary}"`, '',
+    `--${boundary}`, 'Content-Type: text/plain; charset=utf-8', '',
+    'Amazon.com order confirmation', 'Order # 123-4545454-5454545', 'Order Date: 11/25/2026',
+    'Order Total: USD 18.50', 'Item: Synthetic HDMI adapter', 'Quantity: 1', 'Line total: USD 18.50',
+    `--${boundary}`, 'Content-Type: text/html; charset=utf-8', '',
+    '<html><body><p>Amazon.com order confirmation</p><p>Order # 123-4545454-5454545</p>',
+    '<table><tr><td>Product title: <a href="https://www.amazon.com/dp/B012345678?ref_=email_order_detail">Synthetic HDMI adapter</a></td></tr>',
+    '<tr><td>Quantity: 1</td></tr><tr><td>Line total: USD 18.50</td></tr></table></body></html>',
+    `--${boundary}--`, '',
+  ].join('\r\n'));
+  const returnEmail = Buffer.from([
+    'From: attacker.invalid', 'To: synthetic-owner@example.test',
+    'Subject: Amazon.com return started', 'Date: Sat, 28 Nov 2026 12:00:00 +0000',
+    'MIME-Version: 1.0', 'Content-Type: multipart/alternative; boundary="family-os-html-return"', '',
+    '--family-os-html-return', 'Content-Type: text/plain; charset=utf-8', '',
+    'Amazon.com return requested on: 2026-11-28', 'Return authorization date: 2026-11-28',
+    'Return by: 2026-12-12', 'Order # 123-4545454-5454545', 'Item: Synthetic HDMI adapter',
+    '--family-os-html-return', 'Content-Type: text/html; charset=utf-8', '',
+    '<html><body><p>Amazon.com return started</p><p>Order # 123-4545454-5454545</p>',
+    '<p>Return authorization date: 2026-11-28</p><p>Return by: 2026-12-12</p>',
+    '<p>Item: <a href="https://www.amazon.com/gp/aw/d/B012345678?ref_=return_detail">Synthetic HDMI adapter</a></p>',
+    '</body></html>', '--family-os-html-return--', '',
+  ].join('\r\n'));
+  let scanCount = 0;
+  const { service } = buildService(db, cryptor, {
+    artifactStore,
+    purchaseRepository,
+    scanArtifact: async () => {
+      scanCount += 1;
+      return { engineId: 'test-av', engineVersion: '1.0', signatureVersion: 'synthetic-1', verdict: 'clean', detailCode: 'no_detection' };
+    },
+    stubOptions: { messages, rawById: { [orderId]: htmlOrder, [returnId]: returnEmail } },
+  });
+  try {
+    const owner = principal();
+    const { result } = await connect(service, owner, {
+      automaticPurchaseReviews: true, automaticEventObservations: true,
+    });
+    service.setAmazonAccountMapping(owner, result.connectorId, {
+      confirmed: true, accountLabel: 'Household Amazon', now: NOW,
+    });
+    const orderPoll = await service.pollOneConnectedAccount({ now: NOW, maxMessages: 5 });
+    assert.equal(orderPoll.processed, 1);
+    const orderImport = db.prepare('SELECT import_batch_id FROM gmail_message_imports WHERE source_message_id = ?').get(orderId);
+    const automaticOrder = db.prepare('SELECT review_ref, state FROM gmail_automatic_purchase_reviews WHERE import_batch_id = ?').get(orderImport.import_batch_id);
+    assert.equal(automaticOrder.state, 'created_pending_review');
+    const [order] = await purchaseRepository.listOrders(owner, automaticOrder.review_ref);
+    const [item] = await purchaseRepository.listItems(owner, order.orderRef);
+    assert.equal(item.observation.asin.value, 'B012345678');
+    assert.equal(item.observation.asin.status, 'unverified');
+    assert.equal(item.observation.asin.provenance.extraction, 'amazon_html_product_link_path');
+
+    messages.push(returnId);
+    const returnPoll = await service.pollOneConnectedAccount({ now: '2026-11-28T12:01:00.000Z', maxMessages: 5 });
+    assert.equal(returnPoll.processed, 1);
+    const returnImport = db.prepare('SELECT import_batch_id FROM gmail_message_imports WHERE source_message_id = ?').get(returnId);
+    const persistedEvent = db.prepare(`SELECT state, correlation_state, matched_order_ref
+      FROM gmail_automatic_event_observations WHERE import_batch_id = ?`).get(returnImport.import_batch_id);
+    assert.equal(persistedEvent.state, 'captured_unverified');
+    assert.equal(persistedEvent.correlation_state, 'matched_unverified');
+    assert.equal(persistedEvent.matched_order_ref, order.orderRef);
+    const correlatedOrder = (await purchaseRepository.listOrders(owner, automaticOrder.review_ref))[0];
+    const returnLifecycle = correlatedOrder.lifecycleObservations.find((event) => event.eventType.value === 'return');
+    assert.ok(returnLifecycle);
+    assert.equal(returnLifecycle.canonicalEffects, false);
+    assert.equal(returnLifecycle.itemReference.value, 'B012345678');
+
+    const decision = await purchaseRepository.decideItem(owner, {
+      itemRef: item.itemRef, expectedVersion: item.version,
+      clientActionId: 'html-as-in-owner-return-choice-01', state: 'return', now: '2026-11-28T12:02:00.000Z',
+    });
+    assert.equal(decision.decisionState, 'return');
+    const workspace = await purchaseRepository.returnWorkspace(owner);
+    const intent = workspace.intents.find((entry) => entry.itemRef === item.itemRef);
+    assert.ok(intent);
+    assert.equal(intent.returnDateCandidates.length, 2);
+    assert.ok(intent.returnDateCandidates.every((candidate) => candidate.matchScope === 'exact_order_reference_unique_item_asin'));
+    assert.deepEqual(intent.returnDateCandidates.map((candidate) => candidate.date).sort(), ['2026-11-28', '2026-12-12']);
+    assert.ok(intent.returnDateCandidates.every((candidate) => candidate.status === 'unverified' && candidate.evidenceArtifactRef));
+    assert.equal(workspace.externalActionsSubmitted, false);
+
+    const replay = await service.pollOneConnectedAccount({ now: '2026-11-28T12:03:00.000Z', maxMessages: 5 });
+    assert.equal(replay.duplicates, 2);
+    assert.equal(scanCount, 2);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_import_reviews').get().count, 1);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM gmail_automatic_event_observations').get().count, 2,
+      'the order confirmation and later return event each remain a single idempotent observation');
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_return_cases').get().count, 0);
+  } finally {
+    closeCrypto();
+    close();
+    removeTempDirectory(root);
+  }
+});
+
 test('A1-GMAIL-PARTIAL-01: worker persists exact order/item identity when purchase date and prices are absent', async () => {
   const { db, principal, close } = fixture();
   const { cryptor, close: closeCrypto } = createTestCryptor();
