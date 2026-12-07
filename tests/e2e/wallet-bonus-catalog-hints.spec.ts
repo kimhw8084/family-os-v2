@@ -77,14 +77,16 @@ test("W1 bonus hint: prefill public fields, keep account dates and terms unconfi
   await expect(form.locator('[name="accountRef"]')).toHaveValue(cardRef);
   await expect(form.locator('[name="startsOn"]')).toHaveValue("");
   await expect(form.locator('[name="endsOn"]')).toHaveValue("");
-  await expect(form.locator('[name="sourceLabel"]')).toHaveValue("");
-  await expect(form.locator('[name="sourceEvidenceRef"]')).toHaveValue("");
-  await expect(form.locator('[name="sourceAsOf"]')).toHaveValue("");
+  await expect(form.locator('[name="sourceLabel"]')).toHaveValue("OpenCard DB opencard-db@0.4.2");
+  await expect(form.locator('[name="sourceEvidenceRef"]')).toHaveValue("https://issuer.example/chase-card");
+  await expect(form.locator('[name="sourceAsOf"]')).toHaveValue("2026-07-24");
   await expect(form.getByRole("checkbox", { name: /verified my account accepted this offer/ })).not.toBeChecked();
   await expect(disclosure).toContainText("Confirm the offer and exact dates in your issuer account");
   await expect(page.getByRole("status")).toContainText("Draft ready for review");
   const sourceLink = hints.getByRole("link", { name: "Open issuer product page" });
   await expect(sourceLink).toHaveAttribute("href", "https://issuer.example/chase-card");
+  await form.locator('[name="sourceEvidenceRef"]').evaluate((element) => element.scrollIntoView({ block: "center" }));
+  await expect(form.locator('[name="sourceEvidenceRef"]')).toBeInViewport();
   if (testInfo.project.name.includes("mobile")) {
     const button = hints.getByRole("button", { name: "Prefill review" });
     const bounds = await button.boundingBox();
@@ -93,7 +95,7 @@ test("W1 bonus hint: prefill public fields, keep account dates and terms unconfi
 
   const screenshotDirectory = resolve(process.cwd(), "evidence/screens");
   await mkdir(screenshotDirectory, { recursive: true });
-  await page.screenshot({ path: join(screenshotDirectory, `wallet-bonus-catalog-hint-${testInfo.project.name}.png`), fullPage: false });
+  await page.screenshot({ path: join(screenshotDirectory, `wallet-bonus-catalog-citation-prefill-${testInfo.project.name}.png`), fullPage: false });
 
   await form.locator('[name="startsOn"]').fill("2026-11-01");
   await form.locator('[name="endsOn"]').fill("2027-01-31");

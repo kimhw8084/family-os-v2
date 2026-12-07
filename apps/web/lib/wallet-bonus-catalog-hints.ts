@@ -16,6 +16,9 @@ export type BonusCatalogPrefill = {
   windowMonths: number | null;
   description: string;
   catalogAsOf: string | null;
+  sourceLabel: string;
+  sourceAsOf: string | null;
+  sourceEvidenceRef: string | null;
   officialUrl: string;
 };
 
@@ -97,6 +100,11 @@ function safeHttpsUrl(value: unknown): string | null {
   } catch { return null; }
 }
 
+function safeEvidenceReference(value: string): string | null {
+  const url = new URL(value);
+  return !url.search && !url.hash ? value : null;
+}
+
 export function walletBonusCatalogPrefill(card: BonusCatalogCard): BonusCatalogPrefill | null {
   if (!card || typeof card.recordRef !== "string" || !card.data || typeof card.data !== "object" || Array.isArray(card.data)) return null;
   if (card.status && card.status !== "active") return null;
@@ -119,7 +127,8 @@ export function walletBonusCatalogPrefill(card: BonusCatalogCard): BonusCatalogP
 
   const months = Number.isSafeInteger(hint.months) && Number(hint.months) >= 1 && Number(hint.months) <= 24
     ? Number(hint.months) : null;
-  const catalogAsOf = dateOnly(hint.asOf) ?? dateOnly(data.catalogLastVerified);
+  const sourceAsOf = dateOnly(hint.asOf);
+  const catalogAsOf = sourceAsOf ?? dateOnly(data.catalogLastVerified);
   const rewardUnitLabel = reward.label;
   const compactRewardLabel = rewardUnitLabel.replace(/\bbonus\b/gi, "").replace(/\s+/g, " ").trim();
   const title = ["cash", "points", "miles"].includes(rewardUnitLabel)
@@ -137,6 +146,9 @@ export function walletBonusCatalogPrefill(card: BonusCatalogCard): BonusCatalogP
     windowMonths: months,
     description,
     catalogAsOf,
+    sourceLabel: `OpenCard DB ${SNAPSHOT_VERSION}`,
+    sourceAsOf,
+    sourceEvidenceRef: safeEvidenceReference(officialUrl),
     officialUrl,
   };
 }

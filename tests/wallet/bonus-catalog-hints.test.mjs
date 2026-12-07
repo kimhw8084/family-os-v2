@@ -26,6 +26,27 @@ const card = (overrides = {}) => ({
   },
 });
 
+const catalogPrefill = (product) => walletBonusCatalogPrefill({
+  recordRef: product.id,
+  status: product.status,
+  data: {
+    product: product.name,
+    catalogProductId: product.id,
+    catalogSnapshotVersion: CARD_CATALOG_SNAPSHOT.catalogVersion,
+    catalogLastVerified: product.lastVerified,
+    catalogOfficialUrl: product.officialUrl,
+    catalogSignupBonusHint: {
+      amount: product.signupBonus.amount,
+      unit: product.signupBonus.unit,
+      spendRequired: product.signupBonus.spend_required,
+      spendCurrency: product.signupBonus.spend_currency,
+      months: product.signupBonus.months,
+      description: product.signupBonus.description,
+      asOf: product.signupBonus.as_of,
+    },
+  },
+});
+
 test("W1 catalog hint prefill exposes exact snapshot values but never supplies account dates or confirmation", () => {
   const result = walletBonusCatalogPrefill(card());
   assert.deepEqual(result, {
@@ -40,11 +61,25 @@ test("W1 catalog hint prefill exposes exact snapshot values but never supplies a
     windowMonths: 3,
     description: "Synthetic community hint: 75,000 points after $5,000 spend within 3 months.",
     catalogAsOf: "2026-07-24",
+    sourceLabel: "OpenCard DB opencard-db@0.4.2",
+    sourceAsOf: "2026-07-24",
+    sourceEvidenceRef: "https://issuer.example/chase-card",
     officialUrl: "https://issuer.example/chase-card",
   });
   assert.equal(Object.hasOwn(result, "startsOn"), false);
   assert.equal(Object.hasOwn(result, "endsOn"), false);
   assert.equal(Object.hasOwn(result, "ownerConfirmedTerms"), false);
+});
+
+test("W1 uses the bonus hint date for citation and does not use a product date as bonus evidence", () => {
+  const result = walletBonusCatalogPrefill(card({
+    catalogSignupBonusHint: {
+      amount: 75_000, unit: "points", spendRequired: 5_000, spendCurrency: "USD", months: 3,
+      description: "Synthetic hint without its own check date.",
+    },
+  }));
+  assert.equal(result?.catalogAsOf, "2026-07-24", "the product page may still show the product snapshot date");
+  assert.equal(result?.sourceAsOf, null, "the offer citation must not inherit a product-only date");
 });
 
 test("W1 only normalizes exact supported units and USD spend with safe integer-money formatting", () => {
@@ -87,28 +122,13 @@ test("W1 maps explicitly named reward-unit aliases without losing the program la
 
 test("W1 pinned snapshot prefill coverage is repeatable without accepting unknown reward currencies", () => {
   const hinted = CARD_CATALOG_SNAPSHOT.products.filter((product) => product.signupBonus);
-  const eligible = hinted.filter((product) => walletBonusCatalogPrefill({
-    recordRef: product.id,
-    status: product.status,
-    data: {
-      product: product.name,
-      catalogProductId: product.id,
-      catalogSnapshotVersion: CARD_CATALOG_SNAPSHOT.catalogVersion,
-      catalogLastVerified: product.lastVerified,
-      catalogOfficialUrl: product.officialUrl,
-      catalogSignupBonusHint: {
-        amount: product.signupBonus.amount,
-        unit: product.signupBonus.unit,
-        spendRequired: product.signupBonus.spend_required,
-        spendCurrency: product.signupBonus.spend_currency,
-        months: product.signupBonus.months,
-        description: product.signupBonus.description,
-        asOf: product.signupBonus.as_of,
-      },
-    },
-  }));
+  const eligible = hinted.filter((product) => catalogPrefill(product));
+  const citationReady = eligible.filter((product) => catalogPrefill(product)?.sourceEvidenceRef);
   assert.equal(hinted.length, 251);
   assert.equal(eligible.length, 187);
+  assert.equal(citationReady.length, 182);
+  assert.equal(eligible.length - citationReady.length, 5, "query/fragment source URLs stay visible but are not inserted as citations");
+  assert.equal(eligible.filter((product) => catalogPrefill(product)?.sourceAsOf).length, 187);
   assert.equal(eligible.filter((product) => product.signupBonus.unit === "USD OneKeyCash").length, 0);
   assert.equal(eligible.filter((product) => product.signupBonus.unit === "free_night_awards").length, 0);
 });
@@ -124,4 +144,13 @@ test("W1 leaves unsupported, non-USD, incomplete, stale-version, and non-HTTPS h
   assert.equal(walletBonusCatalogPrefill(card({ catalogSnapshotVersion: "unknown-snapshot" })), null);
   assert.equal(walletBonusCatalogPrefill(card({ catalogOfficialUrl: "http://issuer.example/card" })), null);
   assert.equal(walletBonusCatalogPrefill({ ...card(), status: "closed" }), null);
+});
+
+test("W1 keeps query/fragment product links visible but does not use them as bonus evidence references", () => {
+  for (const url of ["https://issuer.example/card?campaign=public", "https://issuer.example/card#offer"]) {
+    const result = walletBonusCatalogPrefill(card({ catalogOfficialUrl: url }));
+    assert.ok(result, "a usable public reward hint still prepopulates");
+    assert.equal(result.officialUrl, url);
+    assert.equal(result.sourceEvidenceRef, null, "API citations cannot include query strings or fragments");
+  }
 });

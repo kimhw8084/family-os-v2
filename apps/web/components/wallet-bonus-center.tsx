@@ -378,9 +378,9 @@ export function WalletBonusCenter() {
             <label>Card account (optional)<select name="accountRef" defaultValue={catalogBonusPrefill?.cardRef ?? ""}><option value="">Unlinked · unknown account</option>{cards.map((card) => <option key={card.recordRef} value={card.recordRef}>{cardLabel(card)}</option>)}</select></label>
             <label>Offer starts on (exact date)<input name="startsOn" type="date" /></label>
             <label>Offer ends on (exact date)<input name="endsOn" type="date" /></label>
-            <label>Source label<input name="sourceLabel" maxLength={120} autoComplete="off" placeholder="Issuer offer notice" /></label>
-            <label>Source URL or clean private artifact reference<input name="sourceEvidenceRef" maxLength={400} autoComplete="off" placeholder="https://issuer.example/... or artifact:<UUID>" /></label>
-            <label>Source checked on<input name="sourceAsOf" type="date" /></label>
+            <label>Source label<input name="sourceLabel" maxLength={120} autoComplete="off" placeholder="Issuer offer notice" defaultValue={catalogBonusPrefill?.sourceLabel ?? ""} /></label>
+            <label>Source URL or clean private artifact reference<input name="sourceEvidenceRef" maxLength={400} autoComplete="off" placeholder="https://issuer.example/... or artifact:<UUID>" defaultValue={catalogBonusPrefill?.sourceEvidenceRef ?? ""} /></label>
+            <label>Source checked on<input name="sourceAsOf" type="date" defaultValue={catalogBonusPrefill?.sourceAsOf ?? ""} /></label>
             <label className="bonus-confirmation"><input name="ownerConfirmedTerms" type="checkbox" /> I verified my account accepted this offer and checked its terms against the cited source</label>
             <button className="button button-primary" type="submit" disabled={saving}>{saving ? "Saving encrypted offer…" : "Save private offer"}</button>
           </form>
