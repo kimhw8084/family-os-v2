@@ -12,6 +12,7 @@ type IssuerCardAccount = {
   accountMask: string | null;
   observationRef: string | null;
   observedAt: string | null;
+  match?: string | null;
   observationCount: number;
   observedNames: string[];
   sourceLabel: string;
@@ -32,6 +33,7 @@ export type CardIssuerCandidate = {
 type CandidateRow = Omit<CardIssuerCandidate, "product"> & {
   product: CardCatalogProduct | null;
   status: IssuerCardAccount["status"];
+  match: string | null;
   reason: string;
   observationCount: number;
   observedNames: string[];
@@ -88,6 +90,7 @@ export function CardIssuerDiscovery({ records, onAdd, saving }: {
           accountMask: account.accountMask,
           sourceLabel: account.sourceLabel,
           observedAt: account.observedAt ?? "",
+          match: account.match ?? null,
           product: account.product,
           status: account.status,
           reason: account.reason,
@@ -130,7 +133,9 @@ export function CardIssuerDiscovery({ records, onAdd, saving }: {
           <div className={styles.account}>
             <strong>{row.product?.name ?? row.accountName}</strong>
             <span>{row.accountMask ? `••${row.accountMask.replace(/\D/g, "").slice(-4)}` : "No account mask provided"} · {row.sourceLabel}</span>
-            {row.product && <small>Exact product-name match across {row.observedNames.length} observed name{row.observedNames.length === 1 ? "" : "s"} · seen {row.observedAt ? new Date(row.observedAt).toLocaleDateString() : "date unknown"}</small>}
+            {row.product && <small>{row.match === "normalized_product_name_with_issuer_history"
+              ? "One exact product name; other observed names identify the same issuer."
+              : `Exact product-name match across ${row.observedNames.length} observed name${row.observedNames.length === 1 ? "" : "s"}`} · seen {row.observedAt ? new Date(row.observedAt).toLocaleDateString() : "date unknown"}</small>}
             {!row.product && <small><strong>{row.status === "ambiguous" ? "Ambiguous match" : row.status === "issuer_only" ? "Issuer only" : "No exact match"}</strong> · {row.reason}</small>}
             {productAlreadyListed && <small>This product is already listed. Confirm the last four before adding another account.</small>}
           </div>

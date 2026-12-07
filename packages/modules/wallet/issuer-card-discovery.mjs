@@ -10,9 +10,9 @@ function cleanAccountMask(value) {
 
 /**
  * Group authorized persisted credit observations by opaque provider account,
- * then propose only when all observed product names uniquely match the same
- * exact catalog product. This does not establish account ownership or catalog
- * applicability.
+ * then propose when one exact product label is corroborated only by repeated
+ * exact labels or issuer-only labels for that same issuer. This does not
+ * establish account ownership or catalog applicability.
  */
 export function discoverIssuerCardAccounts(observations, { limit = 20, matchName = matchCardCatalogAccountName } = {}) {
   if (!Array.isArray(observations) || !Number.isInteger(limit) || limit < 1 || limit > 100 || typeof matchName !== 'function') {
@@ -40,10 +40,21 @@ export function discoverIssuerCardAccounts(observations, { limit = 20, matchName
     const matches = names.map((name) => matchName(name));
     const exact = matches.filter((match) => match?.status === 'candidate' && match?.match === 'normalized_product_name' && match?.product);
     const productIds = new Set(exact.map((match) => match.product.id));
+    const exactProduct = productIds.size === 1 ? exact.find((match) => match.product.id === [...productIds][0])?.product : null;
+    const nonConflictingIssuerHistory = exactProduct && matches.every((match) =>
+      (match?.status === 'candidate' && match?.match === 'normalized_product_name' && match?.product?.id === exactProduct.id) ||
+      (match?.status === 'issuer_only' && match?.issuer?.issuerId === exactProduct.issuerId));
+    const matchedObservation = exactProduct ? ordered.find((item) => {
+      const match = matchName(item.accountName);
+      return match?.status === 'candidate' && match?.match === 'normalized_product_name' && match?.product?.id === exactProduct.id;
+    }) : null;
     let discovery;
-    if (names.length > 0 && exact.length === matches.length && productIds.size === 1) {
-      discovery = { status: 'candidate', match: 'normalized_product_name', product: exact[0].product,
-        reason: 'Exact product-name match; issuer account ownership and account terms remain unverified.' };
+    if (names.length > 0 && exactProduct && nonConflictingIssuerHistory) {
+      const match = exact.length === matches.length ? 'normalized_product_name' : 'normalized_product_name_with_issuer_history';
+      discovery = { status: 'candidate', match, product: exactProduct,
+        reason: match === 'normalized_product_name'
+          ? 'Exact product-name match; issuer account ownership and account terms remain unverified.'
+          : 'One exact product name is supported by other observed names for the same issuer; ownership and account terms remain unverified.' };
     } else if (productIds.size > 1 || (exact.length > 0 && exact.length !== matches.length)) {
       discovery = { status: 'ambiguous', match: null, product: null,
         reason: 'Observed account names do not resolve to one exact product.' };
@@ -54,13 +65,14 @@ export function discoverIssuerCardAccounts(observations, { limit = 20, matchName
         : { status: unresolved?.status ?? 'unknown', match: null, product: null,
           reason: unresolved?.reason ?? 'The product name does not uniquely match the public catalog.' };
     }
+    const representative = discovery.status === 'candidate' && matchedObservation ? matchedObservation : latest;
     return {
       issuerAccountRef,
-      observationRef: typeof latest.observationRef === 'string' ? latest.observationRef : null,
-      accountName: typeof latest.accountName === 'string' && latest.accountName.trim() ? latest.accountName.trim() : 'Account product name unavailable',
-      accountMask: cleanAccountMask(latest.accountMask),
-      sourceLabel: typeof latest.sourceLabel === 'string' ? latest.sourceLabel : 'Authorized issuer source',
-      observedAt: typeof latest.observedAt === 'string' ? latest.observedAt : null,
+      observationRef: typeof representative.observationRef === 'string' ? representative.observationRef : null,
+      accountName: typeof representative.accountName === 'string' && representative.accountName.trim() ? representative.accountName.trim() : 'Account product name unavailable',
+      accountMask: cleanAccountMask(representative.accountMask),
+      sourceLabel: typeof representative.sourceLabel === 'string' ? representative.sourceLabel : 'Authorized issuer source',
+      observedAt: typeof representative.observedAt === 'string' ? representative.observedAt : null,
       observationCount: group.observations.length,
       observedNames: names,
       ...discovery,

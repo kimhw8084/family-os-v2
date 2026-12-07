@@ -1107,3 +1107,10 @@ Only a unique exact transaction reference plus exact integer-cent expected-net a
 - Decision: attach an issuer refund to a persisted bonus purchase only when the authorized active source, card account, normalized merchant, currency, exact full amount, posted state, temporal order, and purchase identity produce one unique match. Partial refunds, repeated matching purchases, competing refunds, missing merchant identity, or previously refunded purchases remain unresolved.
 - Boundary: a source match does not prove issuer bonus treatment. Refund eligibility remains unknown until owner review; the system does not submit merchant or financial actions.
 - Evidence: `packages/modules/wallet/src/issuer-bonus-candidates.ts`, `packages/modules/wallet/issuer-transaction-reconciler.mjs`, persisted database regressions in `tests/wallet/issuer-transaction-reconciler.test.mjs` and `tests/e2e/wallet-bonuses.spec.ts`, and the 2026-12-07 issuer freshness/refund evidence note.
+
+## ADR-129: Use same-issuer history to support one exact card product label
+
+- Status: accepted for the isolated A1/W1 candidate; production remains unchanged.
+- Decision: group active authorized credit observations by opaque account reference. Propose a catalog product only when at least one distinct account name exactly resolves to one product and every other name either resolves to that same product or resolves only to that product's issuer. Persist the exact product-name observation as candidate evidence even if a later issuer-only name exists.
+- Boundary: a generic issuer label alone, ambiguous label, another unique product, conflicting issuer, or absent precise product label never chooses a card. The owner must confirm each held-card account. Product, eligibility, annual fee, offer, and benefits remain separate facts.
+- Evidence: `packages/modules/wallet/issuer-card-discovery.mjs`, `tests/wallet/issuer-card-discovery.test.mjs`, `tests/e2e/wallet-card-catalog.spec.ts`, and `evidence/implementation/a1-w1-card-discovery-same-issuer-corroboration-2026-12-07.md`.

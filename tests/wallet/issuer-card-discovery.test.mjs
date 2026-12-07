@@ -7,6 +7,7 @@ const ACCOUNT_A = 'a'.repeat(64);
 const ACCOUNT_B = 'b'.repeat(64);
 const ACCOUNT_C = 'c'.repeat(64);
 const ACCOUNT_REVOKED = 'd'.repeat(64);
+const ACCOUNT_D = 'e'.repeat(64);
 
 function observation({ ref, account, name, observedAt, type = 'credit', authorized = true, state = 'active' }) {
   return {
@@ -23,11 +24,13 @@ test('W1-CARD-DISCOVERY-HISTORY-01: product proposals require agreement across a
     observation({ ref: 'four', account: ACCOUNT_B, name: 'Platinum Card', observedAt: '2026-12-04T00:00:00.000Z' }),
     observation({ ref: 'five', account: ACCOUNT_C, name: 'Chase Credit Card', observedAt: '2026-12-05T00:00:00.000Z' }),
     observation({ ref: 'six', account: ACCOUNT_REVOKED, name: 'Chase Sapphire Reserve', observedAt: '2026-12-06T00:00:00.000Z', authorized: false }),
-    observation({ ref: 'seven', account: 'e'.repeat(64), name: 'Synthetic Checking', observedAt: '2026-12-07T00:00:00.000Z', type: 'depository' }),
+    observation({ ref: 'seven', account: 'f'.repeat(64), name: 'Synthetic Checking', observedAt: '2026-12-07T00:00:00.000Z', type: 'depository' }),
+    observation({ ref: 'eight', account: ACCOUNT_D, name: 'Chase Sapphire Preferred', observedAt: '2026-12-06T00:00:00.000Z' }),
+    observation({ ref: 'nine', account: ACCOUNT_D, name: 'Chase Credit Card', observedAt: '2026-12-07T00:00:00.000Z' }),
   ];
   const result = discoverIssuerCardAccounts(rows, { matchName: matchCardCatalogAccountName });
 
-  assert.equal(result.totalAccountCount, 3);
+  assert.equal(result.totalAccountCount, 4);
   assert.equal(result.moreAccounts, false);
   const exact = result.accounts.find((account) => account.issuerAccountRef === ACCOUNT_A);
   assert.equal(exact.status, 'candidate');
@@ -39,6 +42,13 @@ test('W1-CARD-DISCOVERY-HISTORY-01: product proposals require agreement across a
   assert.equal(conflict.product, null);
   const issuerOnly = result.accounts.find((account) => account.issuerAccountRef === ACCOUNT_C);
   assert.equal(issuerOnly.status, 'issuer_only');
+  const corroborated = result.accounts.find((account) => account.issuerAccountRef === ACCOUNT_D);
+  assert.equal(corroborated.status, 'candidate', 'issuer-only history from the same issuer does not conflict with one exact product label');
+  assert.equal(corroborated.product.id, 'us-chase-sapphire-preferred');
+  assert.equal(corroborated.observationRef, 'eight', 'the product proposal cites the precise product-name observation, not the later issuer-only label');
+  assert.equal(corroborated.accountName, 'Chase Sapphire Preferred');
+  assert.equal(corroborated.observationCount, 2);
+  assert.deepEqual(corroborated.observedNames, ['Chase Sapphire Preferred', 'Chase Credit Card']);
   assert.equal(result.accounts.some((account) => account.issuerAccountRef === ACCOUNT_REVOKED), false);
 });
 

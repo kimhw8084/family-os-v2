@@ -115,6 +115,7 @@ test("W1-DISCOVERY-01: exact issuer account names prefill one held card while am
   const exactAccountRef = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
   const ambiguousAccountRef = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
   const issuerOnlyAccountRef = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
+  const corroboratedAccountRef = "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
   const summaryResponse = await request.get("/api/v1/wallet/issuer-transactions?summary=card_accounts&limit=20");
   expect(summaryResponse.status()).toBe(200);
   const emptySummary = await summaryResponse.json();
@@ -142,12 +143,13 @@ test("W1-DISCOVERY-01: exact issuer account names prefill one held card while am
     .find((item: { id: string }) => item.id === "us-chase-sapphire-preferred");
   await page.route("**/api/v1/wallet/issuer-transactions?summary=card_accounts&limit=20", (route) => route.fulfill({
     status: 200, contentType: "application/json", body: JSON.stringify({
-      coverage: "unknown", totalAccountCount: 3, moreAccounts: false, scannedObservationCount: 2_501,
+      coverage: "unknown", totalAccountCount: 4, moreAccounts: false, scannedObservationCount: 2_501,
       authorizedObservationCount: 2_500, historyTruncated: false, sourceCoverage: "unknown", catalogVersion: "opencard-db@0.4.2",
       accounts: [
         { observationRef: "86666666-6666-4666-8666-666666666602", issuerAccountRef: exactAccountRef, accountName: "Chase Sapphire Preferred", accountMask: "1234", status: "candidate", product, reason: "Exact product-name match; issuer account ownership and account terms remain unverified.", observedAt: "2026-12-03T10:00:00.000Z", sourceLabel: "Plaid · Synthetic Bank", observationCount: 2, observedNames: ["Chase Sapphire Preferred"] },
         { observationRef: "86666666-6666-4666-8666-666666666603", issuerAccountRef: ambiguousAccountRef, accountName: "Business Platinum Card", accountMask: "2211", status: "ambiguous", product: null, reason: "Observed account names do not resolve to one exact product.", observedAt: "2026-12-03T09:00:00.000Z", sourceLabel: "Plaid · Synthetic Bank", observationCount: 2, observedNames: ["Business Platinum Card", "Platinum Card"] },
         { observationRef: "86666666-6666-4666-8666-666666666604", issuerAccountRef: issuerOnlyAccountRef, accountName: "Chase Credit Card", accountMask: "9922", status: "issuer_only", product: null, reason: "Issuer is identifiable, but the product variant is not", observedAt: "2026-12-03T08:00:00.000Z", sourceLabel: "Plaid · Synthetic Bank", observationCount: 1, observedNames: ["Chase Credit Card"] },
+        { observationRef: "86666666-6666-4666-8666-666666666605", issuerAccountRef: corroboratedAccountRef, accountName: "Chase Sapphire Preferred", accountMask: "7744", status: "candidate", match: "normalized_product_name_with_issuer_history", product, reason: "One exact product name is supported by other observed names for the same issuer; ownership and account terms remain unverified.", observedAt: "2026-12-02T10:00:00.000Z", sourceLabel: "Plaid · Synthetic Bank", observationCount: 2, observedNames: ["Chase Sapphire Preferred", "Chase Credit Card"] },
       ],
     }),
   }));
@@ -156,16 +158,18 @@ test("W1-DISCOVERY-01: exact issuer account names prefill one held card while am
   await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
   const discovery = page.getByRole("region", { name: "Matches from issuer activity" });
   await expect(discovery).toBeVisible();
-  await expect(discovery.getByText("3 credit accounts across 2,501 saved transactions · source coverage unknown")).toBeVisible();
-  await expect(discovery.getByRole("button", { name: "Confirm held card" })).toHaveCount(1);
+  await expect(discovery.getByText("4 credit accounts across 2,501 saved transactions · source coverage unknown")).toBeVisible();
+  await expect(discovery.getByRole("button", { name: "Confirm held card" })).toHaveCount(2);
   await expect(discovery).toContainText("Business Platinum Card");
   await expect(discovery).toContainText("Ambiguous match");
   await expect(discovery).toContainText(/Issuer only · Issuer is identifiable, but the product variant is not/);
+  await expect(discovery).toContainText("One exact product name; other observed names identify the same issuer.");
   const violations = await new AxeBuilder({ page }).include("[aria-labelledby='card-issuer-discovery-title']").analyze();
   expect(violations.violations, JSON.stringify(violations.violations)).toEqual([]);
   await page.screenshot({ path: `evidence/screens/wallet-card-source-discovery-${testInfo.project.name}.png` });
 
-  const confirm = discovery.getByRole("button", { name: "Confirm held card" });
+  const exactRow = discovery.locator("li").filter({ hasText: "••1234" });
+  const confirm = exactRow.getByRole("button", { name: "Confirm held card" });
   if (testInfo.project.name.endsWith("mobile")) {
     await confirm.focus();
     await confirm.press("Enter");
@@ -183,7 +187,15 @@ test("W1-DISCOVERY-01: exact issuer account names prefill one held card while am
   expect(saved?.data.annualFee).toMatchObject({ status: "estimated", value: { minor: 9500, currency: "USD" } });
   expect(saved?.data.eligibility).toMatchObject({ status: "unknown" });
   expect(saved?.data.bonus).toMatchObject({ status: "unknown" });
-  await expect(discovery.getByText("In your card list")).toBeVisible();
+  await expect(exactRow.getByText("In your card list")).toBeVisible();
+  const corroboratedRow = discovery.locator("li").filter({ hasText: "••7744" });
+  await activateControl(page, corroboratedRow.getByRole("button", { name: "Confirm held card" }), testInfo.project.name);
+  await expect(corroboratedRow.getByText("In your card list")).toBeVisible();
+  const corroboratedRecordsResponse = await request.get("/api/v1/wallet/records?recordType=card_account&limit=200");
+  const corroboratedRecords = (await corroboratedRecordsResponse.json()).records as Array<{ data: Record<string, unknown> }>;
+  const corroboratedSaved = corroboratedRecords.find((record) => record.data.issuerAccountRef === corroboratedAccountRef);
+  expect(corroboratedSaved?.data.lastFour).toBe("7744");
+  expect(corroboratedSaved?.data.issuerDiscoveryObservationRef).toBe("86666666-6666-4666-8666-666666666605");
 });
 
 test("W1-DISCOVERY-02: issuer-history bound is explicit when older saved transactions remain unchecked", async ({ page }, testInfo) => {
