@@ -18,6 +18,22 @@ const ISSUER_ALIASES = Object.freeze({
   'us-bank': ['us bank', 'u s bank'],
   'wells-fargo': ['wells fargo'],
 });
+const CHASE_RESERVE_BENEFIT_GUIDE_URL = 'https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf';
+const ISSUER_BENEFIT_ADDITIONS = Object.freeze({
+  'us-chase-sapphire-reserve': Object.freeze([
+    ['emergency-evacuation', 'Emergency Evacuation and Transportation', 'insurance', 'Emergency evacuation and transportation benefit; personal coverage terms remain unconfirmed.'],
+    ['emergency-medical-dental', 'Emergency Medical and Dental', 'insurance', 'Emergency medical and dental benefit; personal coverage terms remain unconfirmed.'],
+    ['extended-warranty', 'Extended Warranty Protection', 'insurance', 'Extended warranty benefit; personal coverage terms remain unconfirmed.'],
+    ['purchase-protection', 'Purchase Protection', 'insurance', 'Purchase protection benefit; covered items and claim terms remain unconfirmed.'],
+    ['return-protection', 'Return Protection', 'insurance', 'Return protection benefit; covered items and claim terms remain unconfirmed.'],
+    ['roadside-assistance', 'Roadside Assistance', 'travel', 'Roadside assistance benefit; service and eligibility terms remain unconfirmed.'],
+    ['travel-accident-insurance', 'Travel Accident Insurance', 'insurance', 'Travel accident benefit; covered travelers and claim terms remain unconfirmed.'],
+    ['travel-emergency-assistance', 'Travel and Emergency Assistance', 'travel', 'Travel and emergency assistance benefit; service costs and eligibility remain unconfirmed.'],
+    ['trip-delay-reimbursement', 'Trip Delay Reimbursement', 'insurance', 'Trip delay reimbursement benefit; delay and claim terms remain unconfirmed.'],
+  ].map(([id, title, category, description]) => Object.freeze({
+    id, title, category, description, source: 'issuer', sourceUrl: CHASE_RESERVE_BENEFIT_GUIDE_URL,
+  }))),
+});
 
 function plainText(value, maxLength = 240) {
   if (typeof value !== 'string') return null;
@@ -141,13 +157,14 @@ function safeProduct(product) {
       description: plainText(product.signupBonus.description, 240),
       asOf: /^\d{4}-\d{2}-\d{2}$/.test(product.signupBonus.as_of ?? '') ? product.signupBonus.as_of : null,
     } : null,
-    benefits: Array.isArray(product.benefits) ? product.benefits.slice(0, 40).map((benefit) => ({
+    benefits: [...(Array.isArray(product.benefits) ? product.benefits : []), ...(ISSUER_BENEFIT_ADDITIONS[product.id] ?? [])].slice(0, 40).map((benefit) => ({
       id: plainText(benefit.id, 80),
       title: plainText(benefit.title, 160),
       category: plainText(benefit.category, 40),
       description: plainText(benefit.description, 500),
       source: ['issuer', 'co-brand', 'network', 'community'].includes(benefit.source) ? benefit.source : 'community',
-    })).filter((benefit) => benefit.id && benefit.title) : [],
+      sourceUrl: benefit.sourceUrl === CHASE_RESERVE_BENEFIT_GUIDE_URL ? benefit.sourceUrl : null,
+    })).filter((benefit) => benefit.id && benefit.title),
     officialUrl,
     officialUrlWithheld: officialUrl === null,
     lastVerified: product.lastVerified,

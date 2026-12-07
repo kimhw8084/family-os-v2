@@ -56,7 +56,7 @@ async function seedCleanEvidence() {
   } finally { db.close(); payloadCrypto.close(); }
 }
 
-async function seedIssuerTerms(benefitRef, freshness, { matchedBenefit = true, disputedEffectiveTo = false } = {}) {
+async function seedIssuerTerms(benefitRef, freshness, { matchedBenefit = true, disputedEffectiveTo = false, staleEdition = false } = {}) {
   const payloadCrypto = createPayloadCryptoFromEnvironment();
   const databaseKey = payloadCrypto.databaseKey();
   let db;
@@ -73,22 +73,31 @@ async function seedIssuerTerms(benefitRef, freshness, { matchedBenefit = true, d
     const record = walletRepository.readWalletRecord(principal, benefitRef);
     const sourceUrl = "https://www.americanexpress.com/us/credit-cards/card/blue-cash-everyday/";
     const evidence = [{ sourceUrl, capturedAt: "2026-10-01T12:00:00.000Z", quote: "Synthetic statement credit clause.", snapshotRef: randomUUID() }];
-    const valueField = (value, candidates = [value]) => freshness === "fresh"
+    const valueField = (value, candidates = Array.isArray(value) ? value : [value]) => freshness === "fresh"
       ? { state: "observed_unconfirmed", value, candidates, evidence, reason: "Synthetic official-source candidate; personalized terms remain unverified." }
       : { state: "stale", value: null, candidates, evidence, reason: "Synthetic source fixture older than the freshness window." };
     const unknown = { state: "unknown", value: null, candidates: [], evidence: [], reason: "Synthetic source field unavailable." };
+    const sourceAsOf = staleEdition ? "2026-09-01" : null;
     const issuerTerms = {
       state: "source_candidates_unconfirmed", capturedAt: "2026-10-01T12:00:00.000Z", sourceAsOf: null,
       explicitEffectiveDatesOnly: true, applicability: { state: "unknown", value: null },
       sources: [{ url: sourceUrl, discoveredFromUrl: "https://www.americanexpress.com/us/credit-cards/",
-        snapshotRef: randomUUID(), capturedAt: "2026-10-01T12:00:00.000Z", sourceAsOf: null, matchedBenefit, freshness }],
+        snapshotRef: randomUUID(), capturedAt: "2026-10-01T12:00:00.000Z", sourceAsOf,
+        editionFreshness: staleEdition ? "stale" : "unknown", matchedBenefit, freshness }],
       terms: {
         amountKind: valueField("statement_credit"), amountMinor: valueField("7000"),
         amountSchedule: valueField([{ amountMinor: "7000", currency: "USD", kind: "statement_credit", cadence: "monthly", scope: "each enrolled account" }]),
         rewardRate: valueField([{ basis: "units_per_spend", unit: "Synthetic Points", rewardUnits: "2", spendMinor: "100", spendCurrency: "USD", cadence: "monthly", scope: "synthetic eligible purchases" }]),
         coverageLimits: unknown, currency: valueField("USD"), cadence: valueField("monthly"), enrollmentRequirement: valueField("required"),
         merchantConstraints: unknown, eligibility: valueField(["Primary cardmembers only."]), exclusions: unknown,
-        renewal: unknown, expiration: unknown, effectiveFrom: valueField("2026-01-01"),
+        rewardExclusions: freshness === "fresh"
+          ? { ...valueField(["Synthetic qualifying purchases do not earn points."]),
+            evidence: [{ ...evidence[0], quote: "Synthetic qualifying purchases do not earn points." }] }
+          : unknown,
+        renewal: unknown, expiration: unknown,
+        reversalConditions: freshness === "fresh" ? valueField(["Synthetic statement-credit reversal clause."])
+          : { state: "stale", value: null, candidates: ["Synthetic statement-credit reversal clause."], evidence, reason: "Synthetic source fixture older than the freshness window." },
+        effectiveFrom: valueField("2026-01-01"),
         effectiveTo: disputedEffectiveTo ? { state: "disputed", value: null, candidates: ["2026-12-31", "2027-12-31"], evidence, reason: "Synthetic conflicting end dates." } : valueField("2027-12-31"),
       },
       coverage: { status: "partial", matchedSourceCount: 1, checkedSourceCount: 1, totalKnownBenefitSources: 2, note: "Synthetic fixture; public source coverage is partial." },
@@ -172,14 +181,18 @@ test("W1 benefit catalog batch review creates idempotent unknown drafts and conf
   const fourthDraft = draftsForCard.find((item) => item.rule.catalogHint?.benefitId === product.benefits[3].id);
   expect(fourthDraft).toBeTruthy();
   await seedIssuerTerms(fourthDraft.rule.id, "fresh", { disputedEffectiveTo: true });
+  const fifthDraft = draftsForCard.find((item) => item.rule.catalogHint?.benefitId === product.benefits[4].id);
+  expect(fifthDraft).toBeTruthy();
+  await seedIssuerTerms(fifthDraft.rule.id, "fresh", { staleEdition: true });
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
   const staleBenefitCard = page.locator(".wallet-card-row").filter({ hasText: firstDraft.rule.label });
   await staleBenefitCard.scrollIntoViewIfNeeded();
   const issuerTermsPanel = staleBenefitCard.locator(".wallet-benefit-issuer-terms");
-  await expect(issuerTermsPanel).toContainText("All source evidence is stale.");
+  await expect(issuerTermsPanel).toContainText("All source fetches are stale.");
   await expect(issuerTermsPanel).toContainText("Effective dates: from stale · through stale.");
   await expect(issuerTermsPanel).toContainText("Amount schedule evidence stale; historical candidates are not shown as current.");
+  await expect(issuerTermsPanel).toContainText("Historical reversal terms · stale: Synthetic statement-credit reversal clause.");
   await expect(issuerTermsPanel).not.toContainText("USD 70.00", "stale monetary candidates must not look current in the household UI");
   await page.screenshot({ path: join("evidence/screens", `wallet-benefit-stale-source-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
   const sourceDisclosure = issuerTermsPanel.locator("details");
@@ -189,10 +202,16 @@ test("W1 benefit catalog batch review creates idempotent unknown drafts and conf
   await expect(issuerTermsPanel.locator("blockquote").first()).toContainText("Synthetic statement credit clause.");
   const freshBenefitCard = page.locator(".wallet-card-row").filter({ hasText: secondDraft.rule.label });
   await freshBenefitCard.scrollIntoViewIfNeeded();
-  await expect(freshBenefitCard.locator(".wallet-benefit-issuer-terms")).toContainText("Source evidence checked within 45 days.");
+  await expect(freshBenefitCard.locator(".wallet-benefit-issuer-terms")).toContainText("Source fetches checked within 45 days. 1 issuer edition date is not stated.");
   await expect(freshBenefitCard.locator(".wallet-benefit-issuer-terms")).toContainText("Source-stated amount schedule: USD 70.00 statement credit · monthly · each enrolled account.");
+  await expect(freshBenefitCard.locator(".wallet-benefit-issuer-terms")).toContainText("Reversal terms · public source candidate: Synthetic statement-credit reversal clause.");
   await expect(freshBenefitCard.locator(".wallet-benefit-issuer-terms")).toContainText("Source-stated reward rate: 2 Synthetic Points per USD 1.00 spend · monthly.");
   await page.screenshot({ path: join("evidence/screens", `wallet-benefit-fresh-source-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
+  const freshSourceDisclosure = freshBenefitCard.locator(".wallet-benefit-issuer-terms details");
+  await activateControl(page, freshSourceDisclosure.locator("summary"), testInfo.project.name);
+  await expect(freshSourceDisclosure).toContainText("reward exclusions");
+  await expect(freshSourceDisclosure).toContainText("Synthetic qualifying purchases do not earn points.");
+  await page.screenshot({ path: join("evidence/screens", `wallet-benefit-reward-exclusions-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
   await activateControl(page, freshBenefitCard.getByRole("button", { name: "Review exact terms" }), testInfo.project.name);
   const freshReviewForm = page.locator(".wallet-manual-entry").first();
   await expect(freshReviewForm.getByLabel("Exact allowance in USD (optional)")).toHaveValue("70.00");
@@ -210,6 +229,21 @@ test("W1 benefit catalog batch review creates idempotent unknown drafts and conf
   await expect(disputedDateReviewForm.getByLabel("Exact allowance in USD (optional)")).toHaveValue("");
   await expect(disputedDateReviewForm.getByLabel("Reset cadence")).toHaveValue("");
   await activateControl(page, disputedDateReviewForm.getByRole("button", { name: "Cancel review" }), testInfo.project.name);
+  const staleEditionBenefitCard = page.locator(".wallet-card-row").filter({ hasText: fifthDraft.rule.label });
+  await staleEditionBenefitCard.scrollIntoViewIfNeeded();
+  const staleEditionPanel = staleEditionBenefitCard.locator(".wallet-benefit-issuer-terms");
+  await expect(staleEditionPanel).toContainText("The issuer edition is stale; a recent fetch does not refresh it.");
+  await expect(staleEditionPanel).toContainText("Amount schedule evidence stale; historical candidates are not shown as current.");
+  await expect(staleEditionPanel).not.toContainText("Source-stated amount schedule:");
+  await expect(staleEditionPanel).not.toContainText("USD 70.00", "stale monetary candidates stay out of the summary, while their dated source quotes remain reviewable");
+  await activateControl(page, staleEditionPanel.locator("details summary"), testInfo.project.name);
+  await expect(staleEditionPanel.locator("details")).toContainText("amount schedule · stale issuer edition");
+  await page.screenshot({ path: join("evidence/screens", `wallet-benefit-stale-edition-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
+  await activateControl(page, staleEditionBenefitCard.getByRole("button", { name: "Review exact terms" }), testInfo.project.name);
+  const staleEditionReviewForm = page.locator(".wallet-manual-entry").first();
+  await expect(staleEditionReviewForm.getByLabel("Exact allowance in USD (optional)")).toHaveValue("");
+  await expect(staleEditionReviewForm.getByLabel("Reset cadence")).toHaveValue("");
+  await activateControl(page, staleEditionReviewForm.getByRole("button", { name: "Cancel review" }), testInfo.project.name);
   await activateControl(page, outlines.locator("summary"), testInfo.project.name);
   await expect(group).toBeVisible();
   const accessibility = await new AxeBuilder({ page }).include(".wallet-catalog-outlines").analyze();

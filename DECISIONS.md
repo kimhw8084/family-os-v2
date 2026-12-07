@@ -1122,3 +1122,19 @@ Only a unique exact transaction reference plus exact integer-cent expected-net a
 - Boundary: source pages stay public-source candidates. No account applicability, personalized enrollment, currentness, monetary allowance, or eligibility is inferred. Unreadable, script-only, blocked, stale, undated, ambiguous, or conflicting sources remain visible failures/unknowns. Discovery never causes external account, payment, or merchant actions.
 - Reason: the previous worker never followed issuer-published terms links; static product URL availability therefore overstated retrievable benefit terms. A read-only sample now records access failures, linked-page availability, and exact-title passage counts separately.
 - Evidence: migration `packages/platform/db/migrations/0047_issuer_benefit_linked_sources.sql`, implementation/tests in `packages/modules/wallet/issuer-benefit-intelligence.mjs`, `packages/modules/wallet/issuer-benefit-worker.mjs`, `tests/wallet/issuer-benefit-intelligence.test.mjs`, and `evidence/implementation/a1-w1-linked-issuer-term-discovery-2026-12-07.md`.
+
+## ADR-131: An old issuer edition stays historical after a recent fetch
+
+- Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.
+- Decision: when an issuer document contains an explicit source-edition date older than the 45-day evidence window, fields backed only by that edition project as stale with their source candidates retained. A fresh fetch does not refresh the edition. Current-term review prefill is blocked, visible source summaries explain the stale edition, and retained quotes are labeled with their edition state. Sources without a stated edition date remain `unknown` for edition freshness and still require explicit benefit-level effective dates for monetary projection.
+- Boundary: an edition date describes the published source version; it does not establish personalized card terms, eligibility, enrollment, or account-level effective dates. Candidate values from an old edition are not current financial facts.
+- Reason: a recent retrieval of Chase's `2026-06-11` Guide to Benefits previously allowed some values with explicit but old benefit dates to remain `observed_unconfirmed`. A live public-document pass persisted those passages to a synthetic encrypted wallet record, exposing that fetch freshness alone was insufficient.
+- Evidence: `packages/modules/wallet/issuer-benefit-worker.mjs`, `apps/web/components/wallet-benefits.tsx`, `tests/wallet/issuer-benefit-intelligence.test.mjs`, `tests/e2e/wallet-benefit-catalog-drafts.spec.mjs`, and `evidence/implementation/a1-w1-chase-benefit-guide-pdf-2026-12-07.md`.
+
+## ADR-132: Separate benefit exclusions from reward earning exclusions
+
+- Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.
+- Decision: classify statements that qualifying purchases do not earn points, miles, cash back, or other rewards under `rewardExclusions`; reserve `exclusions` for benefit qualification or availability restrictions.
+- Reason: a read-only current issuer product page placed a points-earning restriction beside the benefit amount. Treating it as a benefit exclusion could mislead owner review and downstream benefit matching even though the source sentence was captured correctly.
+- Boundary: both fields remain source-backed, effective-date-aware candidates. They do not establish personalized applicability or any owner's actual reward treatment.
+- Evidence: `packages/modules/wallet/issuer-benefit-intelligence.mjs`, `packages/modules/wallet/issuer-benefit-worker.mjs`, the effective-dated Chase parser regression in `tests/wallet/issuer-benefit-intelligence.test.mjs`, and the four-profile source disclosure regression in `tests/e2e/wallet-benefit-catalog-drafts.spec.mjs`.

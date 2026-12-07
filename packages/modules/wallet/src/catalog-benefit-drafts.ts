@@ -28,7 +28,11 @@ export type CatalogBenefitHint = {
     sourceAsOf: string | null;
     explicitEffectiveDatesOnly: true;
     applicability: { state: "unknown"; value: null; reason: string };
-    sources: Array<{ url: string; snapshotRef: string; capturedAt: string; sourceAsOf: string | null }>;
+    sources: Array<{
+      url: string; snapshotRef: string; capturedAt: string; sourceAsOf: string | null; mediaType?: string | null;
+      sourceAsOfEvidence?: Array<{ sourceUrl: string; capturedAt: string; quote: string | null; snapshotRef?: string }>;
+      editionFreshness?: "fresh" | "stale" | "unknown";
+    }>;
     terms: Record<string, {
       state: "observed_unconfirmed" | "disputed" | "unknown" | "stale";
       value: unknown;
@@ -83,13 +87,14 @@ export function catalogBenefitDraftCommands(input: {
   let unsupportedCount = 0;
 
   for (const hint of product.benefits) {
-    if (seen.has(hint.id)) { unsupportedCount += 1; continue; }
-    seen.add(hint.id);
-    if (existingKeys.has(hint.id)) { alreadyPreparedCount += 1; continue; }
-    if (hint.title.length > 120 || !hint.description) {
+    if (typeof hint.id !== "string" || !hint.id || typeof hint.title !== "string" ||
+        hint.title.length > 120 || typeof hint.description !== "string" || !hint.description) {
       unsupportedCount += 1;
       continue;
     }
+    if (seen.has(hint.id)) { unsupportedCount += 1; continue; }
+    seen.add(hint.id);
+    if (existingKeys.has(hint.id)) { alreadyPreparedCount += 1; continue; }
     const stableName = `${input.accountRef}\u0000${product.id}\u0000${hint.id}`;
     const recordRef = uuidV5(RECORD_NAMESPACE, stableName);
     const clientActionId = uuidV5(ACTION_NAMESPACE, stableName);

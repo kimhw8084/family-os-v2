@@ -1,0 +1,215 @@
+{
+  "dataClass": "read-only public issuer sources + synthetic encrypted database only",
+  "productId": "us-chase-sapphire-reserve",
+  "catalogBenefitCount": 18,
+  "automaticallyPreparedDraftCount": 18,
+  "urlsChecked": [
+    {
+      "host": "www.chasebenefits.com",
+      "path": "/K113-006/pdf/BGC11559.pdf"
+    },
+    {
+      "host": "creditcards.chase.com",
+      "path": "/rewards-credit-cards/sapphire/reserve"
+    }
+  ],
+  "sourceRuns": [
+    {
+      "success": true,
+      "changed": true,
+      "errorCode": null
+    },
+    {
+      "success": true,
+      "changed": true,
+      "errorCode": null
+    }
+  ],
+  "sourceSnapshots": [
+    {
+      "sourceUrl": "creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+      "contentSha256": "472f3a2dfaaa8f9f7581d34bdf5f182d253b170147d75b5effff28e097b1b7af",
+      "sourceAsOf": null,
+      "mediaType": "text/html"
+    },
+    {
+      "sourceUrl": "www.chasebenefits.com/K113-006/pdf/BGC11559.pdf",
+      "contentSha256": "f9e6aae55f2d0e741e5802d1896b87baab8d77d53b3f5675b03cd47daf98e56a",
+      "sourceAsOf": "2026-06-11",
+      "mediaType": "application/pdf"
+    }
+  ],
+  "editHotelTerms": {
+    "state": "observed_unconfirmed",
+    "selectedValue": [
+      {
+        "amountMinor": "25000",
+        "currency": "USD",
+        "kind": "statement_credit",
+        "cadence": null
+      },
+      {
+        "amountMinor": "50000",
+        "currency": "USD",
+        "kind": "statement_credit",
+        "cadence": "calendar_annual",
+        "scope": "total maximum accumulation"
+      }
+    ],
+    "candidateCount": 2,
+    "evidence": [
+      {
+        "source": "creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+        "quote": "Starting 1/1/2026 a statement credit of up to $250 will be automatically applied to your account for qualifying purchases with The Edit by Chase Travel, for a total maximum accumulation of $500 in statement credits each calendar y"
+      },
+      {
+        "source": "creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+        "quote": "account for qualifying purchases with The Edit by Chase Travel, for a total maximum accumulation of $500 in statement credits each calendar year."
+      }
+    ],
+    "effectiveFrom": {
+      "state": "observed_unconfirmed",
+      "value": "2026-01-01",
+      "candidates": [
+        "2026-01-01"
+      ],
+      "evidence": [
+        {
+          "value": "2026-01-01",
+          "sourceUrl": "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+          "capturedAt": "2026-12-07T12:00:00.000Z",
+          "quote": "Starting 1/1/2026 a statement credit of up to $250 will be automatically applied to your account for qualifying purchases with The Edit by Chase Travel, for a total maximum accumulation of $500 in statement credits each calendar year.",
+          "quoteOmitted": null,
+          "snapshotRef": "336cb278-0bd7-50cf-adaa-783707b9a874"
+        }
+      ],
+      "reason": "Explicitly effective source candidate only; account-specific terms are unverified."
+    },
+    "effectiveTo": {
+      "state": "unknown",
+      "value": null,
+      "candidates": [],
+      "evidence": [],
+      "reason": "No current official-source value was found."
+    },
+    "cadence": {
+      "state": "observed_unconfirmed",
+      "value": "calendar_annual",
+      "candidates": [
+        "calendar_annual"
+      ],
+      "evidence": [
+        {
+          "value": "calendar_annual",
+          "sourceUrl": "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+          "capturedAt": "2026-12-07T12:00:00.000Z",
+          "quote": "Starting 1/1/2026 a statement credit of up to $250 will be automatically applied to your account for qualifying purchases with The Edit by Chase Travel, for a total maximum accumulation of $500 in statement credits each calendar year.",
+          "quoteOmitted": null,
+          "snapshotRef": "336cb278-0bd7-50cf-adaa-783707b9a874"
+        }
+      ],
+      "reason": "Explicitly effective source candidate only; account-specific terms are unverified."
+    },
+    "enrollment": {
+      "state": "unknown",
+      "value": null,
+      "candidates": [],
+      "evidence": [],
+      "reason": "No current official-source value was found."
+    },
+    "merchantConstraints": {
+      "state": "observed_unconfirmed",
+      "value": [
+        "Starting 1/1/2026 a statement credit of up to $250 will be automatically applied to your account for qualifying purchases with The Edit by Chase Travel, for a total maximum accumulation of $500 in statement credits each calendar year."
+      ],
+      "candidates": [
+        "Starting 1/1/2026 a statement credit of up to $250 will be automatically applied to your account for qualifying purchases with The Edit by Chase Travel, for a total maximum accumulation of $500 in statement credits each calendar year."
+      ],
+      "evidence": [
+        {
+          "sourceUrl": "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+          "capturedAt": "2026-12-07T12:00:00.000Z",
+          "quote": "Starting 1/1/2026 a statement credit of up to $250 will be automatically applied to your account for qualifying purchases with The Edit by Chase Travel, for a total maximum accumulation of $500 in statement credits each calendar year.",
+          "quoteOmitted": null,
+          "snapshotRef": "336cb278-0bd7-50cf-adaa-783707b9a874"
+        }
+      ],
+      "reason": "Only current and recently checked official clauses are selected; explicit source date ranges must cover this day. Personal applicability remains unverified."
+    },
+    "eligibility": {
+      "state": "observed_unconfirmed",
+      "value": [
+        "Qualifying purchases are when you or an authorized user of the account use the card for pre-paid “Pay Now” stays of 2 nights or more.",
+        "The $500 Credit for stays with The Edit must be available at the time qualifying purchases are made to be applied to your account.",
+        "To receive statement credits, your account must be open and not in default at the time of fulfillment."
+      ],
+      "candidates": [
+        "Qualifying purchases are when you or an authorized user of the account use the card for pre-paid “Pay Now” stays of 2 nights or more.",
+        "The $500 Credit for stays with The Edit must be available at the time qualifying purchases are made to be applied to your account.",
+        "To receive statement credits, your account must be open and not in default at the time of fulfillment."
+      ],
+      "evidence": [
+        {
+          "sourceUrl": "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+          "capturedAt": "2026-12-07T12:00:00.000Z",
+          "quote": "Qualifying purchases are when you or an authorized user of the account use the card for pre-paid “Pay Now” stays of 2 nights or more.",
+          "quoteOmitted": null,
+          "snapshotRef": "336cb278-0bd7-50cf-adaa-783707b9a874"
+        },
+        {
+          "sourceUrl": "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+          "capturedAt": "2026-12-07T12:00:00.000Z",
+          "quote": "The $500 Credit for stays with The Edit must be available at the time qualifying purchases are made to be applied to your account.",
+          "quoteOmitted": null,
+          "snapshotRef": "336cb278-0bd7-50cf-adaa-783707b9a874"
+        },
+        {
+          "sourceUrl": "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+          "capturedAt": "2026-12-07T12:00:00.000Z",
+          "quote": "To receive statement credits, your account must be open and not in default at the time of fulfillment.",
+          "quoteOmitted": null,
+          "snapshotRef": "336cb278-0bd7-50cf-adaa-783707b9a874"
+        }
+      ],
+      "reason": "Only current and recently checked official clauses are selected; explicit source date ranges must cover this day. Personal applicability remains unverified."
+    },
+    "exclusions": {
+      "state": "observed_unconfirmed",
+      "value": [
+        "Any portion of your purchase that qualifies for the $500 Credit for stays with The Edit will not earn points."
+      ],
+      "candidates": [
+        "Any portion of your purchase that qualifies for the $500 Credit for stays with The Edit will not earn points."
+      ],
+      "evidence": [
+        {
+          "sourceUrl": "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+          "capturedAt": "2026-12-07T12:00:00.000Z",
+          "quote": "Any portion of your purchase that qualifies for the $500 Credit for stays with The Edit will not earn points.",
+          "quoteOmitted": null,
+          "snapshotRef": "336cb278-0bd7-50cf-adaa-783707b9a874"
+        }
+      ],
+      "reason": "Only current and recently checked official clauses are selected; explicit source date ranges must cover this day. Personal applicability remains unverified."
+    },
+    "renewal": {
+      "state": "unknown",
+      "value": null,
+      "candidates": [],
+      "evidence": [],
+      "reason": "No current fresh official-source clause was found."
+    },
+    "expiration": {
+      "state": "unknown",
+      "value": null,
+      "candidates": [],
+      "evidence": [],
+      "reason": "No current fresh official-source clause was found."
+    }
+  },
+  "persistenceAfterCloseReopen": {
+    "benefitId": "edit-hotel-credit",
+    "benefitSourceCount": 2,
+    "snapshotCount": 2
+  }
+}

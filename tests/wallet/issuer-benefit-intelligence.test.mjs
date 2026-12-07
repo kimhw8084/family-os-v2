@@ -49,7 +49,76 @@ test("official benefit extraction preserves field evidence, explicit effective d
   assert.equal(candidate.terms.effectiveTo.value, "2026-12-31");
   assert.equal(candidate.terms.applicability.state, "unknown");
   assert.equal(result.source.sourceAsOf, null, "page capture is not promoted to issuer publication or effective date");
+  assert.equal(result.source.mediaType, "text/plain");
   assert.ok(candidate.terms.exclusions.evidence[0].quote.includes("third-party app stores"));
+});
+
+test("dated benefit guides preserve their explicit edition date and PDF media type without assigning account eligibility", () => {
+  const sourceText = [
+    "Your Guide to Benefits describes the benefit that is in effect as of 06/11/26.",
+    "Your effective date of eligibility is determined by Chase.",
+    "Return Protection",
+    "Coverage is subject to the conditions and exclusions described in this Guide.",
+  ].join("\n");
+  const result = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl: "https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf", issuerId: "chase",
+    productId: "us-chase-sapphire-reserve", benefits: [{ id: "return-protection", title: "Return Protection" }],
+    capturedAt: NOW, mediaType: "application/pdf",
+  });
+  assert.equal(result.source.sourceAsOf, "2026-06-11");
+  assert.equal(result.source.mediaType, "application/pdf");
+  assert.ok(result.source.sourceAsOfEvidence[0].quote.includes("06/11/26"));
+  assert.equal(result.candidates[0].terms.effectiveFrom.state, "unknown",
+    "a guide's edition date does not substitute for a benefit or account eligibility date");
+  assert.equal(result.candidates[0].terms.applicability.state, "unknown");
+});
+
+test("effective-dated benefit schedules separate a per-booking credit from its annual cap and preserve reversal clauses", () => {
+  const sourceText = [
+    "$500 credit for stays with The Edit",
+    "Receive a statement credit of up to $250 for each prepaid booking with The Edit, up to $500 annually. Two-night minimum. Purchases that qualify will not earn points.",
+    "$500 Credit for stays with The Edit for Chase Sapphire Reserve and J.P. Morgan Reserve Personal Cards: Starting 1/1/2026, a statement credit of up to $250 will be automatically applied to qualifying purchases with The Edit by Chase Travel, for a total maximum accumulation of $500 in statement credits each calendar year.",
+    "Calendar year means January 1 through December 31 of that same year.",
+    "Qualifying purchases are prepaid Pay Now stays of 2 nights or more paid with the card by you or an authorized user.",
+    "We may reverse statement credits if an eligible purchase is returned, canceled, or modified, or if you close your account within 90 days of receiving a statement credit.",
+    "Any portion of a purchase that qualifies for this credit will not earn points.",
+  ].join("\n");
+  const product = getCardCatalogProductById("us-chase-sapphire-reserve");
+  const benefit = product.benefits.find((item) => item.id === "edit-hotel-credit");
+  const result = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl: HOST, issuerId: "chase", productId: product.id,
+    benefits: [benefit], capturedAt: NOW,
+  });
+  const terms = result.candidates[0].terms;
+  assert.equal(result.candidates[0].state, "source_match_unconfirmed");
+  assert.deepEqual(terms.amountSchedule.value, [
+    { amountMinor: "25000", currency: "USD", kind: "statement_credit", cadence: null, scope: "each prepaid booking" },
+    { amountMinor: "50000", currency: "USD", kind: "statement_credit", cadence: "calendar_annual", scope: "total maximum accumulation" },
+  ], "transaction-sized and annual aggregate caps remain distinct schedules, not interchangeable alternatives");
+  assert.equal(terms.effectiveFrom.value, "2026-01-01");
+  assert.equal(terms.effectiveTo.state, "unknown", "the source does not state a benefit end date");
+  assert.equal(terms.merchantConstraints.state, "observed_unconfirmed");
+  assert.ok(terms.merchantConstraints.value.some((clause) => clause.includes("The Edit by Chase Travel")));
+  assert.equal(terms.eligibility.state, "observed_unconfirmed");
+  assert.ok(terms.eligibility.value.some((clause) => clause.includes("2 nights or more")));
+  assert.equal(terms.exclusions.state, "unknown", "a points-earning limit does not mean the benefit itself is excluded");
+  assert.equal(terms.rewardExclusions.state, "observed_unconfirmed");
+  assert.ok(terms.rewardExclusions.value.some((clause) => clause.includes("will not earn points")));
+  assert.equal(terms.reversalConditions.state, "observed_unconfirmed");
+  assert.ok(terms.reversalConditions.value[0].includes("returned, canceled, or modified"));
+  assert.ok(terms.reversalConditions.evidence[0].quote.includes("close your account within 90 days"));
+  assert.equal(terms.amountKind.value, "statement_credit", "non-monetary points exclusions do not create a false amount-kind conflict");
+  assert.equal(terms.applicability.state, "unknown", "public terms never confirm the owner's exact account or benefit eligibility");
+  assert.ok(terms.amountSchedule.value.every((schedule) => !schedule.alternative));
+
+  const summary = extractIssuerBenefitIntelligence({
+    sourceText: ["$500 credit for stays with The Edit", "Receive a statement credit of up to $250 for each prepaid booking with The Edit, up to $500 annually."].join("\n"),
+    sourceUrl: HOST, issuerId: "chase", productId: product.id, benefits: [benefit], capturedAt: NOW,
+  }).candidates[0].terms.amountSchedule.value;
+  assert.deepEqual(summary, [
+    { amountMinor: "25000", currency: "USD", kind: "statement_credit", cadence: null, scope: "each prepaid booking" },
+    { amountMinor: "50000", currency: "USD", kind: "statement_credit", cadence: "calendar_annual" },
+  ], "a nearby booking scope does not leak to an annual aggregate amount");
 });
 
 test("issuer benefit fixture keeps merchant, eligibility, enrollment, renewal and expiry terms separately sourced", () => {
@@ -80,6 +149,32 @@ test("issuer benefit fixture keeps merchant, eligibility, enrollment, renewal an
   }
 });
 
+test("effective-dated half-year issuer credits keep each period and ignore amount-only availability references", () => {
+  const sourceText = [
+    "$300 Annual Dining Credit",
+    "Get up to $150 in statement credits from January through June and again from July through December for a maximum of $300 annually when you dine at restaurants part of the Sapphire Reserve Exclusive Tables program on OpenTable.",
+    "A statement credit will be automatically applied to your account for dining purchases at select restaurants up to a maximum accumulation of $150 in statement credits from January 1 through June 30 and up to $150 from July 1 through December 31, for a total maximum accumulation of $300 in statement credits each calendar year.",
+    "To qualify, dining purchases must be identifiable by Chase as having been made directly with the select restaurants.",
+    "Third-party payment processors and delivery platforms do not qualify. Activation required.",
+    "The $300 Annual Dining Credit must be available at the time qualifying purchases are made to be applied to your account.",
+    "This offer remains available through December 31, 2027.",
+  ].join("\n");
+  const result = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl: HOST, issuerId: "chase", productId: "dated-half-year-credit-fixture",
+    benefits: [{ id: "dining", title: "$300 Annual Dining Credit" }], capturedAt: NOW,
+  });
+  const terms = result.candidates[0].terms;
+  assert.deepEqual(terms.amountSchedule.value.map(({ amountMinor, cadence }) => ({ amountMinor, cadence })), [
+    { amountMinor: "15000", cadence: "calendar_half_1" },
+    { amountMinor: "15000", cadence: "calendar_half_2" },
+    { amountMinor: "30000", cadence: "calendar_annual" },
+  ]);
+  assert.ok(terms.merchantConstraints.value.some((value) => value.includes("identifiable by Chase")));
+  assert.equal(terms.enrollmentRequirement.value, "required");
+  assert.equal(terms.effectiveTo.value, "2027-12-31");
+  assert.ok(terms.expiration.value.some((value) => value.includes("through December 31, 2027")));
+});
+
 test("a single issuer cadence in a benefit section binds a separately stated credit amount without guessing across schedules", () => {
   const sourceText = [
     "Direct Streaming Credit",
@@ -105,12 +200,27 @@ test("a single issuer cadence in a benefit section binds a separately stated cre
   });
   assert.ok(conflicting.candidates[0].terms.amountSchedule.value.every((item) => item.cadence === null),
     "two section cadences are not assigned to individual amounts without a local binding");
+
+  const anniversaryCredit = extractIssuerBenefitIntelligence({
+    sourceText: [
+      "$300 Annual Travel Credit",
+      "Get up to $300 in statement credits for travel purchases each account anniversary year.",
+      "A statement credit is automatically applied for qualifying travel purchases up to an annual maximum accumulation of $300.",
+      "Annual means the year beginning with your account open date through the first statement date after your account open date anniversary.",
+    ].join("\n"),
+    sourceUrl: HOST, issuerId: "chase", productId: "anniversary-credit-fixture",
+    benefits: [{ id: "travel-credit", title: "$300 Annual Travel Credit" }], capturedAt: NOW,
+  }).candidates[0].terms;
+  assert.deepEqual(anniversaryCredit.amountSchedule.value, [
+    { amountMinor: "30000", currency: "USD", kind: "statement_credit", cadence: "anniversary", scope: "maximum accumulation" },
+  ]);
 });
 
 test("monetary schedules separate statement credits from estimated values and insurance limits", () => {
   const sourceText = [
     "Airport Lounge Access",
     "Enjoy over $850 in annual value through airport lounges and partner access.",
+    "The lounge network is valued at over $850 in annual access value for frequent travelers.",
     "Travel Insurance",
     "Trip cancellation coverage pays up to $10,000 per covered trip under the insurance policy.",
     "Uber Cash",
@@ -126,6 +236,7 @@ test("monetary schedules separate statement credits from estimated values and in
   });
   assert.equal(result.candidates[0].terms.amountMinor.state, "unknown", "estimated access value is not a wallet credit amount");
   assert.equal(result.candidates[0].terms.amountKind.value, "estimated_value");
+  assert.equal(result.candidates[0].terms.amountSchedule.state, "unknown", "estimated-value language never creates an allowance schedule");
   assert.equal(result.candidates[1].terms.amountMinor.state, "unknown", "insurance coverage limit is not a recurring card credit");
   assert.equal(result.candidates[1].terms.amountKind.value, "insurance_limit");
   assert.deepEqual(result.candidates[1].terms.coverageLimits.value, [
@@ -182,7 +293,7 @@ test("issuer term parsing preserves service discount scope and reward-rate units
 });
 
 test("HTML heading boundaries prevent adjacent benefit amounts leaking into another benefit", () => {
-  const sourceText = htmlToIssuerText("<h2>Streaming Credit</h2><p>Up to $7 each month for streaming subscriptions.</p><h2>Hotel Credit</h2><p>Up to $600 per calendar year for qualifying hotel bookings.</p>");
+  const sourceText = htmlToIssuerText("<h2>Streaming Credit</h2><p>Receive up to $7 in statement credits each month for streaming subscriptions.</p><h2>Hotel Credit</h2><p>Receive up to $600 in statement credits per calendar year for qualifying hotel bookings.</p>");
   const result = extractIssuerBenefitIntelligence({
     sourceText, sourceUrl: HOST, issuerId: "chase", productId: "product-fixture",
     benefits: [{ id: "streaming", title: "Streaming Credit", description: "Streaming subscription statement credit" }],
@@ -255,6 +366,8 @@ test("issuer URL acquisition is restricted to exact configured issuer domain fam
     officialUrl: "https://issuer.invalid/card",
     sources: ["https://issuer.invalid/terms"],
   }), []);
+  assert.equal(isIssuerBenefitSourceUrl("https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf", "chase"), true);
+  assert.equal(isIssuerBenefitSourceUrl("https://www.chasebenefits.com.attacker.invalid/terms", "chase"), false);
   assert.equal(htmlToIssuerText("<script>ignore</script><p>Amount &amp; cadence</p>"), "Amount & cadence");
   const repeatedNavigation = `<p>${"x".repeat(1800)}</p>`.repeat(1250) + "<p>Unique Card Benefits Terms</p>";
   const compacted = htmlToIssuerText(repeatedNavigation);
@@ -267,6 +380,7 @@ test("benefit-term links are discovered only from allowlisted issuer pages and b
     <script><a href="https://attacker.invalid/benefits/terms">Benefits Terms</a></script>
     <a href="/rewards">Rewards</a>
     <a href="/card-benefits/guide">Guide to Benefits</a>
+    <a href="https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf">Guide to Benefits PDF</a>
     <a href="https://chase.com/personal/credit-cards/rewards/terms">Rewards Program Terms and Conditions</a>
     <a href="https://www.chase.com/us/credit-cards/platinum/terms">Rates &amp; Fees</a>
     <a href="/card-benefits">Card Benefits</a>
@@ -278,6 +392,7 @@ test("benefit-term links are discovered only from allowlisted issuer pages and b
   `, HOST, "chase");
   assert.deepEqual(links, [
     { url: "https://creditcards.chase.com/card-benefits/guide", label: "Guide to Benefits" },
+    { url: "https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf", label: "Guide to Benefits PDF" },
     { url: "https://chase.com/personal/credit-cards/rewards/terms", label: "Rewards Program Terms and Conditions" },
     { url: "https://www.chase.com/us/credit-cards/platinum/terms", label: "Rates & Fees" },
     { url: "https://creditcards.chase.com/card-benefits", label: "Card Benefits" },
@@ -324,6 +439,11 @@ test("issuer-disclosed co-brand pages expand source acquisition only for their m
     assert.equal(isIssuerBenefitSourceUrl(source, "synchrony"), true);
     assert.equal(isIssuerBenefitSourceUrl(source, "chase"), false);
   }
+  const reserve = issuerBenefitSourceCandidates(getCardCatalogProductById("us-chase-sapphire-reserve"));
+  assert.equal(reserve[0], "https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf",
+    "the issuer's dated Guide to Benefits is acquired before product marketing copy");
+  assert.equal(isIssuerBenefitSourceUrl(reserve[0], "chase"), true);
+  assert.equal(isIssuerBenefitSourceUrl(reserve[0], "capital-one"), false);
 });
 
 test("known issuer referral parameters are removed while unknown queries and root application routes fail closed", () => {
@@ -446,6 +566,106 @@ test("worker discovers, persists, and attributes issuer-linked benefit terms wit
   }
 });
 
+test("worker persists stale-edition benefit evidence as historical candidates in the encrypted wallet draft", async () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "issuer-structured-term-test", resolveKey: () => Buffer.alloc(32, 0x4c) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const product = getCardCatalogProductById("us-chase-sapphire-reserve");
+  const benefit = product.benefits.find((item) => item.id === "edit-hotel-credit");
+  const sourceUrls = issuerBenefitSourceCandidates(product);
+  const sourceUrl = sourceUrls[0];
+  const cardRef = randomUUID();
+  const benefitRef = randomUUID();
+  const requestedSourceUrls = [];
+  const sourceText = [
+    "$500 credit for stays with The Edit",
+    "Receive a statement credit of up to $250 for each prepaid booking with The Edit, up to $500 annually. Two-night minimum. Purchases that qualify will not earn points.",
+    "$500 Credit for stays with The Edit for Chase Sapphire Reserve and J.P. Morgan Reserve Personal Cards: Starting 1/1/2026, a statement credit of up to $250 will be automatically applied to qualifying purchases with The Edit by Chase Travel, for a total maximum accumulation of $500 in statement credits each calendar year.",
+    "Qualifying purchases are prepaid Pay Now stays of 2 nights or more paid with the card by you or an authorized user.",
+    "We may reverse statement credits if an eligible purchase is returned, canceled, or modified, or if you close your account within 90 days of receiving a statement credit.",
+    "Any portion of a purchase that qualifies for this credit will not earn points.",
+  ].join("\n");
+  let fetchedSourceUrl = null;
+  try {
+    walletRepository.createWalletRecord(owner, {
+      recordRef: cardRef, recordType: "card_account", schemaVersion: 1, status: "active",
+      data: { id: cardRef, lifecycle: "active", catalogProductId: product.id,
+        catalogSnapshotVersion: getCardCatalogMetadata().version }, clientActionId: randomUUID(), now: NOW,
+    });
+    walletRepository.createWalletRecord(owner, {
+      recordRef: benefitRef, recordType: "benefit", schemaVersion: 1, status: "active",
+      data: { id: benefitRef, accountId: cardRef, label: benefit.title,
+        catalogHint: { version: "opencard-db@0.4.2", productId: product.id, benefitId: benefit.id,
+          title: benefit.title, description: benefit.description, applicability: "unknown" } },
+      clientActionId: randomUUID(), now: NOW,
+    });
+    const worker = createIssuerBenefitIntelligenceWorker(db, {
+      walletRepository,
+      fetchImpl: async (url) => {
+        requestedSourceUrls.push(String(url));
+        if (!sourceUrls.includes(String(url))) throw new Error("unexpected_source_url");
+        fetchedSourceUrl = String(url);
+        const body = `<html><body><h2>Reward your lifestyle</h2>
+          <p>Your Guide to Benefits describes the benefit that is in effect as of 06/11/26.</p>
+          <h3>$300 Annual Travel Credit</h3><p>Receive up to $300 for qualifying travel purchases.</p>
+          <h3>$500 credit for stays with The Edit SM</h3><p>Receive a statement credit of up to $250 for each prepaid booking with The Edit, up to $500 annually. Two-night minimum. Purchases that qualify will not earn points.</p>
+          <h3>$550+ in value when you stay with The Edit</h3><p>Experience hotel perks including a $100 property credit when booking through The Edit Hotel and Resort Collection.</p>
+          <h3>$850+ in value with the Chase Sapphire Reserve Lounge Network</h3><p>Visit lounges for more than $850 in estimated annual value.</p>
+          <h3>$300 dining credit</h3><p>Receive up to $150 twice a year for $300 annually at eligible restaurants.</p>
+          <h3>$420 in DoorDash promos</h3><p>DashPass members get up to $35 each month on DoorDash.</p>
+          ${sourceText.split("\n").map((line) => `<p>${line}</p>`).join("")}
+          <p>The Edit Program Benefits for Chase Sapphire Reserve: hotel benefits vary by property and may be unavailable at some locations.</p>
+          <p>Earning in the Rewards Program: purchases that qualify for the $300 Annual Travel Credit or the $500 Credit for stays with The Edit will not earn points.</p></body></html>`;
+        return new Response(body, { status: 200, headers: { "content-type": "text/html" } });
+      },
+    });
+    assert.equal((await worker.runOneTick({ now: NOW })).kind, "catalog_benefit_preparation");
+    const sourceFetch = await worker.runOneTick({ now: NOW });
+    assert.equal(sourceFetch.success, true, JSON.stringify({ sourceFetch, requestedSourceUrls, sourceUrls }));
+
+    const snapshot = db.prepare(`SELECT source_as_of AS sourceAsOf, structured_terms_json AS termsJson FROM issuer_benefit_term_snapshots WHERE source_url = ?`).get(fetchedSourceUrl);
+    assert.equal(snapshot.sourceAsOf, "2026-06-11", "the explicit source edition date is persisted separately from captured time");
+    const captured = JSON.parse(snapshot.termsJson).candidates.find((candidate) => candidate.benefitId === benefit.id);
+    assert.equal(JSON.parse(snapshot.termsJson).source.mediaType, "text/html");
+    assert.equal(JSON.parse(snapshot.termsJson).source.sourceAsOf, "2026-06-11");
+    assert.deepEqual(captured.terms.amountSchedule.value, [
+      { amountMinor: "25000", currency: "USD", kind: "statement_credit", cadence: null, scope: "each prepaid booking" },
+      { amountMinor: "50000", currency: "USD", kind: "statement_credit", cadence: "calendar_annual", scope: "total maximum accumulation" },
+    ], "the product-page parser does not leak unrelated annual travel, dining, lounge, or DoorDash amounts into this benefit");
+    assert.equal(captured.terms.reversalConditions.state, "observed_unconfirmed");
+    assert.equal(captured.terms.amountSchedule.value[1].cadence, "calendar_annual");
+    assert.equal(captured.terms.applicability.state, "unknown");
+
+    const projected = walletRepository.readWalletRecord(owner, benefitRef);
+    const terms = projected.data.catalogHint.issuerTerms.terms;
+    assert.ok(projected.version > 1, "the worker writes a revision to the persisted household benefit draft");
+    assert.equal(terms.amountSchedule.state, "stale",
+      "a recently fetched document with an old explicit edition date never projects its schedule as current");
+    assert.equal(terms.amountSchedule.value, null);
+    assert.equal(terms.amountSchedule.candidates.length, captured.terms.amountSchedule.value.length,
+      "historical schedule candidates remain available for evidence review");
+    assert.equal(terms.reversalConditions.state, "stale",
+      "clauses from an old issuer edition remain historical even when the fetch just succeeded");
+    assert.equal(terms.reversalConditions.value, null);
+    assert.ok(terms.reversalConditions.candidates[0].includes("returned, canceled, or modified"));
+    assert.ok(terms.reversalConditions.evidence[0].snapshotRef, "projected clause evidence points to its immutable source snapshot");
+    const sourceEvidence = projected.data.catalogHint.issuerTerms.sources.find((source) => source.url === fetchedSourceUrl);
+    assert.equal(sourceEvidence.mediaType, "text/html");
+    assert.equal(sourceEvidence.sourceAsOf, "2026-06-11");
+    assert.equal(sourceEvidence.editionFreshness, "stale", "a fresh retrieval does not make an older issuer edition current");
+    assert.ok(sourceEvidence.sourceAsOfEvidence[0].quote.includes("06/11/26"));
+    assert.ok(!sourceEvidence.sourceAsOfEvidence[0].quote.includes("Terms 43"), "source date evidence starts at its cited clause");
+    assert.equal(JSON.stringify(sourceEvidence).includes("contentSha256"), false,
+      "source date evidence is retained without copying raw content hashes into the household projection");
+    assert.equal(projected.data.catalogHint.issuerTerms.applicability.state, "unknown");
+    assert.equal(JSON.stringify(projected.data.catalogHint.issuerTerms).includes("contentSha256"), false,
+      "raw source hashes remain in the private evidence database rather than the benefit record text projection");
+  } finally {
+    close();
+  }
+});
+
 test("effective-date resolution rejects undated, stale, and overlapping evidence", () => {
   const provenance = { sourceId: "fixture", evidenceRef: randomUUID(), capturedAt: NOW, asOf: "2026-12-07", policyVersion: "test" };
   const version = (id, from, to, value, capturedAt = NOW) => ({
@@ -529,26 +749,30 @@ test("worker persists issuer snapshots, disputes overlapping source terms, and r
       unsupportedCount: 0,
       kind: "catalog_benefit_preparation",
     }, "new catalog-linked held cards automatically prepare each missing benefit review draft");
-    const first = await worker.runOneTick({ now: start });
-    const second = await worker.runOneTick({ now: start });
-    assert.equal(first.success, true);
-    assert.equal(second.success, true);
-    assert.equal(fetchCalls.length, 2);
+    const firstPass = [];
+    for (let tick = 0; tick < urls.length; tick += 1) {
+      const result = await worker.runOneTick({ now: start });
+      if (!result.attempted) break;
+      assert.equal(result.success, true);
+      firstPass.push(result);
+    }
+    assert.equal(firstPass.length, urls.length, "one persisted worker tick acquires each pinned and issuer-sourced document");
+    assert.equal(fetchCalls.length, urls.length);
     assert.equal(fetchCalls[0].options.credentials, "omit");
     assert.equal(fetchCalls[0].options.redirect, "manual");
-    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots").get().count, 2);
-    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_source_state").get().count, 2);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots").get().count, urls.length);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_source_state").get().count, urls.length);
     const persisted = walletRepository.readWalletRecord(owner, draftRef);
     assert.equal(persisted.data.catalogHint.issuerTerms.terms.amountMinor.state, "disputed");
     assert.equal(persisted.data.catalogHint.issuerTerms.terms.amountMinor.value, null);
     assert.equal(persisted.data.catalogHint.issuerTerms.terms.amountSchedule.state, "disputed",
       "currently overlapping source schedules remain disputed");
-    assert.equal(persisted.data.catalogHint.issuerTerms.sources.length, 2);
+    assert.equal(persisted.data.catalogHint.issuerTerms.sources.length, urls.length);
     assert.ok(persisted.data.catalogHint.issuerTerms.sources.every((source) => /^[0-9a-f-]{36}$/.test(source.snapshotRef)));
     assert.ok(!JSON.stringify(persisted.data.catalogHint.issuerTerms).includes("contentSha256"), "raw numeric-looking hashes remain in the local evidence table, not wallet text fields");
     const idle = await worker.runOneTick({ now: start });
     assert.equal(idle.attempted, false);
-    assert.equal(fetchCalls.length, 2);
+    assert.equal(fetchCalls.length, urls.length);
     const beforeReplayVersion = persisted.version;
     const staleParserRow = db.prepare(`SELECT source_id AS sourceId, content_sha256 AS contentSha256
       FROM issuer_benefit_term_snapshots ORDER BY source_id LIMIT 1`).get();
@@ -556,11 +780,16 @@ test("worker persists issuer snapshots, disputes overlapping source terms, and r
     db.prepare(`UPDATE issuer_benefit_term_snapshots SET parser_version = 'issuer-benefit-intelligence@legacy',
       structured_terms_json = '{}' WHERE source_id = ? AND content_sha256 = ?`)
       .run(staleParserRow.sourceId, staleParserRow.contentSha256);
-    const firstRefresh = await worker.runOneTick({ now: "2026-11-22T12:00:00.000Z" });
-    const secondRefresh = await worker.runOneTick({ now: "2026-11-22T12:00:00.000Z" });
-    assert.notEqual(firstRefresh.changed, secondRefresh.changed, "exactly one source requires a parser-version upgrade");
-    assert.equal(firstRefresh.changed || secondRefresh.changed, true, "same source bytes are reprojected when the parser version changes");
-    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots").get().count, 2,
+    const refreshes = [];
+    for (let tick = 0; tick < urls.length; tick += 1) {
+      const result = await worker.runOneTick({ now: "2026-11-22T12:00:00.000Z" });
+      if (!result.attempted) break;
+      refreshes.push(result);
+    }
+    assert.equal(refreshes.length, urls.length);
+    assert.equal(refreshes.filter((result) => result.changed).length, 1,
+      "only the source with an older parser snapshot requires a re-projection");
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots").get().count, urls.length,
       "unchanged source bytes are not recorded as a new terms revision");
     assert.equal(db.prepare("SELECT parser_version AS version FROM issuer_benefit_term_snapshots WHERE source_id = ? AND content_sha256 = ?")
       .get(staleParserRow.sourceId, staleParserRow.contentSha256).version, ISSUER_BENEFIT_INTELLIGENCE_VERSION,
@@ -577,7 +806,7 @@ test("worker persists issuer snapshots, disputes overlapping source terms, and r
     const changedSource = await worker.runOneTick({ now: "2026-12-05T12:00:00.000Z" });
     assert.equal(changedSource.success, true);
     assert.equal(changedSource.changed, true);
-    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots").get().count, 3,
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots").get().count, urls.length + 1,
       "changed official text is retained as a separate source revision");
     const revised = walletRepository.readWalletRecord(owner, draftRef).data.catalogHint.issuerTerms.terms;
     assert.equal(revised.amountMinor.state, "observed_unconfirmed", JSON.stringify(revised.amountMinor));

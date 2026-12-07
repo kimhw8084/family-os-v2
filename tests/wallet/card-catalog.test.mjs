@@ -103,6 +103,24 @@ test("W1-CATALOG-06: product lookup returns only the pinned safe catalog project
   assert.equal(product?.sources.some((source) => /91101-10-0/.test(source)), false);
 });
 
+test("W1-CATALOG-08: issuer Guide to Benefits adds Reserve protection candidates without asserting coverage", () => {
+  const product = getCardCatalogProductById("us-chase-sapphire-reserve");
+  assert.equal(product?.benefits.length, 18);
+  const returnProtection = product?.benefits.find((benefit) => benefit.id === "return-protection");
+  assert.deepEqual(returnProtection, {
+    id: "return-protection",
+    title: "Return Protection",
+    category: "insurance",
+    description: "Return protection benefit; covered items and claim terms remain unconfirmed.",
+    source: "issuer",
+    sourceUrl: "https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf",
+  });
+  const issuerGuideBenefits = product?.benefits.filter((benefit) => benefit.sourceUrl);
+  assert.equal(issuerGuideBenefits?.length, 9);
+  assert.equal(issuerGuideBenefits?.some((benefit) => /\$\s?\d/.test(benefit.description)), false,
+    "catalog expansion does not invent monetary amounts or personal coverage");
+});
+
 test("W1-CATALOG-07: every projected product URL passes the wallet persistence identifier guard", () => {
   const snapshotPath = new URL("../../packages/modules/wallet/catalog/us-credit-products-opencard-db-0.4.2.json", import.meta.url);
   const rawProducts = JSON.parse(readFileSync(fileURLToPath(snapshotPath), "utf8")).products;

@@ -19,7 +19,11 @@ type CatalogBenefitHint = {
     state: "source_candidates_unconfirmed" | "no_source_match";
     capturedAt: string;
     lastCheckedAt?: string | null;
-    sources: Array<{ url: string; snapshotRef: string; capturedAt: string; sourceAsOf: string | null; discoveredFromUrl?: string | null; matchedBenefit?: boolean; freshness?: "fresh" | "stale" }>;
+    sources: Array<{
+      url: string; snapshotRef: string; capturedAt: string; sourceAsOf: string | null; mediaType?: string | null;
+      sourceAsOfEvidence?: Array<{ sourceUrl: string; capturedAt: string; quote: string | null; snapshotRef?: string }>;
+      discoveredFromUrl?: string | null; matchedBenefit?: boolean; freshness?: "fresh" | "stale"; editionFreshness?: "fresh" | "stale" | "unknown";
+    }>;
     terms: Record<string, { state: "observed_unconfirmed" | "disputed" | "unknown" | "stale"; value: unknown; candidates: unknown[]; evidence: Array<{ sourceUrl: string; capturedAt: string; quote: string | null; quoteOmitted?: string | null; snapshotRef?: string | null }>; reason: string }>;
     coverage: { status: "partial"; matchedSourceCount: number; checkedSourceCount: number; totalKnownBenefitSources: number; note: string };
   } | null;
@@ -624,8 +628,9 @@ export function WalletBenefits() {
     const lastCheckedAt = hint.issuerTerms?.lastCheckedAt ?? hint.issuerTerms?.capturedAt ?? null;
     const freshnessKnown = hint.issuerTerms?.sources.some((source) => source.freshness === "fresh" || source.freshness === "stale") ?? false;
     const sourceFresh = freshnessKnown
-      ? hint.issuerTerms?.sources.some((source) => source.matchedBenefit !== false && source.freshness === "fresh") ?? false
-      : Boolean(lastCheckedAt && Number.isFinite(Date.parse(lastCheckedAt)) && Date.now() - Date.parse(lastCheckedAt) <= 45 * 86_400_000);
+      ? hint.issuerTerms?.sources.some((source) => source.matchedBenefit !== false && source.freshness === "fresh" && source.editionFreshness !== "stale") ?? false
+      : Boolean(lastCheckedAt && Number.isFinite(Date.parse(lastCheckedAt)) && Date.now() - Date.parse(lastCheckedAt) <= 45 * 86_400_000 &&
+        !hint.issuerTerms?.sources.some((source) => source.editionFreshness === "stale"));
     const today = new Date().toISOString().slice(0, 10);
     const effectiveFrom = hint.issuerTerms?.terms.effectiveFrom;
     const effectiveTo = hint.issuerTerms?.terms.effectiveTo;
@@ -785,21 +790,38 @@ export function WalletBenefits() {
               ? <>{(() => {
                 const terms = rule.catalogHint!.issuerTerms!.terms;
                 const sources = rule.catalogHint!.issuerTerms!.sources;
+                const fieldHasOnlyStaleEditionEvidence = (field: { evidence?: Array<{ sourceUrl: string }> } | undefined) => {
+                  const evidence = field?.evidence ?? [];
+                  return evidence.length > 0 && evidence.every((item) =>
+                    sources.some((source) => source.url === item.sourceUrl && source.editionFreshness === "stale"));
+                };
+                const termState = (field: { state: string; evidence?: Array<{ sourceUrl: string }> } | undefined) =>
+                  field?.state === "observed_unconfirmed" && fieldHasOnlyStaleEditionEvidence(field) ? "stale" : field?.state;
                 const staleSourceCount = sources.filter((source) => source.freshness === "stale").length;
+                const staleEditionCount = sources.filter((source) => source.editionFreshness === "stale").length;
+                const unknownEditionCount = sources.filter((source) => source.editionFreshness !== "fresh" && source.editionFreshness !== "stale").length;
+                const editionDateDisclosure = unknownEditionCount === 0 ? ""
+                  : ` ${unknownEditionCount} issuer edition date${unknownEditionCount === 1 ? " is" : "s are"} not stated.`;
                 const freshnessSummary = sources.length === 0 ? "Source freshness unknown."
-                  : staleSourceCount === sources.length ? "All source evidence is stale."
-                    : staleSourceCount > 0 ? `${staleSourceCount} source${staleSourceCount === 1 ? "" : "s"} stale; remaining evidence checked within 45 days.`
-                      : "Source evidence checked within 45 days.";
+                  : staleEditionCount === sources.length ? "The issuer edition is stale; a recent fetch does not refresh it."
+                    : staleEditionCount > 0 ? `${staleEditionCount} issuer edition${staleEditionCount === 1 ? " is" : "s are"} stale; those terms stay historical candidates.${editionDateDisclosure}`
+                      : staleSourceCount === sources.length ? `All source fetches are stale.${editionDateDisclosure}`
+                        : staleSourceCount > 0 ? `${staleSourceCount} source${staleSourceCount === 1 ? " fetch is" : " fetches are"} stale; remaining evidence checked within 45 days.${editionDateDisclosure}`
+                          : unknownEditionCount === sources.length ? `Source fetches checked within 45 days.${editionDateDisclosure}`
+                            : unknownEditionCount > 0 ? `Source fetches and known issuer editions checked within 45 days.${editionDateDisclosure}`
+                              : "Source fetches and issuer editions checked within 45 days.";
                 const schedule = terms.amountSchedule;
-                const scheduleValues = schedule?.state === "observed_unconfirmed" ? schedule.value
-                  : schedule?.state === "unknown" || schedule?.state === "stale" ? schedule.candidates : [];
+                const scheduleState = termState(schedule);
+                const scheduleValues = scheduleState === "observed_unconfirmed" ? schedule.value
+                  : scheduleState === "unknown" ? schedule.candidates : [];
                 const schedules = Array.isArray(scheduleValues)
                   ? scheduleValues.slice(0, 5).filter((item): item is { amountMinor: string; kind: string; cadence?: string | null; scope?: string; alternative?: boolean } => Boolean(item && typeof item === "object" && typeof (item as { amountMinor?: unknown }).amountMinor === "string" && typeof (item as { kind?: unknown }).kind === "string"))
                   : [];
                 const scheduleText = schedules.map((item) => `${usd(Number(item.amountMinor))} ${item.kind.replaceAll("_", " ")}${item.cadence ? ` · ${item.cadence.replaceAll("_", " ").replace(/^calendar month (\d+)$/, "month $1")}` : ""}${item.scope ? ` · ${item.scope}` : ""}`).join(schedules.length > 1 && schedules.every((item) => item.alternative) ? " or " : "; ");
                 const rewardRateField = terms.rewardRate;
-                const rewardRateValues = rewardRateField?.state === "observed_unconfirmed" ? rewardRateField.value
-                  : rewardRateField?.state === "unknown" || rewardRateField?.state === "stale" ? rewardRateField.candidates : [];
+                const rewardRateState = termState(rewardRateField);
+                const rewardRateValues = rewardRateState === "observed_unconfirmed" ? rewardRateField?.value
+                  : rewardRateState === "unknown" ? rewardRateField?.candidates : [];
                 const rewardRates = Array.isArray(rewardRateValues)
                   ? rewardRateValues.slice(0, 5).filter((item): item is { basis: string; unit: string; rewardUnits?: string; spendMinor?: string; spendCurrency?: string; percentBps?: string; cadence?: string | null; capUnits?: string; capCadence?: string } => Boolean(item && typeof item === "object" && typeof (item as { basis?: unknown }).basis === "string" && typeof (item as { unit?: unknown }).unit === "string"))
                   : [];
@@ -809,49 +831,62 @@ export function WalletBenefits() {
                     ? `${(Number(item.percentBps) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}% in ${item.unit}${item.cadence ? ` · ${item.cadence.replaceAll("_", " ")}` : ""}`
                     : "Source-stated reward rate")
                   .join("; ");
-                const scheduleLabel = schedule?.state === "observed_unconfirmed" ? "Source-stated amount schedule: "
-                  : schedule?.state === "stale" ? "Historical amount schedule · stale: "
+                const scheduleLabel = scheduleState === "observed_unconfirmed" ? "Source-stated amount schedule: "
+                  : scheduleState === "stale" ? "Historical amount schedule · stale: "
                     : "Amount schedule candidate · effective date unknown: ";
-                const rewardRateLabel = rewardRateField?.state === "observed_unconfirmed" ? "Source-stated reward rate: "
-                  : rewardRateField?.state === "stale" ? "Historical reward rate · stale: "
+                const rewardRateLabel = rewardRateState === "observed_unconfirmed" ? "Source-stated reward rate: "
+                  : rewardRateState === "stale" ? "Historical reward rate · stale: "
                     : "Reward rate candidate · effective date unknown: ";
-                const coverageLimits = terms.coverageLimits?.state === "observed_unconfirmed" && Array.isArray(terms.coverageLimits.value)
+                const coverageLimits = termState(terms.coverageLimits) === "observed_unconfirmed" && Array.isArray(terms.coverageLimits.value)
                   ? terms.coverageLimits.value.filter((item): item is { amountMinor: string; scope: string } => Boolean(item && typeof item === "object" && typeof (item as { amountMinor?: unknown }).amountMinor === "string" && typeof (item as { scope?: unknown }).scope === "string"))
                   : [];
-                const amountKind = terms.amountKind?.state === "observed_unconfirmed" ? String(terms.amountKind.value).replaceAll("_", " ") : null;
-                const effectiveDate = (field: typeof terms.effectiveFrom) => field?.state === "observed_unconfirmed" && typeof field.value === "string"
-                  ? field.value : field?.state === "disputed" ? "disputed" : field?.state === "stale" ? "stale" : "unknown";
+                const amountKind = termState(terms.amountKind) === "observed_unconfirmed" ? String(terms.amountKind.value).replaceAll("_", " ") : null;
+                const effectiveDate = (field: typeof terms.effectiveFrom) => {
+                  const state = termState(field);
+                  return state === "observed_unconfirmed" && typeof field?.value === "string" ? field.value
+                    : state === "disputed" ? "disputed" : state === "stale" ? "stale" : "unknown";
+                };
+                const reversalField = terms.reversalConditions;
+                const reversalState = termState(reversalField);
+                const reversalValues = reversalState === "observed_unconfirmed" && Array.isArray(reversalField?.value)
+                  ? reversalField.value.filter((item): item is string => typeof item === "string").slice(0, 2)
+                  : reversalState === "stale" || reversalState === "disputed"
+                    ? (reversalField.candidates ?? []).filter((item): item is string => typeof item === "string").slice(0, 2) : [];
                 return <>
                 <strong>Official text candidates · {rule.catalogHint!.issuerTerms!.coverage.matchedSourceCount} captured source{rule.catalogHint!.issuerTerms!.coverage.matchedSourceCount === 1 ? "" : "s"}</strong>
                 <span>{freshnessSummary} Effective dates: from {effectiveDate(terms.effectiveFrom)} · through {effectiveDate(terms.effectiveTo)}. Account applicability remains unknown.</span>
-                <p>{schedules.length ? (schedule?.state === "observed_unconfirmed" && schedules.length > 1 && schedules.every((item) => item.alternative) ? "Source-stated alternatives: " : scheduleLabel) + scheduleText + ". "
+                <p>{schedules.length ? (scheduleState === "observed_unconfirmed" && schedules.length > 1 && schedules.every((item) => item.alternative) ? "Source-stated alternatives: " : scheduleLabel) + scheduleText + ". "
                   : amountKind === "estimated value" ? "An estimated public value appears in the source; it is not treated as a credit cap. "
                     : amountKind === "insurance limit" ? coverageLimits.length
                       ? "Insurance limits: " + coverageLimits.map((item) => `${usd(Number(item.amountMinor))} ${item.scope}`).join("; ") + ". "
                       : "Insurance coverage limits are kept separate from recurring credit amounts. "
-                      : schedule?.state === "stale" ? "Amount schedule evidence stale; historical candidates are not shown as current. "
+                      : scheduleState === "stale" ? "Amount schedule evidence stale; historical candidates are not shown as current. "
                         : schedule?.state === "disputed" ? "Source-stated amount schedules conflict. " : "Exact monetary amount schedule unknown. "}
                   {schedules.length === 1 && schedules[0].cadence ? "Cadence: " + schedules[0].cadence.replaceAll("_", " ") + ". "
-                    : schedule?.state === "stale" ? ""
-                      : terms.cadence?.state === "observed_unconfirmed" ? "Cadence candidate: " + String(terms.cadence.value).replaceAll("_", " ") + ". "
-                        : terms.cadence?.state === "stale" ? "Cadence evidence stale. "
-                          : terms.cadence?.state === "disputed" ? "Cadence passages conflict. " : "Cadence unknown. "}
-                  {terms.enrollmentRequirement?.state === "observed_unconfirmed"
+                    : schedules.length > 1 || scheduleState === "stale" ? ""
+                      : termState(terms.cadence) === "observed_unconfirmed" ? "Cadence candidate: " + String(terms.cadence.value).replaceAll("_", " ") + ". "
+                        : termState(terms.cadence) === "stale" ? "Cadence evidence stale. "
+                          : termState(terms.cadence) === "disputed" ? "Cadence passages conflict. " : "Cadence unknown. "}
+                  {termState(terms.enrollmentRequirement) === "observed_unconfirmed"
                     ? "Enrollment candidate: " + String(terms.enrollmentRequirement.value).replaceAll("_", " ") + "."
-                    : terms.enrollmentRequirement?.state === "disputed" ? "Enrollment passages conflict."
-                      : terms.enrollmentRequirement?.state === "stale" ? "Enrollment evidence stale."
+                    : termState(terms.enrollmentRequirement) === "disputed" ? "Enrollment passages conflict."
+                      : termState(terms.enrollmentRequirement) === "stale" ? "Enrollment evidence stale."
                         : "Enrollment requirement unknown."}
                   {rewardRates.length > 0 && ` ${rewardRateLabel}${rewardRateText}.`}</p>
+                {reversalValues.length > 0 && <p className="muted-small"><strong>{reversalState === "stale" ? "Historical reversal terms · stale: " : reversalState === "disputed" ? "Conflicting reversal terms: " : "Reversal terms · public source candidate: "}</strong>{reversalValues.join(" ")}</p>}
                 <details><summary>Source evidence · {rule.catalogHint.issuerTerms.sources.length} captured page{rule.catalogHint.issuerTerms.sources.length === 1 ? "" : "s"}</summary>
                   {rule.catalogHint.issuerTerms.sources.map((source) => {
                     const href = safeProductUrl(source.url);
                     const discoveredFrom = source.discoveredFromUrl ? safeProductUrl(source.discoveredFromUrl) : null;
-                    return <p key={source.snapshotRef}>{href ? <a href={href} target="_blank" rel="noopener noreferrer">{new URL(href).hostname}</a> : "Issuer source"}{discoveredFrom ? <> · linked from <a href={discoveredFrom} target="_blank" rel="noopener noreferrer">{new URL(discoveredFrom).hostname}</a></> : null} · {source.capturedAt.slice(0, 10)} · {source.freshness === "stale" ? "stale" : source.freshness === "fresh" ? "within freshness window" : "freshness unknown"} · issue date {source.sourceAsOf ?? "not stated in source metadata"}</p>;
+                    return <div key={source.snapshotRef}>
+                      <p>{href ? <a href={href} target="_blank" rel="noopener noreferrer">{new URL(href).hostname}</a> : "Issuer source"}{discoveredFrom ? <> · linked from <a href={discoveredFrom} target="_blank" rel="noopener noreferrer">{new URL(discoveredFrom).hostname}</a></> : null} · {source.mediaType === "application/pdf" ? "PDF guide" : "issuer page"} · checked {source.capturedAt.slice(0, 10)} · fetch {source.freshness === "stale" ? "stale" : source.freshness === "fresh" ? "within refresh window" : "freshness unknown"} · edition {source.editionFreshness ?? "unknown"} · issue date {source.sourceAsOf ?? "not stated in source metadata"}</p>
+                      {source.sourceAsOfEvidence?.filter((item) => item.quote).map((item, index) => <blockquote key={source.snapshotRef + "-date-" + index}><span>source edition date</span>{item.quote}</blockquote>)}
+                    </div>;
                   })}
                   {Object.entries(rule.catalogHint.issuerTerms.terms).flatMap(([field, term]) => term.evidence
                     .filter((item) => item.quote || item.quoteOmitted)
                     .slice(0, 2)
-                    .map((item, index) => <blockquote key={field + "-" + (item.snapshotRef ?? item.sourceUrl) + "-" + index}><span>{field.replaceAll(/([A-Z])/g, " $1").toLocaleLowerCase("en-US")}</span>{item.quote ?? "Exact passage withheld by the long-number privacy filter."}</blockquote>))}
+                    .map((item, index) => <blockquote key={field + "-" + (item.snapshotRef ?? item.sourceUrl) + "-" + index}><span>{field.replaceAll(/([A-Z])/g, " $1").toLocaleLowerCase("en-US")}{sources.some((source) => source.url === item.sourceUrl && source.editionFreshness === "stale") ? " · stale issuer edition" : ""}</span>{item.quote ?? "Exact passage withheld by the long-number privacy filter."}</blockquote>))}
                 </details>
                 </>;
               })()}</>

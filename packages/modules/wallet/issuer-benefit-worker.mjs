@@ -10,8 +10,8 @@ import { extractIssuerBenefitIntelligence, htmlToIssuerText, isIssuerBenefitSour
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
 const SUCCESS_REFRESH_MS = 7 * 24 * 60 * 60 * 1000;
 const FAILURE_RETRY_MS = 6 * 60 * 60 * 1000;
-const TERM_FIELDS = ["amountKind", "amountMinor", "amountSchedule", "rewardRate", "coverageLimits", "currency", "cadence", "enrollmentRequirement", "merchantConstraints", "eligibility", "exclusions", "renewal", "expiration", "effectiveFrom", "effectiveTo"];
-const CLAUSE_FIELDS = new Set(["merchantConstraints", "eligibility", "exclusions", "renewal", "expiration"]);
+const TERM_FIELDS = ["amountKind", "amountMinor", "amountSchedule", "rewardRate", "coverageLimits", "currency", "cadence", "enrollmentRequirement", "merchantConstraints", "eligibility", "exclusions", "rewardExclusions", "renewal", "expiration", "reversalConditions", "effectiveFrom", "effectiveTo"];
+const CLAUSE_FIELDS = new Set(["merchantConstraints", "eligibility", "exclusions", "rewardExclusions", "renewal", "expiration", "reversalConditions"]);
 const WORKER_NAMESPACE = "f2b1d570-9b56-5e91-80ef-50eb6473c812";
 
 function uuidV5(namespace, name) {
@@ -219,6 +219,18 @@ function latestSnapshots(db, issuerId, productId) {
     ORDER BY s.source_id, s.captured_at`).all(issuerId, productId);
 }
 
+function editionFreshness(sourceAsOf, asOf) {
+  if (typeof sourceAsOf !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(sourceAsOf) ||
+      typeof asOf !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(asOf)) return "unknown";
+  const sourceTime = Date.parse(sourceAsOf + "T00:00:00.000Z");
+  const targetTime = Date.parse(asOf + "T23:59:59.999Z");
+  if (!Number.isFinite(sourceTime) || !Number.isFinite(targetTime) ||
+      new Date(sourceTime).toISOString().slice(0, 10) !== sourceAsOf ||
+      new Date(targetTime).toISOString().slice(0, 10) !== asOf) return "unknown";
+  const ageDays = Math.floor((targetTime - sourceTime) / 86_400_000);
+  return ageDays < 0 ? "unknown" : ageDays <= 45 ? "fresh" : "stale";
+}
+
 function mergeClauseField(entries, dated, asOf, allValues, allEvidence) {
   const bySource = new Map();
   for (const entry of entries) {
@@ -235,6 +247,11 @@ function mergeClauseField(entries, dated, asOf, allValues, allEvidence) {
     const latestAt = sourceEntries.reduce((latest, entry) =>
       entry.snapshot.capturedAt > latest ? entry.snapshot.capturedAt : latest, "");
     const latestEntries = sourceEntries.filter((entry) => entry.snapshot.capturedAt === latestAt);
+    if (latestEntries.every((entry) => entry.field?.state === "unknown")) continue;
+    if (latestEntries.some((entry) => editionFreshness(entry.snapshot.sourceAsOf, asOf) === "stale")) {
+      stale = true;
+      continue;
+    }
     const checkedAt = latestEntries.reduce((latest, entry) => {
       const candidate = entry.snapshot.lastCheckedAt ?? entry.snapshot.capturedAt;
       return candidate > latest ? candidate : latest;
@@ -251,8 +268,6 @@ function mergeClauseField(entries, dated, asOf, allValues, allEvidence) {
       if (sourceEntries.some((entry) => entry.field?.state !== "unknown")) stale = true;
       continue;
     }
-    if (latestEntries.every((entry) => entry.field?.state === "unknown")) continue;
-
     if (latestHasExplicitDates && datedVersions.length > 0) {
       const resolved = resolveIssuerBenefitField(datedVersions, asOf);
       if (resolved.state === "disputed") { disputed = true; continue; }
@@ -302,18 +317,26 @@ function mergeField(entries, fieldName, asOf) {
     else if (known.capturedAt === entry.snapshot.capturedAt) known.entries.push(entry);
   }
   const usableSources = new Set([...latestBySource].filter(([, latest]) =>
-    latest.entries.some((entry) => entry.field?.state !== "unknown"))
+    latest.entries.some((entry) => entry.field?.state !== "unknown") &&
+    !latest.entries.some((entry) => editionFreshness(entry.snapshot.sourceAsOf, asOf) === "stale"))
     .map(([sourceId]) => sourceId));
+  const staleEditionSources = new Set([...latestBySource].filter(([, latest]) =>
+    latest.entries.some((entry) => entry.field?.state !== "unknown") &&
+    latest.entries.some((entry) => editionFreshness(entry.snapshot.sourceAsOf, asOf) === "stale"))
+    .map(([sourceId]) => sourceId));
+  const currentValues = [];
+  const currentEvidence = [];
   for (const entry of entries) {
     const field = entry.field;
     if (!field || field.state === "unknown") continue;
     if (field.state === "disputed") disputed = true;
     const isCurrentSource = usableSources.has(entry.snapshot.sourceId);
+    const entryEditionFreshness = editionFreshness(entry.snapshot.sourceAsOf, asOf);
     const effectiveFrom = entry.candidate.terms.effectiveFrom?.state === "observed_unconfirmed"
       ? entry.candidate.terms.effectiveFrom.value : null;
     const effectiveTo = entry.candidate.terms.effectiveTo?.state === "observed_unconfirmed"
       ? entry.candidate.terms.effectiveTo.value : null;
-    if (isCurrentSource && (typeof effectiveFrom === "string" || typeof effectiveTo === "string")) {
+    if (isCurrentSource && entryEditionFreshness !== "stale" && (typeof effectiveFrom === "string" || typeof effectiveTo === "string")) {
       const lastCheckedAt = entry.snapshot.lastCheckedAt ?? entry.snapshot.capturedAt;
       const version = { id: entry.snapshot.snapshotRef, effectiveFrom: typeof effectiveFrom === "string" ? effectiveFrom : null,
         effectiveTo: typeof effectiveTo === "string" ? effectiveTo : null, status: "confirmed", value: field.value, field,
@@ -324,18 +347,25 @@ function mergeField(entries, fieldName, asOf) {
         JSON.stringify(candidate.value) === JSON.stringify(version.value));
       if (duplicateIndex < 0) dated.push(version);
       else if (dated[duplicateIndex].capturedAt < version.capturedAt) dated[duplicateIndex] = version;
-    } else if (isCurrentSource) hasUndated = true;
+    } else if (isCurrentSource && entryEditionFreshness !== "stale") hasUndated = true;
     for (const candidate of Array.isArray(field.candidates) ? field.candidates : []) {
       const expanded = CLAUSE_FIELDS.has(fieldName) && Array.isArray(candidate) ? candidate : [candidate];
-      for (const value of expanded) if (typeof value === "string" && !values.includes(value)) values.push(value);
+      for (const value of expanded) {
+        if (typeof value !== "string") continue;
+        if (!values.includes(value)) values.push(value);
+        if (isCurrentSource && entryEditionFreshness !== "stale" && !currentValues.includes(value)) currentValues.push(value);
+      }
     }
     for (const item of Array.isArray(field.evidence) ? field.evidence : []) {
       if (!item || typeof item.quote !== "string") continue;
       if (!evidence.some((existing) => existing.sourceUrl === item.sourceUrl && existing.quote === item.quote)) evidence.push(item);
+      if (isCurrentSource && entryEditionFreshness !== "stale" &&
+          !currentEvidence.some((existing) => existing.sourceUrl === item.sourceUrl && existing.quote === item.quote)) currentEvidence.push(item);
     }
   }
   if (CLAUSE_FIELDS.has(fieldName)) {
-    const currentEntries = entries.filter((entry) => usableSources.has(entry.snapshot.sourceId));
+    const currentEntries = entries.filter((entry) => usableSources.has(entry.snapshot.sourceId) ||
+      staleEditionSources.has(entry.snapshot.sourceId));
     return mergeClauseField(currentEntries, dated, asOf, values, evidence);
   }
   if (fieldName === "amountSchedule" || fieldName === "rewardRate" || fieldName === "coverageLimits") {
@@ -397,11 +427,15 @@ function mergeField(entries, fieldName, asOf) {
     }
     const safeCurrent = current.map(({ sourceId: _sourceId, ...item }) => item);
     const safeCandidates = allCandidates;
+    const sawStaleEdition = entries.some((entry) => entry.field?.state !== "unknown" &&
+      editionFreshness(entry.snapshot.sourceAsOf, asOf) === "stale");
     if (sourceDisputed || hasConflict) {
       return { state: "disputed", value: null, candidates: safeCandidates, evidence: evidence.slice(0, 10), reason: "Currently effective official source schedules overlap or disagree for the same unit, cadence, and source scope." };
     }
     if (safeCurrent.length === 0) {
-      return sawStaleVersion
+      return sawStaleEdition
+        ? { state: "stale", value: null, candidates: safeCandidates, evidence: evidence.slice(0, 10), reason: "The latest issuer guide edition is outside the source-edition freshness window; historical schedules remain candidates only." }
+        : sawStaleVersion
         ? { state: "stale", value: null, candidates: safeCandidates, evidence: evidence.slice(0, 10), reason: "The explicitly effective source schedule is outside the source freshness window." }
         : { state: "unknown", value: null, candidates: safeCandidates, evidence: evidence.slice(0, 10), reason: safeCandidates.length
           ? "Source passages were found, but no explicitly effective schedule covers this date."
@@ -427,14 +461,18 @@ function mergeField(entries, fieldName, asOf) {
     return { state: "unknown", value: null, candidates: values, evidence: evidence.slice(0, 10), reason: "No explicitly effective source version covers this date." };
   }
   if (!hasUndated && dated.length === 0 && values.length > 0) {
-    return { state: "unknown", value: null, candidates: values, evidence: evidence.slice(0, 10),
-      reason: "Source passages remain historical candidates, but no current effective term covers this date." };
+    return staleEditionSources.size > 0
+      ? { state: "stale", value: null, candidates: values, evidence: evidence.slice(0, 10), reason: "The latest issuer guide edition is outside the source-edition freshness window; historical values remain candidates only." }
+      : { state: "unknown", value: null, candidates: values, evidence: evidence.slice(0, 10),
+        reason: "Source passages remain historical candidates, but no current effective term covers this date." };
   }
-  return values.length === 0
-    ? { state: "unknown", value: null, candidates: [], evidence: [], reason: "No exact official-source value was found." }
-    : disputed || values.length > 1
-      ? { state: "disputed", value: null, candidates: values, evidence: evidence.slice(0, 10), reason: "Official source passages conflict; review is required." }
-      : { state: "observed_unconfirmed", value: values[0], candidates: values, evidence: evidence.slice(0, 10), reason: "Official-source candidate only; account-specific eligibility and terms are unverified." };
+  return currentValues.length === 0
+    ? staleEditionSources.size > 0
+      ? { state: "stale", value: null, candidates: values, evidence: evidence.slice(0, 10), reason: "The latest issuer guide edition is outside the source-edition freshness window; historical values remain candidates only." }
+      : { state: "unknown", value: null, candidates: values, evidence: evidence.slice(0, 10), reason: "No current official-source value was found." }
+    : disputed || currentValues.length > 1
+      ? { state: "disputed", value: null, candidates: values, evidence: currentEvidence.slice(0, 10), reason: "Official source passages conflict; review is required." }
+      : { state: "observed_unconfirmed", value: currentValues[0], candidates: values, evidence: currentEvidence.slice(0, 10), reason: "Official-source candidate only; account-specific eligibility and terms are unverified." };
 }
 
 function mergedBenefitTerms(db, product, benefitId, now) {
@@ -490,8 +528,13 @@ function mergedBenefitTerms(db, product, benefitId, now) {
     sources: latestSources.map((snapshot) => ({
       url: snapshot.sourceUrl, snapshotRef: snapshot.snapshotRef, capturedAt: snapshot.capturedAt,
       discoveredFromUrl: snapshot.discoveredFromUrl ?? null,
-      sourceAsOf: snapshot.sourceAsOf, matchedBenefit: matchedSourceIds.has(snapshot.sourceId),
+      sourceAsOf: snapshot.sourceAsOf, mediaType: snapshot.terms.source.mediaType ?? null,
+      sourceAsOfEvidence: (snapshot.terms.source.sourceAsOfEvidence ?? []).map(({ contentSha256: _hash, ...evidence }) => ({
+        ...evidence, snapshotRef: snapshot.snapshotRef,
+      })),
+      matchedBenefit: matchedSourceIds.has(snapshot.sourceId),
       freshness: age(snapshot.lastCheckedAt) >= 0 && age(snapshot.lastCheckedAt) <= 45 ? "fresh" : "stale",
+      editionFreshness: editionFreshness(snapshot.sourceAsOf, now.slice(0, 10)),
     })),
     terms,
     coverage: {
@@ -560,7 +603,7 @@ export function createIssuerBenefitIntelligenceWorker(db, { walletRepository, fe
         const intelligence = extractIssuerBenefitIntelligence({
           sourceText: document.text, sourceUrl: document.finalUrl, issuerId: due.product.issuerId,
           productId: due.product.id, benefits: due.product.benefits, capturedAt: now, contentSha256,
-          discoveredFromUrl: due.discoveredFromUrl,
+          discoveredFromUrl: due.discoveredFromUrl, mediaType: document.mediaType,
         });
         const snapshotId = uuidV5(WORKER_NAMESPACE, source.sourceId + "\u0000" + contentSha256);
         const prior = db.prepare(`SELECT parser_version AS parserVersion, structured_terms_json AS structuredTermsJson
@@ -575,13 +618,13 @@ export function createIssuerBenefitIntelligenceWorker(db, { walletRepository, fe
           db.prepare(`INSERT INTO issuer_benefit_term_snapshots
           (snapshot_id, source_id, issuer_id, product_id, source_url, content_sha256, captured_at,
             source_as_of, parser_version, structured_terms_json)
-          VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(source_id, content_sha256) DO UPDATE SET
             parser_version = excluded.parser_version,
             structured_terms_json = excluded.structured_terms_json
           WHERE issuer_benefit_term_snapshots.parser_version <> excluded.parser_version`)
             .run(snapshotId, source.sourceId, source.issuerId, source.productId, document.finalUrl, contentSha256,
-            now, intelligence.version, structuredTermsJson);
+            now, intelligence.source.sourceAsOf, intelligence.version, structuredTermsJson);
           if (due.catalogSource && !due.discoveredFromUrl && Array.isArray(document.linkedTermCandidates) &&
               document.linkedTermCandidates.length > 0) {
             let knownCount = db.prepare(`SELECT COUNT(*) AS count FROM issuer_benefit_source_state
