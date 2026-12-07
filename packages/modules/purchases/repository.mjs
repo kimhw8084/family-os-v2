@@ -15,7 +15,7 @@ import { insertOutboxEvent } from '../../platform/events/index.mjs';
 import { addCalendarDays, internalActionDate, isDateOnly } from './deadlines.ts';
 import { confirmRefundAllocation, proposeRefundMatches, reconcileRefunds } from './refunds.ts';
 import { planReturnTrip } from './trips.ts';
-import { matchDeliveryItemReference, reconcileCoverage } from './ingestion.ts';
+import { matchLifecycleItemReference, reconcileCoverage } from './ingestion.ts';
 import { summarizeOrderPaymentReconciliation, validatePurchasePaymentAllocation, validateWalletPurchasePayment } from './payment-allocations.ts';
 
 const SCHEMA_VERSION = 1;
@@ -1728,8 +1728,8 @@ async function listMatchedMailboxLifecycleObservations(db, principal, crypto, or
       canonicalEffects: false,
       ...(itemReference ? { itemReference } : {}),
     };
-    if (includeItemMatches && event.eventType?.value === 'delivery') {
-      event.itemMatch = matchDeliveryItemReference(itemReference, orderItems);
+    if (includeItemMatches && ['delivery', 'return'].includes(event.eventType?.value)) {
+      event.itemMatch = matchLifecycleItemReference(itemReference, orderItems);
     }
     observations.push(event);
   }
@@ -2436,7 +2436,7 @@ export async function listPurchaseReturnWorkspace(db, session, crypto) {
       .get(row.item_ref, principal.householdId, principal.householdId, principal.userId);
     const itemObservation = await openPayloadJson(crypto, item.encrypted_observation_json, principal, row.item_ref, 'purchase_item_observation');
     const orderObservation = await openPayloadJson(crypto, item.order_observation_json, principal, item.order_ref, 'purchase_order_observation');
-    const mailboxLifecycle = await listMatchedMailboxLifecycleObservations(db, principal, crypto, item.order_ref, orderObservation);
+    const mailboxLifecycle = await listMatchedMailboxLifecycleObservations(db, principal, crypto, item.order_ref, orderObservation, { includeItemMatches: true });
     const returnDateCandidates = mailboxLifecycle
       .filter((candidate) => candidate.eventType?.value === 'return' && candidate.canonicalEffects === false)
       .flatMap((candidate) => [
@@ -2452,7 +2452,8 @@ export async function listPurchaseReturnWorkspace(db, session, crypto) {
           capturedAt: candidate.capturedAt,
           status: 'unverified',
           sourceCoverage: 'unknown',
-          matchScope: 'exact_order_reference_item_unmatched',
+          matchScope: candidate.itemMatch?.state === 'matched_unverified' && candidate.itemMatch.itemRef === row.item_ref
+            ? 'exact_order_reference_unique_item_asin' : 'exact_order_reference_item_unmatched',
         })))
       .filter((candidate) => selectableEvidenceRefs.has(candidate.evidenceArtifactRef));
     const caseRow = db.prepare(`SELECT c.case_ref, c.state, c.source_evidence_ref, e.version, c.encrypted_details_json

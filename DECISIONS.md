@@ -7,6 +7,14 @@
 - Keep the session HttpOnly and Secure on HTTPS origins. Keep unsafe writes same-origin checked. The callback still requires the current owner session, exact owner-bound state cookie and state parameter, encrypted PKCE verifier, ten-minute expiry, and one-time state consumption before any token exchange.
 - Evidence: `tests/e2e/oauth-cross-site-callback.spec.mjs`, `tests/e2e/auth-boundary.spec.ts`, `tests/platform/auth-session.test.mjs`, `tests/platform/gmail-oauth.test.mjs`, and `evidence/implementation/deployment/r0-oauth-clamav-2026-12-04.md`.
 
+## ADR-022: Return dates require item-bound lifecycle evidence
+
+- Status: accepted for the isolated A1/W1 candidate; not deployed to production.
+- Associate an email return date with an item only after exact order-reference correlation and one explicit ASIN resolves to exactly one order unit. In a message that also contains an order or item listing, require the ASIN on the lifecycle-event line; do not borrow the only ASIN elsewhere in the listing.
+- Keep the dates unverified suggestions with source evidence. The owner decides whether they apply to that item and supplies return-method details. Matching never confirms eligibility, starts a canonical deadline, or performs a merchant action.
+- Reason: a single ASIN in an order with several items does not prove that an order-level event date belongs to that item. The explicit association rule prevents a wrong return clock while retaining useful exact-item evidence.
+- Evidence: `evidence/implementation/amazon-automation-measurement/return-item-as-integration-2026-12-06.md` and `tests/e2e/gmail-import-review.spec.mjs`.
+
 ## ADR-001: One private application with a persistent worker
 
 - Status: accepted as the implementation direction; security qualification remains open.

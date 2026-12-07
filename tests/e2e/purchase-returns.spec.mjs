@@ -682,6 +682,8 @@ test('PR029 / PR071: an email date is a visible suggestion while retailer detail
   await expect(item.getByLabel('Merchant return ID, if shown')).not.toBeVisible();
   const suggestion = item.getByRole('button', { name: /Use completion deadline · 2026-12-04 · Gmail · Synthetic mailbox/ });
   await expect(suggestion).toBeVisible();
+  await expect(suggestion).toContainText('Order matched; item match unconfirmed · source unverified');
+  await expect(suggestion).toHaveAccessibleName(/item match unconfirmed, source unverified/i);
   await page.screenshot({ path: `evidence/screens/pr029-return-summary-${testInfo.project.name}.png`, fullPage: !testInfo.project.name.endsWith('mobile') });
   await activate(suggestion, testInfo.project.name);
   await expect(item.getByRole('button', { name: 'Close retailer details' })).toHaveAttribute('aria-expanded', 'true');

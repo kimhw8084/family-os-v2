@@ -84,6 +84,7 @@ async function seedOwnerPrivatePreview() {
       "Return by: 2026-12-04",
       "Item: Synthetic power cable",
       "Quantity: 1",
+      "ASIN: B087654321",
       "Line total: USD 11.78",
       "Arriving by: 2026-11-30",
       "---------- Forwarded message ---------",
@@ -103,7 +104,7 @@ async function seedOwnerPrivatePreview() {
       "From: returns@amazon.com", "To: household@example.test", "Message-ID: <synthetic-amazon-return-authorization-005@amazon.example>",
       "Subject: Amazon.com return authorized", "Date: Sat, 28 Nov 2026 10:00:00 -0600",
       "MIME-Version: 1.0", "Content-Type: text/plain; charset=utf-8", "", "Amazon.com Return authorized",
-      "Return authorization date: 2026-11-28", "Return by: 2026-12-08", "Order # 123-1234567-1234567",
+      "Return authorization date: 2026-11-28", "Return by: 2026-12-08", "Order # 123-1234567-1234567", "ASIN: B087654321",
     ].join("\r\n"), "utf8").toString("base64url");
     const deliveryOrderRaw = Buffer.from([
       "From: orders@amazon.com", "To: household@example.test", "Message-ID: <synthetic-amazon-delivery-order-006@amazon.example>",
@@ -288,7 +289,7 @@ async function seedAutomaticEventOrderMatch(sourceMessageId = messageId) {
       "Amazon.com order confirmation", "Order # 123-1234567-1234567", "Order Date: 2026-11-25",
       "Order Total: USD 31.78", "Item: Synthetic desk lamp", "Quantity: 2", "Line total: USD 20.00",
       "Delivered on: 2026-11-26", "Return by: 2026-12-04", "Item: Synthetic power cable",
-      "Quantity: 1", "Line total: USD 11.78", "Arriving by: 2026-11-30",
+      "Quantity: 1", "ASIN: B087654321", "Line total: USD 11.78", "Arriving by: 2026-11-30",
     ];
     const raw = Buffer.from(rawLines.join("\r\n"), "utf8");
     const encoded = raw.toString("base64url");
@@ -296,7 +297,7 @@ async function seedAutomaticEventOrderMatch(sourceMessageId = messageId) {
       "From: returns@amazon.com", "To: household@example.test", "Message-ID: <synthetic-amazon-return-authorization-005@amazon.example>",
       "Subject: Amazon.com return authorized", "Date: Sat, 28 Nov 2026 10:00:00 -0600",
       "MIME-Version: 1.0", "Content-Type: text/plain; charset=utf-8", "", "Amazon.com Return authorized",
-      "Return authorization date: 2026-11-28", "Return by: 2026-12-08", "Order # 123-1234567-1234567",
+      "Return authorization date: 2026-11-28", "Return by: 2026-12-08", "Order # 123-1234567-1234567", "ASIN: B087654321",
     ].join("\r\n"), "utf8");
     const returnAuthorizationEncoded = returnAuthorizationRaw.toString("base64url");
     const lampDeliveryRaw = Buffer.from([
@@ -848,15 +849,21 @@ test("T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR
   await expect(page.getByText("Possible exact reference match", { exact: false })).toHaveCount(0);
   await activateControl(page, confirmOrder, testInfo.project.name);
   await expect(page.locator('.form-message[role="status"]')).toContainText("Saved privately. Family OS did not contact the merchant.");
-  const returnDecision = importedUnits.nth(0).getByRole("button", { name: "Mark return", exact: true });
+  const returnDecision = importedUnits.nth(2).getByRole("button", { name: "Mark return", exact: true });
   const returnDecisionResponse = page.waitForResponse((response) => response.url().includes("/api/v1/purchases/items/") && response.url().endsWith("/decision") && response.request().method() === "POST");
   await activateControl(page, returnDecision, testInfo.project.name);
   expect((await returnDecisionResponse).status()).toBe(200);
   await page.goto("/returns");
-  const suggestedReturn = page.locator(".import-card").filter({ hasText: "Synthetic desk lamp" });
-  await expect(suggestedReturn).toContainText("Order matched; item match unconfirmed");
-  await activateControl(page, suggestedReturn.getByRole("button", { name: /Use authorization.*2026-11-28.*Gmail/ }), testInfo.project.name);
-  await activateControl(page, suggestedReturn.getByRole("button", { name: /Use completion deadline.*2026-12-08.*Gmail/ }), testInfo.project.name);
+  const suggestedReturn = page.locator(".import-card").filter({ hasText: "Synthetic power cable" });
+  await expect(suggestedReturn).toContainText("Exact order + item ASIN match · source unverified");
+  const authorizationSuggestion = suggestedReturn.getByRole("button", { name: /Use authorization.*2026-11-28.*Gmail/ });
+  const deadlineSuggestion = suggestedReturn.getByRole("button", { name: /Use completion deadline.*2026-12-08.*Gmail/ });
+  await expect(authorizationSuggestion).toHaveAccessibleName(/exact item ASIN match, source unverified/i);
+  await expect(deadlineSuggestion).toHaveAccessibleName(/exact item ASIN match, source unverified/i);
+  await suggestedReturn.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `evidence/screens/return-date-exact-asin-${testInfo.project.name}.png`, fullPage: false });
+  await activateControl(page, authorizationSuggestion, testInfo.project.name);
+  await activateControl(page, deadlineSuggestion, testInfo.project.name);
   await expect(suggestedReturn.getByLabel("Return authorization date")).toHaveValue("2026-11-28");
   await expect(suggestedReturn.getByLabel("Evidence for authorization date")).not.toHaveValue("");
   await expect(suggestedReturn.getByLabel("Return completion deadline")).toHaveValue("2026-12-08");

@@ -154,7 +154,7 @@ export type DeliveryItemMatch =
   | { state: "unmatched"; itemRef: null; matchBasis: null; sourceCoverage: "unknown"; reason: string };
 
 /** Suggests an item link only when one order unit shares the source's explicit ASIN. */
-export function matchDeliveryItemReference(reference: DeliveryItemReference | null | undefined, items: DeliveryItemIdentity[]): DeliveryItemMatch {
+export function matchLifecycleItemReference(reference: DeliveryItemReference | null | undefined, items: DeliveryItemIdentity[]): DeliveryItemMatch {
   if (!Array.isArray(items) || items.length > 50_000 || items.some((item) => !item || typeof item.itemRef !== "string" || !item.itemRef)) {
     throw new TypeError("Order item identities must be a bounded list of identified units");
   }
@@ -167,7 +167,7 @@ export function matchDeliveryItemReference(reference: DeliveryItemReference | nu
   if (matches.length === 1) {
     return {
       state: "matched_unverified", itemRef: matches[0].itemRef, matchBasis: "explicit_asin", sourceCoverage: "unknown",
-      reason: "One order unit has the same explicit ASIN; delivery date and source remain unverified.",
+      reason: "One order unit has the same explicit ASIN; lifecycle date and source remain unverified.",
     };
   }
   if (matches.length > 1) {

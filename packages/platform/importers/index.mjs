@@ -1040,7 +1040,7 @@ function amazonOrderCandidate(context, subject, body, bodyLines) {
   };
 }
 
-const AMAZON_EVENT_ADAPTER_VERSION = "1.0.3";
+const AMAZON_EVENT_ADAPTER_VERSION = "1.0.4";
 
 /**
  * Extract a deliberately narrow, unverified observation from an authorized
@@ -1091,26 +1091,43 @@ function amazonEventCandidate(context, subject, body, bodyLines) {
     ? value("order_reference", reference.value, "amazon_email_order_reference")
     : unknown("order_reference", reference.ambiguous ? "multiple_order_references" : "explicit_order_reference_not_found");
   const asinLabels = bodyLines.flatMap((line, index) => {
-    const match = /^\s*asin\s*[:：]\s*(.*?)\s*$/i.exec(line);
-    return match ? [{ raw: match[1], line: index + 1 }] : [];
+    return [...line.matchAll(/\basin\s*[:：]\s*([^\s;,]+)/gi)]
+      .map((match) => ({ raw: match[1], line: index + 1 }));
   });
-  const normalizedAsins = asinLabels.map(({ raw }) => raw.trim().toUpperCase());
+  const lifecycleAsinLine = eventType === "delivery"
+    ? /\b(?:delivered\s+on|delivery\s+date)\b.*\basin\s*[:：]/i
+    : eventType === "return"
+      ? /\b(?:return\s+(?:authorization(?:\s+date)?|authorized\s+on|approved\s+on|started\s+on|requested\s+on|received\s+on|shipped\s+on|(?:completion\s+)?deadline|by))\b.*\basin\s*[:：]/i
+      : null;
+  const explicitlyEventBoundAsins = lifecycleAsinLine
+    ? asinLabels.filter(({ line }) => lifecycleAsinLine.test(bodyLines[line - 1] ?? ""))
+    : [];
+  const hasOrderItemContext = matchedTypes.includes("order_confirmation") || bodyLines.some((line) =>
+    /^\s*(?:item(?:\s+name)?|product(?:\s+name)?|qty|quantity|line\s+total|item\s+subtotal)\s*[:：]/i.test(line));
+  // An ASIN somewhere in a multi-item order email does not identify which of
+  // its lifecycle dates belongs to that item. Require same-line event binding
+  // when the message also contains an order or item listing; a lifecycle-only
+  // message with one explicit ASIN remains a useful unverified candidate.
+  const eventBoundAsins = explicitlyEventBoundAsins.length > 0
+    ? explicitlyEventBoundAsins
+    : hasOrderItemContext ? [] : asinLabels;
+  const normalizedAsins = eventBoundAsins.map(({ raw }) => raw.trim().toUpperCase());
   const distinctAsins = [...new Set(normalizedAsins)];
   const invalidAsin = normalizedAsins.some((asin) => !/^[A-Z0-9]{10}$/.test(asin));
-  const eventItemReference = asinLabels.length === 0 || invalidAsin || distinctAsins.length !== 1
+  const eventItemReference = eventBoundAsins.length === 0 || invalidAsin || distinctAsins.length !== 1
     ? {
       kind: "asin",
       value: null,
       status: "unknown",
-      reason: asinLabels.length === 0 ? "explicit_item_asin_not_found"
+      reason: eventBoundAsins.length === 0 ? asinLabels.length === 0 ? "explicit_item_asin_not_found" : "event_asin_not_explicitly_associated"
         : invalidAsin ? "explicit_item_asin_invalid" : "multiple_item_asins",
-      provenance: locatorSource(context, { field: "item_reference_asin", template: "amazon-message-event-v1", observedCount: asinLabels.length }, "amazon_email_explicit_event_item_asin"),
+      provenance: locatorSource(context, { field: "item_reference_asin", template: "amazon-message-event-v1", observedCount: eventBoundAsins.length || asinLabels.length }, "amazon_email_explicit_event_item_asin"),
     }
     : {
       kind: "asin",
       value: distinctAsins[0],
       status: "unverified",
-      provenance: locatorSource(context, { field: "item_reference_asin", template: "amazon-message-event-v1", bodyLine: asinLabels[0].line, observedCount: asinLabels.length }, "amazon_email_explicit_event_item_asin"),
+      provenance: locatorSource(context, { field: "item_reference_asin", template: "amazon-message-event-v1", bodyLine: eventBoundAsins[0].line, observedCount: eventBoundAsins.length }, "amazon_email_explicit_event_item_asin"),
     };
   const labeledReturnDate = (field, pattern, extraction) => {
     if (!classifiedTypes.includes("return")) return unknown(field, "not_a_return_event", { field, template: "amazon-return-date-v1" });
@@ -1187,7 +1204,7 @@ function amazonEventCandidate(context, subject, body, bodyLines) {
       : unknown("event_type", "multiple_event_types_in_one_message"),
     matchedEventTypes: matchedTypes,
     orderReference,
-    ...(eventType === "delivery" ? { itemReference: eventItemReference } : {}),
+    ...(eventType === "delivery" || eventType === "return" ? { itemReference: eventItemReference } : {}),
     eventDate,
     returnAuthorizedOn,
     returnCompletionDeadline,

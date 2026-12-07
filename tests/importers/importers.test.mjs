@@ -673,6 +673,23 @@ test("PR029: delivery item references require one explicit, valid ASIN and remai
   ].join("\r\n"));
   assert.equal(urlOnly.observations[0].amazonEventCandidate.itemReference.value, null,
     "ASIN-like URL text is never an item reference");
+
+  const orderListing = await parseEml({ bytes: bytes([
+    "From: spoofed@amazon.com", "Subject: Amazon.com order confirmation", "Content-Type: text/plain; charset=utf-8", "",
+    "Amazon.com order confirmation", "Order # 123-1234567-1234567", "Item: Synthetic cable", "ASIN: B012345678",
+    "Delivered on: 2026-11-26",
+  ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
+  const orderListingEvent = orderListing.observations[0].amazonEventCandidate;
+  assert.equal(orderListingEvent.eventType.value, "delivery");
+  assert.equal(orderListingEvent.itemReference.value, null,
+    "an order-level delivery date cannot inherit the only ASIN from a separate item-list line");
+  assert.equal(orderListingEvent.itemReference.reason, "event_asin_not_explicitly_associated");
+
+  const eventBound = await parseDelivery([
+    "Amazon.com", "Delivered on: 2026-11-26 ASIN: B012345678", "Order # 123-1234567-1234567",
+  ].join("\r\n"));
+  assert.equal(eventBound.observations[0].amazonEventCandidate.itemReference.value, "B012345678",
+    "same-line event-to-ASIN evidence can identify one unverified item candidate");
 });
 
 test("T-PR027 / T-PR004-AMAZON-EVENTS-01: authorized order, shipment, exception, delivery and cancellation observations remain sourced and unverified", async () => {
@@ -693,7 +710,7 @@ test("T-PR027 / T-PR004-AMAZON-EVENTS-01: authorized order, shipment, exception,
     ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
     const event = preview.observations[0].amazonEventCandidate;
     assert.equal(event.kind, "amazon_message_event_candidate", expectedType);
-    assert.equal(event.adapterVersion, "1.0.3", expectedType);
+    assert.equal(event.adapterVersion, "1.0.4", expectedType);
     assert.equal(event.state, "owner_review_required", expectedType);
     assert.equal(event.sourceTrust, "unverified", "sender header never authenticates the message");
     assert.equal(event.coverageStatus, "unknown");
@@ -719,13 +736,16 @@ test("T-PR027 / T-PR004-AMAZON-EVENTS-01: authorized order, shipment, exception,
   const authorizedReturn = await parseEml({ bytes: bytes([
     "From: spoofed@amazon.com", "Subject: Amazon.com return authorized", "Content-Type: text/plain; charset=utf-8", "",
     "Amazon.com Return authorized", "Return authorization date: 2026-11-25", "Return by: 12/10/2026",
-    "Order # 123-1234567-1234567",
+    "Order # 123-1234567-1234567", "ASIN: B012345678",
   ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
   const authorizationCandidate = authorizedReturn.observations[0].amazonEventCandidate;
   assert.equal(authorizationCandidate.returnAuthorizedOn.value, "2026-11-25");
   assert.equal(authorizationCandidate.returnCompletionDeadline.value, "2026-12-10");
   assert.equal(authorizationCandidate.returnAuthorizedOn.status, "unverified");
   assert.equal(authorizationCandidate.returnCompletionDeadline.status, "unverified");
+  assert.equal(authorizationCandidate.itemReference.value, "B012345678");
+  assert.equal(authorizationCandidate.itemReference.status, "unverified");
+  assert.equal(authorizationCandidate.canonicalEffects.value, false);
   assert.equal(authorizationCandidate.eventDate.value, null, "the authorization date is not conflated with the lifecycle event date");
 
   const duplicateReturnDeadlines = await parseEml({ bytes: bytes([

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import styles from "./purchase-returns.module.css";
 
 type Evidence = { artifactId: string; mimeType: string; scanStatus: string; retentionState: string };
-type ReturnDateCandidate = { kind: "authorization" | "completion_deadline"; date: string; source: string; accountLabel: string | null; evidenceArtifactRef: string; capturedAt: string; status: "unverified"; sourceCoverage: "unknown"; matchScope: "exact_order_reference_item_unmatched" };
+type ReturnDateCandidate = { kind: "authorization" | "completion_deadline"; date: string; source: string; accountLabel: string | null; evidenceArtifactRef: string; capturedAt: string; status: "unverified"; sourceCoverage: "unknown"; matchScope: "exact_order_reference_item_unmatched" | "exact_order_reference_unique_item_asin" };
 type Method = { methodId: string; name: string; terms: string | null; kind: string; network: string | null; feeMinor: number | null; feeCurrency: string; packageRequired: boolean | null; labelRequired: boolean | null; provenance: { status: string; sourceKind: string } };
 type ReturnPackage = { packageRef: string; version: number; state: string; details: { trackingNumber: string | null; trackingHistory: Array<{ trackingNumber: string; active: boolean }>; labelArtifactRef: string | null; labelValidUntil?: string | null; receiptArtifactRefs: string[]; carrierAcceptance: { status: string; reason: string } } };
 type ReturnCase = { caseRef: string; version: number; state: string; details: { merchantReturnId: string | null; returnDates?: { authorizedOn: { date: string; evidenceArtifactRef: string; evidenceStatus: string; sourceFactStatus: string; datePrecision: string; timezone: string | null } | null; completionDeadline: { date: string; evidenceArtifactRef: string; evidenceStatus: string; sourceFactStatus: string; datePrecision: string; timezone: string | null } | null }; methods: Method[]; selectedMethodId: string | null; selection: { confirmedByOwner: boolean } | null }; packages: ReturnPackage[] };
@@ -166,14 +166,14 @@ export function PurchaseReturns() {
             {typeof ownerDecision?.reason === "string" && ownerDecision.reason.trim().length > 0 && <p className={styles.decisionNote}><span>Decision note</span>{ownerDecision.reason}</p>}
             {!returnCase && <>
               {intent.returnDateCandidates.length > 0 && <section className={styles.dateSuggestions} aria-label="Possible dates from authorized email">
-                <div className={styles.dateSuggestionHeading}><strong>Dates from email</strong><span>Order matched; item match unconfirmed</span></div>
-                <div className={styles.dateSuggestionList}>{intent.returnDateCandidates.map((candidate, index) => <button key={`${candidate.kind}-${candidate.evidenceArtifactRef}-${index}`} className={styles.dateSuggestion} type="button" aria-label={`Use ${candidate.kind === "authorization" ? "authorization date" : "completion deadline"} · ${candidate.date} · ${candidate.source === "gmail" ? "Gmail" : "Outlook"}${candidate.accountLabel ? ` · ${candidate.accountLabel}` : ""}`} onClick={() => {
+                <div className={styles.dateSuggestionHeading}><strong>Dates from email</strong></div>
+                <div className={styles.dateSuggestionList}>{intent.returnDateCandidates.map((candidate, index) => <button key={`${candidate.kind}-${candidate.evidenceArtifactRef}-${index}`} className={styles.dateSuggestion} type="button" aria-label={`Use ${candidate.kind === "authorization" ? "authorization date" : "completion deadline"} · ${candidate.date} · ${candidate.source === "gmail" ? "Gmail" : "Outlook"}${candidate.accountLabel ? ` · ${candidate.accountLabel}` : ""} · ${candidate.matchScope === "exact_order_reference_unique_item_asin" ? "exact item ASIN match, source unverified" : "item match unconfirmed, source unverified"}`} onClick={() => {
                   setDateCandidate(candidate);
                   setExpandedDetails((state) => ({ ...state, [intent.intentRef]: true }));
                 }}>
                   <span>{candidate.kind === "authorization" ? "Authorization" : "Return deadline"}</span>
                   <time dateTime={candidate.date}>{candidate.date}</time>
-                  <small>{candidate.source === "gmail" ? "Gmail" : "Outlook"} · unverified</small>
+                  <small>{candidate.source === "gmail" ? "Gmail" : "Outlook"} · {candidate.matchScope === "exact_order_reference_unique_item_asin" ? "Exact order + item ASIN match · source unverified" : "Order matched; item match unconfirmed · source unverified"}</small>
                 </button>)}</div>
               </section>}
               <button className={styles.detailToggle} type="button" aria-expanded={detailsExpanded} aria-controls={`return-details-${intent.intentRef}`} onClick={() => setExpandedDetails((state) => ({ ...state, [intent.intentRef]: !detailsExpanded }))}>
