@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import { ConflictError, NotFoundError, resolvePrincipal } from '../../packages/platform/authz/index.mjs';
 import { createHousehold } from '../../packages/platform/household/index.mjs';
 import { bindSessionHousehold } from '../../packages/platform/auth/session.mjs';
 import { createArtifactMetadata, createImportBatch } from '../../packages/platform/sources/index.mjs';
 import { fixture, NOW } from '../platform/helpers.mjs';
-import { createPurchaseRepository } from '../../packages/modules/purchases/repository.mjs';
-import { normalizeAmazonGmailCandidate, parseEml } from '../../packages/platform/importers/index.mjs';
+import { createPurchaseRepository, qualifiesForAutomaticAmazonOrderObservation } from '../../packages/modules/purchases/repository.mjs';
+import { normalizeAmazonGmailCandidate, normalizeAmazonMicrosoftGraphCandidate, parseEml } from '../../packages/platform/importers/index.mjs';
 import { createKeyResolver, createPayloadCryptor, destroyKeyResolver, parseEnvelope } from '../../packages/platform/crypto/index.mjs';
 import { listPurchaseRefunds, reportRefundObservationHttp } from '../../apps/web/lib/purchase-refund-http.ts';
 import { listPurchaseImportReviewRefs } from '../../packages/modules/purchases/review-queue.mjs';
@@ -78,23 +79,25 @@ function markSyntheticScanClean(db, principal, artifactId) {
   markSyntheticScanStatus(db, principal, artifactId, 'clean');
 }
 
-function sourceAndRepository(db, principal, contentSha256 = SOURCE_HASH, fake = testOnlyPayloadCryptor()) {
+function sourceAndRepository(db, principal, contentSha256 = SOURCE_HASH, fake = testOnlyPayloadCryptor(), {
+  mimeType = 'text/csv', byteSize = 151, parserId = 'synthetic.amazon_csv', parserVersion = 'test-1',
+} = {}) {
   const batch = createImportBatch(db, principal, {
     idempotencyKey: `orders-${randomUUID()}`,
     contentSha256,
-    inputMime: 'text/csv',
-    inputSizeBytes: 151,
-    parserId: 'synthetic.amazon_csv',
-    parserVersion: 'test-1',
+    inputMime: mimeType,
+    inputSizeBytes: byteSize,
+    parserId,
+    parserVersion,
     now: NOW,
   });
   const blobRef = `blob:${randomUUID()}`;
   const artifact = createArtifactMetadata(db, principal, {
     importBatchId: batch.importBatchId,
     contentSha256,
-    sniffedMimeType: 'text/csv',
-    declaredMimeType: 'text/csv',
-    byteSize: 151,
+    sniffedMimeType: mimeType,
+    declaredMimeType: mimeType,
+    byteSize,
     receivedAt: NOW,
     capturedAt: NOW,
     encryptedBlobRef: blobRef,
@@ -104,7 +107,7 @@ function sourceAndRepository(db, principal, contentSha256 = SOURCE_HASH, fake = 
     (blob_ref, artifact_id, household_id, owner_id, idempotency_key, byte_size, file_name, storage_state, stored_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, 'present', ?)`)
     .run(blobRef, artifact.artifactId, principal.householdId, principal.userId,
-      `fixture-${artifact.artifactId}`, 151, `blob-${randomUUID()}.json`, NOW);
+      `fixture-${artifact.artifactId}`, byteSize, `blob-${randomUUID()}.json`, NOW);
   markSyntheticScanClean(db, principal, artifact.artifactId);
   return { batch, artifact, fake, repository: createPurchaseRepository(db, fake.cryptor) };
 }
@@ -1121,6 +1124,114 @@ test('T-PR-AUTO-OBS-PERSIST-PRICE-01: exact item prices persist without inventin
     });
     assert.equal(kept.decisionState, 'keep');
     assert.deepEqual(repository.returnIntents(owner, items[0].itemRef), []);
+  } finally {
+    f.close();
+  }
+});
+
+test('A1/W1 — independent Amazon order fixtures persist and replay without creating duplicate orders', async (t) => {
+  const challenge = JSON.parse(readFileSync(new URL('../fixtures/amazon-automation-evaluation.json', import.meta.url), 'utf8'));
+  const orderCases = challenge.cases.filter((row) => row.workflow === 'order');
+  assert.equal(orderCases.length, 7);
+  const f = fixture();
+  const fake = testOnlyPayloadCryptor();
+  const persisted = [];
+  const rejectedIds = [];
+  let sourceReplaySuppressions = 0;
+  try {
+    const owner = f.principal(OWNER.userId);
+    for (const [index, row] of orderCases.entries()) {
+      const bytes = Buffer.from(row.eml, 'utf8');
+      const contentSha256 = createHash('sha256').update(bytes).digest('hex');
+      const sourceId = `synthetic-owner:amazon-order-fixture:${row.id}`;
+      const { batch, artifact, repository } = sourceAndRepository(f.db, owner, contentSha256, fake, {
+        mimeType: 'message/rfc822', byteSize: bytes.byteLength, parserId: 'synthetic.amazon_email',
+      });
+      const preview = await parseEml({ bytes, source: { sourceId, evidenceId: `synthetic-message-${index + 1}`, capturedAt: NOW } },
+        { authorizedSource: 'owner-authorized-gmail-readonly' });
+      let normalized;
+      try {
+        normalized = normalizeAmazonGmailCandidate(preview, {
+          sourceId, evidenceId: artifact.artifactId, contentSha256, capturedAt: NOW,
+        });
+      } catch (error) {
+        if (error?.code !== 'mailbox_candidate_unsupported') throw error;
+        rejectedIds.push(row.id);
+        continue;
+      }
+      const automaticSourceKind = 'gmail_amazon_order_confirmation_v1';
+      const input = {
+        importBatchId: batch.importBatchId,
+        sourceArtifactId: artifact.artifactId,
+        normalizedObservations: normalized.normalizedObservations,
+        orders: normalized.orders,
+        automaticSourceKind,
+        now: NOW,
+      };
+      const eligible = qualifiesForAutomaticAmazonOrderObservation({
+        automaticSourceKind, normalizedObservations: input.normalizedObservations, orders: input.orders,
+        sourceArtifactId: artifact.artifactId, sourceSha256: contentSha256,
+      });
+      if (!eligible) {
+        rejectedIds.push(row.id);
+        continue;
+      }
+
+      const first = await repository.createImportReview(owner, input, { assertSourceAuthorization() {} });
+      assert.equal(first.duplicate, false, `${row.id} creates its first exact sourced review`);
+      assert.equal(first.automaticallyObservedOrderCount, 1, `${row.id} is stored as an unverified automatic observation`);
+      const replay = await repository.createImportReview(owner, input, { assertSourceAuthorization() {} });
+      assert.equal(replay.duplicate, true, `${row.id} is idempotent on the same-source replay`);
+      sourceReplaySuppressions += 1;
+      persisted.push({ row, bytes, reviewRef: first.reviewRef });
+    }
+
+    assert.equal(persisted.length, 4, 'current strict adapter accepts four of the seven independent order messages');
+    assert.deepEqual(rejectedIds.sort(), [
+      'ambiguous-order-conflict', 'sparse-order-confirmation-missing-facts', 'unrecognized-order-template',
+    ], 'conflicting, sparse, and unsupported order cases remain unpersisted exceptions');
+    assert.equal(sourceReplaySuppressions, 4);
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS count FROM purchase_orders WHERE household_id = ? AND owner_id = ?')
+      .get(f.principal(OWNER.userId).householdId, OWNER.userId).count, 4, 'same-source retries create no duplicate orders');
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS count FROM purchase_order_items WHERE household_id = ? AND owner_id = ?')
+      .get(f.principal(OWNER.userId).householdId, OWNER.userId).count, 8, 'all eight explicitly identified fixture units are recorded');
+
+    const source = persisted[0];
+    const alternateBytes = Buffer.from(source.bytes.toString('utf8').replace(
+      'Subject: Amazon.com order confirmation',
+      'Subject: Amazon.com order confirmation\r\nMessage-ID: <independent-outlook-copy@example.test>',
+    ), 'utf8');
+    const alternateSha256 = createHash('sha256').update(alternateBytes).digest('hex');
+    const alternateSourceId = 'synthetic-owner:amazon-outlook-copy';
+    const { batch, artifact, repository } = sourceAndRepository(f.db, f.principal(OWNER.userId), alternateSha256, fake, {
+      mimeType: 'message/rfc822', byteSize: alternateBytes.byteLength, parserId: 'synthetic.amazon_email',
+    });
+    const preview = await parseEml({ bytes: alternateBytes,
+      source: { sourceId: alternateSourceId, evidenceId: 'synthetic-outlook-copy', capturedAt: NOW } },
+    { authorizedSource: 'owner-authorized-microsoft-graph-readonly' });
+    const normalized = normalizeAmazonMicrosoftGraphCandidate(preview, {
+      sourceId: alternateSourceId, evidenceId: artifact.artifactId, contentSha256: alternateSha256, capturedAt: NOW,
+    });
+    const crossSource = await repository.createImportReview(f.principal(OWNER.userId), {
+      importBatchId: batch.importBatchId,
+      sourceArtifactId: artifact.artifactId,
+      normalizedObservations: normalized.normalizedObservations,
+      orders: normalized.orders,
+      automaticSourceKind: 'outlook_microsoft_graph_order_confirmation_v1',
+      now: NOW,
+    }, { assertSourceAuthorization() {} });
+    assert.equal(crossSource.duplicate, true, 'an exact second-provider copy links to the existing order');
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS count FROM purchase_orders WHERE household_id = ? AND owner_id = ?')
+      .get(f.principal(OWNER.userId).householdId, OWNER.userId).count, 4, 'cross-provider exact match adds no order row');
+    const [linkedOrder] = await repository.listOrders(f.principal(OWNER.userId), source.reviewRef);
+    assert.equal(linkedOrder.sourceCount, 2, 'both independent source artifacts remain linked for provenance');
+
+    t.diagnostic(JSON.stringify({
+      dataClass: 'synthetic', orderFixtures: orderCases.length, automaticallyPersisted: persisted.length,
+      heldForReview: rejectedIds.length, heldIds: rejectedIds.sort(), sameSourceReplayAttempts: sourceReplaySuppressions,
+      sameSourceReplayDuplicates: sourceReplaySuppressions, crossProviderExactDuplicates: 1,
+      duplicateOrderRowsCreated: 0,
+    }));
   } finally {
     f.close();
   }
