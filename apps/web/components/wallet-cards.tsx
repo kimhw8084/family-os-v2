@@ -205,13 +205,30 @@ export function WalletCards() {
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error === "version_conflict" ? "This card was already submitted. Refresh the wallet." : "The private wallet record could not be saved.");
+      let catalogDraftSummary = "";
+      if (input.selectedProduct) {
+        try {
+          const draftResponse = await fetch("/api/v1/wallet/benefits/catalog-drafts", {
+            method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ accountRef: recordRef }),
+          });
+          const draftBody = await draftResponse.json();
+          if (!draftResponse.ok) throw new Error("catalog_drafts_unavailable");
+          catalogDraftSummary = draftBody.createdCount > 0
+            ? ` ${draftBody.createdCount} benefit review draft${draftBody.createdCount === 1 ? "" : "s"} prepared; terms and applicability remain unknown.`
+            : draftBody.alreadyPreparedCount > 0
+              ? " Benefit review drafts already prepared; terms and applicability remain unknown."
+              : " No benefit outlines are available in this catalog snapshot.";
+        } catch {
+          catalogDraftSummary = " Public benefit drafts were not prepared; retry from Benefits.";
+        }
+      }
       input.formElement?.reset();
       setSelectedCatalogProduct(null);
       await refresh();
       setMessage(source
-        ? "Held card confirmed from the exact issuer account name. Public fee and benefit hints are estimates; issuer eligibility and the accepted welcome offer remain unknown."
+        ? `Held card confirmed from an exact issuer-name match.${catalogDraftSummary}`
         : input.selectedProduct
-          ? "Card saved. Product and annual-fee hints came from a public snapshot; account eligibility and the accepted welcome offer remain unknown."
+          ? `Card saved from the pinned product catalog.${catalogDraftSummary}`
           : "Card saved privately as an owner assertion. Issuer eligibility and bonus progress remain unknown until supported by source evidence.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "The private wallet record could not be saved."); }
     finally { setSaving(false); }

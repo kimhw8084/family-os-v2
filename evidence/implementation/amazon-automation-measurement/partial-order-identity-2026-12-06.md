@@ -25,3 +25,5 @@ Order date and order total/currency may be unknown. A present order total still 
 The benchmark cannot estimate live Amazon/template coverage, source authorization, mailbox completeness, real extraction precision, true deadline coverage, refund reconciliation accuracy, exception frequency, or owner time saved. Those require an authorized real mailbox and observation; all production services and R0 records remain unchanged.
 
 Full deterministic fixture output: `fixture-results-2026-12-06-partial-order-v6.json`.
+
+This report preserves the original **80/200 (40%)** parser result. Re-running the same fixture against the current order adapter 1.2.5 yields **84/200 (42%)**, including **14/50** fields for the no-price example and **20/50** for the priced-lines example. The current-code output is `fixture-results-2026-12-06-partial-order-v6-current-code.json`; order eligibility remains **4/7**, and no household source coverage is established.

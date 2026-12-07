@@ -44,15 +44,20 @@ test("W1-CATALOG-05: owner finds a card, reviews its public outline, and persist
   await page.screenshot({ path: `evidence/screens/wallet-card-entry-form-${testInfo.project.name}.png` });
   await lastFourInput.fill(lastFour);
   await activateControl(page, page.getByRole("button", { name: "Save held card" }), testInfo.project.name);
-  await expect(page.getByRole("status")).toContainText("account eligibility and the accepted welcome offer remain unknown");
+  await expect(page.getByRole("status")).toContainText("Card saved from the pinned product catalog. 4 benefit review drafts prepared; terms and applicability remain unknown.");
   const recordsResponse = await request.get("/api/v1/wallet/records?recordType=card_account&limit=200");
   expect(recordsResponse.status()).toBe(200);
-  const records = (await recordsResponse.json()).records as Array<{ data: Record<string, unknown> }>;
+  const records = (await recordsResponse.json()).records as Array<{ recordRef: string; data: Record<string, unknown> }>;
   const saved = records.find((record) => record.data.lastFour === lastFour);
   expect(saved?.data.catalogProductId).toBe("us-chase-sapphire-preferred");
   expect(saved?.data.catalogSnapshotVersion).toBe("opencard-db@0.4.2");
   expect(saved?.data.annualFee).toMatchObject({ status: "estimated", value: { minor: 9500, currency: "USD" } });
   expect((saved?.data.catalogBenefitOutlines as unknown[]).length).toBe(4);
+  const benefitWorkspace = await (await request.get("/api/v1/wallet/benefits?limit=100")).json();
+  const preparedDrafts = benefitWorkspace.benefits.filter((item: { rule: { accountId: string; catalogHint?: { productId: string; applicability: string }; status: string; ownerConfirmedTerms: boolean } }) => item.rule.accountId === saved?.recordRef);
+  expect(preparedDrafts).toHaveLength(4);
+  expect(preparedDrafts.every((item: { rule: { catalogHint?: { productId: string; applicability: string }; status: string; ownerConfirmedTerms: boolean } }) =>
+    item.rule.catalogHint?.productId === "us-chase-sapphire-preferred" && item.rule.catalogHint.applicability === "unknown" && item.rule.status === "unknown" && item.rule.ownerConfirmedTerms === false)).toBe(true);
   const savedCard = page.locator(".wallet-card-row").filter({ hasText: lastFour });
   await savedCard.locator(".wallet-card-catalog-outline > summary").click();
   await expect(savedCard.getByText("insurance · Issuer source").first()).toBeVisible();
@@ -90,7 +95,7 @@ test("W1-CATALOG-07: withheld official and citation URLs remain visible and cann
   const lastFour = String(1000 + Math.floor(Math.random() * 9000));
   await page.getByLabel("Last four digits (optional)").fill(lastFour);
   await activateControl(page, page.getByRole("button", { name: "Save held card" }), testInfo.project.name);
-  await expect(page.getByRole("status")).toContainText("Card saved.");
+  await expect(page.getByRole("status")).toContainText("Card saved from the pinned product catalog.");
   const recordsResponse = await request.get("/api/v1/wallet/records?recordType=card_account&limit=200");
   expect(recordsResponse.status()).toBe(200);
   const saved = (await recordsResponse.json()).records.find((item: { data: Record<string, unknown> }) => item.data.lastFour === lastFour);
@@ -165,7 +170,7 @@ test("W1-DISCOVERY-01: exact issuer account names prefill one held card while am
     await confirm.focus();
     await confirm.press("Enter");
   } else await activateControl(page, confirm, testInfo.project.name);
-  await expect(page.getByRole("status")).toContainText("Held card confirmed from the exact issuer account name");
+  await expect(page.getByRole("status")).toContainText("Held card confirmed from an exact issuer-name match.");
   const recordsResponse = await request.get("/api/v1/wallet/records?recordType=card_account&limit=200");
   expect(recordsResponse.status()).toBe(200);
   const records = (await recordsResponse.json()).records as Array<{ data: Record<string, unknown> }>;
