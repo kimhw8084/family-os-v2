@@ -48,11 +48,13 @@ function groupLifecycleObservations(observations: LifecycleObservation[]): Lifec
 type Order = { orderRef: string; version: number; reviewState: string; automaticSourceKind?: string | null; automaticSourceObservedAt?: string | null; ownerConfirmationRequired?: boolean; observation: Record<string, unknown>; sourceCount?: number; sourceEvidence?: { artifactId: string; matchState: string; capturedAt: string }[]; lifecycleObservations?: LifecycleObservation[]; items: Item[]; itemLoaded: boolean; itemHasMore: boolean; itemCursor: string | null };
 type ReviewDetail = { review: ReviewSummary & { version: number }; orders: Order[]; hasMore: boolean; nextCursor: string | null };
 type Page = { hasMore: boolean; nextCursor: string | null };
-type PaymentCandidate = { ledgerEntryRef: string; accountRef: string; accountLabel: string; memberId: string; memberName: string; cardholderRole: string; cardholderEvidenceRef: string; amountMinor: number; currency: string; date: string | null };
+type PaymentCandidate = { ledgerEntryRef: string; accountRef: string; accountLabel: string; lastFour: string | null; memberId: string; memberName: string; cardholderRole: string; cardholderEvidenceRef: string; amountMinor: number; currency: string; date: string | null };
 type PaymentAllocation = { id: string; orderRef: string; ledgerEntryRef: string; accountRef: string; memberId: string; cardholderRole: string; cardholderEvidenceRef: string; amountMinor: number; currency: string; sourceEvidenceRef: string; sourceEvidenceCurrent: boolean; status: string; recordedAt: string; revision: number };
 type PaymentWorkspace = {
   orderRef: string; version: number; reviewState: string; orderTotalMinor: number | null; orderCurrency: string | null;
+  orderDate: Fact<string> | null; paymentReference: Fact<string> | null;
   totalFactStatus: string; currencyFactStatus: string; sourceCoverage: string; liveSource: string;
+  paymentSuggestion: { state: "unique_exact_match"; ledgerEntryRef: string; amountMinor: number; currency: string; date: string; matchBasis: string } | { state: "ambiguous"; candidateCount: number } | { state: "none" | "unavailable"; reason: string };
   reconciliation: { status: string; allocatedMinor: number | null; remainingMinor: number | null; allocationCount: number };
   allocations: PaymentAllocation[]; candidates: PaymentCandidate[];
 };
@@ -335,9 +337,10 @@ export function PurchaseOrders() {
       if (!response.ok) throw new Error(body.error === "not_found" ? "Payment links are available only in the owner’s private scope." : "Could not load payment links.");
       const workspace = body as PaymentWorkspace;
       setPaymentWorkspaces((current) => ({ ...current, [orderRef]: workspace }));
+      const exactSuggestion = workspace.paymentSuggestion?.state === "unique_exact_match" ? workspace.paymentSuggestion : null;
       setPaymentDrafts((current) => current[orderRef] ? current : ({
         ...current,
-        [orderRef]: { ledgerEntryRef: workspace.candidates[0]?.ledgerEntryRef ?? "", amountMinor: "", ownerConfirmed: false, supersedesRef: null, correctionReason: "" },
+        [orderRef]: { ledgerEntryRef: exactSuggestion?.ledgerEntryRef ?? "", amountMinor: exactSuggestion ? String(exactSuggestion.amountMinor) : "", ownerConfirmed: false, supersedesRef: null, correctionReason: "" },
       }));
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not load payment links."); }
     finally { setBusy(""); }
@@ -524,9 +527,13 @@ export function PurchaseOrders() {
                 {!paymentWorkspaces[order.orderRef] ? <button className="button" type="button" disabled={busy === `payments-${order.orderRef}`} onClick={() => void loadPaymentWorkspace(order.orderRef)}>{busy === `payments-${order.orderRef}` ? "Loading…" : "Load payment links"}</button> : (() => {
                   const workspace = paymentWorkspaces[order.orderRef];
                   const draft = paymentDrafts[order.orderRef] ?? { ledgerEntryRef: "", amountMinor: "", ownerConfirmed: false, supersedesRef: null, correctionReason: "" };
+                  const fullyAllocated = workspace.reconciliation.remainingMinor !== null && workspace.reconciliation.remainingMinor <= 0;
+                  const canCreateAllocation = !fullyAllocated || draft.supersedesRef !== null;
                   return <>
                     <p className="muted-small">Order total: {workspace.orderTotalMinor !== null && workspace.orderCurrency ? paymentMoneyLabel(workspace.orderTotalMinor, workspace.orderCurrency) : "unknown"} · source fact: {workspace.totalFactStatus}/{workspace.currencyFactStatus}. Link status: {workspace.reconciliation.status.replaceAll("_", " ")} · source coverage: {workspace.sourceCoverage}. Issuer verification: {workspace.liveSource}.</p>
                     <p className="muted-small">Links are owner-confirmed associations between a confirmed order and an existing posted Wallet purchase. They require a current clean-evidence Wallet cardholder record and still do not verify issuer records.</p>
+                    {workspace.paymentSuggestion.state === "unique_exact_match" && <p className="muted-small" role="status">One exact candidate is prefilled from the masked card, order date and total. Review it and confirm before linking.</p>}
+                    {workspace.paymentSuggestion.state === "ambiguous" && <p className="muted-small" role="status">{workspace.paymentSuggestion.candidateCount} exact candidates share these source facts. None was selected; choose the correct posted purchase.</p>}
                     {workspace.allocations.length > 0 ? <div className="order-items purchase-order-items">{workspace.allocations.map((allocation) => {
                       const candidate = workspace.candidates.find((item) => item.ledgerEntryRef === allocation.ledgerEntryRef);
                       return <div className="order-item" key={allocation.id}>
@@ -535,7 +542,7 @@ export function PurchaseOrders() {
                       </div>;
                     })}</div> : <p className="muted-small">No Wallet payment allocations are linked to this order.</p>}
                     {workspace.reconciliation.remainingMinor !== null && workspace.orderCurrency && <p className="muted-small">Unallocated order total: {paymentMoneyLabel(workspace.reconciliation.remainingMinor, workspace.orderCurrency)}.</p>}
-                    {workspace.candidates.length === 0 ? <p className="inline-warning">No currently qualified Wallet entries are available. A payment must be posted, owner-confirmed from current clean private evidence, linked to an active card account, and assigned to an active household member.</p> : <form className="workspace-form" onSubmit={(event) => { event.preventDefault(); void savePaymentAllocation(order.orderRef, review.reviewRef); }}>
+                    {!canCreateAllocation ? <p className="muted-small" role="status">The order total is fully allocated. Existing links remain available above.</p> : workspace.candidates.length === 0 ? <p className="inline-warning">No currently qualified Wallet entries are available. A payment must be posted, owner-confirmed from current clean private evidence, linked to an active card account, and assigned to an active household member.</p> : <form className="workspace-form" onSubmit={(event) => { event.preventDefault(); void savePaymentAllocation(order.orderRef, review.reviewRef); }}>
                       <label>Posted Wallet purchase<select required value={draft.ledgerEntryRef} onChange={(event) => setPaymentDrafts((current) => ({ ...current, [order.orderRef]: { ...draft, ledgerEntryRef: event.target.value } }))}><option value="">Choose a qualified purchase</option>{workspace.candidates.map((candidate) => <option key={candidate.ledgerEntryRef} value={candidate.ledgerEntryRef}>{candidate.accountLabel} · {candidate.memberName} · {candidate.cardholderRole.replaceAll("_", " ")} · {paymentMoneyLabel(candidate.amountMinor, candidate.currency)} · {candidate.date ?? "date unknown"}</option>)}</select></label>
                       <label>Allocated amount in minor units<input inputMode="numeric" pattern="[0-9]+" required value={draft.amountMinor} onChange={(event) => setPaymentDrafts((current) => ({ ...current, [order.orderRef]: { ...draft, amountMinor: event.target.value } }))} placeholder="Example: 12500 = USD 125.00" /></label>
                       {draft.supersedesRef && <><label>Correction reason<input required maxLength={500} value={draft.correctionReason} onChange={(event) => setPaymentDrafts((current) => ({ ...current, [order.orderRef]: { ...draft, correctionReason: event.target.value } }))} /></label><button className="button" type="button" onClick={() => setPaymentDrafts((current) => ({ ...current, [order.orderRef]: { ...draft, supersedesRef: null, correctionReason: "" } }))}>Cancel correction</button></>}

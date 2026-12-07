@@ -349,6 +349,7 @@ test("T-PL-AMZ-ITEMS-01 / T-PR011-ITEM-DETAILS-01 PR011, PR002, PR022, PR028: au
     "Order # 123-1234567-1234567",
     "Order Date: 11/25/2026",
     "Order Total: USD 31.78",
+    "Payment method: Visa ending in 1234",
     "Item: Synthetic desk lamp",
     "Quantity: 2",
     "Sold by: Synthetic Home Goods",
@@ -369,14 +370,17 @@ test("T-PL-AMZ-ITEMS-01 / T-PR011-ITEM-DETAILS-01 PR011, PR002, PR022, PR028: au
   assert.equal(first.observations[0].classification.value, "order", "item-level delivered dates do not relabel an order confirmation as a shipping notice");
   assert.deepEqual(candidate, second.observations[0].amazonOrderCandidate, "same evidence is processed deterministically");
   assert.equal(candidate.kind, "amazon_order_confirmation_candidate");
-  assert.equal(candidate.adapterVersion, "1.2.3");
+  assert.equal(candidate.adapterVersion, "1.2.4");
   assert.equal(candidate.state, "owner_review_required");
   assert.equal(candidate.sourceTrust, "unverified", "From is not trusted, even when it ends in amazon.com");
   assert.equal(candidate.coverageStatus, "unknown");
   assert.equal(candidate.orderReference.value, "123-1234567-1234567");
   assert.equal(candidate.orderDate.value, "2026-11-25");
   assert.deepEqual(candidate.orderTotal.value, { minor: 3178, currency: "USD" });
-  for (const field of ["merchantMarker", "orderReference", "orderDate", "orderTotal", "items", "deliveryStatus", "returnDeadline", "eligibleReturnMethods"]) {
+  assert.equal(candidate.paymentReference.value, "Visa •••• 1234");
+  assert.equal(candidate.paymentReference.status, "unverified");
+  assert.equal(candidate.paymentReference.provenance.extraction, "amazon_email_explicit_masked_payment_reference");
+  for (const field of ["merchantMarker", "orderReference", "orderDate", "orderTotal", "paymentReference", "items", "deliveryStatus", "returnDeadline", "eligibleReturnMethods"]) {
     assert.equal(typeof candidate[field].provenance.sourceId, "string", `${field} keeps source provenance`);
     assert.equal(candidate[field].provenance.extraction !== "", true);
   }
@@ -411,6 +415,29 @@ test("T-PL-AMZ-ITEMS-01 / T-PR011-ITEM-DETAILS-01 PR011, PR002, PR022, PR028: au
   const genericFilePreview = await previewImport({ bytes: bytes(eml), source, format: "eml" });
   assert.equal(genericFilePreview.observations[0].amazonOrderCandidate, undefined,
     "generic EML/file preview cannot invoke the Amazon adapter without the internal authorized-mail context");
+});
+
+test("T-PL-AMZ-PAYMENT-REFERENCE-01: only one exact masked payment label is extracted", async () => {
+  const parse = async (paymentLines) => parseEml({ bytes: bytes([
+    "From: orders@amazon.com", "Subject: Amazon.com order confirmation", "",
+    "Amazon.com order confirmation", "Order # 123-9191919-1919191", "Item: Synthetic item", "Quantity: 1",
+    ...paymentLines,
+  ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
+  const exact = (await parse(["Payment method: American Express ending with 4821"])).observations[0].amazonOrderCandidate.paymentReference;
+  assert.deepEqual(exact.value, "American Express •••• 4821");
+  assert.equal(exact.status, "unverified");
+  assert.equal(exact.provenance.extraction, "amazon_email_explicit_masked_payment_reference");
+
+  const ambiguous = (await parse(["Payment method: Visa •••• 4821", "Payment method: Mastercard •••• 3300"]))
+    .observations[0].amazonOrderCandidate.paymentReference;
+  assert.equal(ambiguous.value, null);
+  assert.equal(ambiguous.reason, "multiple_masked_payment_references");
+
+  const unmasked = (await parse(["Payment method: Visa 1234"]))
+    .observations[0].amazonOrderCandidate.paymentReference;
+  assert.equal(unmasked.value, null);
+  assert.equal(unmasked.reason, "explicit_masked_payment_method_not_found");
+  assert.doesNotMatch(JSON.stringify(unmasked), /1234/);
 });
 
 test("T-PL-AMZ-OUTLOOK-01: the authorized Microsoft mail source reuses unverified Amazon extraction only", async () => {

@@ -687,7 +687,7 @@ function extractEmailFacts(context, subject, body) {
   return { orderIdFact, orderDateFact, totalFact };
 }
 
-const AMAZON_ORDER_ADAPTER_VERSION = "1.2.3";
+const AMAZON_ORDER_ADAPTER_VERSION = "1.2.4";
 const MAX_EMAIL_IDENTIFIER_FIELD_CHARACTERS = 65_536;
 
 function uniqueMatch(text, pattern) {
@@ -983,6 +983,21 @@ function amazonOrderCandidate(context, subject, body, bodyLines) {
   if (reference.values.length === 0 && date.values.length === 0 && total.values.length === 0 && itemRows.length === 0 && noPurchaseClaim) return null;
   const unknownField = (field, reason) => fact(context, null,
     { field, template: "amazon-order-confirmation-v1" }, "amazon_email_body_pattern_v1", reason);
+  // Postal parsers can join or reflow body text. Match the already normalized
+  // line list so only an explicit, complete masked payment line is accepted.
+  const paymentPattern = /^\s*(?:payment\s+method|payment\s+card|charged\s+to)\s*[:：]\s*(american\s+express|amex|mastercard|visa|discover|diners\s+club|jcb)\s*(?:ending\s+(?:in|with)|ends?\s+(?:in|with)|(?:•{4}|\*{4}))\s*(\d{4})\s*$/i;
+  const paymentReferences = bodyLines.flatMap((line) => {
+    const match = paymentPattern.exec(line);
+    return match ? [match] : [];
+  });
+  const paymentBrand = paymentReferences.length === 1
+    ? ({ "american express": "American Express", amex: "American Express", mastercard: "Mastercard", visa: "Visa", discover: "Discover", "diners club": "Diners Club", jcb: "JCB" })[paymentReferences[0][1].toLowerCase().replace(/\s+/g, " ")]
+    : null;
+  const paymentReference = paymentReferences.length === 1 && paymentBrand
+    ? fact(context, `${paymentBrand} •••• ${paymentReferences[0][2]}`,
+      { field: "payment_reference", template: "amazon-order-confirmation-v1" }, "amazon_email_explicit_masked_payment_reference")
+    : unknownField("payment_reference", paymentReferences.length > 1
+      ? "multiple_masked_payment_references" : "explicit_masked_payment_method_not_found");
   const orderReference = reference.value
     ? fact(context, reference.value, { field: "order_reference", template: "amazon-order-confirmation-v1" }, "amazon_email_body_order_label")
     : unknownField("order_reference", reference.ambiguous ? "multiple_order_references" : "explicit_order_reference_not_found");
@@ -1016,6 +1031,7 @@ function amazonOrderCandidate(context, subject, body, bodyLines) {
     orderReference,
     orderDate,
     orderTotal,
+    paymentReference,
     items,
     itemsCoverage: unknown("items_coverage", "email_message_does_not_prove_complete_order_item_inventory"),
     deliveryStatus: unknown("delivery_status", "not_inferred_from_order_confirmation"),
@@ -1343,7 +1359,7 @@ export function normalizeAmazonMailboxCandidate(preview, { sourceId, evidenceId,
   if (!Array.isArray(observations) || observations.length !== 1) throw new ImportError('mailbox_candidate_unavailable');
   const candidate = observations[0]?.amazonOrderCandidate;
   if (!candidate || candidate.kind !== 'amazon_order_confirmation_candidate' || candidate.state !== 'owner_review_required' ||
-      !['1.1.0', '1.2.0', '1.2.1', '1.2.2', '1.2.3'].includes(candidate.adapterVersion) || !['unverified', 'unknown'].includes(candidate.sourceTrust) ||
+      !['1.1.0', '1.2.0', '1.2.1', '1.2.2', '1.2.3', '1.2.4'].includes(candidate.adapterVersion) || !['unverified', 'unknown'].includes(candidate.sourceTrust) ||
       candidate.coverageStatus !== 'unknown') throw new ImportError('mailbox_candidate_unsupported');
 
   const sourceHash = contentSha256.toLowerCase();
@@ -1446,7 +1462,7 @@ export function normalizeAmazonMailboxCandidate(preview, { sourceId, evidenceId,
     merchant: rebind(candidate.merchantMarker, { field: 'merchant_marker' }, 'merchant_identity_not_authenticated'),
     purchaser: unknown('mailbox_owner_does_not_establish_who_placed_the_order', { field: 'purchaser' }),
     seller: unknown('supported_order_email_does_not_establish_order_seller', { field: 'seller' }),
-    paymentReference: unknown('payment_reference_not_explicitly_supplied_by_supported_order_email', { field: 'payment_reference' }),
+    paymentReference: rebind(candidate.paymentReference, { field: 'payment_reference' }, 'explicit_masked_payment_method_not_found'),
     carrierTrackingReference: unknown('carrier_tracking_reference_is_a_separate_lifecycle_fact', { field: 'carrier_tracking_reference' }),
     retailerAccount: unknown(`${mailboxProvider}_source_identity_is_not_verified_as_a_retailer_account`, { field: 'retailer_account' }),
     sourceCoverage: unknown(`${mailboxProvider}_message_does_not_prove_complete_order_inventory`, { field: 'source_coverage' }),

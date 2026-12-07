@@ -187,7 +187,7 @@ async function drainPurchaseWalletEffects(maxTicks = 5) {
   return result;
 }
 
-async function seedPendingOrderReview(projectName, { withDuplicateAmazonSource = false, withConfirmedReturnReminder = false, includeProductDetails = false } = {}) {
+async function seedPendingOrderReview(projectName, { withDuplicateAmazonSource = false, withConfirmedReturnReminder = false, includeProductDetails = false, withPaymentReference = false } = {}) {
   const dataDirectory = process.env.FAMILY_OS_E2E_DATA_DIR;
   if (!dataDirectory) throw new Error('The isolated Playwright data directory is required');
   const payloadCrypto = createPayloadCryptoFromEnvironment();
@@ -224,9 +224,9 @@ async function seedPendingOrderReview(projectName, { withDuplicateAmazonSource =
           retailerAccount: unknown('gmail_source_identity_is_not_verified_as_a_retailer_account'),
           purchaser: unknown('mailbox_owner_does_not_establish_who_placed_the_order'),
           seller: unknown('supported_order_email_does_not_establish_order_seller'),
-          paymentReference: unknown('payment_reference_not_explicitly_supplied_by_supported_order_email'),
+          paymentReference: withPaymentReference ? observed('Visa •••• 1234') : unknown('payment_reference_not_explicitly_supplied_by_supported_order_email'),
           carrierTrackingReference: unknown('carrier_tracking_reference_is_a_separate_lifecycle_fact'),
-          orderDate: unknown('synthetic fixture has no order date'),
+          orderDate: withPaymentReference ? observed('2026-11-20') : unknown('synthetic fixture has no order date'),
           orderTotalMinor: observed(3000),
           currency: observed('USD'),
           sourceCoverage: unknown('synthetic fixture does not establish complete order inventory'),
@@ -300,7 +300,7 @@ async function seedPendingOrderReview(projectName, { withDuplicateAmazonSource =
 }
 
 async function seedPaymentCandidate(projectName) {
-  const orderFixture = await seedPendingOrderReview(projectName, { withDuplicateAmazonSource: true });
+  const orderFixture = await seedPendingOrderReview(projectName, { withDuplicateAmazonSource: true, withPaymentReference: true });
   const dataDirectory = process.env.FAMILY_OS_E2E_DATA_DIR;
   const payloadCrypto = createPayloadCryptoFromEnvironment();
   const databaseKey = payloadCrypto.databaseKey();
@@ -317,7 +317,7 @@ async function seedPaymentCandidate(projectName) {
     const accountRef = randomUUID();
     wallet.createWalletRecord(principal, {
       recordRef: accountRef, recordType: 'card_account', schemaVersion: 1, status: 'active', clientActionId: `e2e-pay-card-${randomUUID()}`, now: NOW,
-      data: { issuerId: 'synthetic_issuer', productId: 'synthetic_card', issuerRef: 'synthetic-issuer', productRef: 'synthetic-card', ownerId: principal.userId, lifecycle: 'active', openedOn: '2026-01-01', lastFour: null },
+      data: { issuerId: 'synthetic_issuer', productId: 'synthetic_card', issuerRef: 'synthetic-issuer', productRef: 'synthetic-card', ownerId: principal.userId, lifecycle: 'active', openedOn: '2026-01-01', lastFour: '1234' },
     });
     wallet.createWalletRecord(principal, {
       recordRef: randomUUID(), recordType: 'account_party', schemaVersion: 1, status: 'active', clientActionId: `e2e-pay-party-${randomUUID()}`, now: NOW,
@@ -510,8 +510,10 @@ test('T-PL042 / CX001 / CX002: owner reviews purchase provenance and links a con
   await activate(paymentPanel.getByRole('button', { name: 'Load payment links' }), testInfo.project.name);
   await expect(paymentPanel).toContainText('USD 30.00');
   await expect(paymentPanel).toContainText('Issuer verification: not_connected');
-  await paymentPanel.getByLabel('Posted Wallet purchase').selectOption(fixture.ledgerEntryRef);
-  await paymentPanel.getByLabel('Allocated amount in minor units').fill('3000');
+  await expect(paymentPanel.getByRole('status')).toContainText('One exact candidate is prefilled');
+  await expect(paymentPanel.getByLabel('Posted Wallet purchase')).toHaveValue(fixture.ledgerEntryRef);
+  await expect(paymentPanel.getByLabel('Allocated amount in minor units')).toHaveValue('3000');
+  await expect(paymentPanel.getByLabel(/I confirm the current owner-provided cardholder evidence/)).not.toBeChecked();
   await activateControl(page, paymentPanel.getByLabel(/I confirm the current owner-provided cardholder evidence/), testInfo.project.name, 'check');
   const linkResponse = page.waitForResponse((response) => response.url().endsWith(`/api/v1/purchases/orders/${fixture.orderRef}/payments`) && response.request().method() === 'POST');
   await activate(paymentPanel.getByRole('button', { name: 'Link payment' }), testInfo.project.name);
@@ -519,6 +521,10 @@ test('T-PL042 / CX001 / CX002: owner reviews purchase provenance and links a con
   expect(result.status(), await result.text()).toBe(200);
   await expect(paymentPanel).toContainText('owner asserted match');
   await expect(paymentPanel).toContainText('USD 30.00 · owner asserted');
+  await expect(paymentPanel.getByText('One exact candidate is prefilled from the masked card, order date and total. Review it and confirm before linking.')).toHaveCount(0);
+  await expect(paymentPanel.locator('form.workspace-form')).toHaveCount(0);
+  await expect(paymentPanel.getByRole('status')).toContainText('The order total is fully allocated. Existing links remain available above.');
+  await expect(paymentPanel.getByRole('button', { name: 'Correct link' })).toBeVisible();
   await expect(page.locator('.form-message')).toContainText('Saved an owner-confirmed link. It did not add a second Wallet ledger entry');
   const afterResponse = await request.get('/api/v1/wallet/ledger');
   expect(afterResponse.status()).toBe(200);

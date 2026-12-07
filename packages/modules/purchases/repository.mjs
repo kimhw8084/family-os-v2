@@ -190,7 +190,7 @@ function validateUnknownStaleProvenance(value, path = 'payload', counts = { unkn
 export function qualifiesForAutomaticAmazonOrderObservation({ automaticSourceKind, normalizedObservations, orders, sourceArtifactId, sourceSha256 }) {
   const sourcePolicy = AUTOMATIC_MAIL_ORDER_SOURCES.get(automaticSourceKind);
   if (!sourcePolicy ||
-      normalizedObservations?.parserId !== sourcePolicy.parserId || normalizedObservations?.parserVersion !== '1.2.3' ||
+      normalizedObservations?.parserId !== sourcePolicy.parserId || normalizedObservations?.parserVersion !== '1.2.4' ||
       normalizedObservations?.classification !== 'amazon_order_confirmation_candidate' ||
       normalizedObservations?.source?.trust !== sourcePolicy.trust ||
       normalizedObservations?.coverage?.status !== 'unknown' || !Array.isArray(orders) || orders.length !== 1) return false;
@@ -3932,6 +3932,8 @@ export async function getPurchaseOrderPaymentWorkspace(db, session, crypto, orde
     reviewState: row.reviewState,
     orderTotalMinor,
     orderCurrency,
+    orderDate: observation?.orderDate ?? null,
+    paymentReference: observation?.paymentReference ?? null,
     totalFactStatus: observation?.orderTotalMinor?.status ?? 'unknown',
     currencyFactStatus: observation?.currency?.status ?? 'unknown',
     reconciliation,

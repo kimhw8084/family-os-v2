@@ -194,7 +194,7 @@ export function resolveWalletPurchasePayment(runtime: Runtime, principal: Princi
 export function listWalletPurchasePaymentCandidates(runtime: Runtime, principal: Principal & { role?: string }) {
   if (principal.role !== "owner") return [];
   const members = new Map(memberRows(runtime, principal).map((member) => [member.userId, member.name]));
-  const accounts = new Map<string, { issuerId: string; productId: string; active: boolean }>();
+  const accounts = new Map<string, { issuerId: string; productId: string; lastFour: string | null; active: boolean }>();
   const accountPartyRecords = loadAllWalletRecords(runtime, principal, "account_party");
   const cleanEvidenceCache = new Map<string, boolean>();
   const records = loadAllLedgerRecords(runtime, principal).filter((record) => record.status === "active");
@@ -211,6 +211,7 @@ export function listWalletPurchasePaymentCandidates(runtime: Runtime, principal:
         accounts.set(entry.accountId, {
           issuerId: typeof account.data.issuerId === "string" ? account.data.issuerId : "Card",
           productId: typeof account.data.productId === "string" ? account.data.productId : "account",
+          lastFour: typeof account.data.lastFour === "string" && /^\d{4}$/.test(account.data.lastFour) ? account.data.lastFour : null,
           active: account.access === "full" && account.recordType === "card_account" && account.status === "active" && account.data.lifecycle === "active",
         });
       }
@@ -220,6 +221,7 @@ export function listWalletPurchasePaymentCandidates(runtime: Runtime, principal:
         ledgerEntryRef: entry.id,
         accountRef: entry.accountId,
         accountLabel: `${account.issuerId} · ${account.productId}`,
+        lastFour: account.lastFour,
         memberId: entry.memberId,
         memberName: members.get(entry.memberId) ?? "Household member",
         cardholderRole: cardholderEvidence.role,

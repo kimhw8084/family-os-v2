@@ -2,6 +2,7 @@ import { resolveSessionPrincipal } from "@platform/auth/session.mjs";
 import { ConflictError, NotFoundError, UnauthorizedError } from "@platform/authz/index.mjs";
 import { getRouteSession } from "./auth-http";
 import { listWalletPurchasePaymentCandidates, resolveWalletPurchasePayment } from "./wallet-ledger-http";
+import { suggestExactPurchasePayment } from "../../../packages/modules/purchases/payment-suggestion.mjs";
 import type { getRuntime } from "./runtime.mjs";
 
 type Runtime = Awaited<ReturnType<typeof getRuntime>>;
@@ -45,7 +46,8 @@ export async function getPurchaseOrderPayments(runtime: Runtime, request: Reques
       principal, orderRef, (ledgerEntryRef: string) => resolveWalletPurchasePayment(runtime, principal, ledgerEntryRef),
     );
     const candidates = listWalletPurchasePaymentCandidates(runtime, principal);
-    return response(200, { ...workspace, candidates });
+    const paymentSuggestion = suggestExactPurchasePayment(workspace, candidates);
+    return response(200, { ...workspace, candidates, paymentSuggestion });
   } catch (error) { return mapError(error); }
 }
 
