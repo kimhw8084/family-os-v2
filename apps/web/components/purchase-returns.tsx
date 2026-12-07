@@ -89,8 +89,35 @@ export function PurchaseReturns() {
     window.requestAnimationFrame(() => target.scrollIntoView({ block: "start" }));
   }, [workspace]);
 
-  function draft(intentRef: string) {
-    return drafts[intentRef] ?? { merchantReturnId: "", methods: [blankMethod()], trackingNumber: "", evidenceRef: "", labelValidUntil: "", returnAuthorizedOn: "", returnAuthorizedEvidenceRef: "", returnCompletionDeadline: "", returnCompletionEvidenceRef: "", returnDatesReviewed: false };
+  function draft(intentRef: string, candidates: ReturnDateCandidate[]) {
+    const existing = drafts[intentRef];
+    if (existing) return existing;
+
+    // A unique exact order + item-ASIN match can prefill the date and its clean
+    // evidence reference. Identical dates from multiple authorized mailboxes
+    // corroborate one fact; conflicting dates remain unselected. This only
+    // prepares the owner draft: saving still requires evidence review.
+    const exactItemCandidates = candidates.filter((candidate) =>
+      candidate.matchScope === "exact_order_reference_unique_item_asin" &&
+      candidate.status === "unverified" && candidate.sourceCoverage === "unknown" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(candidate.date) && candidate.evidenceArtifactRef);
+    const uniqueDateCandidate = (kind: ReturnDateCandidate["kind"]) => {
+      const matching = exactItemCandidates.filter((candidate) => candidate.kind === kind);
+      const dates = new Set(matching.map((candidate) => candidate.date));
+      if (dates.size !== 1) return null;
+      return matching.sort((left, right) => right.capturedAt.localeCompare(left.capturedAt) ||
+        left.evidenceArtifactRef.localeCompare(right.evidenceArtifactRef))[0];
+    };
+    const authorization = uniqueDateCandidate("authorization");
+    const deadline = uniqueDateCandidate("completion_deadline");
+    return {
+      merchantReturnId: "", methods: [blankMethod()], trackingNumber: "", evidenceRef: "", labelValidUntil: "",
+      returnAuthorizedOn: authorization?.date ?? "",
+      returnAuthorizedEvidenceRef: authorization?.evidenceArtifactRef ?? "",
+      returnCompletionDeadline: deadline?.date ?? "",
+      returnCompletionEvidenceRef: deadline?.evidenceArtifactRef ?? "",
+      returnDatesReviewed: false,
+    };
   }
 
   async function mutate(url: string, body: Record<string, unknown>, key: string, success: string) {
@@ -142,7 +169,7 @@ export function PurchaseReturns() {
       {message && <p className="form-message" role="status" aria-live="polite">{message}</p>}
       {loading ? <p role="status">Loading owner return records…</p> : workspace.intents.length === 0 ? <div className="empty-box"><h3 className="empty-title">No current return decisions</h3><p className="empty-copy">Mark an imported item return or exchange in Orders. That creates an internal intent only.</p><a className="button" href="/orders">Review orders</a></div> :
         <div className="import-list">{workspace.intents.map((intent) => {
-          const current = draft(intent.intentRef); const returnCase = intent.returnCase;
+          const current = draft(intent.intentRef, intent.returnDateCandidates); const returnCase = intent.returnCase;
           const name = fact(intent.itemObservation, "itemName");
           const delivered = itemFact(intent.itemObservation, "deliveryDate");
           const returnDeadline = itemFact(intent.itemObservation, "returnDeadline");

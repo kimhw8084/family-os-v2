@@ -143,7 +143,7 @@ async function seedReturnJourney(projectName, { itemAmountMinor = 2199, bonusPur
       });
       refundExpectationRef = expectation.expectationRef;
     }
-    return { itemName, evidenceArtifactId: evidenceArtifact.artifactId, mailEvidenceArtifactId: mailEvidenceArtifact?.artifactId ?? null,
+    return { itemName, evidenceArtifactId: evidenceArtifact.artifactId, orderArtifactId: orderArtifact.artifactId, mailEvidenceArtifactId: mailEvidenceArtifact?.artifactId ?? null,
       importBatchId: orderArtifact.batchId, itemRef: item.itemRef, intentRef: intent.intentRef, refundExpectationRef, merchantReturnId };
   } finally {
     db.close();
@@ -694,6 +694,60 @@ test('PR029 / PR071: an email date is a visible suggestion while retailer detail
   await expect(returnByFact).toContainText('Unknown');
   await expect(returnByFact).not.toContainText('2026-12-04');
   await page.screenshot({ path: `evidence/screens/pr029-return-date-suggestion-${testInfo.project.name}.png`, fullPage: !testInfo.project.name.endsWith('mobile') });
+});
+
+test('PR029 / PR071: an exact item-ASIN date prepopulates its evidence without confirming or submitting it', async ({ page }, testInfo) => {
+  const fixture = await seedReturnJourney(testInfo.project.name);
+  await page.route('**/api/v1/purchases/returns', async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    const response = await route.fetch();
+    const workspace = await response.json();
+    workspace.intents = workspace.intents.map((intent) => intent.intentRef === fixture.intentRef ? {
+      ...intent,
+      returnDateCandidates: [
+        { kind: 'completion_deadline', date: '2026-12-04', source: 'gmail', accountLabel: 'Synthetic mailbox', evidenceArtifactRef: fixture.evidenceArtifactId, capturedAt: NOW, status: 'unverified', sourceCoverage: 'unknown', matchScope: 'exact_order_reference_unique_item_asin' },
+        { kind: 'completion_deadline', date: '2026-12-04', source: 'outlook', accountLabel: 'Synthetic mailbox', evidenceArtifactRef: fixture.orderArtifactId, capturedAt: '2026-11-26T12:00:01.000Z', status: 'unverified', sourceCoverage: 'unknown', matchScope: 'exact_order_reference_unique_item_asin' },
+      ],
+    } : intent);
+    await route.fulfill({ response, json: workspace });
+  });
+
+  await page.goto('/returns');
+  const item = page.locator('.import-card').filter({ hasText: fixture.itemName });
+  await expect(item.getByRole('button', { name: 'Add retailer details' })).toHaveAttribute('aria-expanded', 'false');
+  await activate(item.getByRole('button', { name: 'Add retailer details' }), testInfo.project.name);
+  await expect(item.getByLabel('Return completion deadline')).toHaveValue('2026-12-04');
+  await expect(item.getByLabel('Evidence for completion deadline')).toHaveValue(fixture.orderArtifactId);
+  await expect(item.getByRole('checkbox', { name: /reviewed each date against its evidence and confirmed it applies to this item/i })).not.toBeChecked();
+  await expect(page.locator('input[type="date"]')).toHaveCount(2);
+  await expect(item.locator('form.workspace-form')).toBeVisible();
+  await expect(item.getByRole('button', { name: /Save owner-reported options/ })).toBeVisible();
+  await item.getByLabel('Return completion deadline').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `evidence/screens/pr029-return-exact-item-prefill-${testInfo.project.name}.png`, fullPage: !testInfo.project.name.endsWith('mobile') });
+});
+
+test('PR029 / PR071: conflicting exact-item deadline candidates remain unselected', async ({ page }, testInfo) => {
+  const fixture = await seedReturnJourney(testInfo.project.name);
+  await page.route('**/api/v1/purchases/returns', async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    const response = await route.fetch();
+    const workspace = await response.json();
+    workspace.intents = workspace.intents.map((intent) => intent.intentRef === fixture.intentRef ? {
+      ...intent,
+      returnDateCandidates: [
+        { kind: 'completion_deadline', date: '2026-12-04', source: 'gmail', accountLabel: 'Synthetic mailbox', evidenceArtifactRef: fixture.evidenceArtifactId, capturedAt: NOW, status: 'unverified', sourceCoverage: 'unknown', matchScope: 'exact_order_reference_unique_item_asin' },
+        { kind: 'completion_deadline', date: '2026-12-05', source: 'outlook', accountLabel: 'Synthetic mailbox', evidenceArtifactRef: fixture.evidenceArtifactId, capturedAt: NOW, status: 'unverified', sourceCoverage: 'unknown', matchScope: 'exact_order_reference_unique_item_asin' },
+      ],
+    } : intent);
+    await route.fulfill({ response, json: workspace });
+  });
+
+  await page.goto('/returns');
+  const item = page.locator('.import-card').filter({ hasText: fixture.itemName });
+  await activate(item.getByRole('button', { name: 'Add retailer details' }), testInfo.project.name);
+  await expect(item.getByLabel('Return completion deadline')).toHaveValue('');
+  await expect(item.getByLabel('Evidence for completion deadline')).toHaveValue('');
+  await expect(item.getByRole('checkbox', { name: /reviewed each date against its evidence and confirmed it applies to this item/i })).toHaveCount(0);
 });
 
 test('PR067, PR069, PR071, PR109, PR110, PR111, PR113: owner completes a synthetic return package checklist without fabricated eligibility', async ({ page }, testInfo) => {
