@@ -19,7 +19,7 @@ type CatalogBenefitHint = {
     state: "source_candidates_unconfirmed" | "no_source_match";
     capturedAt: string;
     lastCheckedAt?: string | null;
-    sources: Array<{ url: string; snapshotRef: string; capturedAt: string; sourceAsOf: string | null; matchedBenefit?: boolean; freshness?: "fresh" | "stale" }>;
+    sources: Array<{ url: string; snapshotRef: string; capturedAt: string; sourceAsOf: string | null; discoveredFromUrl?: string | null; matchedBenefit?: boolean; freshness?: "fresh" | "stale" }>;
     terms: Record<string, { state: "observed_unconfirmed" | "disputed" | "unknown" | "stale"; value: unknown; candidates: unknown[]; evidence: Array<{ sourceUrl: string; capturedAt: string; quote: string | null; quoteOmitted?: string | null; snapshotRef?: string | null }>; reason: string }>;
     coverage: { status: "partial"; matchedSourceCount: number; checkedSourceCount: number; totalKnownBenefitSources: number; note: string };
   } | null;
@@ -791,10 +791,30 @@ export function WalletBenefits() {
                     : staleSourceCount > 0 ? `${staleSourceCount} source${staleSourceCount === 1 ? "" : "s"} stale; remaining evidence checked within 45 days.`
                       : "Source evidence checked within 45 days.";
                 const schedule = terms.amountSchedule;
-                const schedules = schedule?.state === "observed_unconfirmed" && Array.isArray(schedule.value)
-                  ? schedule.value.filter((item): item is { amountMinor: string; kind: string; cadence?: string | null; alternative?: boolean } => Boolean(item && typeof item === "object" && typeof (item as { amountMinor?: unknown }).amountMinor === "string" && typeof (item as { kind?: unknown }).kind === "string"))
+                const scheduleValues = schedule?.state === "observed_unconfirmed" ? schedule.value
+                  : schedule?.state === "unknown" || schedule?.state === "stale" ? schedule.candidates : [];
+                const schedules = Array.isArray(scheduleValues)
+                  ? scheduleValues.slice(0, 5).filter((item): item is { amountMinor: string; kind: string; cadence?: string | null; scope?: string; alternative?: boolean } => Boolean(item && typeof item === "object" && typeof (item as { amountMinor?: unknown }).amountMinor === "string" && typeof (item as { kind?: unknown }).kind === "string"))
                   : [];
-                const scheduleText = schedules.map((item) => `${usd(Number(item.amountMinor))} ${item.kind.replaceAll("_", " ")}${item.cadence ? ` · ${item.cadence.replaceAll("_", " ").replace(/^calendar month (\d+)$/, "month $1")}` : ""}`).join(schedules.length > 1 && schedules.every((item) => item.alternative) ? " or " : "; ");
+                const scheduleText = schedules.map((item) => `${usd(Number(item.amountMinor))} ${item.kind.replaceAll("_", " ")}${item.cadence ? ` · ${item.cadence.replaceAll("_", " ").replace(/^calendar month (\d+)$/, "month $1")}` : ""}${item.scope ? ` · ${item.scope}` : ""}`).join(schedules.length > 1 && schedules.every((item) => item.alternative) ? " or " : "; ");
+                const rewardRateField = terms.rewardRate;
+                const rewardRateValues = rewardRateField?.state === "observed_unconfirmed" ? rewardRateField.value
+                  : rewardRateField?.state === "unknown" || rewardRateField?.state === "stale" ? rewardRateField.candidates : [];
+                const rewardRates = Array.isArray(rewardRateValues)
+                  ? rewardRateValues.slice(0, 5).filter((item): item is { basis: string; unit: string; rewardUnits?: string; spendMinor?: string; spendCurrency?: string; percentBps?: string; cadence?: string | null; capUnits?: string; capCadence?: string } => Boolean(item && typeof item === "object" && typeof (item as { basis?: unknown }).basis === "string" && typeof (item as { unit?: unknown }).unit === "string"))
+                  : [];
+                const rewardRateText = rewardRates.map((item) => item.basis === "units_per_spend" && item.rewardUnits && item.spendMinor
+                  ? `${item.rewardUnits} ${item.unit} per ${usd(Number(item.spendMinor))} spend${item.cadence ? ` · ${item.cadence.replaceAll("_", " ")}` : ""}${item.capUnits ? ` · cap ${item.capUnits} per ${String(item.capCadence ?? "period").replaceAll("_", " ")}` : ""}`
+                  : item.basis === "percent_of_purchase" && item.percentBps
+                    ? `${(Number(item.percentBps) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}% in ${item.unit}${item.cadence ? ` · ${item.cadence.replaceAll("_", " ")}` : ""}`
+                    : "Source-stated reward rate")
+                  .join("; ");
+                const scheduleLabel = schedule?.state === "observed_unconfirmed" ? "Source-stated amount schedule: "
+                  : schedule?.state === "stale" ? "Historical amount schedule · stale: "
+                    : "Amount schedule candidate · effective date unknown: ";
+                const rewardRateLabel = rewardRateField?.state === "observed_unconfirmed" ? "Source-stated reward rate: "
+                  : rewardRateField?.state === "stale" ? "Historical reward rate · stale: "
+                    : "Reward rate candidate · effective date unknown: ";
                 const coverageLimits = terms.coverageLimits?.state === "observed_unconfirmed" && Array.isArray(terms.coverageLimits.value)
                   ? terms.coverageLimits.value.filter((item): item is { amountMinor: string; scope: string } => Boolean(item && typeof item === "object" && typeof (item as { amountMinor?: unknown }).amountMinor === "string" && typeof (item as { scope?: unknown }).scope === "string"))
                   : [];
@@ -804,7 +824,7 @@ export function WalletBenefits() {
                 return <>
                 <strong>Official text candidates · {rule.catalogHint!.issuerTerms!.coverage.matchedSourceCount} captured source{rule.catalogHint!.issuerTerms!.coverage.matchedSourceCount === 1 ? "" : "s"}</strong>
                 <span>{freshnessSummary} Effective dates: from {effectiveDate(terms.effectiveFrom)} · through {effectiveDate(terms.effectiveTo)}. Account applicability remains unknown.</span>
-                <p>{schedules.length ? (schedules.length > 1 && schedules.every((item) => item.alternative) ? "Source-stated alternatives: " : "Source-stated amount schedule: ") + scheduleText + ". "
+                <p>{schedules.length ? (schedule?.state === "observed_unconfirmed" && schedules.length > 1 && schedules.every((item) => item.alternative) ? "Source-stated alternatives: " : scheduleLabel) + scheduleText + ". "
                   : amountKind === "estimated value" ? "An estimated public value appears in the source; it is not treated as a credit cap. "
                     : amountKind === "insurance limit" ? coverageLimits.length
                       ? "Insurance limits: " + coverageLimits.map((item) => `${usd(Number(item.amountMinor))} ${item.scope}`).join("; ") + ". "
@@ -820,11 +840,13 @@ export function WalletBenefits() {
                     ? "Enrollment candidate: " + String(terms.enrollmentRequirement.value).replaceAll("_", " ") + "."
                     : terms.enrollmentRequirement?.state === "disputed" ? "Enrollment passages conflict."
                       : terms.enrollmentRequirement?.state === "stale" ? "Enrollment evidence stale."
-                        : "Enrollment requirement unknown."}</p>
+                        : "Enrollment requirement unknown."}
+                  {rewardRates.length > 0 && ` ${rewardRateLabel}${rewardRateText}.`}</p>
                 <details><summary>Source evidence · {rule.catalogHint.issuerTerms.sources.length} captured page{rule.catalogHint.issuerTerms.sources.length === 1 ? "" : "s"}</summary>
                   {rule.catalogHint.issuerTerms.sources.map((source) => {
                     const href = safeProductUrl(source.url);
-                    return <p key={source.snapshotRef}>{href ? <a href={href} target="_blank" rel="noopener noreferrer">{new URL(href).hostname}</a> : "Issuer source"} · {source.capturedAt.slice(0, 10)} · {source.freshness === "stale" ? "stale" : source.freshness === "fresh" ? "within freshness window" : "freshness unknown"} · issue date {source.sourceAsOf ?? "not stated in source metadata"}</p>;
+                    const discoveredFrom = source.discoveredFromUrl ? safeProductUrl(source.discoveredFromUrl) : null;
+                    return <p key={source.snapshotRef}>{href ? <a href={href} target="_blank" rel="noopener noreferrer">{new URL(href).hostname}</a> : "Issuer source"}{discoveredFrom ? <> · linked from <a href={discoveredFrom} target="_blank" rel="noopener noreferrer">{new URL(discoveredFrom).hostname}</a></> : null} · {source.capturedAt.slice(0, 10)} · {source.freshness === "stale" ? "stale" : source.freshness === "fresh" ? "within freshness window" : "freshness unknown"} · issue date {source.sourceAsOf ?? "not stated in source metadata"}</p>;
                   })}
                   {Object.entries(rule.catalogHint.issuerTerms.terms).flatMap(([field, term]) => term.evidence
                     .filter((item) => item.quote || item.quoteOmitted)

@@ -77,14 +77,14 @@ test("catalog draft creation rejects malformed account and discontinued or unsup
 });
 
 test("catalog drafts remain available when an official product URL is withheld", () => {
-  const result = catalogBenefitDraftCommands({ accountRef: ACCOUNT, productId: "us-barclays-aarp-essential-rewards", now: NOW });
-  assert.equal(result.drafts.length, 6);
+  const result = catalogBenefitDraftCommands({ accountRef: ACCOUNT, productId: "us-icbc-us-premier-visa-signature", now: NOW });
+  assert.equal(result.drafts.length, 1);
   for (const draft of result.drafts) {
     assert.equal(draft.data.catalogHint.officialUrl, null);
     assert.equal(draft.data.catalogHint.officialUrlWithheld, true);
-    assert.equal(draft.data.catalogHint.sourceCount, 2);
+    assert.equal(draft.data.catalogHint.sourceCount, 1);
     assert.equal(draft.data.catalogHint.sourceOmissionCount, 1);
-    assert.equal(draft.data.catalogHint.sourceUrls.length, 1);
+    assert.equal(draft.data.catalogHint.sourceUrls.length, 0);
     assert.equal(draft.data.status, "unknown");
     assert.equal(draft.data.catalogHint.applicability, "unknown");
   }

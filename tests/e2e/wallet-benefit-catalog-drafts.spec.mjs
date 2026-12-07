@@ -80,10 +80,12 @@ async function seedIssuerTerms(benefitRef, freshness, { matchedBenefit = true, d
     const issuerTerms = {
       state: "source_candidates_unconfirmed", capturedAt: "2026-10-01T12:00:00.000Z", sourceAsOf: null,
       explicitEffectiveDatesOnly: true, applicability: { state: "unknown", value: null },
-      sources: [{ url: sourceUrl, snapshotRef: randomUUID(), capturedAt: "2026-10-01T12:00:00.000Z", sourceAsOf: null, matchedBenefit, freshness }],
+      sources: [{ url: sourceUrl, discoveredFromUrl: "https://www.americanexpress.com/us/credit-cards/",
+        snapshotRef: randomUUID(), capturedAt: "2026-10-01T12:00:00.000Z", sourceAsOf: null, matchedBenefit, freshness }],
       terms: {
         amountKind: valueField("statement_credit"), amountMinor: valueField("7000"),
-        amountSchedule: valueField([{ amountMinor: "7000", currency: "USD", kind: "statement_credit", cadence: "monthly" }]),
+        amountSchedule: valueField([{ amountMinor: "7000", currency: "USD", kind: "statement_credit", cadence: "monthly", scope: "each enrolled account" }]),
+        rewardRate: valueField([{ basis: "units_per_spend", unit: "Synthetic Points", rewardUnits: "2", spendMinor: "100", spendCurrency: "USD", cadence: "monthly", scope: "synthetic eligible purchases" }]),
         coverageLimits: unknown, currency: valueField("USD"), cadence: valueField("monthly"), enrollmentRequirement: valueField("required"),
         merchantConstraints: unknown, eligibility: valueField(["Primary cardmembers only."]), exclusions: unknown,
         renewal: unknown, expiration: unknown, effectiveFrom: valueField("2026-01-01"),
@@ -178,13 +180,18 @@ test("W1 benefit catalog batch review creates idempotent unknown drafts and conf
   await expect(issuerTermsPanel).toContainText("All source evidence is stale.");
   await expect(issuerTermsPanel).toContainText("Effective dates: from stale · through stale.");
   await expect(issuerTermsPanel).toContainText("Amount schedule evidence stale; historical candidates are not shown as current.");
+  await expect(issuerTermsPanel).not.toContainText("USD 70.00", "stale monetary candidates must not look current in the household UI");
   await page.screenshot({ path: join("evidence/screens", `wallet-benefit-stale-source-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
   const sourceDisclosure = issuerTermsPanel.locator("details");
   await activateControl(page, sourceDisclosure.locator("summary"), testInfo.project.name);
+  await expect(sourceDisclosure).toContainText("linked from www.americanexpress.com");
+  await page.screenshot({ path: join("evidence/screens", `wallet-benefit-linked-source-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
   await expect(issuerTermsPanel.locator("blockquote").first()).toContainText("Synthetic statement credit clause.");
   const freshBenefitCard = page.locator(".wallet-card-row").filter({ hasText: secondDraft.rule.label });
   await freshBenefitCard.scrollIntoViewIfNeeded();
   await expect(freshBenefitCard.locator(".wallet-benefit-issuer-terms")).toContainText("Source evidence checked within 45 days.");
+  await expect(freshBenefitCard.locator(".wallet-benefit-issuer-terms")).toContainText("Source-stated amount schedule: USD 70.00 statement credit · monthly · each enrolled account.");
+  await expect(freshBenefitCard.locator(".wallet-benefit-issuer-terms")).toContainText("Source-stated reward rate: 2 Synthetic Points per USD 1.00 spend · monthly.");
   await page.screenshot({ path: join("evidence/screens", `wallet-benefit-fresh-source-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
   await activateControl(page, freshBenefitCard.getByRole("button", { name: "Review exact terms" }), testInfo.project.name);
   const freshReviewForm = page.locator(".wallet-manual-entry").first();

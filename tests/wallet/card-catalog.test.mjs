@@ -106,36 +106,67 @@ test("W1-CATALOG-06: product lookup returns only the pinned safe catalog project
 test("W1-CATALOG-07: every projected product URL passes the wallet persistence identifier guard", () => {
   const snapshotPath = new URL("../../packages/modules/wallet/catalog/us-credit-products-opencard-db-0.4.2.json", import.meta.url);
   const rawProducts = JSON.parse(readFileSync(fileURLToPath(snapshotPath), "utf8")).products;
+  const approvedPublicIdentifierPaths = new Map([
+    ["us-barclays-aarp-essential-rewards", "/banking/credit-card/aarp/mastercard-world/co-brand-partner-site/f4556161-509f-4c39-9c6c-757c24490e9d/"],
+    ["us-barclays-aarp-travel-rewards", "/banking/credit-card/aarp/mastercard-world/co-brand-partner-site/be971ac5-4adc-4971-917e-bd44e931a8b7/"],
+  ]);
+  const withoutKnownReferral = (value) => {
+    try {
+      const url = new URL(value);
+      if (["cards.barclaycardus.com", "www.wyndhamrewardscreditcard.com"].includes(url.hostname) && url.pathname !== "/" &&
+          url.searchParams.size > 0 && [...url.searchParams.keys()].every((key) => key.toLocaleLowerCase("en-US") === "referrerid")) {
+        url.search = "";
+        return url.toString();
+      }
+    } catch { /* test inputs are pinned URLs */ }
+    return value;
+  };
   const hasLongNumericIdentifier = (value) => {
     const withoutIsoDates = value.replace(/\b\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z)?\b/g, " ");
     return (withoutIsoDates.match(/(?:\d[ -]?){8,34}/g) ?? []).some((candidate) => candidate.replace(/\D/g, "").length >= 8);
   };
-  const withheldOfficialProducts = rawProducts.filter((product) => hasLongNumericIdentifier(product.officialUrl));
+  const approvedPublicIdentifier = (product, value) => {
+    try {
+      const url = new URL(withoutKnownReferral(value));
+      return product.issuerId === "barclays" && url.protocol === "https:" && url.hostname === "cards.barclaycardus.com" &&
+        !url.username && !url.password && !url.port && !url.search && !url.hash &&
+        approvedPublicIdentifierPaths.get(product.id) === url.pathname;
+    } catch { return false; }
+  };
+  const rawNumericOfficialProducts = rawProducts.filter((product) => hasLongNumericIdentifier(product.officialUrl));
+  const withheldOfficialProducts = rawProducts.filter((product) => hasLongNumericIdentifier(withoutKnownReferral(product.officialUrl)) &&
+    !approvedPublicIdentifier(product, product.officialUrl));
   const unsafeCitationCount = rawProducts.reduce((count, product) => count + product.sources.filter(hasLongNumericIdentifier).length, 0);
   const affectedCitationProducts = rawProducts.filter((product) => product.sources.some(hasLongNumericIdentifier));
-  assert.equal(withheldOfficialProducts.length, 21);
+  const approvedOfficialExceptions = rawProducts.filter((product) => hasLongNumericIdentifier(product.officialUrl) && approvedPublicIdentifier(product, product.officialUrl));
+  assert.equal(rawNumericOfficialProducts.length, 21);
+  assert.equal(withheldOfficialProducts.length, 20);
+  assert.equal(approvedOfficialExceptions.length, 1, "only one pinned public Barclaycard URL otherwise matches the numeric guard");
   assert.equal(unsafeCitationCount, 74);
   assert.equal(affectedCitationProducts.length, 58);
 
   for (const raw of rawProducts) {
     const projected = getCardCatalogProductById(raw.id);
     assert.ok(projected, `safe projection should exist for ${raw.id}`);
-    assert.equal(projected.officialUrlWithheld, hasLongNumericIdentifier(raw.officialUrl), raw.id);
-    assert.equal(projected.officialUrl, hasLongNumericIdentifier(raw.officialUrl) ? null : raw.officialUrl, raw.id);
+    const normalizedOfficialUrl = withoutKnownReferral(raw.officialUrl);
+    const withholdOfficialUrl = hasLongNumericIdentifier(normalizedOfficialUrl) && !approvedPublicIdentifier(raw, normalizedOfficialUrl);
+    assert.equal(projected.officialUrlWithheld, withholdOfficialUrl, raw.id);
+    assert.equal(projected.officialUrl, withholdOfficialUrl ? null : normalizedOfficialUrl, raw.id);
     assert.equal(projected.status, raw.status, `snapshot status must stay explicit for ${raw.id}`);
     assert.equal(projected.sourceCount, raw.sources.length, raw.id);
-    assert.equal(projected.sourceOmissionCount, raw.sources.filter(hasLongNumericIdentifier).length, raw.id);
-    assert.deepEqual(projected.sources, raw.sources.filter((source) => !hasLongNumericIdentifier(source)), raw.id);
+    const normalizedSources = raw.sources.map(withoutKnownReferral);
+    assert.equal(projected.sourceOmissionCount, normalizedSources.filter((source) => hasLongNumericIdentifier(source) && !approvedPublicIdentifier(raw, source)).length, raw.id);
+    assert.deepEqual(projected.sources, normalizedSources.filter((source) => !hasLongNumericIdentifier(source) || approvedPublicIdentifier(raw, source)), raw.id);
     for (const url of [projected.officialUrl, ...projected.sources].filter(Boolean)) {
-      assert.equal(hasLongNumericIdentifier(url), false, `${raw.id} leaked a persistence-rejected URL`);
+      assert.ok(!hasLongNumericIdentifier(url) || approvedPublicIdentifier(raw, url), `${raw.id} leaked a persistence-rejected URL`);
     }
   }
 
   const aarp = getCardCatalogProductById("us-barclays-aarp-essential-rewards");
   assert.equal(aarp?.status, "active");
-  assert.equal(aarp?.officialUrl, null);
-  assert.equal(aarp?.officialUrlWithheld, true);
+  assert.equal(aarp?.officialUrl, "https://cards.barclaycardus.com" + approvedPublicIdentifierPaths.get("us-barclays-aarp-essential-rewards"));
+  assert.equal(aarp?.officialUrlWithheld, false);
   assert.equal(aarp?.sourceCount, 2);
-  assert.equal(aarp?.sourceOmissionCount, 1);
-  assert.equal(aarp?.sources.length, 1);
+  assert.equal(aarp?.sourceOmissionCount, 0);
+  assert.equal(aarp?.sources.length, 2);
 });

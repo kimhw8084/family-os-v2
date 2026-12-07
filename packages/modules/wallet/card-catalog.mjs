@@ -4,6 +4,10 @@ import { fileURLToPath } from 'node:url';
 const SNAPSHOT_PATH = new URL('./catalog/us-credit-products-opencard-db-0.4.2.json', import.meta.url);
 const SNAPSHOT = JSON.parse(readFileSync(fileURLToPath(SNAPSHOT_PATH), 'utf8'));
 const MAX_SEARCH_RESULTS = 30;
+const SAFE_PUBLIC_IDENTIFIER_CARD_PATHS = Object.freeze({
+  'us-barclays-aarp-essential-rewards': '/banking/credit-card/aarp/mastercard-world/co-brand-partner-site/f4556161-509f-4c39-9c6c-757c24490e9d/',
+  'us-barclays-aarp-travel-rewards': '/banking/credit-card/aarp/mastercard-world/co-brand-partner-site/be971ac5-4adc-4971-917e-bd44e931a8b7/',
+});
 const ISSUER_ALIASES = Object.freeze({
   amex: ['amex', 'american express'],
   'bank-of-america': ['bank of america', 'bofa'],
@@ -26,10 +30,34 @@ function hasLongNumericIdentifier(value) {
   return (withoutIsoDates.match(/(?:\d[ -]?){8,34}/g) ?? []).some((candidate) => candidate.replace(/\D/g, '').length >= 8);
 }
 
+function withoutKnownReferralParameter(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol === "https:" && new Set(["cards.barclaycardus.com", "www.wyndhamrewardscreditcard.com"]).has(url.hostname) &&
+        url.pathname !== "/" &&
+        url.searchParams.size > 0 && [...url.searchParams.keys()].every((key) => key.toLocaleLowerCase("en-US") === "referrerid")) {
+      url.search = "";
+      return url.toString();
+    }
+  } catch { /* malformed catalog URLs remain subject to the existing filter */ }
+  return value;
+}
+
 function safeCitationUrls(product) {
   const candidates = product.sources;
-  const sources = candidates.filter((value) => typeof value === 'string' && value.startsWith('https://') && !hasLongNumericIdentifier(value));
+  const sources = candidates.map(withoutKnownReferralParameter)
+    .filter((value) => typeof value === 'string' && value.startsWith('https://') &&
+      (!hasLongNumericIdentifier(value) || isKnownPublicIdentifierCardPath(product, value)));
   return { sources, sourceCount: product.sources.length, sourceOmissionCount: product.sources.length - sources.length };
+}
+
+function isKnownPublicIdentifierCardPath(product, value) {
+  try {
+    const url = new URL(value);
+    return product?.issuerId === 'barclays' && url.protocol === 'https:' && url.hostname === 'cards.barclaycardus.com' &&
+      !url.username && !url.password && !url.port && !url.search && !url.hash &&
+      SAFE_PUBLIC_IDENTIFIER_CARD_PATHS[product.id] === url.pathname;
+  } catch { return false; }
 }
 
 function normalizeWords(value) {
@@ -81,8 +109,10 @@ const ALL_ISSUER_NAMES = Object.freeze([...new Set(PRODUCTS.flatMap(issuerNames)
 
 function safeProduct(product) {
   const citations = safeCitationUrls(product);
-  const officialUrl = typeof product.officialUrl === 'string' && product.officialUrl.startsWith('https://') && !hasLongNumericIdentifier(product.officialUrl)
-    ? product.officialUrl : null;
+  const safeOfficialUrl = withoutKnownReferralParameter(product.officialUrl);
+  const officialUrl = typeof safeOfficialUrl === 'string' && safeOfficialUrl.startsWith('https://') &&
+    (!hasLongNumericIdentifier(safeOfficialUrl) || isKnownPublicIdentifierCardPath(product, safeOfficialUrl))
+    ? safeOfficialUrl : null;
   return Object.freeze({
     id: plainText(product.id, 100),
     name: plainText(product.name, 160),

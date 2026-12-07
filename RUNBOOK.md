@@ -307,3 +307,7 @@ The candidate's `/refunds` screen may offer a compact **Review** action for a un
 ### Isolated A1/W1 automation chain — 2026-12-07
 
 Candidate development is on codex/a1-w1-automation-foundation at the user's qualification checkpoint; it is not installed or deployed. It adds issuer-source term snapshots, automatic safe benefit-credit and bonus-activity persistence, merchant-checked Amazon payment suggestions, and stale return-date evidence clearing. Synthetic qualification and its limits are recorded in evidence/implementation/w1-benefit-credit-matching/README.md. Do not use sensitive household data or mark R0 gates complete based on this branch; production and the owner-dependent recovery/source/device gates remain unchanged.
+
+### Linked issuer-term source qualification — 2026-12-07
+
+The isolated candidate now follows bounded issuer-published terms links from already allowlisted catalog pages and stores each discovered source's parent URL. Do not deploy the candidate or use household records based on these checks. Eight public product pages were sampled read-only; only six returned HTTP 200, three linked pages returned usable HTML, and exact benefit-title matching yielded two passages on one card product with no dated amounts or schedules. The full result and blocked-source limits are in `evidence/implementation/a1-w1-linked-issuer-term-discovery-2026-12-07.md`. Real household source authorization, independent term review, recovery restore, devices and notification delivery remain open R0 qualification work.
