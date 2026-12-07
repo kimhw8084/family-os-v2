@@ -26,7 +26,7 @@ The synthetic push settings browser suite passes 16/16 across Chromium/WebKit de
 
 ## Remaining owner qualification
 
-- Review and approve the exact household ACL narrowing recorded in `r0-acl-inspection-2026-12-05.md`; it denies the two household accounts access to other tailnet destinations and ports. It has not been applied. Refresh the Admin policy before applying.
+- No ACL edit is required or pending. The inspected policy proposed no change; the narrower Family Hub rule in `r0-acl-inspection-2026-12-05.md` is optional analysis only and remains unapplied. The physical iPhone on-tailnet and cellular off-tailnet checks remain owner qualification. No separate non-household tailnet identity is available for a denial test.
 - Attach an already-encrypted, owner-controlled APFS backup destination. No formatting or erasure is authorized. After inspection, run a non-sensitive backup and separate-location restore before any real financial/merchant records are staged; repeat after the staged import.
 - Use the physical iPhone on and off Tailscale to verify access, install the PWA, grant notification permission, and confirm an actual generic notification.
 - Supply sustainable read-only OAuth configuration through the owner-only environment and authorize the mailbox holder. Then reconcile actual Amazon history, populate held cards and sourced terms, and review genuine return/refund evidence.
