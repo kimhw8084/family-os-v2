@@ -1,0 +1,292 @@
+
+=== Playwright chromium-desktop / wallet-card-catalog-spec with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer]
+[WebServer] (node:82873) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:82882) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 143ms
+[WebServer] ✓ Running next.config.ts took 15ms
+[WebServer]
+[WebServer] (node:82893) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /login 200 in 111ms (next.js: 50ms, application-code: 61ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 425ms (next.js: 68ms, application-code: 357ms)
+[WebServer]  POST /api/v1/household/invites 201 in 17ms (next.js: 12ms, application-code: 6ms)
+[WebServer]  POST /api/v1/household/invites 201 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:82911) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 566ms (next.js: 515ms, application-code: 52ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 52ms (next.js: 1.7ms, application-code: 51ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:82912) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 48ms (next.js: 0.3ms, application-code: 48ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 6ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 0.3ms, application-code: 57ms)
+
+Running 2 tests using 1 worker
+
+(node:82913) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/card-catalog?q=Sapphire%20Preferred&limit=8 200 in 22ms (next.js: 13ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/card-catalog?q=Sapphire%20Preferred 401 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+[WebServer] (node:82922) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet 200 in 418ms (next.js: 337ms, application-code: 81ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 36ms (next.js: 13ms, application-code: 22ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 19ms (next.js: 0.3ms, application-code: 19ms)
+[WebServer]  GET /api/v1/connectors/plaid 200 in 17ms (next.js: 12ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/card-catalog?q=Sapphire%20Preferred&limit=8 200 in 7ms (next.js: 0.8ms, application-code: 7ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 7ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 4ms (next.js: 0.6ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✓  1 [chromium-desktop] › tests/e2e/wallet-card-catalog.spec.ts:7:1 › W1-CATALOG-05: owner finds a card, reviews its public outline, and persists only an estimate (1.7s)
+[WebServer]  GET /wallet 200 in 22ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer] (node:82927) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 4ms (next.js: 0.7ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/card-catalog?accountName=Chase%20Sapphire%20Preferred 200 in 12ms (next.js: 0.3ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/card-catalog?accountName=Business%20Platinum%20Card 200 in 10ms (next.js: 0.2ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/card-catalog?accountName=Chase%20Credit%20Card 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+  ✓  2 [chromium-desktop] › tests/e2e/wallet-card-catalog.spec.ts:52:1 › W1-DISCOVERY-01: exact issuer account names prefill one held card while ambiguous matches remain exceptions (868ms)
+
+  2 passed (5.7s)
+
+=== Playwright webkit-desktop / wallet-card-catalog-spec with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3110
+[WebServer]
+[WebServer] (node:82961) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:82962) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 136ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer]
+[WebServer] (node:82974) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /login 200 in 99ms (next.js: 45ms, application-code: 54ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 326ms (next.js: 64ms, application-code: 262ms)
+[WebServer]  POST /api/v1/household/invites 201 in 18ms (next.js: 12ms, application-code: 6ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:82983) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 553ms (next.js: 498ms, application-code: 55ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 52ms (next.js: 1.8ms, application-code: 50ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.2ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:82986) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 48ms (next.js: 0.2ms, application-code: 47ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.2ms, application-code: 1.9ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.3ms, application-code: 2.0ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.3ms, application-code: 53ms)
+
+Running 2 tests using 1 worker
+
+(node:82987) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/card-catalog?q=Sapphire%20Preferred&limit=8 200 in 23ms (next.js: 13ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/card-catalog?q=Sapphire%20Preferred 401 in 1.8ms (next.js: 0.3ms, application-code: 1.4ms)
+[WebServer] (node:83002) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet 200 in 424ms (next.js: 344ms, application-code: 80ms)
+[WebServer]  GET /manifest.webmanifest 200 in 13ms (next.js: 8ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 45ms (next.js: 13ms, application-code: 32ms)
+[WebServer]  GET /api/v1/connectors/plaid 200 in 28ms (next.js: 12ms, application-code: 16ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 8ms (next.js: 0.6ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/card-catalog?q=Sapphire%20Preferred&limit=8 200 in 6ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 8ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 6ms (next.js: 1.9ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✓  1 [webkit-desktop] › tests/e2e/wallet-card-catalog.spec.ts:7:1 › W1-CATALOG-05: owner finds a card, reviews its public outline, and persists only an estimate (1.9s)
+[WebServer]  GET /wallet 200 in 23ms (next.js: 1.6ms, application-code: 22ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer] (node:83007) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 6ms (next.js: 0.7ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/card-catalog?accountName=Chase%20Sapphire%20Preferred 200 in 30ms (next.js: 0.4ms, application-code: 30ms)
+[WebServer]  GET /api/v1/wallet/card-catalog?accountName=Business%20Platinum%20Card 200 in 28ms (next.js: 0.5ms, application-code: 27ms)
+[WebServer]  GET /api/v1/wallet/card-catalog?accountName=Chase%20Credit%20Card 200 in 15ms (next.js: 0.4ms, application-code: 14ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+  ✓  2 [webkit-desktop] › tests/e2e/wallet-card-catalog.spec.ts:52:1 › W1-DISCOVERY-01: exact issuer account names prefill one held card while ambiguous matches remain exceptions (1.2s)
+
+  2 passed (5.6s)
+
+=== Playwright chromium-mobile / wallet-card-catalog-spec with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3120
+[WebServer]
+[WebServer] (node:83042) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:83043) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 131ms
+[WebServer] ✓ Running next.config.ts took 14ms
+[WebServer]
+[WebServer] (node:83045) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /login 200 in 97ms (next.js: 43ms, application-code: 54ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 321ms (next.js: 63ms, application-code: 257ms)
+[WebServer]  POST /api/v1/household/invites 201 in 18ms (next.js: 12ms, application-code: 6ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:83048) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 575ms (next.js: 519ms, application-code: 56ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 1.8ms, application-code: 54ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:83051) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 49ms (next.js: 0.3ms, application-code: 49ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.2ms, application-code: 1.8ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.2ms, application-code: 53ms)
+
+Running 2 tests using 1 worker
+
+(node:83052) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/card-catalog?q=Sapphire%20Preferred&limit=8 200 in 21ms (next.js: 12ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/card-catalog?q=Sapphire%20Preferred 401 in 1.6ms (next.js: 0.3ms, application-code: 1.3ms)
+[WebServer] (node:83058) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet 200 in 413ms (next.js: 324ms, application-code: 88ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 35ms (next.js: 12ms, application-code: 23ms)
+[WebServer]  GET /api/v1/connectors/plaid 200 in 19ms (next.js: 11ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/card-catalog?q=Sapphire%20Preferred&limit=8 200 in 7ms (next.js: 0.9ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+  ✓  1 [chromium-mobile] › tests/e2e/wallet-card-catalog.spec.ts:7:1 › W1-CATALOG-05: owner finds a card, reviews its public outline, and persists only an estimate (1.5s)
+[WebServer]  GET /wallet 200 in 21ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer] (node:83065) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/card-catalog?accountName=Chase%20Sapphire%20Preferred 200 in 11ms (next.js: 0.5ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/card-catalog?accountName=Business%20Platinum%20Card 200 in 9ms (next.js: 0.3ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/card-catalog?accountName=Chase%20Credit%20Card 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✓  2 [chromium-mobile] › tests/e2e/wallet-card-catalog.spec.ts:52:1 › W1-DISCOVERY-01: exact issuer account names prefill one held card while ambiguous matches remain exceptions (808ms)
+
+  2 passed (4.8s)
+
+=== Playwright webkit-mobile / wallet-card-catalog-spec with isolated synthetic data ===
+[WebServer]
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3130
+[WebServer]
+[WebServer] (node:83110) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:83112) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 127ms
+[WebServer] ✓ Running next.config.ts took 14ms
+[WebServer]
+[WebServer] (node:83119) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /login 200 in 98ms (next.js: 44ms, application-code: 54ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 325ms (next.js: 66ms, application-code: 260ms)
+[WebServer]  POST /api/v1/household/invites 201 in 17ms (next.js: 12ms, application-code: 5ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:83121) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 568ms (next.js: 510ms, application-code: 58ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 1.8ms, application-code: 51ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:83122) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 49ms (next.js: 0.3ms, application-code: 49ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.2ms, application-code: 2.0ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.3ms, application-code: 53ms)
+
+Running 2 tests using 1 worker
+
+(node:83125) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/card-catalog?q=Sapphire%20Preferred&limit=8 200 in 24ms (next.js: 13ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/card-catalog?q=Sapphire%20Preferred 401 in 2.0ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer] (node:83139) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet 200 in 436ms (next.js: 356ms, application-code: 80ms)
+[WebServer]  GET /manifest.webmanifest 200 in 17ms (next.js: 12ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 46ms (next.js: 13ms, application-code: 33ms)
+[WebServer]  GET /api/v1/connectors/plaid 200 in 30ms (next.js: 12ms, application-code: 17ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/card-catalog?q=Sapphire%20Preferred&limit=8 200 in 6ms (next.js: 0.9ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 7ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+  ✓  1 [webkit-mobile] › tests/e2e/wallet-card-catalog.spec.ts:7:1 › W1-CATALOG-05: owner finds a card, reviews its public outline, and persists only an estimate (1.7s)
+[WebServer]  GET /wallet 200 in 20ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.5ms, application-code: 2ms)
+[WebServer] (node:83143) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/card-catalog?accountName=Chase%20Sapphire%20Preferred 200 in 18ms (next.js: 0.6ms, application-code: 18ms)
+[WebServer]  GET /api/v1/wallet/card-catalog?accountName=Business%20Platinum%20Card 200 in 14ms (next.js: 0.4ms, application-code: 14ms)
+[WebServer]  GET /api/v1/wallet/card-catalog?accountName=Chase%20Credit%20Card 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  POST /api/v1/wallet/records 201 in 5ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=100 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+  ✓  2 [webkit-mobile] › tests/e2e/wallet-card-catalog.spec.ts:52:1 › W1-DISCOVERY-01: exact issuer account names prefill one held card while ambiguous matches remain exceptions (993ms)
+
+  2 passed (5.1s)

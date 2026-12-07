@@ -16,6 +16,7 @@ const SAFE_REFERENCE = /^(?!.*(?:@|:\/\/|\?\?|\.\.|\\|\s))[A-Za-z0-9][A-Za-z0-9.
 const PAGE_CURSOR_VERSION = 1;
 const CLIENT_ACTION_ID = /^[A-Za-z0-9_-]{8,128}$/;
 const OPAQUE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const ISSUER_OBSERVATION_REFERENCE = /^familyos:\/\/issuer-observation\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const INTERNAL_ACCOUNT_REFERENCE = /^(?:wallet-[A-Za-z0-9][A-Za-z0-9._:-]{0,127}|[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i;
 const SAFE_KEY_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const UTC_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
@@ -78,6 +79,11 @@ function isInternalAccountReferenceKey(key) {
   return compact === 'accountid' || compact === 'accountref';
 }
 
+function isIssuerAccountReferenceKey(key) {
+  const compact = key.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return compact === 'issueraccountref';
+}
+
 function isMaskedIdentifierKey(key) {
   const compact = key.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase().replace(/[^a-z0-9]/g, '');
   return ['last4', 'lastfour', 'maskedlastfour'].includes(compact);
@@ -112,15 +118,27 @@ function assertNoSensitiveValue(value, key = '', state = { bytes: 0, seen: new W
   if (depth > MAX_RECORD_DEPTH) throw new RangeError('Wallet record nesting is too deep');
   if (hasSensitiveKey(key)) throw new TypeError('Sensitive wallet fields are forbidden');
   const internalAccountReference = isInternalAccountReferenceKey(key);
+  const issuerAccountReference = isIssuerAccountReferenceKey(key);
   const maskedIdentifier = isMaskedIdentifierKey(key);
   if (maskedIdentifier && value !== null && (typeof value !== 'string' || !/^\d{4}$/.test(value))) {
     throw new TypeError('Only a four-digit masked identifier may be stored');
   }
   if (typeof value === 'string') {
+    if (issuerAccountReference) {
+      if (!/^[a-f0-9]{64}$/.test(value)) throw new TypeError('Issuer account references must be opaque SHA-256 values');
+      state.bytes += Buffer.byteLength(key, 'utf8') + Buffer.byteLength(value, 'utf8');
+      if (state.bytes > MAX_RECORD_BYTES) throw new RangeError('Wallet record exceeds the storage limit');
+      return;
+    }
     if (internalAccountReference && (!SAFE_REFERENCE.test(value) || !INTERNAL_ACCOUNT_REFERENCE.test(value))) {
       throw new TypeError('Internal account references must be opaque references');
     }
     if (OPAQUE_UUID.test(value)) {
+      state.bytes += Buffer.byteLength(key, 'utf8') + Buffer.byteLength(value, 'utf8');
+      if (state.bytes > MAX_RECORD_BYTES) throw new RangeError('Wallet record exceeds the storage limit');
+      return;
+    }
+    if (ISSUER_OBSERVATION_REFERENCE.test(value)) {
       state.bytes += Buffer.byteLength(key, 'utf8') + Buffer.byteLength(value, 'utf8');
       if (state.bytes > MAX_RECORD_BYTES) throw new RangeError('Wallet record exceeds the storage limit');
       return;
@@ -137,6 +155,7 @@ function assertNoSensitiveValue(value, key = '', state = { bytes: 0, seen: new W
   }
   if (typeof value === 'number') {
     if (!Number.isFinite(value) || (Number.isInteger(value) && !Number.isSafeInteger(value))) throw new TypeError('Invalid numeric wallet field');
+    if (issuerAccountReference) throw new TypeError('Issuer account references must be opaque SHA-256 values');
     if (internalAccountReference) throw new TypeError('Internal account references must be opaque strings');
     if (Number.isSafeInteger(value) && isIdentifierKey(key) && Math.abs(value) >= 10_000_000) {
       throw new TypeError('Full account identifiers are forbidden');

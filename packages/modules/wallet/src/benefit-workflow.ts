@@ -14,6 +14,24 @@ export interface WalletBenefitRecord extends BenefitRule {
   sourceLabel: string | null;
   ownerConfirmedTerms: boolean;
   ownerConfirmedEnrollment: boolean;
+  issuerCreditMatch: {
+    version: 1;
+    descriptor: string;
+    sourceEvidenceRef: string;
+    sourceAsOf: DateOnly;
+    observedCount: number;
+    distinctMonthCount: number;
+    ownerConfirmed: boolean;
+  } | null;
+  issuerPurchaseMatch: {
+    version: 1;
+    descriptor: string;
+    sourceEvidenceRef: string;
+    sourceAsOf: DateOnly;
+    observedCount: number;
+    distinctMonthCount: number;
+    ownerConfirmed: boolean;
+  } | null;
 }
 
 export interface WalletBenefitUseRecord extends BenefitUse {
@@ -62,6 +80,62 @@ function optionalSourceReference(value: unknown): string | null {
   return value;
 }
 
+function optionalIssuerCreditMatch(value: unknown, {
+  ownerConfirmedTerms, issuerEvidenceAvailable,
+}: { ownerConfirmedTerms: boolean; issuerEvidenceAvailable: boolean }): WalletBenefitRecord["issuerCreditMatch"] {
+  if (value === undefined || value === null) return null;
+  if (!record(value) || Object.keys(value).some((key) => ![
+    "version", "descriptor", "sourceEvidenceRef", "sourceAsOf", "observedCount", "distinctMonthCount", "ownerConfirmed",
+  ].includes(key))) throw new TypeError("issuer_credit_match_invalid");
+  const descriptor = requiredText(value.descriptor, 160, "issuer_credit_descriptor");
+  const sourceEvidenceRef = value.sourceEvidenceRef;
+  const observationRef = typeof sourceEvidenceRef === "string" ? /^familyos:\/\/issuer-observation\/([0-9a-f-]{36})$/i.exec(sourceEvidenceRef)?.[1] : null;
+  if (value.version !== 1 || !observationRef || !UUID.test(observationRef)) throw new TypeError("issuer_credit_match_invalid");
+  const sourceAsOf = optionalDate(value.sourceAsOf, "issuer_credit_source_as_of");
+  if (!sourceAsOf) throw new TypeError("issuer_credit_source_as_of_required");
+  if (!Number.isInteger(value.observedCount) || (value.observedCount as number) < 2 || (value.observedCount as number) > 100 ||
+      !Number.isInteger(value.distinctMonthCount) || (value.distinctMonthCount as number) < 2 ||
+      (value.distinctMonthCount as number) > (value.observedCount as number)) throw new TypeError("issuer_credit_pattern_invalid");
+  if (value.ownerConfirmed !== true || !ownerConfirmedTerms || !issuerEvidenceAvailable) throw new TypeError("issuer_credit_match_confirmation_required");
+  return {
+    version: 1,
+    descriptor,
+    sourceEvidenceRef: sourceEvidenceRef as string,
+    sourceAsOf,
+    observedCount: value.observedCount as number,
+    distinctMonthCount: value.distinctMonthCount as number,
+    ownerConfirmed: true,
+  };
+}
+
+function optionalIssuerPurchaseMatch(value: unknown, {
+  ownerConfirmedTerms, issuerPurchaseEvidenceAvailable,
+}: { ownerConfirmedTerms: boolean; issuerPurchaseEvidenceAvailable: boolean }): WalletBenefitRecord["issuerPurchaseMatch"] {
+  if (value === undefined || value === null) return null;
+  if (!record(value) || Object.keys(value).some((key) => ![
+    "version", "descriptor", "sourceEvidenceRef", "sourceAsOf", "observedCount", "distinctMonthCount", "ownerConfirmed",
+  ].includes(key))) throw new TypeError("issuer_purchase_match_invalid");
+  const descriptor = requiredText(value.descriptor, 160, "issuer_purchase_descriptor");
+  const sourceEvidenceRef = value.sourceEvidenceRef;
+  const observationRef = typeof sourceEvidenceRef === "string" ? /^familyos:\/\/issuer-observation\/([0-9a-f-]{36})$/i.exec(sourceEvidenceRef)?.[1] : null;
+  if (value.version !== 1 || !observationRef || !UUID.test(observationRef)) throw new TypeError("issuer_purchase_match_invalid");
+  const sourceAsOf = optionalDate(value.sourceAsOf, "issuer_purchase_source_as_of");
+  if (!sourceAsOf) throw new TypeError("issuer_purchase_source_as_of_required");
+  if (!Number.isInteger(value.observedCount) || (value.observedCount as number) < 2 || (value.observedCount as number) > 100 ||
+      !Number.isInteger(value.distinctMonthCount) || (value.distinctMonthCount as number) < 2 ||
+      (value.distinctMonthCount as number) > (value.observedCount as number)) throw new TypeError("issuer_purchase_pattern_invalid");
+  if (value.ownerConfirmed !== true || !ownerConfirmedTerms || !issuerPurchaseEvidenceAvailable) throw new TypeError("issuer_purchase_match_confirmation_required");
+  return {
+    version: 1,
+    descriptor,
+    sourceEvidenceRef: sourceEvidenceRef as string,
+    sourceAsOf,
+    observedCount: value.observedCount as number,
+    distinctMonthCount: value.distinctMonthCount as number,
+    ownerConfirmed: true,
+  };
+}
+
 function optionalSourceLabel(value: unknown): string | null {
   if (value === null || value === "") return null;
   if (typeof value !== "string") throw new TypeError("source_label_invalid");
@@ -80,28 +154,29 @@ function usdMinor(value: unknown, field: string, allowNull: boolean): number | n
 }
 
 function makeProvenance(sourceEvidenceRef: string, sourceAsOf: DateOnly, now: string, effectiveFrom: DateOnly | null, effectiveTo: DateOnly | null): Provenance {
+  const issuerObservation = /^familyos:\/\/issuer-observation\/[0-9a-f-]{36}$/i.test(sourceEvidenceRef);
   return {
-    sourceId: "owner-reviewed-private-evidence",
+    sourceId: issuerObservation ? "plaid-issuer-transactions" : "owner-reviewed-private-evidence",
     evidenceRef: sourceEvidenceRef,
     capturedAt: now,
     asOf: sourceAsOf,
     effectiveFrom,
     effectiveTo,
     verifiedAt: now,
-    policyVersion: "wallet-benefit-owner-review-v1",
+    policyVersion: issuerObservation ? "wallet-benefit-issuer-review-v1" : "wallet-benefit-owner-review-v1",
   };
 }
 
 export function validateBenefitDefinition(
   recordRef: string,
   input: unknown,
-  { now, evidenceAvailable }: { now: string; evidenceAvailable: boolean },
+  { now, evidenceAvailable, issuerEvidenceAvailable = false, issuerPurchaseEvidenceAvailable = false }: { now: string; evidenceAvailable: boolean; issuerEvidenceAvailable?: boolean; issuerPurchaseEvidenceAvailable?: boolean },
 ): WalletBenefitRecord {
   if (!UUID.test(recordRef) || !UTC_INSTANT.test(now) || !Number.isFinite(Date.parse(now)) || !record(input)) throw new TypeError("benefit_input_invalid");
   const allowed = new Set([
     "label", "accountRef", "currency", "cap", "cadence", "timezone", "anniversaryAnchor", "effectiveFrom", "effectiveTo",
     "scope", "enrollmentRequirement", "enrollmentState", "termsState", "sourceEvidenceRef", "sourceLabel", "sourceAsOf",
-    "ownerConfirmedTerms", "ownerConfirmedEnrollment",
+    "ownerConfirmedTerms", "ownerConfirmedEnrollment", "issuerCreditMatch", "issuerPurchaseMatch",
   ]);
   if (Object.keys(input).some((key) => !allowed.has(key))) throw new TypeError("benefit_input_invalid");
 
@@ -129,6 +204,8 @@ export function validateBenefitDefinition(
   if (input.ownerConfirmedTerms === true && (!sourceEvidenceRef || !evidenceAvailable)) throw new TypeError("source_evidence_unavailable");
   if (input.ownerConfirmedTerms === true && !sourceAsOf) throw new TypeError("source_as_of_required");
   if (input.ownerConfirmedTerms !== undefined && typeof input.ownerConfirmedTerms !== "boolean") throw new TypeError("owner_confirmation_invalid");
+  const issuerCreditMatch = optionalIssuerCreditMatch(input.issuerCreditMatch, { ownerConfirmedTerms, issuerEvidenceAvailable });
+  const issuerPurchaseMatch = optionalIssuerPurchaseMatch(input.issuerPurchaseMatch, { ownerConfirmedTerms, issuerPurchaseEvidenceAvailable });
 
   const status: EvidenceState = ownerConfirmedTerms ? "confirmed" : termsState as EvidenceState;
   const provenance = ownerConfirmedTerms && sourceEvidenceRef
@@ -171,7 +248,18 @@ export function validateBenefitDefinition(
     sourceLabel,
     ownerConfirmedTerms,
     ownerConfirmedEnrollment,
+    issuerCreditMatch,
+    issuerPurchaseMatch,
   };
+}
+
+function optionalBenefitUseReference(value: unknown): string | null {
+  if (value === null || value === "") return null;
+  if (typeof value !== "string") throw new TypeError("source_evidence_invalid");
+  const issuerObservation = /^familyos:\/\/issuer-observation\/([0-9a-f-]{36})$/i.exec(value);
+  if (issuerObservation && UUID.test(issuerObservation[1])) return `familyos://issuer-observation/${issuerObservation[1].toLowerCase()}`;
+  if (!UUID.test(value)) throw new TypeError("source_evidence_invalid");
+  return value;
 }
 
 export function validateBenefitUse(
@@ -213,7 +301,7 @@ export function validateBenefitUse(
   if (input.posting !== "pending" && input.posting !== "posted") throw new TypeError("posting_invalid");
   const evidenceState = input.evidenceState;
   if (typeof evidenceState !== "string" || !EVIDENCE_STATES.has(evidenceState as EvidenceState)) throw new TypeError("evidence_state_invalid");
-  const sourceEvidenceRef = optionalSourceReference(input.sourceEvidenceRef);
+  const sourceEvidenceRef = optionalBenefitUseReference(input.sourceEvidenceRef);
   const sourceLabel = optionalSourceLabel(input.sourceLabel);
   const sourceAsOf = optionalDate(input.sourceAsOf, "source_as_of");
   if (input.ownerConfirmedUse === true && (evidenceState === "stale" || evidenceState === "disputed")) throw new TypeError("evidence_state_requires_review");

@@ -1,4 +1,4 @@
-import { parseEml, previewImport } from './index.mjs';
+import { inspectReturnLabelJpegContent, inspectReturnLabelPdfContent, inspectReturnLabelPngContent, parseEml, previewImport } from './index.mjs';
 import { inspectOrderCsv, normalizeOwnerOrderCsv } from '../../modules/purchases/csv-import.mjs';
 import { normalizeAmazonOrderExportArchive } from '../../modules/purchases/amazon-export.mjs';
 import { dirname, resolve } from 'node:path';
@@ -54,6 +54,9 @@ function allowed(header) {
     'owner-order-csv-normalize': ['text/csv'],
     'gmail-message': ['message/rfc822'],
     'microsoft-graph-message': ['message/rfc822'],
+    'return-label-pdf-screen': ['application/pdf'],
+    'return-label-png-screen': ['image/png'],
+    'return-label-jpeg-screen': ['image/jpeg'],
     'statement-preview': ['text/csv', 'application/x-ofx', 'application/pdf', 'message/rfc822'],
   };
   return Array.isArray(types[header?.operation]) && types[header.operation].includes(header?.mimeType);
@@ -72,6 +75,12 @@ async function parse(header, bytes) {
       return parseEml({ bytes, source: header.source }, { authorizedSource: 'owner-authorized-gmail-readonly' });
     case 'microsoft-graph-message':
       return parseEml({ bytes, source: header.source }, { authorizedSource: 'owner-authorized-microsoft-graph-readonly' });
+    case 'return-label-pdf-screen':
+      return inspectReturnLabelPdfContent(bytes);
+    case 'return-label-png-screen':
+      return inspectReturnLabelPngContent(bytes);
+    case 'return-label-jpeg-screen':
+      return inspectReturnLabelJpegContent(bytes);
     case 'statement-preview': {
       const format = ({ 'text/csv': 'csv', 'application/x-ofx': 'ofx', 'application/pdf': 'pdf', 'message/rfc822': 'eml' })[header.mimeType];
       return previewImport({ bytes, source: header.source, mapping: header.mapping, format });

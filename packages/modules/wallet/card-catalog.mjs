@@ -1,0 +1,196 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const SNAPSHOT_PATH = new URL('./catalog/us-credit-products-opencard-db-0.4.2.json', import.meta.url);
+const SNAPSHOT = JSON.parse(readFileSync(fileURLToPath(SNAPSHOT_PATH), 'utf8'));
+const MAX_SEARCH_RESULTS = 30;
+const ISSUER_ALIASES = Object.freeze({
+  amex: ['amex', 'american express'],
+  'bank-of-america': ['bank of america', 'bofa'],
+  'capital-one': ['capital one'],
+  chase: ['chase', 'jpmorgan chase', 'jpmorgan'],
+  citi: ['citi', 'citibank', 'citigroup'],
+  discover: ['discover'],
+  'us-bank': ['us bank', 'u s bank'],
+  'wells-fargo': ['wells fargo'],
+});
+
+function plainText(value, maxLength = 240) {
+  if (typeof value !== 'string') return null;
+  const clean = value.normalize('NFKC').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+  return clean && clean.length <= maxLength ? clean : null;
+}
+
+function hasLongNumericIdentifier(value) {
+  const withoutIsoDates = value.replace(/\b\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z)?\b/g, ' ');
+  return (withoutIsoDates.match(/(?:\d[ -]?){8,34}/g) ?? []).some((candidate) => candidate.replace(/\D/g, '').length >= 8);
+}
+
+function safeCitationUrls(product) {
+  const candidates = product.sources;
+  const sources = candidates.filter((value) => typeof value === 'string' && value.startsWith('https://') && !hasLongNumericIdentifier(value));
+  return { sources, sourceCount: product.sources.length, sourceOmissionCount: product.sources.length - sources.length };
+}
+
+function normalizeWords(value) {
+  return String(value ?? '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[®™©]/g, '')
+    .toLowerCase()
+    .replace(/\b(?:credit|card)\b/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+function issuerNames(product) {
+  const aliases = ISSUER_ALIASES[product.issuerId] ?? [];
+  return [...new Set([product.issuer, ...aliases].map(normalizeWords).filter(Boolean))]
+    .sort((left, right) => right.length - left.length);
+}
+
+function stripIssuer(value, names) {
+  let result = ` ${normalizeWords(value)} `;
+  for (const name of names) result = result.replace(` ${name} `, ' ');
+  return result.trim().replace(/\s+/g, ' ');
+}
+
+function productCore(product) {
+  return stripIssuer(product.name, issuerNames(product));
+}
+
+function validSnapshot(snapshot) {
+  return snapshot && snapshot.catalogVersion === 'opencard-db@0.4.2' &&
+    snapshot.sourceCommit === 'b3f34f81b2a0f11a36a5eab4ce5ce5eaa109ea6a' &&
+    snapshot.sourceSha256 === '3bd65d8237c4d3835656c45a5cb480319117a06abb4358e0b46db989966ac73d' &&
+    snapshot.license === 'CC-BY-4.0' && Array.isArray(snapshot.products) &&
+    snapshot.recordCount === snapshot.products.length &&
+    snapshot.products.every((product) => product.country === undefined && typeof product.id === 'string' &&
+      typeof product.name === 'string' && typeof product.issuer === 'string' &&
+      typeof product.issuerId === 'string' && typeof product.officialUrl === 'string' &&
+      product.officialUrl.startsWith('https://') && Array.isArray(product.sources) &&
+      product.sources.length > 0 && product.sources.every((source) => typeof source === 'string' && source.startsWith('https://')) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(product.lastVerified));
+}
+
+if (!validSnapshot(SNAPSHOT)) throw new TypeError('Wallet card catalog snapshot failed validation');
+
+const PRODUCTS = Object.freeze(SNAPSHOT.products.map((product) => Object.freeze(product)));
+const ALL_ISSUER_NAMES = Object.freeze([...new Set(PRODUCTS.flatMap(issuerNames))].sort((left, right) => right.length - left.length));
+
+function safeProduct(product) {
+  const citations = safeCitationUrls(product);
+  const officialUrl = typeof product.officialUrl === 'string' && product.officialUrl.startsWith('https://') && !hasLongNumericIdentifier(product.officialUrl)
+    ? product.officialUrl : null;
+  return Object.freeze({
+    id: plainText(product.id, 100),
+    name: plainText(product.name, 160),
+    issuer: plainText(product.issuer, 120),
+    issuerId: plainText(product.issuerId, 80),
+    status: ['active', 'discontinued', 'invite_only', 'unknown'].includes(product.status) ? product.status : 'unknown',
+    segment: ['personal', 'business', 'corporate'].includes(product.segment) ? product.segment : 'unknown',
+    annualFee: product.annualFee && typeof product.annualFee.amount === 'number' &&
+      Number.isFinite(product.annualFee.amount) && product.annualFee.currency === 'USD'
+      ? { amount: product.annualFee.amount, currency: 'USD' } : null,
+    rewards: product.rewards && typeof product.rewards === 'object' ? {
+      currencyLabel: plainText(product.rewards.currency_label, 80),
+      rateType: plainText(product.rewards.rate_type, 40),
+      baseDescription: plainText(product.rewards.base_rate?.description, 240),
+      categories: Array.isArray(product.rewards.categories) ? product.rewards.categories.slice(0, 20).map((category) => ({
+        label: plainText(category.label, 160),
+        rate: Number.isFinite(category.points_per_dollar) ? category.points_per_dollar : null,
+      })) : [],
+    } : null,
+    signupBonus: product.signupBonus && typeof product.signupBonus === 'object' ? {
+      amount: Number.isFinite(product.signupBonus.amount) ? product.signupBonus.amount : null,
+      unit: plainText(product.signupBonus.unit, 40),
+      spendRequired: Number.isFinite(product.signupBonus.spend_required) ? product.signupBonus.spend_required : null,
+      spendCurrency: plainText(product.signupBonus.spend_currency, 3),
+      months: Number.isFinite(product.signupBonus.months) ? product.signupBonus.months : null,
+      description: plainText(product.signupBonus.description, 240),
+      asOf: /^\d{4}-\d{2}-\d{2}$/.test(product.signupBonus.as_of ?? '') ? product.signupBonus.as_of : null,
+    } : null,
+    benefits: Array.isArray(product.benefits) ? product.benefits.slice(0, 40).map((benefit) => ({
+      id: plainText(benefit.id, 80),
+      title: plainText(benefit.title, 160),
+      category: plainText(benefit.category, 40),
+      description: plainText(benefit.description, 500),
+      source: ['issuer', 'co-brand', 'network', 'community'].includes(benefit.source) ? benefit.source : 'community',
+    })).filter((benefit) => benefit.id && benefit.title) : [],
+    officialUrl,
+    officialUrlWithheld: officialUrl === null,
+    lastVerified: product.lastVerified,
+    sources: Object.freeze(citations.sources),
+    sourceCount: citations.sourceCount,
+    sourceOmissionCount: citations.sourceOmissionCount,
+  });
+}
+
+export function getCardCatalogMetadata() {
+  const has = (predicate) => PRODUCTS.filter(predicate).length;
+  return Object.freeze({
+    version: SNAPSHOT.catalogVersion,
+    sourceCommit: SNAPSHOT.sourceCommit,
+    sourceSha256: SNAPSHOT.sourceSha256,
+    license: SNAPSHOT.license,
+    sourceUrl: SNAPSHOT.sourceUrl,
+    productCount: PRODUCTS.length,
+    fieldCoverage: Object.freeze({
+      issuer: has((product) => Boolean(product.issuer)),
+      officialProductUrl: has((product) => Boolean(product.officialUrl)),
+      citedSources: has((product) => product.sources?.length > 0),
+      lastVerified: has((product) => Boolean(product.lastVerified)),
+      annualFee: has((product) => product.annualFee?.amount !== null && product.annualFee?.amount !== undefined),
+      rewardStructure: has((product) => Boolean(product.rewards?.structure)),
+      signupBonus: has((product) => Boolean(product.signupBonus)),
+      benefitDescriptions: has((product) => product.benefits?.length > 0),
+    }),
+    coverage: 'community_snapshot_not_complete',
+    accountTerms: 'never_established_by_this_catalog',
+  });
+}
+
+export function searchCardCatalogProducts(query, { limit = 12 } = {}) {
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_SEARCH_RESULTS) throw new RangeError('Card catalog limit must be between 1 and 30');
+  const raw = plainText(query, 100);
+  const normalized = normalizeWords(raw);
+  if (!normalized || normalized.length < 2) return Object.freeze([]);
+  const products = PRODUCTS.filter((product) => {
+    const haystack = normalizeWords(`${product.name} ${product.issuer} ${product.id}`);
+    return haystack.includes(normalized);
+  }).sort((left, right) => {
+    const leftExact = productCore(left) === stripIssuer(normalized, ALL_ISSUER_NAMES) ? 0 : 1;
+    const rightExact = productCore(right) === stripIssuer(normalized, ALL_ISSUER_NAMES) ? 0 : 1;
+    return leftExact - rightExact || Number(right.status === 'active') - Number(left.status === 'active') || left.name.localeCompare(right.name);
+  }).slice(0, limit);
+  return Object.freeze(products.map(safeProduct));
+}
+
+export function getCardCatalogProductById(productId) {
+  if (typeof productId !== 'string' || productId.length > 100) return null;
+  const product = PRODUCTS.find((candidate) => candidate.id === productId);
+  return product ? safeProduct(product) : null;
+}
+
+export function matchCardCatalogAccountName(accountName, { limit = 5 } = {}) {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 10) throw new RangeError('Card discovery limit must be between 1 and 10');
+  const raw = plainText(accountName, 160);
+  if (!raw) return Object.freeze({ status: 'unknown', products: Object.freeze([]), reason: 'Account name is unavailable' });
+  const withoutMask = raw.replace(/(?:ending\s+in|ends?\s+in|ending|\*{2,}|•{2,}|x{2,})\s*\d{0,4}$/i, '').replace(/\b\d{4}\b/g, ' ');
+  const accountCore = stripIssuer(withoutMask, ALL_ISSUER_NAMES);
+  const exact = PRODUCTS.filter((product) => {
+    const core = productCore(product);
+    return accountCore === core;
+  });
+  if (exact.length === 1 && accountCore.length >= 5) return Object.freeze({ status: 'candidate', match: 'normalized_product_name', product: safeProduct(exact[0]), products: Object.freeze([]) });
+  if (exact.length > 1) return Object.freeze({ status: 'ambiguous', match: null, product: null, products: Object.freeze(exact.slice(0, limit).map(safeProduct)), reason: 'More than one catalog product shares this account name' });
+
+  const normalizedInput = normalizeWords(withoutMask);
+  const issuerMatches = PRODUCTS.filter((product) => issuerNames(product).some((name) => normalizedInput === name || normalizedInput === `${name} credit`));
+  const uniqueIssuers = [...new Map(issuerMatches.map((product) => [product.issuerId, product])).values()];
+  if (uniqueIssuers.length === 1) return Object.freeze({ status: 'issuer_only', match: null, product: null, issuer: safeProduct(uniqueIssuers[0]), products: Object.freeze([]), reason: 'Issuer is identifiable, but the product variant is not' });
+  return Object.freeze({ status: 'unknown', match: null, product: null, products: Object.freeze([]), reason: 'No exact supported product-name match; review the account evidence' });
+}
+
+export { SNAPSHOT as CARD_CATALOG_SNAPSHOT };

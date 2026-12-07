@@ -1,0 +1,21 @@
+(node:62565) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://$OWNER_HOME/.codex/worktrees/r0-automation-release-audit/family-os/apps/web/lib/notification-http.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to $OWNER_HOME/.codex/worktrees/r0-automation-release-audit/family-os/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ T-PL066-PUSH-01 S009, PL011, PL066: encrypted opt-in is owner-scoped, idempotent, and revocable (77.999ms)
+✔ T-PL066-PUSH-02 PR106 PL011, PL056, S009: only exact confirmed deadlines schedule one generic owner alert (100.581792ms)
+✔ T-PL066-PUSH-09 PL011, PL075: date-only deadlines use the evidenced timezone across a DST boundary (62.062ms)
+✔ T-PL066-PUSH-03 PL011, PL056, S009: delivery decrypts only server-side, rechecks owner access, and replays once (62.616459ms)
+✔ T-PL066-PUSH-04 PL011, PL066: transient worker outage retries once, then delivers without changing the generic payload (65.545834ms)
+✔ T-PL066-PUSH-05 PL011, PL066: missing and revoked subscriptions never reach transport; gone endpoints are invalidated (68.84975ms)
+✔ T-PL066-PUSH-06 PL011, PL066: API status is private, consent is explicit, origin is checked, and subscriptions cannot cross owners (65.942916ms)
+✔ T-PL066-PUSH-07 PL011, PL066: VAPID omissions disable transport and unconfigured worker stays inert (61.28025ms)
+✔ T-PL066-PUSH-08 PL011, PL066: the long-lived worker invokes the configured push delivery service on its persisted loop (81.89075ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1051.428084

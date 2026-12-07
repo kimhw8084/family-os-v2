@@ -7,8 +7,10 @@ import { bindSessionHousehold } from '../../packages/platform/auth/session.mjs';
 import { createArtifactMetadata, createImportBatch } from '../../packages/platform/sources/index.mjs';
 import { fixture, NOW } from '../platform/helpers.mjs';
 import { createPurchaseRepository } from '../../packages/modules/purchases/repository.mjs';
+import { normalizeAmazonGmailCandidate, parseEml } from '../../packages/platform/importers/index.mjs';
 import { createKeyResolver, createPayloadCryptor, destroyKeyResolver, parseEnvelope } from '../../packages/platform/crypto/index.mjs';
 import { listPurchaseRefunds, reportRefundObservationHttp } from '../../apps/web/lib/purchase-refund-http.ts';
+import { listPurchaseImportReviewRefs } from '../../packages/modules/purchases/review-queue.mjs';
 import { getPurchaseTripWorkspace, savePurchaseTripPlan } from '../../apps/web/lib/purchase-trip-http.ts';
 import { listActionInbox } from '../../packages/platform/action-center/index.mjs';
 import { transitionAction } from '../../packages/platform/actions/index.mjs';
@@ -164,6 +166,45 @@ async function createOne(db, principal, repository, artifactId, inputOrders = im
   });
 }
 
+async function createAutomaticGmailOrder(db, principal, fake = testOnlyPayloadCryptor(), {
+  returnByForCable = null, omitOrderDate = false, omitOrderTotal = false, omitLineTotals = false,
+} = {}) {
+  const lines = [
+    'From: orders@amazon.com',
+    'Subject: Amazon.com order confirmation',
+    'Content-Type: text/plain; charset=utf-8',
+    '',
+    'Amazon.com order confirmation',
+    'Order # 123-1234567-1234567',
+    ...(!omitOrderDate ? ['Order Date: 11/25/2026'] : []),
+    ...(!omitOrderTotal ? ['Order Total: USD 31.78'] : []),
+    'Item: Synthetic desk lamp',
+    'Quantity: 2',
+    ...(!omitLineTotals ? ['Line total: USD 20.00'] : []),
+    'Item: Synthetic cable',
+    'Quantity: 1',
+    ...(!omitLineTotals ? ['Line total: USD 11.78'] : []),
+  ];
+  if (returnByForCable !== null) lines.push(`Return by: ${returnByForCable}`);
+  const bytes = Buffer.from(lines.join('\r\n'));
+  const sourceSha256 = createHash('sha256').update(bytes).digest('hex');
+  const { batch, artifact, repository } = sourceAndRepository(db, principal, sourceSha256, fake);
+  const preview = await parseEml({ bytes, source: { sourceId: 'synthetic-owner:synthetic-mailbox', evidenceId: 'synthetic-message-01', capturedAt: NOW } },
+    { authorizedSource: 'owner-authorized-gmail-readonly' });
+  const normalized = normalizeAmazonGmailCandidate(preview, {
+    sourceId: 'synthetic-owner:synthetic-mailbox', evidenceId: artifact.artifactId, contentSha256: sourceSha256, capturedAt: NOW,
+  });
+  const review = await repository.createImportReview(principal, {
+    importBatchId: batch.importBatchId,
+    sourceArtifactId: artifact.artifactId,
+    normalizedObservations: normalized.normalizedObservations,
+    orders: normalized.orders,
+    automaticSourceKind: 'gmail_amazon_order_confirmation_v1',
+    now: NOW,
+  }, { assertSourceAuthorization() {} });
+  return { artifact, repository, review };
+}
+
 async function prepareRefundCase(db, principal, repository, artifactId, suffix = 'a') {
   const review = await createOne(db, principal, repository, artifactId);
   const [order] = await repository.listOrders(principal, review.reviewRef);
@@ -214,6 +255,50 @@ test('PR022 — same clean source hash creates one owner-private import review w
     assert.equal(fake.contexts.some((context) => context.purpose === 'purchase_import_observations' && context.recordRef === first.reviewRef), true);
     assert.equal(fake.contexts.every((context) => context.householdId === owner.householdId && context.ownerId === owner.userId && context.schemaVersion === 1), true);
     await assert.rejects(repository.getImportReview(f.principal('user_member_001'), first.reviewRef), NotFoundError);
+  } finally {
+    f.close();
+  }
+});
+
+test('A1 exception queue filters server-side, paginates within its queue, and stays owner-private', async () => {
+  const f = fixture();
+  try {
+    const owner = f.principal(OWNER.userId);
+    const fake = testOnlyPayloadCryptor();
+    const automatic = await createAutomaticGmailOrder(f.db, owner, fake);
+    const automaticRow = f.db.prepare(`SELECT unknown_fact_count AS unknownFacts, stale_fact_count AS staleFacts
+      FROM purchase_import_reviews WHERE review_ref = ?`).get(automatic.review.reviewRef);
+    assert.ok(automaticRow.unknownFacts > 0, 'the ordinary automatic observation includes unknown facts');
+    assert.equal(automaticRow.staleFacts, 0);
+
+    const exceptionRefs = [];
+    for (const [suffix, digest] of [['one', 'c'], ['two', 'd']]) {
+      const source = sourceAndRepository(f.db, owner, digest.repeat(64), fake);
+      const review = await createOne(f.db, owner, source.repository, source.artifact.artifactId,
+        importedOrder(`Synthetic exception ${suffix}`), digest.repeat(64));
+      exceptionRefs.push(review.reviewRef);
+    }
+
+    const firstPage = listPurchaseImportReviewRefs(f.db, owner, { queue: 'exceptions', limit: 1 });
+    assert.equal(firstPage.refs.length, 1);
+    assert.equal(firstPage.queue, 'exceptions');
+    assert.equal(firstPage.hasMore, true);
+    assert.equal(exceptionRefs.includes(firstPage.refs[0].reviewRef), true);
+
+    const secondPage = listPurchaseImportReviewRefs(f.db, owner, { queue: 'exceptions', limit: 1, cursor: firstPage.nextCursor });
+    assert.equal(secondPage.refs.length, 1);
+    assert.equal(exceptionRefs.includes(secondPage.refs[0].reviewRef), true);
+    assert.notEqual(secondPage.refs[0].reviewRef, firstPage.refs[0].reviewRef);
+
+    assert.throws(() => listPurchaseImportReviewRefs(f.db, owner, { queue: 'all', limit: 1, cursor: firstPage.nextCursor }), /cursor/,
+      'a cursor cannot cross review queue boundaries');
+    assert.throws(() => listPurchaseImportReviewRefs(f.db, owner, { queue: 'all-private' }), /queue/);
+    const allPage = listPurchaseImportReviewRefs(f.db, owner, { queue: 'all', limit: 100 });
+    const allRefs = allPage.refs.map((row) => row.reviewRef);
+    assert.equal(allRefs.includes(automatic.review.reviewRef), true, 'ordinary missing fields remain visible in All orders');
+    assert.equal(exceptionRefs.every((ref) => allRefs.includes(ref)), true);
+    const memberPage = listPurchaseImportReviewRefs(f.db, f.principal('user_member_001'), { queue: 'exceptions' });
+    assert.deepEqual(memberPage.refs, [], 'another household member cannot discover owner-private exception batches');
   } finally {
     f.close();
   }
@@ -915,7 +1000,7 @@ test('PR035 — order rejection reason is encrypted and child item decisions sta
       clientActionId: 'blocked-before-confirm',
       state: 'keep',
       now: NOW,
-    }), /confirm the imported order/);
+    }), /pending supported observation or an owner-confirmed order/);
     const rejected = await repository.rejectOrder(owner, {
       orderRef: order.orderRef,
       expectedVersion: order.version,
@@ -929,6 +1014,209 @@ test('PR035 — order rejection reason is encrypted and child item decisions sta
     assert.equal(stored.includes(PRIVATE_REASON), false);
     const [opened] = await repository.listOrders(owner, review.reviewRef);
     assert.equal(opened.observation.ownerReview.reason, PRIVATE_REASON);
+  } finally {
+    f.close();
+  }
+});
+
+test('T-PR-AUTO-OBS-06: owner-rejected automatic observations cannot create item outcomes or return work', async () => {
+  const f = fixture();
+  try {
+    const owner = f.principal(OWNER.userId);
+    const { repository, review } = await createAutomaticGmailOrder(f.db, owner, undefined, { returnByForCable: '2026-12-15' });
+    const [order] = await repository.listOrders(owner, review.reviewRef);
+    assert.equal(order.automaticSourceKind, 'gmail_amazon_order_confirmation_v1');
+    const items = await repository.listItems(owner, order.orderRef);
+    const item = items.find((entry) => entry.observation.itemName.value === 'Synthetic cable');
+    assert.equal(f.db.prepare("SELECT count(*) AS count FROM actions WHERE kind = 'purchases.deadline_review' AND subject_ref = ? AND state = 'open'").get(item.itemRef).count, 1,
+      'an explicitly observed date can surface a no-countdown review task');
+    const rejected = await repository.rejectOrder(owner, {
+      orderRef: order.orderRef,
+      expectedVersion: order.version,
+      clientActionId: 'reject-automatic-order-01',
+      reason: 'Synthetic source mismatch',
+      now: NOW,
+    });
+    assert.equal(rejected.reviewState, 'rejected');
+    const [rejectedOrder] = await repository.listOrders(owner, review.reviewRef);
+    assert.equal(rejectedOrder.reviewState, 'rejected');
+    assert.equal(rejectedOrder.automaticSourceKind, 'gmail_amazon_order_confirmation_v1', 'immutable observation provenance remains for audit');
+    assert.equal(f.db.prepare("SELECT count(*) AS count FROM actions WHERE kind = 'purchases.deadline_review' AND subject_ref = ? AND state = 'open'").get(item.itemRef).count, 0,
+      'rejecting the order clears its automatic timing review task');
+
+    await assert.rejects(repository.decideItem(owner, {
+      itemRef: item.itemRef,
+      expectedVersion: item.version,
+      clientActionId: 'blocked-rejected-order-item-01',
+      state: 'return',
+      now: NOW,
+    }), /pending supported observation or an owner-confirmed order/);
+    assert.deepEqual(repository.returnIntents(owner, item.itemRef), []);
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS count FROM purchase_decision_history WHERE item_ref = ?').get(item.itemRef).count, 0);
+  } finally {
+    f.close();
+  }
+});
+
+test('T-PR-AUTO-OBS-PERSIST-01: partial exact order persists known units while missing money/date stay unknown', async () => {
+  const f = fixture();
+  try {
+    const owner = f.principal(OWNER.userId);
+    const { artifact, repository, review } = await createAutomaticGmailOrder(f.db, owner, undefined, {
+      omitOrderDate: true, omitOrderTotal: true, omitLineTotals: true,
+    });
+    const [order] = await repository.listOrders(owner, review.reviewRef);
+    assert.equal(order.automaticSourceKind, 'gmail_amazon_order_confirmation_v1');
+    assert.equal(order.ownerConfirmationRequired, false);
+    assert.equal(order.reviewState, 'pending_review', 'automatic observation does not assert owner confirmation');
+    assert.equal(order.observation.merchantOrderId.value, '123-1234567-1234567');
+    assert.equal(order.observation.orderDate.status, 'unknown');
+    assert.equal(order.observation.orderTotalMinor.status, 'unknown');
+
+    const items = await repository.listItems(owner, order.orderRef);
+    assert.equal(items.length, 3);
+    assert.deepEqual(items.map((item) => item.observation.itemName.value), [
+      'Synthetic desk lamp', 'Synthetic desk lamp', 'Synthetic cable',
+    ]);
+    for (const item of items) {
+      assert.equal(item.observation.amountMinor.status, 'unknown');
+      assert.equal(item.observation.lineTotal.status, 'unknown');
+      assert.equal(item.observation.currency.status, 'unknown');
+      assert.ok(item.observation.amountMinor.reason);
+      assert.equal(item.observation.amountMinor.provenance.sourceId, 'synthetic-owner:synthetic-mailbox');
+      assert.equal(item.observation.amountMinor.provenance.evidenceId, artifact.artifactId);
+    }
+
+    const kept = await repository.decideItem(owner, {
+      itemRef: items[0].itemRef, expectedVersion: items[0].version,
+      clientActionId: 'partial-automatic-keep-01', state: 'keep', now: NOW,
+    });
+    assert.equal(kept.decisionState, 'keep', 'the exact item is actionable without a fabricated amount');
+    assert.deepEqual(repository.returnIntents(owner, items[0].itemRef), []);
+  } finally {
+    f.close();
+  }
+});
+
+test('T-PR-AUTO-OBS-PERSIST-PRICE-01: exact item prices persist without inventing an order total or date', async () => {
+  const f = fixture();
+  try {
+    const owner = f.principal(OWNER.userId);
+    const { repository, review } = await createAutomaticGmailOrder(f.db, owner, undefined, {
+      omitOrderDate: true, omitOrderTotal: true,
+    });
+    const [order] = await repository.listOrders(owner, review.reviewRef);
+    assert.equal(order.ownerConfirmationRequired, false);
+    assert.equal(order.observation.orderDate.status, 'unknown');
+    assert.equal(order.observation.orderTotalMinor.status, 'unknown');
+    assert.equal(order.observation.currency.status, 'unknown');
+
+    const items = await repository.listItems(owner, order.orderRef);
+    assert.deepEqual(items.map((item) => item.observation.amountMinor.value), [1000, 1000, 1178]);
+    assert.ok(items.every((item) => item.observation.amountMinor.status === 'unverified'));
+    assert.ok(items.every((item) => item.observation.currency.value === 'USD'));
+    const kept = await repository.decideItem(owner, {
+      itemRef: items[0].itemRef, expectedVersion: items[0].version,
+      clientActionId: 'partial-priced-keep-01', state: 'keep', now: NOW,
+    });
+    assert.equal(kept.decisionState, 'keep');
+    assert.deepEqual(repository.returnIntents(owner, items[0].itemRef), []);
+  } finally {
+    f.close();
+  }
+});
+
+test('T-PR-AUTO-OBS-08: an exact unverified item return date opens only an owner review cue without a countdown', async () => {
+  const f = fixture();
+  try {
+    const owner = f.principal(OWNER.userId);
+    const { artifact, repository, review } = await createAutomaticGmailOrder(f.db, owner, undefined, { returnByForCable: '2026-12-15' });
+    const [order] = await repository.listOrders(owner, review.reviewRef);
+    const items = await repository.listItems(owner, order.orderRef);
+    const cable = items.find((item) => item.observation.itemName.value === 'Synthetic cable');
+    const lampUnits = items.filter((item) => item.observation.itemName.value === 'Synthetic desk lamp');
+    assert.equal(cable.observation.returnDeadline.value, '2026-12-15');
+    assert.equal(cable.observation.returnDeadline.status, 'unverified');
+    assert.equal(cable.observation.returnDeadline.status, 'unverified');
+    assert.equal(lampUnits.length, 2);
+
+    const inbox = listActionInbox(f.db, owner).actions;
+    assert.equal(inbox.length, 1, 'only the item with an exact source date needs review');
+    assert.equal(inbox[0].title, 'Review item return timing');
+    assert.equal(inbox[0].eventType, 'deadline_review');
+    assert.equal(inbox[0].purchaseItemRef, cable.itemRef);
+    assert.equal(inbox[0].sourceRef, artifact.artifactId);
+    assert.equal(inbox[0].deadline.dateKind, 'unknown', 'an unverified source date never becomes a countdown');
+    assert.equal(f.db.prepare('SELECT due_ref FROM actions WHERE action_id = ?').get(inbox[0].actionId).due_ref, null);
+    for (const item of [...lampUnits, cable]) {
+      assert.equal(f.db.prepare("SELECT count(*) AS count FROM actions WHERE kind = 'purchases.deadline_review' AND subject_ref = ?").get(item.itemRef).count,
+        item === cable ? 1 : 0);
+    }
+
+    const decision = await repository.decideItem(owner, {
+      itemRef: cable.itemRef,
+      expectedVersion: cable.version,
+      clientActionId: 'automatic-date-review-keep-01',
+      state: 'keep',
+      now: NOW,
+    });
+    assert.equal(decision.decisionState, 'keep');
+    assert.equal(f.db.prepare("SELECT count(*) AS count FROM actions WHERE action_id = ? AND state = 'dismissed'").get(inbox[0].actionId).count, 1,
+      'a keep decision clears the timing review cue');
+    assert.equal((await repository.listOrders(owner, review.reviewRef))[0].automaticSourceKind, 'gmail_amazon_order_confirmation_v1');
+  } finally {
+    f.close();
+  }
+});
+
+test('T-PR-AUTO-OBS-07: a rejection during decision preparation is caught by the transactional order-state recheck', async () => {
+  const f = fixture();
+  try {
+    const owner = f.principal(OWNER.userId);
+    const base = testOnlyPayloadCryptor();
+    let repository;
+    let reviewRef;
+    let rejectBetweenChecks = false;
+    let rejectionTriggered = false;
+    const fake = {
+      cryptor: {
+        async sealJson(value, context) {
+          const envelope = await base.cryptor.sealJson(value, context);
+          if (rejectBetweenChecks && context.purpose === 'purchase_item_observation') {
+            rejectBetweenChecks = false;
+            rejectionTriggered = true;
+            const [currentOrder] = await repository.listOrders(owner, reviewRef);
+            await repository.rejectOrder(owner, {
+              orderRef: currentOrder.orderRef,
+              expectedVersion: currentOrder.version,
+              clientActionId: 'reject-auto-during-item-decision',
+              reason: 'Synthetic concurrent rejection',
+              now: NOW,
+            });
+          }
+          return envelope;
+        },
+        openJson: (...args) => base.cryptor.openJson(...args),
+      },
+    };
+    const created = await createAutomaticGmailOrder(f.db, owner, fake);
+    repository = created.repository;
+    reviewRef = created.review.reviewRef;
+    const [order] = await repository.listOrders(owner, reviewRef);
+    const [item] = await repository.listItems(owner, order.orderRef);
+    rejectBetweenChecks = true;
+
+    await assert.rejects(repository.decideItem(owner, {
+      itemRef: item.itemRef,
+      expectedVersion: item.version,
+      clientActionId: 'blocked-after-concurrent-rejection',
+      state: 'return',
+      now: NOW,
+    }), NotFoundError);
+    assert.equal(rejectionTriggered, true, 'the owner rejection occurred after the initial state check');
+    assert.deepEqual(repository.returnIntents(owner, item.itemRef), []);
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS count FROM purchase_decision_history WHERE item_ref = ?').get(item.itemRef).count, 0);
+    assert.equal((await repository.listOrders(owner, reviewRef))[0].reviewState, 'rejected');
   } finally {
     f.close();
   }

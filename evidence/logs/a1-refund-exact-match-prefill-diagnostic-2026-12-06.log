@@ -1,0 +1,62 @@
+
+=== Playwright webkit-mobile / purchase-returns-spec with isolated synthetic data ===
+[WebServer] 
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer] 
+[WebServer] (node:55909) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:55911) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 169ms
+[WebServer] ✓ Running next.config.ts took 71ms
+[WebServer] 
+[WebServer] (node:55918) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /login 200 in 104ms (next.js: 45ms, application-code: 59ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 376ms (next.js: 72ms, application-code: 304ms)
+[WebServer]  POST /api/v1/household/invites 201 in 17ms (next.js: 12ms, application-code: 5ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:55928) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 580ms (next.js: 527ms, application-code: 52ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 52ms (next.js: 1.6ms, application-code: 50ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:55932) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 51ms (next.js: 0.3ms, application-code: 51ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 9ms (next.js: 0.3ms, application-code: 9ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.3ms, application-code: 2.0ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 50ms (next.js: 0.3ms, application-code: 49ms)
+
+Running 1 test using 1 worker
+
+(node:55944) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/purchases/refunds/observations 200 in 24ms (next.js: 13ms, application-code: 11ms)
+[WebServer]  POST /api/v1/purchases/refunds/observations 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/purchases/refunds/observations 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 21ms (next.js: 13ms, application-code: 8ms)
+[WebServer]  GET /refunds 200 in 165ms (next.js: 59ms, application-code: 106ms)
+[WebServer]  GET /manifest.webmanifest 200 in 11ms (next.js: 7ms, application-code: 4ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 14ms (next.js: 0.6ms, application-code: 14ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 7ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 20ms (next.js: 12ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 6ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  POST /api/v1/purchases/refunds/allocations 200 in 17ms (next.js: 12ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/purchases/returns 200 in 7ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  GET /api/v1/purchases/refunds 200 in 5ms (next.js: 0.3ms, application-code: 4ms)
+  ✓  1 [webkit-mobile] › tests/e2e/purchase-returns.spec.mjs:1183:1 › A1 refund matching prefills only a unique exact source and amount; owner still confirms the evidence (2.3s)
+
+  1 passed (5.8s)

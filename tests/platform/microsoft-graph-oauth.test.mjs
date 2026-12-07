@@ -236,7 +236,7 @@ test('T-PL093-OUTLOOK-01 PL093: owner consent and PKCE gate a least-privilege Mi
   }
 });
 
-test('T-PL038-OUTLOOK-AUTO-01 PR002, PR022: Inbox delta automatically creates one encrypted unverified purchase review', async () => {
+test('T-PL038-OUTLOOK-AUTO-01 PR002, PR022: Inbox delta automatically persists one exact unverified Amazon order observation', async () => {
   const { db, principal, close } = fixture();
   const { cryptor, close: closeCrypto } = testCryptor();
   const directory = privateDirectory();
@@ -272,11 +272,23 @@ test('T-PL038-OUTLOOK-AUTO-01 PR002, PR022: Inbox delta automatically creates on
     const review = await purchaseRepository.getImportReview(owner, automatic.review_ref);
     assert.equal(review.reviewState, 'pending_review');
     assert.equal(review.observations.coverage.status, 'unknown');
+    assert.equal(review.automaticallyObservedOrderCount, 1);
+    assert.equal(review.ownerConfirmationRequiredCount, 0);
     const [order] = await purchaseRepository.listOrders(owner, automatic.review_ref);
     assert.equal(order.reviewState, 'pending_review');
+    assert.equal(order.automaticSourceKind, 'outlook_microsoft_graph_order_confirmation_v1');
+    assert.equal(order.ownerConfirmationRequired, false);
     assert.equal(order.observation.orderTotalMinor.status, 'unverified');
     assert.equal(order.observation.orderTotalMinor.value, 1234);
     assert.equal(order.observation.currency.value, 'USD');
+    assert.equal(order.observation.sourceCoverage.value, null, 'one authorized message does not establish source coverage');
+    const items = await purchaseRepository.listItems(owner, order.orderRef);
+    assert.equal(items.length, 3, 'the supported line quantity is normalized to unit observations');
+    const itemDecision = await purchaseRepository.decideItem(owner, {
+      itemRef: items[0].itemRef, expectedVersion: items[0].version,
+      clientActionId: 'outlook-auto-observation-keep-01', state: 'keep', now: NOW,
+    });
+    assert.equal(itemDecision.decisionState, 'keep', 'a sufficiently complete Outlook observation removes the redundant order confirmation');
     const second = await service.pollOneConnectedAccount({ now: '2026-11-26T12:01:00.000Z', maxMessages: 5 });
     assert.equal(second.duplicates, 1);
     assert.equal(graph.calls.raw, 1, 'a replayed delta message does not fetch MIME twice');

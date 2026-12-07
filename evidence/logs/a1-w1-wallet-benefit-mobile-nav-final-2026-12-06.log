@@ -1,0 +1,535 @@
+
+=== Playwright chromium-desktop / wallet-benefit-issuer-candidates-spec with isolated synthetic data ===
+[WebServer] 
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer] 
+[WebServer] (node:80206) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:80225) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 194ms
+[WebServer] ✓ Running next.config.ts took 55ms
+[WebServer] 
+[WebServer] (node:80289) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /login 200 in 111ms (next.js: 47ms, application-code: 64ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 431ms (next.js: 72ms, application-code: 359ms)
+[WebServer]  POST /api/v1/household/invites 201 in 19ms (next.js: 13ms, application-code: 6ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:80398) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 573ms (next.js: 517ms, application-code: 57ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 1.7ms, application-code: 54ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:80439) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.3ms, application-code: 53ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 9ms (next.js: 0.3ms, application-code: 9ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 52ms (next.js: 0.3ms, application-code: 52ms)
+
+Running 2 tests using 1 worker
+
+(node:80461) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 20ms (next.js: 13ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 25ms (next.js: 13ms, application-code: 12ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 11ms (next.js: 0.3ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 13ms (next.js: 0.3ms, application-code: 13ms)
+[WebServer] (node:80518) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/benefits 200 in 469ms (next.js: 381ms, application-code: 88ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 25ms (next.js: 0.4ms, application-code: 24ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 23ms (next.js: 0.3ms, application-code: 23ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 13ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 11ms (next.js: 0.3ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 11ms (next.js: 5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 16ms (next.js: 0.3ms, application-code: 16ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 15ms (next.js: 0.3ms, application-code: 14ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 10ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 409 in 7ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 422 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=1 200 in 17ms (next.js: 0.3ms, application-code: 17ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 422 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 6ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 16ms (next.js: 1.3ms, application-code: 15ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 422 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 25ms (next.js: 0.3ms, application-code: 24ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 23ms (next.js: 0.2ms, application-code: 23ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 8ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 23ms (next.js: 0.4ms, application-code: 22ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 7ms (next.js: 0.8ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 409 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 6ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 14ms (next.js: 0.4ms, application-code: 14ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 422 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 10ms (next.js: 0.3ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 16ms (next.js: 0.4ms, application-code: 15ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 13ms (next.js: 0.5ms, application-code: 12ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 11ms (next.js: 0.3ms, application-code: 10ms)
+  ✓  1 [chromium-desktop] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:166:1 › W1-CATALOG-06 / issuer credit review retains automatic catalog benefit prefill context (3.0s)
+[WebServer]  POST /api/v1/wallet/records 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 10ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 7ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  GET /wallet/benefits 200 in 24ms (next.js: 1.8ms, application-code: 22ms)
+[WebServer] (node:80658) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 23ms (next.js: 0.7ms, application-code: 23ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 8ms (next.js: 1.6ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 22ms (next.js: 0.3ms, application-code: 22ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 20ms (next.js: 0.2ms, application-code: 20ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 8ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 10ms (next.js: 0.3ms, application-code: 9ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 32ms (next.js: 0.7ms, application-code: 31ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 6ms (next.js: 0.6ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 9ms (next.js: 0.3ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 21ms (next.js: 0.4ms, application-code: 20ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 19ms (next.js: 0.2ms, application-code: 19ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 18ms (next.js: 0.3ms, application-code: 18ms)
+  ✓  2 [chromium-desktop] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:487:1 › W1 exact issuer credit batch records matched credits and retries only the unresolved observation (1.3s)
+
+  2 passed (8.1s)
+
+=== Playwright webkit-desktop / wallet-benefit-issuer-candidates-spec with isolated synthetic data ===
+[WebServer] 
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3110
+[WebServer] 
+[WebServer] (node:80784) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:80791) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 153ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer] 
+[WebServer] (node:80824) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /login 200 in 92ms (next.js: 40ms, application-code: 53ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 355ms (next.js: 73ms, application-code: 282ms)
+[WebServer]  POST /api/v1/household/invites 201 in 18ms (next.js: 13ms, application-code: 5ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:80885) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 568ms (next.js: 510ms, application-code: 58ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 59ms (next.js: 2ms, application-code: 56ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:80938) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 0.4ms, application-code: 55ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 10ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.3ms, application-code: 53ms)
+
+Running 2 tests using 1 worker
+
+(node:80956) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 21ms (next.js: 13ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 27ms (next.js: 14ms, application-code: 13ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 13ms (next.js: 0.3ms, application-code: 12ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 12ms (next.js: 0.4ms, application-code: 11ms)
+[WebServer] (node:81044) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/benefits 200 in 478ms (next.js: 390ms, application-code: 88ms)
+[WebServer]  GET /manifest.webmanifest 200 in 12ms (next.js: 8ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 20ms (next.js: 0.5ms, application-code: 19ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 33ms (next.js: 10ms, application-code: 23ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 22ms (next.js: 0.3ms, application-code: 21ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 10ms (next.js: 1.7ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 8ms (next.js: 0.7ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 23ms (next.js: 0.4ms, application-code: 22ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 21ms (next.js: 0.3ms, application-code: 21ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 9ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 15ms (next.js: 0.4ms, application-code: 15ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 409 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 422 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 6ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=1 200 in 13ms (next.js: 0.3ms, application-code: 13ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 422 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 6ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 13ms (next.js: 0.3ms, application-code: 13ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 422 in 6ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 23ms (next.js: 0.4ms, application-code: 22ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 21ms (next.js: 0.3ms, application-code: 21ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 7ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 10ms (next.js: 1.0ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 22ms (next.js: 0.4ms, application-code: 22ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 19ms (next.js: 0.4ms, application-code: 19ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 409 in 7ms (next.js: 0.3ms, application-code: 7ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 6ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 15ms (next.js: 0.3ms, application-code: 14ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 422 in 6ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 10ms (next.js: 0.3ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 15ms (next.js: 0.4ms, application-code: 14ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 7ms (next.js: 0.6ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+  ✓  1 [webkit-desktop] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:166:1 › W1-CATALOG-06 / issuer credit review retains automatic catalog benefit prefill context (3.4s)
+[WebServer]  POST /api/v1/wallet/records 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 9ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 7ms (next.js: 0.3ms, application-code: 7ms)
+[WebServer]  GET /wallet/benefits 200 in 22ms (next.js: 1.7ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.6ms, application-code: 2ms)
+[WebServer] (node:81222) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 21ms (next.js: 0.5ms, application-code: 21ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 20ms (next.js: 0.3ms, application-code: 20ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 20ms (next.js: 0.4ms, application-code: 19ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 9ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 12ms (next.js: 0.3ms, application-code: 11ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 11ms (next.js: 0.7ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 22ms (next.js: 0.7ms, application-code: 21ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 23ms (next.js: 0.4ms, application-code: 23ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 9ms (next.js: 0.6ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 7ms (next.js: 0.2ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 13ms (next.js: 0.3ms, application-code: 12ms)
+  ✓  2 [webkit-desktop] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:487:1 › W1 exact issuer credit batch records matched credits and retries only the unresolved observation (1.5s)
+
+  2 passed (7.8s)
+
+=== Playwright chromium-mobile / wallet-benefit-issuer-candidates-spec with isolated synthetic data ===
+[WebServer] 
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3120
+[WebServer] 
+[WebServer] (node:81279) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:81280) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 144ms
+[WebServer] ✓ Running next.config.ts took 16ms
+[WebServer] 
+[WebServer] (node:81281) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /login 200 in 94ms (next.js: 41ms, application-code: 53ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 364ms (next.js: 75ms, application-code: 289ms)
+[WebServer]  POST /api/v1/household/invites 201 in 17ms (next.js: 13ms, application-code: 5ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:81283) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 566ms (next.js: 514ms, application-code: 52ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 1.6ms, application-code: 53ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:81286) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 50ms (next.js: 0.3ms, application-code: 49ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 9ms (next.js: 0.3ms, application-code: 9ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 51ms (next.js: 0.3ms, application-code: 51ms)
+
+Running 2 tests using 1 worker
+
+(node:81288) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 18ms (next.js: 12ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 24ms (next.js: 13ms, application-code: 11ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 11ms (next.js: 0.3ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 10ms (next.js: 0.3ms, application-code: 10ms)
+[WebServer] (node:81312) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/benefits 200 in 419ms (next.js: 340ms, application-code: 79ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 31ms (next.js: 0.5ms, application-code: 31ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 21ms (next.js: 0.4ms, application-code: 21ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 31ms (next.js: 0.3ms, application-code: 31ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 9ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 20ms (next.js: 6ms, application-code: 14ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 5ms (next.js: 0.5ms, application-code: 5ms)
+  ✘  1 [chromium-mobile] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:166:1 › W1-CATALOG-06 / issuer credit review retains automatic catalog benefit prefill context (1.5s)
+(node:81333) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 10ms (next.js: 0.3ms, application-code: 10ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 7ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  GET /wallet/benefits 200 in 21ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer] (node:81339) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 25ms (next.js: 0.7ms, application-code: 25ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 8ms (next.js: 0.3ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 23ms (next.js: 0.3ms, application-code: 23ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 21ms (next.js: 0.3ms, application-code: 21ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 8ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 7ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 6ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 25ms (next.js: 0.3ms, application-code: 25ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 9ms (next.js: 0.6ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 7ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 22ms (next.js: 0.4ms, application-code: 21ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 20ms (next.js: 0.3ms, application-code: 20ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✘  2 [chromium-mobile] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:487:1 › W1 exact issuer credit batch records matched credits and retries only the unresolved observation (6.6s)
+
+
+  1) [chromium-mobile] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:166:1 › W1-CATALOG-06 / issuer credit review retains automatic catalog benefit prefill context 
+
+    Error: expect(received).toBeGreaterThan(expected)
+
+    Expected: > 64
+    Received:   -233.3125
+
+      233 |   await expect(catalogTermsForm).toHaveAttribute("open", "");
+      234 |   const catalogContext = catalogTermsForm.getByRole("note", { name: "Public card catalog hint" });
+    > 235 |   expect((await catalogContext.boundingBox())?.y ?? 0).toBeGreaterThan(64);
+          |                                                        ^
+      236 |   await expect(catalogContext).toContainText("Issuer source · public product snapshot · checked 2026-07-23");
+      237 |   await expect(catalogContext).toContainText("Up to $209 in statement credits per calendar year toward CLEAR+ membership when charged to the Card; enrollment with CLEAR required.");
+      238 |   await expect(catalogContext).toContainText("Prefilled from public snapshot · USD 209.00 calendar annual");
+        at $OWNER_HOME/.codex/worktrees/r0-automation-release-audit/family-os/tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:235:56
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-chromium-mobile/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-chromium-mobile/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium-mobile] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:487:1 › W1 exact issuer credit batch records matched credits and retries only the unresolved observation 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('region', { name: 'Issuer credit matches' }).locator('.wallet-credit-match-row')
+    Expected: 0
+    Received: 4
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('region', { name: 'Issuer credit matches' }).locator('.wallet-credit-match-row') with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Issuer credit matches' }).locator('.wallet-credit-match-row')
+        14 × locator resolved to 4 elements
+           - unexpected value "4"
+
+
+      584 |   expect(finalUses).toHaveLength(4);
+      585 |   expect(finalUses.map((use) => use.data.sourceEvidenceRef).filter(Boolean)).toHaveLength(4);
+    > 586 |   await expect(issuerSection.locator(".wallet-credit-match-row")).toHaveCount(0);
+          |                                                                   ^
+      587 |   const finalWorkspace = await request.get("/api/v1/wallet/benefits?limit=100");
+      588 |   expect((await finalWorkspace.json()).benefits[0].balance.confirmedRemaining).toMatchObject({ minor: 300, currency: "USD" });
+      589 | });
+        at $OWNER_HOME/.codex/worktrees/r0-automation-release-audit/family-os/tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:586:67
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-chromium-mobile/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-chromium-mobile/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium-mobile] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:166:1 › W1-CATALOG-06 / issuer credit review retains automatic catalog benefit prefill context 
+    [chromium-mobile] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:487:1 › W1 exact issuer credit batch records matched credits and retries only the unresolved observation 
+
+=== Playwright webkit-mobile / wallet-benefit-issuer-candidates-spec with isolated synthetic data ===
+[WebServer] 
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3130
+[WebServer] 
+[WebServer] (node:81459) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:81460) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 142ms
+[WebServer] ✓ Running next.config.ts took 18ms
+[WebServer] 
+[WebServer]  GET /login 200 in 91ms (next.js: 38ms, application-code: 52ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 365ms (next.js: 70ms, application-code: 295ms)
+[WebServer]  POST /api/v1/household/invites 201 in 17ms (next.js: 12ms, application-code: 5ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:81465) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 582ms (next.js: 525ms, application-code: 57ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 1.8ms, application-code: 55ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:81482) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 52ms (next.js: 0.3ms, application-code: 52ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 9ms (next.js: 0.3ms, application-code: 9ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 60ms (next.js: 0.3ms, application-code: 60ms)
+
+Running 2 tests using 1 worker
+
+(node:81483) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 20ms (next.js: 13ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 24ms (next.js: 13ms, application-code: 11ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 11ms (next.js: 0.3ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 11ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer] (node:81499) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/benefits 200 in 417ms (next.js: 336ms, application-code: 80ms)
+[WebServer]  GET /manifest.webmanifest 200 in 11ms (next.js: 7ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 27ms (next.js: 0.5ms, application-code: 26ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 29ms (next.js: 0.6ms, application-code: 29ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 29ms (next.js: 0.3ms, application-code: 28ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 26ms (next.js: 0.3ms, application-code: 26ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 14ms (next.js: 5ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 6ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 9ms (next.js: 0.6ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 24ms (next.js: 0.4ms, application-code: 23ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 13ms (next.js: 0.9ms, application-code: 13ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 9ms (next.js: 0.5ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 5ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 14ms (next.js: 0.4ms, application-code: 14ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 409 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 422 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 6ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=1 200 in 11ms (next.js: 0.3ms, application-code: 11ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 422 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 6ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 13ms (next.js: 0.3ms, application-code: 13ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 422 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 21ms (next.js: 0.4ms, application-code: 21ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 19ms (next.js: 0.3ms, application-code: 19ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 5ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 7ms (next.js: 0.6ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 20ms (next.js: 0.5ms, application-code: 19ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 409 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 5ms (next.js: 0.2ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 13ms (next.js: 0.3ms, application-code: 13ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 422 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 11ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 19ms (next.js: 0.3ms, application-code: 18ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 17ms (next.js: 0.3ms, application-code: 17ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 10ms (next.js: 3ms, application-code: 7ms)
+  ✓  1 [webkit-mobile] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:166:1 › W1-CATALOG-06 / issuer credit review retains automatic catalog benefit prefill context (2.8s)
+[WebServer]  POST /api/v1/wallet/records 201 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 9ms (next.js: 0.3ms, application-code: 8ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 6ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  GET /wallet/benefits 200 in 21ms (next.js: 1.7ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:81510) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 22ms (next.js: 0.4ms, application-code: 22ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 20ms (next.js: 0.4ms, application-code: 20ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 19ms (next.js: 0.5ms, application-code: 18ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 19ms (next.js: 0.4ms, application-code: 18ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 17ms (next.js: 0.3ms, application-code: 17ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 9ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 11ms (next.js: 0.3ms, application-code: 11ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 9ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 24ms (next.js: 0.5ms, application-code: 23ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 10ms (next.js: 0.5ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 8ms (next.js: 4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 10ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 24ms (next.js: 0.3ms, application-code: 24ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 23ms (next.js: 0.3ms, application-code: 23ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 10ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 13ms (next.js: 0.3ms, application-code: 12ms)
+  ✓  2 [webkit-mobile] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:487:1 › W1 exact issuer credit batch records matched credits and retries only the unresolved observation (1.4s)
+
+  2 passed (6.8s)

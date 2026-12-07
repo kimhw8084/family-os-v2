@@ -796,7 +796,7 @@ test("T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR
   await eventCard.screenshot({ path: `evidence/screens/gmail-event-order-match-${testInfo.project.name}.png` });
   await activateControl(page, openMatch, testInfo.project.name);
   await expect(page).toHaveURL(new RegExp(`/orders\\?reviewRef=${match.reviewRef}`));
-  await expect(page.locator('.form-message[role="status"]')).toContainText("Opened the possible exact-reference match");
+  await expect(page.locator('.form-message[role="status"]')).toContainText("Opened the private order review");
   await expect(page.locator(".import-card").filter({ hasText: "123-1234567-1234567" })).toContainText("pending review");
   const importedOrder = page.locator(".order-card").filter({ hasText: "123-1234567-1234567" });
   await activateControl(page, importedOrder.getByRole("button", { name: "Load item units" }), testInfo.project.name);
@@ -922,7 +922,7 @@ test("T-PR004-GMAIL-CORRELATION-02 / T-PR011-ITEM-DETAILS-UI-02 PR004, PR011, PR
   await expect(eventCard).toContainText("No same-account order link yet");
   await page.screenshot({ path: `evidence/screens/gmail-account-mapping-revoked-${testInfo.project.name}.png`, fullPage: !testInfo.project.name.endsWith("mobile") });
   await page.goto(`/orders?reviewRef=${match.reviewRef}`);
-  await expect(page.locator('.form-message[role="status"]')).toContainText("Opened the possible exact-reference match");
+  await expect(page.locator('.form-message[role="status"]')).toContainText("Opened the private order review");
   await expect(page.getByRole("region", { name: "Automatically matched mailbox updates" })).toHaveCount(0);
 });
 
@@ -945,7 +945,7 @@ test("T-PR029-DELIVERY-01: unique mailbox item matches show separate unverified 
 
   const match = await seedAutomaticEventOrderMatch(deliveryOrderMessageId);
   await page.goto(`/orders?reviewRef=${match.reviewRef}`);
-  await expect(page.locator('.form-message[role="status"]')).toContainText("Opened the possible exact-reference match");
+  await expect(page.locator('.form-message[role="status"]')).toContainText("Opened the private order review");
   const importedOrder = page.locator(".order-card").filter({ hasText: "456-1234567-1234567" });
   await activateControl(page, importedOrder.getByRole("button", { name: "Load item units" }), testInfo.project.name);
   const units = importedOrder.locator(".order-item");
@@ -1106,7 +1106,7 @@ test("T-PL038-GMAIL-AUTO-07: an automatically created pending order review is di
 
   await page.goto("/integrations");
   const card = page.locator(`.import-card[data-import-batch-id="${importBatchId}"]`);
-  const reviewStatus = card.locator(".import-card-summary > .gmail-automation-state").filter({ hasText: "Private purchase review created automatically" });
+  const reviewStatus = card.locator(".import-card-summary > .gmail-automation-state").filter({ hasText: "Private order review created automatically" });
   await expect(reviewStatus).toBeVisible();
   const reviewLink = card.getByRole("link", { name: "Review order" });
   await expect(reviewLink).toHaveAttribute("href", `/orders?reviewRef=${reviewRef}`);
@@ -1180,11 +1180,20 @@ test("T-PL054-COVERAGE-02: compare archive inventory without routine date or ord
   await expect(coverage.locator("form")).toHaveCount(0);
   await expect(coverage.getByRole("link", { name: "Review Gmail setup" })).toHaveAttribute("href", "/integrations#gmail-connector");
   await expect(coverage.getByRole("link", { name: "Import Amazon archive" })).toHaveAttribute("href", "/inbox");
+  const issuerSync = coverage.getByRole("link", { name: "Review issuer sync" });
+  await expect(issuerSync).toHaveAttribute("href", "/wallet/transactions");
+  await expect(coverage).toContainText("Held-card inventory, benefit terms and complete source coverage remain unknown.");
   if (await page.evaluate(() => window.innerWidth <= 767)) {
-    for (const link of [coverage.getByRole("link", { name: "Review Gmail setup" }), coverage.getByRole("link", { name: "Import Amazon archive" })]) {
+    for (const link of [coverage.getByRole("link", { name: "Review Gmail setup" }), coverage.getByRole("link", { name: "Import Amazon archive" }), issuerSync]) {
       expect(await link.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
     }
   }
+  await activateControl(page, issuerSync, testInfo.project.name);
+  await expect(page).toHaveURL(/\/wallet\/transactions$/);
+  await expect(page.getByRole("heading", { name: "Automatic issuer sync", level: 2 })).toBeVisible();
+  await expect(page.getByText("Issuer sync not configured")).toBeVisible();
+  await page.goto("/integrations");
+  coverage = page.getByRole("region", { name: "Cross-check an Amazon archive" });
   await activateControl(page, coverage.getByRole("link", { name: "Review Gmail setup" }), testInfo.project.name);
   await expect(page).toHaveURL(/\/integrations#gmail-connector$/);
   await expect(page.locator("#gmail-connector")).toBeInViewport();

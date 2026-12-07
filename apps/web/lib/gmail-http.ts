@@ -158,16 +158,20 @@ export async function startGmailConnector(runtime: Runtime, request: Request) {
     const session = await getRouteSession(runtime, request);
     const principal = resolveSessionPrincipal(runtime.db, session);
     const input = await requestJson(request);
-    if (!input || Object.keys(input).some((key) => !["confirmed", "disclosureVersion", "query", "automaticPurchaseReviews", "automaticEventObservations"].includes(key)) ||
+    if (!input || Object.keys(input).some((key) => !["confirmed", "disclosureVersion", "query", "automaticPurchaseReviews", "automaticEventObservations", "automaticReturnQrImages", "automaticReturnQrJpegs"].includes(key)) ||
         input.confirmed !== true || typeof input.disclosureVersion !== "string" || typeof input.query !== "string" ||
         (input.automaticPurchaseReviews !== undefined && typeof input.automaticPurchaseReviews !== "boolean") ||
-        (input.automaticEventObservations !== undefined && typeof input.automaticEventObservations !== "boolean")) return response(400, { error: "invalid_request" });
+        (input.automaticEventObservations !== undefined && typeof input.automaticEventObservations !== "boolean") ||
+        (input.automaticReturnQrImages !== undefined && typeof input.automaticReturnQrImages !== "boolean") ||
+        (input.automaticReturnQrJpegs !== undefined && typeof input.automaticReturnQrJpegs !== "boolean")) return response(400, { error: "invalid_request" });
     const started = runtime.gmailOAuthService.startConnect(principal, {
       confirmed: true,
       disclosureVersion: input.disclosureVersion,
       query: input.query,
       automaticPurchaseReviews: input.automaticPurchaseReviews === true,
       automaticEventObservations: input.automaticEventObservations === true,
+      automaticReturnQrImages: input.automaticReturnQrImages === true,
+      automaticReturnQrJpegs: input.automaticReturnQrJpegs === true,
     });
     const headers = new Headers();
     const secure = new URL(runtime.settings.origin).protocol === "https:" ? "; Secure" : "";

@@ -1,0 +1,524 @@
+
+=== Playwright chromium-desktop / wallet-bonuses-spec with isolated synthetic data ===
+[WebServer] 
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer] 
+[WebServer] (node:74101) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:74102) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 189ms
+[WebServer] ✓ Running next.config.ts took 67ms
+[WebServer] 
+[WebServer] (node:74105) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /login 200 in 97ms (next.js: 41ms, application-code: 56ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 357ms (next.js: 68ms, application-code: 289ms)
+[WebServer]  POST /api/v1/household/invites 201 in 17ms (next.js: 12ms, application-code: 5ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:74109) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 582ms (next.js: 526ms, application-code: 56ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 1.7ms, application-code: 52ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:74110) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 50ms (next.js: 0.2ms, application-code: 50ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.3ms, application-code: 1.8ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.3ms, application-code: 2.0ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.3ms, application-code: 53ms)
+
+Running 6 tests using 1 worker
+
+(node:74111) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 17ms (next.js: 13ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 401 in 1.6ms (next.js: 0.3ms, application-code: 1.3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 401 in 1.5ms (next.js: 0.3ms, application-code: 1.3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 403 in 1.3ms (next.js: 0.3ms, application-code: 1.1ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 1.5ms, application-code: 52ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 404 in 4ms (next.js: 0.8ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer] (node:74116) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:74121) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/bonuses 200 in 442ms (next.js: 350ms, application-code: 93ms)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 15ms (next.js: 0.4ms, application-code: 15ms)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 26ms (next.js: 0.5ms, application-code: 26ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 19ms (next.js: 12ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 2ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 5ms (next.js: 0.5ms, application-code: 5ms)
+  ✓  1 [chromium-desktop] › tests/e2e/wallet-bonuses.spec.ts:104:1 › W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists privately and stays exact (1.8s)
+[WebServer]  GET /wallet/bonuses 200 in 22ms (next.js: 1.7ms, application-code: 20ms)
+[WebServer] (node:74141) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+  ✓  2 [chromium-desktop] › tests/e2e/wallet-bonuses.spec.ts:252:1 › W1 issuer reconciliation: only an explicit decision on an exact-card transaction can be asserted as eligible (759ms)
+[WebServer]  GET /wallet/bonuses 200 in 22ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer] (node:74147) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+  ✓  3 [chromium-desktop] › tests/e2e/wallet-bonuses.spec.ts:333:1 › W1 issuer reconciliation: owner-excluded observations do not advance confirmed progress (613ms)
+[WebServer]  GET /wallet/bonuses 200 in 26ms (next.js: 1.6ms, application-code: 24ms)
+[WebServer] (node:74150) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+  ✓  4 [chromium-desktop] › tests/e2e/wallet-bonuses.spec.ts:379:1 › W1 issuer reconciliation: batch review preserves unknowns and safely retries a partial save (721ms)
+[WebServer]  GET /wallet/bonuses 200 in 21ms (next.js: 1.6ms, application-code: 19ms)
+[WebServer] (node:74154) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 3ms (next.js: 0.2ms, application-code: 3ms)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 3ms (next.js: 0.2ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+  ✓  5 [chromium-desktop] › tests/e2e/wallet-bonuses.spec.ts:450:1 › bonus load failure stays distinct from an empty feed and marks retained data stale (509ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 3ms (next.js: 0.2ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 401 in 1.7ms (next.js: 0.3ms, application-code: 1.4ms)
+[WebServer]  GET /wallet/bonuses 200 in 22ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer] (node:74157) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 7ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 6ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 4ms (next.js: 0.2ms, application-code: 4ms)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 200 in 6ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 9ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 7ms (next.js: 0.3ms, application-code: 7ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 409 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 400 in 3ms (next.js: 0.4ms, application-code: 3ms)
+  ✓  6 [chromium-desktop] › tests/e2e/wallet-bonuses.spec.ts:493:1 › W-T-R067/R068/R071/R075 — owner reviews an existing refund without changing its purchase or amount (731ms)
+
+  6 passed (8.5s)
+
+=== Playwright webkit-desktop / wallet-bonuses-spec with isolated synthetic data ===
+[WebServer] 
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3110
+[WebServer] 
+[WebServer] (node:74277) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:74278) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 152ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer] 
+[WebServer] (node:74280) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /login 200 in 96ms (next.js: 40ms, application-code: 56ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 348ms (next.js: 71ms, application-code: 277ms)
+[WebServer]  POST /api/v1/household/invites 201 in 20ms (next.js: 14ms, application-code: 6ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer] (node:74327) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 583ms (next.js: 524ms, application-code: 59ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 1.8ms, application-code: 55ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:74406) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 0.4ms, application-code: 55ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 63ms (next.js: 0.5ms, application-code: 62ms)
+
+Running 6 tests using 1 worker
+
+(node:74449) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 18ms (next.js: 14ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 401 in 2ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 401 in 1.9ms (next.js: 0.3ms, application-code: 1.5ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 403 in 1.6ms (next.js: 0.3ms, application-code: 1.3ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 1.7ms, application-code: 54ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 404 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:74561) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:74605) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/bonuses 200 in 502ms (next.js: 398ms, application-code: 105ms)
+[WebServer]  GET /manifest.webmanifest 200 in 13ms (next.js: 8ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 36ms (next.js: 0.6ms, application-code: 36ms)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:22:104)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:22:104)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 38ms (next.js: 0.5ms, application-code: 38ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 26ms (next.js: 14ms, application-code: 12ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+  ✓  1 [webkit-desktop] › tests/e2e/wallet-bonuses.spec.ts:104:1 › W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists privately and stays exact (2.1s)
+[WebServer]  GET /wallet/bonuses 200 in 23ms (next.js: 1.8ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.6ms, application-code: 3ms)
+[WebServer] (node:74793) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:22:104)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:22:104)
+  ✓  2 [webkit-desktop] › tests/e2e/wallet-bonuses.spec.ts:252:1 › W1 issuer reconciliation: only an explicit decision on an exact-card transaction can be asserted as eligible (1.1s)
+[WebServer]  GET /wallet/bonuses 200 in 23ms (next.js: 1.7ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.8ms)
+[WebServer] (node:74942) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:22:104)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:22:104)
+  ✓  3 [webkit-desktop] › tests/e2e/wallet-bonuses.spec.ts:333:1 › W1 issuer reconciliation: owner-excluded observations do not advance confirmed progress (777ms)
+[WebServer]  GET /wallet/bonuses 200 in 27ms (next.js: 1.6ms, application-code: 26ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.9ms)
+[WebServer] (node:75070) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:22:104)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:22:104)
+  ✓  4 [webkit-desktop] › tests/e2e/wallet-bonuses.spec.ts:379:1 › W1 issuer reconciliation: batch review preserves unknowns and safely retries a partial save (909ms)
+[WebServer]  GET /wallet/bonuses 200 in 22ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.8ms)
+[WebServer] (node:75181) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:22:104)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:22:104)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+  ✓  5 [webkit-desktop] › tests/e2e/wallet-bonuses.spec.ts:450:1 › bonus load failure stays distinct from an empty feed and marks retained data stale (660ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 401 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  GET /wallet/bonuses 200 in 23ms (next.js: 1.9ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.8ms)
+[WebServer] (node:75306) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:22:104)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:22:104)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 10ms (next.js: 0.5ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 409 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 400 in 3ms (next.js: 0.3ms, application-code: 2ms)
+  ✓  6 [webkit-desktop] › tests/e2e/wallet-bonuses.spec.ts:493:1 › W-T-R067/R068/R071/R075 — owner reviews an existing refund without changing its purchase or amount (970ms)
+
+  6 passed (9.2s)
+
+=== Playwright chromium-mobile / wallet-bonuses-spec with isolated synthetic data ===
+[WebServer] 
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3120
+[WebServer] 
+[WebServer] (node:75517) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:75538) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 168ms
+[WebServer] ✓ Running next.config.ts took 19ms
+[WebServer] 
+[WebServer] (node:75641) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /login 200 in 94ms (next.js: 40ms, application-code: 54ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 369ms (next.js: 73ms, application-code: 295ms)
+[WebServer]  POST /api/v1/household/invites 201 in 19ms (next.js: 13ms, application-code: 6ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer] (node:75758) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 586ms (next.js: 527ms, application-code: 59ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 1.9ms, application-code: 55ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:75868) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/household/invites 201 in 6ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 0.4ms, application-code: 55ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 61ms (next.js: 0.4ms, application-code: 60ms)
+
+Running 6 tests using 1 worker
+
+(node:75905) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 17ms (next.js: 13ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 401 in 1.8ms (next.js: 0.4ms, application-code: 1.4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 401 in 1.6ms (next.js: 0.3ms, application-code: 1.3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 403 in 1.4ms (next.js: 0.3ms, application-code: 1.2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 1.8ms, application-code: 53ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 404 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:75957) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer] (node:75990) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/bonuses 200 in 476ms (next.js: 368ms, application-code: 109ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 31ms (next.js: 0.4ms, application-code: 31ms)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 33ms (next.js: 0.5ms, application-code: 32ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 23ms (next.js: 13ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 6ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 5ms (next.js: 0.3ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+  ✓  1 [chromium-mobile] › tests/e2e/wallet-bonuses.spec.ts:104:1 › W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists privately and stays exact (1.5s)
+[WebServer]  GET /wallet/bonuses 200 in 23ms (next.js: 1.8ms, application-code: 21ms)
+[WebServer] (node:76150) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+  ✓  2 [chromium-mobile] › tests/e2e/wallet-bonuses.spec.ts:252:1 › W1 issuer reconciliation: only an explicit decision on an exact-card transaction can be asserted as eligible (876ms)
+[WebServer]  GET /wallet/bonuses 200 in 24ms (next.js: 1.7ms, application-code: 23ms)
+[WebServer] (node:76254) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+  ✓  3 [chromium-mobile] › tests/e2e/wallet-bonuses.spec.ts:333:1 › W1 issuer reconciliation: owner-excluded observations do not advance confirmed progress (687ms)
+[WebServer]  GET /wallet/bonuses 200 in 25ms (next.js: 1.5ms, application-code: 24ms)
+[WebServer] (node:76310) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+  ✓  4 [chromium-mobile] › tests/e2e/wallet-bonuses.spec.ts:379:1 › W1 issuer reconciliation: batch review preserves unknowns and safely retries a partial save (770ms)
+[WebServer]  GET /wallet/bonuses 200 in 22ms (next.js: 1.6ms, application-code: 20ms)
+[WebServer] (node:76376) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 3ms (next.js: 0.2ms, application-code: 3ms)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 2ms (next.js: 0.3ms, application-code: 2ms)
+  ✓  5 [chromium-mobile] › tests/e2e/wallet-bonuses.spec.ts:450:1 › bonus load failure stays distinct from an empty feed and marks retained data stale (532ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 401 in 1.9ms (next.js: 0.3ms, application-code: 1.6ms)
+[WebServer]  GET /wallet/bonuses 200 in 23ms (next.js: 1.6ms, application-code: 21ms)
+[WebServer] (node:76397) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 8ms (next.js: 0.5ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 6ms (next.js: 0.3ms, application-code: 6ms)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 17ms (next.js: 0.4ms, application-code: 16ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 15ms (next.js: 0.7ms, application-code: 14ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 6ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 409 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 400 in 2ms (next.js: 0.3ms, application-code: 2.0ms)
+  ✓  6 [chromium-mobile] › tests/e2e/wallet-bonuses.spec.ts:493:1 › W-T-R067/R068/R071/R075 — owner reviews an existing refund without changing its purchase or amount (789ms)
+
+  6 passed (7.9s)
+
+=== Playwright webkit-mobile / wallet-bonuses-spec with isolated synthetic data ===
+[WebServer] 
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3130
+[WebServer] 
+[WebServer] (node:76496) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:76504) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 152ms
+[WebServer] ✓ Running next.config.ts took 17ms
+[WebServer] 
+[WebServer] (node:76534) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /login 200 in 94ms (next.js: 40ms, application-code: 54ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 353ms (next.js: 74ms, application-code: 279ms)
+[WebServer]  POST /api/v1/household/invites 201 in 18ms (next.js: 13ms, application-code: 5ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:76585) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 568ms (next.js: 511ms, application-code: 57ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 1.8ms, application-code: 54ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:76621) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.3ms, application-code: 52ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 59ms (next.js: 0.3ms, application-code: 59ms)
+
+Running 6 tests using 1 worker
+
+(node:76636) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 17ms (next.js: 13ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 401 in 2ms (next.js: 0.4ms, application-code: 1.7ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 401 in 1.8ms (next.js: 0.3ms, application-code: 1.5ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 403 in 1.5ms (next.js: 0.3ms, application-code: 1.2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 1.8ms, application-code: 54ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 404 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:76682) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:76708) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/bonuses 200 in 451ms (next.js: 357ms, application-code: 94ms)
+[WebServer]  GET /manifest.webmanifest 200 in 11ms (next.js: 7ms, application-code: 4ms)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:21:104)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 38ms (next.js: 0.8ms, application-code: 38ms)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:21:104)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 35ms (next.js: 0.6ms, application-code: 34ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 25ms (next.js: 13ms, application-code: 12ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 6ms (next.js: 1.0ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 8ms (next.js: 0.6ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+  ✓  1 [webkit-mobile] › tests/e2e/wallet-bonuses.spec.ts:104:1 › W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists privately and stays exact (1.6s)
+[WebServer]  GET /wallet/bonuses 200 in 22ms (next.js: 1.8ms, application-code: 21ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.6ms, application-code: 1.9ms)
+[WebServer] (node:76789) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:21:104)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:21:104)
+  ✓  2 [webkit-mobile] › tests/e2e/wallet-bonuses.spec.ts:252:1 › W1 issuer reconciliation: only an explicit decision on an exact-card transaction can be asserted as eligible (965ms)
+[WebServer]  GET /wallet/bonuses 200 in 22ms (next.js: 1.5ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.7ms)
+[WebServer] (node:76828) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:21:104)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:21:104)
+  ✓  3 [webkit-mobile] › tests/e2e/wallet-bonuses.spec.ts:333:1 › W1 issuer reconciliation: owner-excluded observations do not advance confirmed progress (661ms)
+[WebServer]  GET /wallet/bonuses 200 in 37ms (next.js: 1.8ms, application-code: 36ms)
+[WebServer]  GET /manifest.webmanifest 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer] (node:76867) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:21:104)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:21:104)
+  ✓  4 [webkit-mobile] › tests/e2e/wallet-bonuses.spec.ts:379:1 › W1 issuer reconciliation: batch review preserves unknowns and safely retries a partial save (895ms)
+[WebServer]  GET /wallet/bonuses 200 in 21ms (next.js: 1.5ms, application-code: 19ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.4ms, application-code: 1.8ms)
+[WebServer] (node:76912) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:21:104)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:21:104)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 7ms (next.js: 0.5ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 3ms (next.js: 0.4ms, application-code: 2ms)
+  ✓  5 [webkit-mobile] › tests/e2e/wallet-bonuses.spec.ts:450:1 › bonus load failure stays distinct from an empty feed and marks retained data stale (567ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/bonus-progress 201 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 401 in 1.9ms (next.js: 0.3ms, application-code: 1.6ms)
+[WebServer]  GET /wallet/bonuses 200 in 26ms (next.js: 1.8ms, application-code: 24ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2.0ms (next.js: 0.4ms, application-code: 1.6ms)
+[WebServer] (node:76948) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:21:104)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:21:104)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 10ms (next.js: 0.6ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 7ms (next.js: 0.3ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 11ms (next.js: 0.5ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 4ms (next.js: 0.9ms, application-code: 3ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 200 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/bonus-progress 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 409 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  PUT /api/v1/wallet/bonus-progress 400 in 3ms (next.js: 0.5ms, application-code: 2ms)
+  ✓  6 [webkit-mobile] › tests/e2e/wallet-bonuses.spec.ts:493:1 › W-T-R067/R068/R071/R075 — owner reviews an existing refund without changing its purchase or amount (854ms)
+
+  6 passed (8.2s)

@@ -252,6 +252,12 @@ test('PLAID-LINK-SYNC-01: synthetic Hosted Link persists encrypted issuer observ
     ]);
     const annualFee = service.listTransactions(owner, { limit: 10 }).items.find((item) => item.sourceTransactionId === 'txn_annual_fee_01');
     assert.ok(annualFee);
+    assert.equal(annualFee.sourceAuthorized, true, 'currently authorized observations may inform card discovery');
+    assert.match(annualFee.issuerAccountRef, /^[a-f0-9]{64}$/);
+    assert.equal(Object.hasOwn(annualFee, 'providerAccountId'), false);
+    assert.equal(Object.hasOwn(annualFee, 'localSourceAccountRef'), false);
+    const otherTransactionFromSameAccount = service.listTransactions(owner, { limit: 10 }).items.find((item) => item.sourceTransactionId === 'txn_posted_01');
+    assert.equal(otherTransactionFromSameAccount.issuerAccountRef, annualFee.issuerAccountRef, 'the private opaque account reference remains stable across transactions');
     assert.deepEqual({ accountType: annualFee.accountType, amountMinor: annualFee.amountMinor, name: annualFee.name, pending: annualFee.pending, state: annualFee.state },
       { accountType: 'credit', amountMinor: 9500, name: 'ANNUAL MEMBERSHIP FEE', pending: false, state: 'active' });
     assert.equal(annualFee.reviewSignal.kind, 'possible_annual_fee');
@@ -283,6 +289,8 @@ test('PLAID-LINK-SYNC-01: synthetic Hosted Link persists encrypted issuer observ
 
     const disconnected = service.revokeConnector(owner, connected.connection.connectorId, { confirmed: true, now: '2026-11-26T12:07:00.000Z' });
     assert.equal(disconnected.pollingStopped, true);
+    assert.equal(service.listTransactions(owner, { limit: 10 }).items.find((item) => item.sourceTransactionId === 'txn_annual_fee_01').sourceAuthorized,
+      false, 'historical observations remain readable but cease to authorize automated card discovery after revocation');
     assert.equal(db.prepare('SELECT status FROM plaid_connector_credentials WHERE connector_id = ?').get(connected.connection.connectorId).status, 'revocation_pending');
     assert.equal((await service.syncOneConnectedAccount({ workerId: 'synthetic-worker-02', now: '2026-11-26T12:08:00.000Z' })).processed, false);
     const cleanup = await service.runOneWorkerTask({ workerId: 'synthetic-worker-03', now: '2026-11-26T12:09:00.000Z' });

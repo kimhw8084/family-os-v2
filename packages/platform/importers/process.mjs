@@ -26,6 +26,9 @@ const ALLOWED_MIME = Object.freeze({
   'owner-order-csv-normalize': new Set(['text/csv']),
   'gmail-message': new Set(['message/rfc822']),
   'microsoft-graph-message': new Set(['message/rfc822']),
+  'return-label-pdf-screen': new Set(['application/pdf']),
+  'return-label-png-screen': new Set(['image/png']),
+  'return-label-jpeg-screen': new Set(['image/jpeg']),
   'statement-preview': new Set(['text/csv', 'application/x-ofx', 'application/pdf', 'message/rfc822']),
 });
 
@@ -215,6 +218,18 @@ export function parseAuthorizedGmailMessageIsolated(input) {
 
 export function parseAuthorizedMicrosoftGraphMessageIsolated(input) {
   return runIsolatedParser({ operation: 'microsoft-graph-message', mimeType: 'message/rfc822', bytes: input?.bytes, source: input?.source });
+}
+
+export function inspectReturnLabelPdfIsolated(bytes) {
+  return runIsolatedParser({ operation: 'return-label-pdf-screen', mimeType: 'application/pdf', bytes });
+}
+
+export function inspectReturnLabelPngIsolated(bytes) {
+  return runIsolatedParser({ operation: 'return-label-png-screen', mimeType: 'image/png', bytes });
+}
+
+export function inspectReturnLabelJpegIsolated(bytes) {
+  return runIsolatedParser({ operation: 'return-label-jpeg-screen', mimeType: 'image/jpeg', bytes });
 }
 
 export function previewStatementIsolated({ bytes, mimeType, source, mapping }) {

@@ -823,7 +823,7 @@
 - The owner Mac already hosts unrelated tailnet-only Serve routes. Rejecting every nonempty Serve configuration prevented the prepared private deployment path even though HTTPS port 443 was unused.
 - Add HTTPS 443 only when free and no explicit public Funnel route exists. Preserve existing peer Serve entries; refuse collisions or unknown Funnel status shapes; never reset or disable existing routes.
 - The owner approved neutral machine name `family-hub` and Certificate Transparency disclosure. HTTPS 443 now proxies only to the app on loopback. Replacement aliases on 8443 and 8711 were verified with normal TLS validation and HTTP 200; the dashboard host allowlist was migrated and its read-only doctor passed. Existing 8765 configuration was left unchanged. Stale old-host aliases remain in Serve status because the old node hostname no longer resolves and clearing them via reset could disrupt 8765.
-- Funnel remains disabled. The pre-existing tailnet access policy is unchanged. Show the exact minimal household-only ACL diff after the owner signs in to Tailscale Admin; obtain approval before applying it. Verify off-tailnet denial and intended household devices afterward.
+- Funnel remains disabled. Read-only Tailscale Admin inspection confirms `group:household` has two users; the existing grant allows that group to all destinations and ports. The proposed narrower grant targets only `family-hub` and required service ports, but would remove the household devices' access to other tailnet nodes. Do not apply it until the owner approves that tradeoff. Verify off-tailnet denial and intended household devices afterward.
 - Evidence: `packages/platform/deploy/tailscale-serve.mjs`, `tests/platform/tailscale-serve.test.mjs`, `evidence/implementation/deployment/r0-private-network-migration-2026-12-04.md`, and `evidence/implementation/deployment/r0-oauth-clamav-2026-12-04.md`.
 
 ## ADR-097: Qualify backup before staged sensitive-data onboarding
@@ -833,3 +833,216 @@
 - Rationale: the app's database encryption and synthetic restore tests do not prove that the owner has a usable separate recovery destination or that real source artifacts and records can be recovered.
 - Guardrails: inspect an existing volume before using it; do not format, erase, or repurpose it. Keep backups outside the app checkout and live data/key directories; keep passphrases separate. If no eligible volume exists, do not enter sensitive data and do not call the recovery gate complete. The pause applies only to owner-dependent data qualification; unrelated R1–R3 work stays deferred.
 - Evidence: `evidence/implementation/r0-live-automation-audit-2026-12-05.md`, `qualification/r0-status.json`, and the backup/restore tests referenced by the R0 status file.
+
+## ADR-098: Preserve HTML email block boundaries in Amazon parsing
+
+- Status: accepted in isolated A1/W1 development; not deployed.
+- Decision: trim presentation whitespace on each side of an HTML-rendered newline before converting the body to parser lines. Persisted parser versions 1.1.0 and 1.2.0 remain accepted; the current Amazon order adapter is 1.2.1.
+- Rationale: HTML block indentation was mistaken for an RFC folded header and collapsed separately labeled item facts. The failure reproduced on the exact supported fixture and hid explicit item fields.
+- Guardrails: unknown, conflicting, and unsupported facts remain unknown/unverified; no generic deadline or eligibility is inferred. Strict-complete observations may be saved automatically as unverified source observations without the redundant confirmation step; conflicts stay in exception review. Owner confirmation is still required before a Wallet payment link, while lifecycle observations remain state-neutral.
+- Evidence: `tests/importers/importers.test.mjs`, `evidence/logs/a1-amazon-r0-focused-unit-2026-12-05.log`, and `evidence/implementation/amazon-automation-measurement/fixture-results-2026-12-05.json`.
+
+## ADR-099: Persist only strict-complete Amazon confirmations as unverified observations
+
+- Status: accepted in isolated A1/W1 development; not deployed.
+- Decision: auto-persist a Gmail Amazon confirmation only when the versioned supported source, current authorized mailbox mode, unique exact order identity/date/total/currency, primary provenance, and fully reconciled item quantities and source-line totals all pass. Keep the surrounding review pending and label every source-derived fact unverified.
+- Rationale: a separate owner confirmation for each complete, internally consistent source message added no new safety evidence, while exceptions and ambiguous facts still require review.
+- Guardrails: never owner-confirm on behalf of the household, link Wallet payment/refund effects, infer absent deadlines or eligibility, choose an item outcome, or contact a merchant. Duplicate delivery remains idempotent; item keep/return/exchange decisions remain owner-controlled and are accepted only while an automatic order is pending or after owner confirmation. A rejected observation cannot produce item decisions, return intents, or review actions. Unsupported and conflicting messages stay exceptions.
+- Evidence: `packages/modules/purchases/repository.mjs`, `packages/platform/connectors/gmail-oauth.mjs`, `packages/platform/db/migrations/0042_purchase_automatic_observations.sql`, `tests/purchases/automatic-observations.test.mjs`, `tests/purchases/repository.test.mjs` (`T-PR-AUTO-OBS-06` and `T-PR-AUTO-OBS-07`), the expanded Gmail integration regression, `tests/e2e/automatic-purchase-observations.spec.ts`, and the synthetic measurement report.
+
+## ADR-100: Propose card products from exact private account-name observations
+
+- Status: accepted in the isolated W1 development candidate; not deployed or qualified on a household source.
+- Reuse authorized Plaid transaction observations and the pinned public product catalog. Build a stable SHA-256 reference from the local source-account namespace and provider account ID, return only that opaque reference, and never send either raw identifier to the browser or logs. Group active credit observations by that reference.
+- Propose a product only when every distinct account name observed for one account maps to the same unique normalized catalog product. Ambiguous, issuer-only, unresolved, or conflicting names remain exceptions. The product suggestion and account mask remain unverified until the owner confirms the held card; the mask is limited to four digits.
+- On owner confirmation, persist the existing encrypted `card_account` record with source observation provenance and public catalog hints. Keep public annual fee as an estimate, catalog benefit text as an outline, and accepted offer, issuer eligibility, applicable benefit terms, exact renewal, and reward balance unknown. Do not create benefit contracts or advance bonus progress from catalog text or transaction observations.
+- Evaluate current connector credentials, connector/account state, active source consent, owner-private entity scope, active membership, and the latest required Plaid disclosure before allowing an observation into card discovery. Revocation withdraws discovery authorization immediately while keeping historical observations readable to their owner.
+- Rationale: one confirmation can replace manual issuer/product/mask entry where a provider account name is an exact product match, while unsupported cases stay visible and no account terms are invented.
+- Evidence: `packages/platform/connectors/plaid-transactions.mjs`, `apps/web/components/card-issuer-discovery.tsx`, `apps/web/components/wallet-cards.tsx`, `tests/platform/plaid-transactions.test.mjs`, `tests/wallet/card-catalog.test.mjs`, `tests/e2e/wallet-card-catalog.spec.ts`, and `evidence/implementation/w1-card-discovery/README.md`.
+
+## ADR-101: Queue exact issuer activity for owner bonus review
+
+- Status: accepted in the isolated W1 development candidate; not deployed.
+- Decision: surface a transaction only when an active, currently authorized credit observation belongs to the exact linked active card, has exact USD minor-unit facts, and falls within the exact dates of an owner-confirmed offer. Prefill its provenance-bound record. Require an explicit owner terms attestation and a separate eligible/excluded choice before changing progress.
+- Guardrails: scan authorized locally persisted pages up to 25,000 observations and display a truncation warning if more remain; provider history stays unknown even when local pages are exhausted. Pending, refunded, disputed, stale, revoked, wrong-card, wrong-currency, malformed, missing-date and out-of-window records cannot become eligible automatically. Server-side checks re-fetch and match the observation and are idempotent. No offer or benefit is inferred from merchant text; no provider, issuer or merchant action is submitted.
+- Rationale: exact account and period matching removes repeated transaction typing while preserving issuer eligibility as a human decision.
+- Evidence: `packages/modules/wallet/src/issuer-bonus-candidates.ts`, `apps/web/lib/wallet-bonus-http.ts`, `apps/web/components/wallet-bonus-center.tsx`, `tests/wallet/issuer-bonus-candidates.test.mjs`, `tests/e2e/wallet-bonuses.spec.ts`, and `evidence/implementation/w1-card-bonus-automation-review-2026-12-05.md`.
+
+## ADR-102: Reconcile only exact owner-linked issuer benefit credits
+
+- Status: accepted in the isolated W1 development candidate; not deployed or qualified on a household source.
+- Decision: identify a repeated issuer-credit description only from at least two posted negative USD credit-account observations across distinct calendar months for the same currently authorized opaque account reference. Never infer cadence from repetition. Offer it for a specific benefit only after the owner confirms exact benefit terms, clean private evidence, the linked active card, and the exact credit descriptor. Prefill source amount, date, posting state and provenance, then require a separate per-credit owner confirmation before creating one private usage record.
+- Guardrails: scan authorized locally persisted pages up to 25,000 observations and show truncation if older local pages remain; provider/statement coverage remains unknown. Pending items stay pending; current authorization, card linkage, exact descriptor, amount, date and stable identity are rechecked server-side on write; replays return the existing use and tampering fails closed. Source revocation removes candidates after refresh. No purchase-to-benefit merchant matching, cadence, eligibility, source coverage or benefit terms are inferred. Nothing is added to a canonical ledger automatically.
+- Privacy compatibility: wallet persistence permits only an exact 64-character lowercase hexadecimal `issuerAccountRef` SHA-256 value and exact `familyos://issuer-observation/<UUID>` references. Other account identifiers and long numeric strings remain rejected.
+- Evidence: `packages/modules/wallet/src/issuer-benefit-candidates.ts`, `packages/modules/wallet/src/benefit-workflow.ts`, `apps/web/lib/wallet-benefit-http.ts`, `apps/web/components/wallet-benefits.tsx`, `packages/modules/wallet/persistence.mjs`, the issuer-benefit and wallet-persistence unit tests, `tests/e2e/wallet-benefit-issuer-candidates.spec.mjs`, and `evidence/implementation/w1-benefit-credit-matching/README.md`.
+
+## ADR-103: Capture one exact-order Amazon return attachment under new Gmail consent
+
+- Status: accepted in the isolated A1 development candidate; not deployed or qualified against a real mailbox.
+- Decision: following explicit Gmail v6 event-evidence consent, retain only a single explicitly named PDF with readable text when a parsed unverified Amazon return event and the body share one exact order reference; screen message and extracted PDF text for credential/payment markers in the isolated parser, require matching PDF MIME/extension/magic and a 10 MiB bound, encrypt it in the owner-private artifact store, and require a clean local scan. Expose the artifact through the existing Return Mode evidence list.
+- Guardrails: discard the raw MIME message; fail closed for ambiguous, multiple, missing, unsupported, opaque image, unreadable, mismatched, sensitive, oversize, or non-exact content. Do not OCR images, decode QR payloads, infer return deadlines or methods, change order/package/refund/Wallet state, link an unmatched event, or submit a merchant action. Existing v5 opt-ins do not cover the expanded retention purpose; v6 is a separate required consent.
+- Rationale: remove the redundant manual upload for a supported authorized return label while preserving the existing owner review and evidence gate.
+- Evidence: `packages/platform/importers/index.mjs`, `packages/platform/importers/process.mjs`, `packages/platform/importers/parser-child.mjs`, `packages/platform/connectors/gmail-oauth.mjs`, `packages/platform/db/migrations/0043_gmail_return_attachment_disclosure.sql`, `tests/importers/importers.test.mjs`, `tests/platform/gmail-oauth.test.mjs::A1-RETURN-GMAIL-ATTACHMENT-01/02`, `evidence/logs/a1-return-label-unit-2026-12-05.log`, four-profile `evidence/logs/a1-return-label-consent-e2e-2026-12-05.log`, and `evidence/implementation/amazon-automation-measurement/return-label-capture-2026-12-05.md`.
+
+## ADR-104: Scan bounded local issuer history for card, benefit, and bonus review
+
+- Status: accepted in the isolated A1/W1 development candidate; not deployed.
+- Decision: discover card names, repeated issuer credits, and bonus activity by traversing locally persisted, currently authorized transaction observation pages up to 25,000 rows. Group card-account candidates server-side and return only opaque account references, a four-digit mask, current account name, exact catalog match or exception, and bounded scan metadata to the browser.
+- Rationale: a fixed latest-100 window can miss older held-card observations, benefit statement credits, or bonus activity that the provider has already stored locally. A bounded full-local scan expands reconciliation without implying that provider history is complete.
+- Guardrails: all local pages exhausted still means provider and statement coverage are unknown; reaching the bound shows that older local pages were not checked. Revoked observations never enter current proposals. Exact card matches require owner confirmation. Benefit contracts, bonus eligibility, ledger postings, cadence, and card ownership are not inferred. HTTP list requests remain capped at 100 rows; raw transactions are not returned by the card-discovery summary. Cursor stalls, malformed pages, conflicting duplicate identities, and invalid query shapes fail closed.
+- Evidence: `apps/web/lib/issuer-observation-history.mjs`, `packages/modules/wallet/issuer-card-discovery.mjs`, `apps/web/lib/plaid-http.ts`, `apps/web/lib/wallet-benefit-http.ts`, `apps/web/lib/wallet-bonus-http.ts`, `tests/wallet/issuer-observation-history.test.mjs`, `tests/wallet/issuer-card-discovery.test.mjs`, `tests/e2e/wallet-card-catalog.spec.ts`, and `evidence/implementation/w1-issuer-history-expansion-2026-12-05.md`.
+
+## ADR-105: Prepare one owner-created Gmail Personal-mode source for R0
+
+- Status: accepted as an owner setup candidate; no OAuth client, mailbox consent, or live source exists yet.
+- Decision: for the single R0 Amazon-order mailbox, prefer Google OAuth Personal mode when its account holder is also the Google project creator. Google documents that Personal mode avoids the 7-day External-Testing refresh-token limit and is limited to that one creating Google account. Keep the least-privilege Gmail scope, `gmail.readonly`, and do not ask other household members to authorize this client. Use delegated Outlook `Mail.Read` if the Amazon inbox is Outlook or the Google creator/account constraints do not fit.
+- Rationale: R0 needs one sustained, read-only mailbox path; it does not need every family member's mailbox. A one-owner source can automate supported order and lifecycle intake while the app separately enforces scoped household sharing.
+- Guardrails: package-delivery monitoring is an approved Gmail use case, but this decision does not claim Google policy approval for the full Family OS purpose or waive server-side restricted-data requirements. If Google or an account administrator requires a paid assessment, verification, or broader access, stop and do not incur the cost. Do not leave an External app in Testing for ongoing polling, store email passwords, reveal OAuth secrets in chat/Git/logs, or treat source coverage as complete. The owner must create the provider client, verify the callback, read the disclosure, consent in the provider browser, and confirm refresh behavior.
+- Evidence: [Google Gmail scopes](https://developers.google.com/workspace/gmail/api/auth/scopes), [approved Gmail uses and Limited Use policy](https://developers.google.com/workspace/workspace-api-user-data-developer-policy), [Google Personal mode account limits and token behavior](https://support.google.com/cloud/answer/15549945), [refresh-token expiration](https://developers.google.com/identity/protocols/oauth2#expiration), `RUNBOOK.md`, and `evidence/implementation/r0-live-automation-audit-2026-12-05.md`.
+
+## ADR-106: Surface catalog benefit hints in the Benefits review flow
+
+- Status: accepted in the isolated W1 candidate; not deployed.
+- Decision: reuse benefit descriptions already attached to a catalog-matched held card. Show them in the Benefits workspace with source class, snapshot date and official product-page link. A user action may prefill only the description title and linked card in the existing exact-terms form; carry the cited public description into the form as context.
+- Guardrails: never copy a public hint into private evidence, allowance, cadence, eligibility, enrollment, or account-effective dates. Leave account applicability unknown; require owner-supplied private evidence and explicit review before any balance or benefit use is confirmed. Accept only HTTPS product links.
+- Rationale: remove repeated typing and search friction while keeping public descriptions separate from actual account terms.
+- Evidence: `apps/web/components/wallet-benefits.tsx`, `apps/web/app/globals.css`, `tests/e2e/wallet-benefit-issuer-candidates.spec.mjs`, `evidence/implementation/w1-catalog-benefit-prefill-2026-12-06.md`, and its four viewport screenshots.
+
+## ADR-107: Use one explicit action to confirm an exact benefit-credit match
+
+- Status: accepted in the isolated W1 candidate; not deployed.
+- Decision: remove the redundant checkbox-plus-save sequence for a transaction that already matches the owner's confirmed benefit descriptor and linked card. A single amount-labelled confirmation button is the owner's assertion that the exact issuer credit belongs to that benefit.
+- Guardrails: the button is available only for the exact current candidate; the server rechecks active consent, source observation, account link, descriptor, amount, date and idempotent identity. Pending status and benefit eligibility remain unchanged/unknown. Ambiguous matches remain exceptions; no merchant or financial action is submitted.
+- Rationale: reduce one repetitive owner interaction per exact match without weakening source and identity checks.
+- Evidence: `tests/e2e/wallet-benefit-issuer-candidates.spec.mjs` (Chromium/WebKit desktop/mobile), `tests/wallet/issuer-benefit-candidates.test.mjs`, `evidence/logs/w1-benefit-one-click-e2e-2026-12-06.log`, and the rendered issuer-review screenshots.
+
+## ADR-108: Resolve issuer-credit ambiguity across every active benefit
+
+- Status: accepted in the isolated W1 development candidate; not deployed.
+- Decision: generate exact issuer-credit suggestions against every active owner-private benefit, independent of the current UI page. Exclude an observation already linked to any benefit. If one unused observation matches multiple active benefits, expose an exception and do not permit a usage write.
+- Guardrails: the write path recomputes current source authorization, active card and benefit records, exact descriptor/date/amount, duplicate linkage, and all competing matches. Pagination cannot hide a conflicting benefit; a stale browser candidate cannot bypass ambiguity. Owner confirmation remains required; eligibility, provider completeness, and issuer policy remain unknown.
+- Rationale: page-local matching could surface a false unique match in a high-volume wallet, while per-benefit deduplication could offer one source credit more than once.
+- Evidence: `apps/web/lib/wallet-benefit-http.ts`, `tests/e2e/wallet-benefit-issuer-candidates.spec.mjs`, and `evidence/implementation/w1-benefit-global-match-ambiguity-2026-12-06.md`.
+
+## ADR-108: Retain only explicitly authorized exact-order QR PNG evidence
+
+- Status: accepted in the isolated A1 development candidate; not deployed.
+- Decision: add one narrowly supported Gmail return-image path: exact-order Amazon return messages may retain a single PNG only after a separate append-only owner consent, bounded isolated QR-presence scan, encrypted owner-private storage, and a clean local malware scan. Reuse the existing artifact and Return Mode workflows.
+- Guardrails: do not return, persist separately, or log decoded QR text; do not OCR other visible image text; block unsupported, malformed, unbounded, or no-QR files; keep QR event/merchant state unverified; do not infer deadlines, eligibility, expiry, drop-off options, carrier acceptance, refunds, or submit merchant actions. Existing image evidence remains private source history if future capture consent is switched off.
+- OSS: pin `@zxing/library@0.23.0` (Apache-2.0) and `pngjs@7.0.0` (MIT); use ZXing only for QR presence detection. The upstream decoder reports maintenance-only status, so keep its scope small and rerun dependency audits on upgrades. Existing `jsqr@1.4.0` stays dev-only.
+- Rationale: remove one supported label-upload step when the exact authorized return message already supplies a genuine scannable PNG, without treating QR decoding as merchant validation.
+- Evidence: `packages/platform/importers/index.mjs`, `packages/platform/importers/process.mjs`, `packages/platform/importers/parser-child.mjs`, `packages/platform/db/migrations/0044_gmail_return_qr_image_consent.sql`, `packages/platform/connectors/gmail-oauth.mjs`, `apps/web/components/gmail-connector.tsx`, `tests/importers/importers.test.mjs`, `tests/platform/gmail-oauth.test.mjs`, and `evidence/implementation/amazon-automation-measurement/return-qr-png-2026-12-06.md`.
+
+## ADR-109: Cue review of an exact unverified return-by observation
+
+- Status: accepted in the isolated A1 candidate; not deployed.
+- Decision: when strict automatic Amazon order observation includes an exact item-level return-by date explicitly sourced from that same clean authorized email artifact, create the existing private `purchases.deadline_review` action at import time. The action is a review cue only and has no deadline reference or countdown.
+- Guardrails: require a valid ISO date, an unverified status, a nonempty source ID, the exact evidence artifact ID, and a valid UTC capture instant. Do not create a due date, deadline record, eligibility or return method, or financial/merchant effect. Dismiss the task when the owner keeps the item or rejects the order. Never synthesize a date for unknown, disputed, stale, or unprovenanced facts.
+- Rationale: automatic orders do not require a redundant order-confirmation action; surfacing this narrowly observed fact keeps a potentially important item from being silently omitted from the existing review inbox.
+- Evidence: `packages/modules/purchases/repository.mjs`, `tests/purchases/repository.test.mjs` (`T-PR-AUTO-OBS-08`), and `evidence/implementation/amazon-automation-measurement/automatic-return-date-review-cue-2026-12-06.md`.
+
+## ADR-110: Suppress quoted order text without structured evidence
+
+- Status: accepted in the isolated A1 candidate; not deployed.
+- Decision: when an Amazon order-confirmation phrase has no structured facts, keep it as an owner-review candidate unless the body explicitly says no purchase/order was made or placed, or that the text does not refer to a purchase/order. Suppress only that explicit non-purchase case. Normalize sparse confirmations as pending reviews with unknown identity/date/total and zero item rows; do not automatically observe or confirm them.
+- Guardrails: unsupported or conflicting true orders remain exceptions; no sender header is treated as proof of Amazon origin. An explicitly negated quoted phrase creates no purchase review, lifecycle record, retained source artifact, or malware scan. Increment parser provenance versions so updated classification behavior is distinguishable in stored observations.
+- Rationale: a quoted support phrase with explicit non-purchase language was a synthetic false positive, but suppressing all confirmations without structured facts would hide a potentially genuine sparse order. Keep one exception review only for the positive-but-incomplete case and discard only the explicit negative case.
+- Evidence: `packages/platform/importers/index.mjs`, `tests/importers/importers.test.mjs`, `tests/platform/gmail-oauth.test.mjs` (`A1-GMAIL-QUOTED-ORDER-01`), and `evidence/implementation/amazon-automation-measurement/fixture-results-2026-12-06.json`.
+# ADR-111: Apply the strict automatic order-observation gate to Outlook
+
+- Status: accepted for the isolated A1 candidate; not deployed.
+- Reuse the exact Gmail source-evidence, clean-scan, one-order identity, exact date/currency, and complete item-line arithmetic gate for explicitly authorized Microsoft Graph messages. Keep distinct Outlook parser/trust identifiers and an explicit database source kind so provider provenance cannot be interchanged.
+- A qualifying row remains owner-private and `pending_review`; extracted facts remain unverified, source coverage remains unknown, and no payment, wallet, merchant, or confirmed-ledger effects occur. Conflicts and missing facts stay in owner review.
+- The existing Outlook poller otherwise made the owner confirm the same complete order again before deciding on its items. Removing this redundant click is the only automatic action added; item outcomes remain owner choices.
+- Evidence: `evidence/implementation/outlook-automatic-orders-2026-12-06.md` and `tests/platform/microsoft-graph-oauth.test.mjs`.
+
+## ADR-112: Prefill only supported public welcome-bonus hints
+
+- Status: accepted for the isolated W1 candidate; not deployed.
+- Reuse the exact active held-card record and pinned catalog signup-bonus hint only when its reward unit, positive amount, explicit USD minimum spend, description, and HTTPS issuer page normalize safely.
+- Prefill a draft, never an owner-confirmed bonus contract. Leave start/end dates, current offer evidence, evidence-check date, and account acceptance empty; eligibility remains unknown. Keep unsupported or incomplete catalog hints unprefilled.
+- Measure all available hints explicitly: 154/251 met the strict mapping in the pinned snapshot; this is snapshot field coverage only, not issuer or household coverage.
+- Evidence: `evidence/implementation/w1-welcome-bonus-hint-prefill-2026-12-06.md`, the focused helper unit test, and the four-profile browser flow.
+
+## ADR-113: Review exact issuer purchase-to-benefit matches without inferring benefit use
+
+- Status: accepted for the isolated W1 candidate; not deployed.
+- Reuse currently authorized, owner-scoped issuer transaction observations. Detect only repeated, posted, positive USD purchase descriptors on one linked active credit account and require the owner to link that exact descriptor to private, owner-confirmed benefit terms.
+- Surface a review candidate only for an exact descriptor, active linked card, current terms/date window, account-scoped benefit, and non-revoked source. Exclude already-used transactions and turn multi-benefit matches into exceptions.
+- The transaction amount is not the benefit amount. Require one owner-entered applied amount, bound it to the source transaction amount, and require explicit confirmation before writing a use. Keep eligibility unknown; make no automatic allowance, eligibility, merchant, or financial action.
+- Keep `issuerPurchaseMatch` independent from statement-credit matching; validate the selected pattern against currently authorized stored history and the linked issuer account at write time. Use deterministic event identity and idempotent owner-bound persistence.
+- Synthetic measure: 4/4 exact descriptor candidates for one repeated fixture; when a competing rule was added, three unconsumed candidates became exceptions and zero were assigned. One repeated purchase saved with one amount entry and one confirmation; above-source amount rejected; exact retry returned duplicate and changed-amount retry returned conflict. These measures do not estimate real issuer accuracy or household effort.
+- Evidence: `evidence/implementation/w1-benefit-purchase-matching-2026-12-06.md` and `evidence/logs/w1-benefit-purchase-match-*.log`.
+
+## ADR-114: Carry exact matched mailbox refund notices into an owner review
+
+- Status: accepted for the isolated A1 candidate; not deployed.
+- Reuse the existing owner-authorized lifecycle event capture, exact Amazon order mapping, clean private artifact and return/refund expectation. Prefill only one unambiguous exact-order notice with an explicit amount whose currency matches the expectation. Suppress duplicates and ambiguous cases into review exceptions.
+- A mailbox notice is an unverified merchant claim. Accept `.eml` evidence for that claim only; never accept it as proof of a bank posting/reversal, and do not change posted totals, bonus progress or allocations from the message. Require later owner-confirmed financial evidence for canonical effects.
+- Keep confirmation as an explicit owner action and expose that the sender is unverified. On revocation or household scope mismatch, remove the suggestion.
+- Synthetic measure: 6/6 review values prefilled, 0 typed, and two owner actions to record the claim after a return expectation already exists. This does not measure actual mailbox performance or total household effort.
+- Evidence: `evidence/implementation/a1-mailbox-refund-review-2026-12-06.md`, tests listed there and four-profile screenshots.
+
+## ADR-115: Batch benefit hints without weakening private-record identifier checks
+
+- Status: accepted in the isolated W1 candidate; not deployed.
+- Decision: a saved card with a current pinned catalog product can create one deterministic owner-private, unknown-terms benefit draft for each public benefit outline. Retries deduplicate by the owner card, product and outline identity. A draft cannot affect balance or matching until exact account terms are confirmed against available private evidence.
+- Citation safety: retain the existing long-numeric-identifier guard. Filter catalog citation URLs that would trip it before they enter private wallet records, persist available/total/omitted counts, and visibly mark citation coverage partial. Keep the raw pinned catalog snapshot unchanged. Never normalize or rewrite a rejected URL into a different citation.
+- Guardrails: issuer applicability, benefit allowance, cadence, dates, timezone, enrollment and evidence stay unknown/empty. A draft update is owner-scoped, bound to its original account, version-checked, evidence-validated, and cannot replace the server-persisted catalog hint. R0 and the deployed release are unchanged.
+- Evidence: `evidence/implementation/w1-benefit-catalog-batch-review-2026-12-06.md`; `packages/modules/wallet/src/catalog-benefit-drafts.ts`; `apps/web/lib/wallet-benefit-http.ts`; `tests/wallet/catalog-benefit-drafts.test.mjs`; `tests/e2e/wallet-benefit-catalog-drafts.spec.mjs`.
+
+## ADR-116: Withhold catalog URLs rejected by private wallet persistence
+
+- Status: accepted in the isolated W1 candidate; not deployed.
+- Decision: project only catalog URLs that pass the wallet's existing full-numeric-identifier guard. Keep the public snapshot unchanged, retain safe citations, preserve exact source counts, and display omissions. Do not weaken the encrypted record validator or rewrite URLs.
+- Status labels also retain the four source values (`active`, `discontinued`, `invite_only`, `unknown`) so the picker does not convert unknown or invite-only products into false discontinued claims.
+- Full-snapshot synthetic measure: **21/428** official URLs are withheld; **74** cited URLs across **58/428** products are withheld. Affected active-card save and safe-source display passed Chromium/WebKit desktop/mobile, and the persistence guard remained unchanged.
+- Evidence: `tests/wallet/card-catalog.test.mjs` (`W1-CATALOG-07`), `tests/e2e/wallet-card-catalog.spec.ts` (`W1-CATALOG-07`), `evidence/logs/w1-catalog-url-filter-e2e-four-profile-2026-12-06.log`, and `evidence/implementation/w1-automation-effort-audit-2026-12-06.md`.
+
+## ADR-117: Batch owner decisions for exact issuer bonus candidates
+
+- Status: accepted for the isolated W1 candidate; not deployed.
+- Keep every issuer transaction eligibility unknown until the owner explicitly selects `Eligible` or `Exclude`. Present choices per observation and one save action per offer review; show the save control only after at least one choice is selected.
+- Persist each observation through the existing API in sequence. Preserve deterministic observation-to-record identity so retries are idempotent. After a partial failure, remove completed choices and retain failed/unprocessed choices; clear only choices the server proves stale or revoked.
+- Synthetic interaction measure: `N + 1` decision/save actions instead of `2N`; two selected candidates take 3 actions rather than 4, with one untouched candidate still unknown. This is not live source qualification or time-saved measurement.
+- On explicit refresh, clear unsaved choices. After other writes, retain a pending choice only when the candidate's complete source facts still match the snapshot the owner reviewed.
+- Evidence: `evidence/implementation/w1-bonus-batch-review-2026-12-06.md`, `tests/e2e/wallet-bonuses.spec.ts`, and `evidence/logs/a1-w1-bonus-batch-release-e2e-2026-12-06.log`.
+
+## ADR-118: Batch exact issuer-credit use confirmations
+
+- Status: accepted for the isolated W1 candidate; not deployed.
+- Group only observations that share the same owner-confirmed benefit and exact issuer descriptor. Keep each amount, date, source, and per-credit confirmation visible; retain individual confirmation as the fallback.
+- The one group action is an explicit owner decision to record every currently listed observation as benefit use. It does not confirm issuer eligibility, infer a reset cadence, or change the existing source coverage state.
+- Submit each observation through the existing owner-scoped usage endpoint in sequence with its stable idempotency key. On partial failure, remove successes and leave failures visible for retry; do not replay completed rows.
+- Synthetic measure: one explicit confirmation recorded four exact $7.00 credits instead of four individual confirmations (75% fewer clicks). A forced 422 left one row unresolved after three successful writes; its retry reused the same action ID. This is not live accuracy or household time saved.
+- Evidence: `evidence/implementation/w1-benefit-credit-batch-review-2026-12-06.md`, `tests/e2e/wallet-benefit-issuer-candidates.spec.mjs`, and `evidence/logs/w1-benefit-credit-batch-e2e-four-profile-2026-12-06.log`.
+
+## ADR-119: Auto-observe exact Amazon item identity with explicit unknown price/date
+
+- Status: accepted for the isolated A1 candidate; not deployed.
+- Decision: remove the redundant order-confirmation action when a supported authorized-mail observation contains one exact Amazon order reference and each named item unit has a unique source-line identity, exact positive quantity, complete unit ordinals, and current source/evidence/hash provenance. Order date and total may remain unknown.
+- Monetary facts are all-or-nothing per source line: a present tuple must include exact unit amount, line total and currency with reconciled arithmetic; priced lines must agree on currency. A wholly unknown tuple is allowed only with a reason and current provenance. Mixed, stale, disputed, or conflicting monetary facts remain exceptions. A present order total requires currency.
+- Keep the import review `pending_review`, all source facts unverified, coverage unknown, and issuer/payment/return/refund/merchant effects absent. The owner still chooses every item outcome and confirms any payment link. Never infer a deadline or eligibility from an unknown date or price.
+- Synthetic measure: a no-date/no-price order auto-observes one order and two units with **13/50** declared fields populated and 37 unknown. A second fixture with exact line prices but no order total/date populates **19/50** fields with 31 unknown. Both skip the separate order-confirmation click and still require two owner item choices. These are not household coverage, precision, or time-saved measurements.
+- Evidence: `evidence/implementation/amazon-automation-measurement/partial-order-identity-2026-12-06.md`, `tests/purchases/automatic-observations.test.mjs`, `tests/purchases/repository.test.mjs`, `tests/platform/gmail-oauth.test.mjs`, and `tests/e2e/automatic-purchase-observations.spec.ts`.
+
+## ADR-120: Screen separately consented JPEG return QR attachments in the isolated parser
+
+- Status: accepted for the isolated A1 candidate only; production remains unchanged.
+- Decision: support one exact-order `.jpg`/`.jpeg` attachment only when filename, `image/jpeg` MIME, and JPEG signature agree, the attachment is under the existing size cap, and the owner separately opts in to JPEG QR retention while enabling lifecycle-evidence capture. Keep JPEG consent append-only and distinct from PNG consent; recheck it before artifact retention.
+- Decode with pinned pure-JavaScript `jpeg-js@0.4.4` under the existing permission-limited parser child, capped at 8 megapixels, 64 MiB decoder memory, and 4096 pixels per side. Reuse ZXing only to detect QR presence; return a boolean, zero temporary decoded buffers, and never persist QR content. Retain the original encrypted image only after a clean local malware scan.
+- Reasons: the previous path retained PNGs and readable-text PDFs but left exact-order JPEG QR labels owner-assisted. A bounded pure-JS parser dependency avoids a native module in the restricted process. The package declares BSD-3-Clause, has zero dependencies, and is pinned by manifest/lock/SBOM; its last release is old (2022), which remains a maintenance limitation. See the [upstream package](https://github.com/jpeg-js/jpeg-js), [v0.4.4 package metadata](https://github.com/jpeg-js/jpeg-js/blob/v0.4.4/package.json), and [v0.4.4 release](https://github.com/jpeg-js/jpeg-js/releases/tag/v0.4.4).
+- Scope: no OCR, no image-only or embedded-PDF QR extraction, no visible-text screening, no QR validation against Amazon, no deadline/eligibility/drop-off/acceptance/refund inference, and no merchant action. Synthetic detection/replay checks establish only the tested behavior; live source coverage and accuracy remain unknown.
+- Evidence: `evidence/implementation/amazon-automation-measurement/return-qr-jpeg-2026-12-06.md`, `tests/importers/importers.test.mjs`, `tests/platform/gmail-oauth.test.mjs`, `tests/e2e/gmail-disclosure.spec.ts`, and `evidence/logs/a1-return-jpeg-disclosure-e2e-four-profile-2026-12-06.log`.
+
+## ADR-121: Prefill only exact recurring statement-credit hints from the public card snapshot
+
+- Status: accepted for the isolated W1 development candidate only; stable production remains unchanged.
+- Decision: when one exact catalog description contains exactly one uniquely attributable USD statement-credit amount and explicit month, quarter, semiannual, or calendar-year cadence, prefill only the editable cap and cadence fields after the owner selects that benefit outline. The full source description and snapshot date remain visible. The parser may ignore one preceding headline amount only when it is a credit label before a comma and does not contain the recurring cap; all other ambiguous money/cadence combinations fail closed.
+- Boundary: the two values are not auto-saved, do not establish applicability, eligibility, enrollment, freshness, or complete catalog coverage, and cannot become confirmed terms without private evidence and owner confirmation. Do not infer account terms from “per year,” spending thresholds, insurance limits, or unrelated monthly activity.
+- Reason: precise preparation reduces two repeated field entries while keeping account decisions tied to current evidence. The pinned community snapshot has 28 supported descriptions among 1,760 (16 products); all other outlines remain title-only/manual review.
+- Evidence: `packages/modules/wallet/catalog-benefit-suggestions.mjs`, `tests/wallet/catalog-benefit-suggestions.test.mjs`, `tests/e2e/wallet-benefit-catalog-drafts.spec.mjs`, and `evidence/implementation/w1-benefit-term-suggestions-2026-12-06.md`.
+
+## 2026-12-06 — Prefill exact refund matches, preserve owner confirmation
+
+Only a unique exact transaction reference plus exact integer-cent expected-net amount and currency can populate the refund allocation draft. This removes repeat entry without claiming that a source match proves the actual refund belongs to the merchant return. Clean private evidence and the unchecked owner-confirmation box remain required before persistence; ambiguous or mismatched cases get no action affordance. No merchant or issuer action can be submitted from this workflow. The exact rationale, owner action count, cross-browser result and screenshots are in `evidence/implementation/a1-refund-exact-reference-prefill-2026-12-06/README.md`.

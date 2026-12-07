@@ -29,6 +29,14 @@ const KEY_ID = /^[A-Za-z0-9._:-]{1,128}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SHA256 = /^[a-f0-9]{64}$/;
 const AMAZON_ORDER_REFERENCE = /^\d{3}-\d{7}-\d{7}$/;
+const AUTOMATIC_MAIL_ORDER_SOURCES = new Map([
+  ['gmail_amazon_order_confirmation_v1', {
+    parserId: 'amazon-gmail-review', trust: 'owner_authorized_gmail_message_unverified',
+  }],
+  ['outlook_microsoft_graph_order_confirmation_v1', {
+    parserId: 'amazon-outlook-review', trust: 'owner_authorized_microsoft_graph_message_unverified',
+  }],
+]);
 const ACTIVE_MAPPED_AMAZON_ORDER_SOURCE = (artifactAlias) => `EXISTS (
   SELECT 1 FROM purchase_amazon_source_mappings account_mapping
   JOIN source_accounts mapped_account ON mapped_account.source_account_id = account_mapping.source_account_id
@@ -56,7 +64,7 @@ const ACTIVE_MAPPED_AMAZON_ORDER_SOURCE = (artifactAlias) => `EXISTS (
           AND credential.connector_id = mapped_connector.connector_id AND credential.status = 'connected'
           AND EXISTS (SELECT 1 FROM gmail_disclosure_consents disclosure
             WHERE disclosure.connector_id = credential.connector_id AND disclosure.household_id = ?
-              AND disclosure.owner_id = ? AND disclosure.disclosure_version = 'gmail-readonly-data-use-v5'
+              AND disclosure.owner_id = ? AND disclosure.disclosure_version = 'gmail-readonly-data-use-v6'
               AND disclosure.automatic_event_observations = 1
               AND disclosure.disclosure_consent_id = (SELECT latest.disclosure_consent_id
                 FROM gmail_disclosure_consents latest WHERE latest.connector_id = disclosure.connector_id
@@ -179,6 +187,83 @@ function validateUnknownStaleProvenance(value, path = 'payload', counts = { unkn
   return counts;
 }
 
+export function qualifiesForAutomaticAmazonOrderObservation({ automaticSourceKind, normalizedObservations, orders, sourceArtifactId, sourceSha256 }) {
+  const sourcePolicy = AUTOMATIC_MAIL_ORDER_SOURCES.get(automaticSourceKind);
+  if (!sourcePolicy ||
+      normalizedObservations?.parserId !== sourcePolicy.parserId || normalizedObservations?.parserVersion !== '1.2.2' ||
+      normalizedObservations?.classification !== 'amazon_order_confirmation_candidate' ||
+      normalizedObservations?.source?.trust !== sourcePolicy.trust ||
+      normalizedObservations?.coverage?.status !== 'unknown' || !Array.isArray(orders) || orders.length !== 1) return false;
+
+  const expectedSha = String(sourceSha256 ?? '').toLowerCase();
+  const expectedSource = normalizedObservations.source.sourceId;
+  const expectedEvidence = sourceArtifactId;
+  const factIsCurrent = (fact, predicate) => Boolean(fact && fact.status === 'unverified' && predicate(fact.value) &&
+    fact.provenance?.sourceId === expectedSource && fact.provenance?.evidenceId === expectedEvidence &&
+    fact.provenance?.contentSha256 === expectedSha);
+  const unknownFactIsCurrent = (fact) => Boolean(fact && fact.status === 'unknown' && fact.value === null &&
+    typeof fact.reason === 'string' && fact.reason.trim() && fact.provenance?.sourceId === expectedSource &&
+    fact.provenance?.evidenceId === expectedEvidence && fact.provenance?.contentSha256 === expectedSha);
+  const factIsObservedOrUnknown = (fact, predicate) => factIsCurrent(fact, predicate) || unknownFactIsCurrent(fact);
+  const order = orders[0];
+  const payload = order?.payload;
+  const reference = payload?.sourceOrderId?.value;
+  if (!AMAZON_ORDER_REFERENCE.test(reference ?? '') || payload?.merchantOrderId?.value !== reference ||
+      !factIsCurrent(payload.sourceOrderId, (value) => typeof value === 'string' && AMAZON_ORDER_REFERENCE.test(value)) ||
+      !factIsCurrent(payload.merchantOrderId, (value) => typeof value === 'string' && value === reference) ||
+      !factIsObservedOrUnknown(payload.orderDate, isDateOnly) ||
+      !factIsObservedOrUnknown(payload.orderTotalMinor, (value) => Number.isSafeInteger(value) && value >= 0) ||
+      !factIsObservedOrUnknown(payload.currency, (value) => typeof value === 'string' && /^[A-Z]{3}$/.test(value)) ||
+      (payload.orderTotalMinor.status === 'unverified' && payload.currency.status !== 'unverified')) return false;
+
+  if (!Array.isArray(order.items) || order.items.length < 1 || order.items.length > 1_000) return false;
+  const orderCurrency = payload.currency.value;
+  const lines = new Map();
+  const observedLineCurrencies = new Set();
+  for (const item of order.items) {
+    const row = item?.payload;
+    const name = row?.itemName?.value;
+    const lineId = row?.sourceLineId?.value;
+    const quantity = row?.sourceQuantity?.value;
+    const unitOrdinal = row?.unitOrdinal?.value;
+    const unitAmount = row?.amountMinor?.value;
+    const lineTotal = row?.lineTotal?.value;
+    const currency = row?.currency?.value;
+    if (!factIsCurrent(row?.itemName, (value) => typeof value === 'string' && value.trim().length > 0) ||
+        !factIsCurrent(row?.sourceLineId, (value) => typeof value === 'string' && value.length > 0 && value.length <= 160) ||
+        !factIsCurrent(row?.sourceQuantity, (value) => Number.isSafeInteger(value) && value > 0 && value <= 999) ||
+        !factIsCurrent(row?.unitOrdinal, (value) => Number.isSafeInteger(value) && value > 0 && value <= quantity)) return false;
+    const hasKnownMoney = factIsCurrent(row?.amountMinor, (value) => Number.isSafeInteger(value) && value >= 0) &&
+      factIsCurrent(row?.lineTotal, (value) => value && Number.isSafeInteger(value.minor) && value.minor >= 0 &&
+        typeof value.currency === 'string' && /^[A-Z]{3}$/.test(value.currency)) &&
+      factIsCurrent(row?.currency, (value) => typeof value === 'string' && /^[A-Z]{3}$/.test(value));
+    const hasUnknownMoney = unknownFactIsCurrent(row?.amountMinor) && unknownFactIsCurrent(row?.lineTotal) && unknownFactIsCurrent(row?.currency);
+    if (!hasKnownMoney && !hasUnknownMoney) return false;
+    if (hasKnownMoney && (lineTotal.currency !== currency || (orderCurrency && currency !== orderCurrency))) return false;
+    if (hasKnownMoney) {
+      if (observedLineCurrencies.size > 0 && !observedLineCurrencies.has(currency)) return false;
+      observedLineCurrencies.add(currency);
+    }
+    const group = lines.get(lineId) ?? { quantity, ordinals: new Set(), unitSum: 0,
+      lineTotalMinor: hasKnownMoney ? lineTotal.minor : null, currency: hasKnownMoney ? currency : null, moneyKnown: hasKnownMoney };
+    if (group.quantity !== quantity || group.moneyKnown !== hasKnownMoney ||
+        (hasKnownMoney && (group.lineTotalMinor !== lineTotal.minor || group.currency !== currency)) || group.ordinals.has(unitOrdinal)) return false;
+    group.ordinals.add(unitOrdinal);
+    if (hasKnownMoney) group.unitSum += unitAmount;
+    lines.set(lineId, group);
+  }
+  for (const line of lines.values()) {
+    if (line.ordinals.size !== line.quantity || (line.moneyKnown && line.unitSum !== line.lineTotalMinor)) return false;
+    for (let ordinal = 1; ordinal <= line.quantity; ordinal += 1) if (!line.ordinals.has(ordinal)) return false;
+  }
+  return true;
+}
+
+function purchaseOrderAllowsItemDecision(reviewState, automaticSourceKind) {
+  return reviewState === 'confirmed' ||
+    (reviewState === 'pending_review' && AUTOMATIC_MAIL_ORDER_SOURCES.has(automaticSourceKind));
+}
+
 function confirmedReturnDeadlineForImport(itemPayload, sourceArtifactId, path) {
   const fact = itemPayload?.returnDeadline;
   if (!fact || fact.status !== 'confirmed') return null;
@@ -203,6 +288,16 @@ function confirmedReturnDeadlineForImport(itemPayload, sourceArtifactId, path) {
     evidenceArtifactRef: sourceArtifactId,
     actionDate: internalActionDate({ date: fact.value }, RETURN_DECISION_BUFFER_DAYS),
   };
+}
+
+function hasExactUnverifiedReturnDeadline(itemPayload, sourceArtifactId) {
+  const fact = itemPayload?.returnDeadline;
+  const provenance = fact?.provenance;
+  return fact?.status === 'unverified' && isDateOnly(fact.value) &&
+    typeof provenance?.sourceId === 'string' && provenance.sourceId.trim().length > 0 &&
+    provenance.evidenceId === sourceArtifactId &&
+    typeof provenance.capturedAt === 'string' && UTC_INSTANT.test(provenance.capturedAt) &&
+    Number.isFinite(Date.parse(provenance.capturedAt));
 }
 
 function assertCrypto(crypto) {
@@ -724,12 +819,16 @@ export async function createPurchaseImportReview(db, session, crypto, {
   sourceArtifactId,
   normalizedObservations,
   orders,
+  automaticSourceKind = null,
   now = new Date().toISOString(),
 }, { assertSourceAuthorization = null, dedupRetry = 0 } = {}) {
   assertCrypto(crypto);
   assertTime(now);
   if (assertSourceAuthorization !== null && typeof assertSourceAuthorization !== 'function') {
     throw new TypeError('assertSourceAuthorization must be a synchronous authorization check');
+  }
+  if (automaticSourceKind !== null && (!AUTOMATIC_MAIL_ORDER_SOURCES.has(automaticSourceKind) || typeof assertSourceAuthorization !== 'function')) {
+    throw new TypeError('Automatic purchase observations require an authorized mailbox import boundary');
   }
   if (!Array.isArray(orders) || orders.length > MAX_IMPORT_ORDERS) throw new TypeError(`orders must be an array of at most ${MAX_IMPORT_ORDERS} records`);
   const principal = principalFor(db, session);
@@ -780,6 +879,10 @@ export async function createPurchaseImportReview(db, session, crypto, {
     }
   }
 
+  const automaticObservationEligible = qualifiesForAutomaticAmazonOrderObservation({
+    automaticSourceKind, normalizedObservations, orders, sourceArtifactId, sourceSha256,
+  });
+
   const reviewRef = randomUUID();
   const preparedOrders = [];
   const sourcePlans = [];
@@ -812,21 +915,24 @@ export async function createPurchaseImportReview(db, session, crypto, {
         encrypted: await sealPayloadJson(crypto, item.payload, principal, itemRef, 'purchase_item_observation'),
         deadlineReviewStatus: ['unknown', 'unverified', 'stale', 'disputed', 'confirmed'].includes(item.payload.returnDeadline?.status)
           ? item.payload.returnDeadline.status : 'unknown',
+        hasExactUnverifiedReturnDeadline: hasExactUnverifiedReturnDeadline(item.payload, sourceArtifactId),
         confirmedReturnDeadline,
       });
     }
     persistedItemCount += preparedItems.length;
+    const conflicting = exactMatches.some((entry) => entry.conflicting);
+    const ambiguous = match.matches.some((entry) => entry.ambiguous) || exactMatches.length > 1;
     preparedOrders.push({
       orderRef,
       ordinal: orderIndex,
       encrypted: encryptedOrder,
+      automaticSourceKind: automaticObservationEligible && !conflicting && !ambiguous && localMatches.length === 0
+        ? automaticSourceKind : null,
       sourceOrderReferenceSha256: match.hash,
       items: preparedItems,
       sourcePayload: order.payload,
       sourceReference: match.reference,
     });
-    const conflicting = exactMatches.some((entry) => entry.conflicting);
-    const ambiguous = match.matches.some((entry) => entry.ambiguous) || exactMatches.length > 1;
     if (localMatches.length && match.reference) {
       for (const priorLocal of localMatches) sourcePlans.push({ orderRef: priorLocal.orderRef, sourceReferenceHash: match.hash, matchState: 'conflicting' });
       sourcePlans.push({ orderRef, sourceReferenceHash: match.hash, matchState: 'conflicting', createsOrderRef: orderRef });
@@ -888,9 +994,11 @@ export async function createPurchaseImportReview(db, session, crypto, {
     for (const order of preparedOrders) {
       registerEntity(db, principal, { entityRef: order.orderRef, moduleId: 'purchases', entityType: 'purchase_order', now });
       db.prepare(`INSERT INTO purchase_orders
-        (order_ref, household_id, owner_id, review_ref, ordinal, encrypted_observation_json, review_state, created_at, updated_at, source_order_reference_sha256)
-        VALUES (?, ?, ?, ?, ?, ?, 'pending_review', ?, ?, ?)`)
-        .run(order.orderRef, principal.householdId, principal.userId, reviewRef, order.ordinal, order.encrypted, now, now, order.sourceOrderReferenceSha256);
+        (order_ref, household_id, owner_id, review_ref, ordinal, encrypted_observation_json, review_state,
+         created_at, updated_at, source_order_reference_sha256, automatic_source_kind, automatic_source_observed_at)
+        VALUES (?, ?, ?, ?, ?, ?, 'pending_review', ?, ?, ?, ?, ?)`)
+        .run(order.orderRef, principal.householdId, principal.userId, reviewRef, order.ordinal, order.encrypted, now, now,
+          order.sourceOrderReferenceSha256, order.automaticSourceKind, order.automaticSourceKind ? now : null);
       for (const item of order.items) {
         registerEntity(db, principal, { entityRef: item.itemRef, moduleId: 'purchases', entityType: 'purchase_order_item', now });
         db.prepare(`INSERT INTO purchase_order_items
@@ -903,6 +1011,15 @@ export async function createPurchaseImportReview(db, session, crypto, {
             item.deadlineReviewStatus, item.confirmedReturnDeadline?.date ?? null, item.confirmedReturnDeadline?.timezone ?? null,
             item.confirmedReturnDeadline?.dateBasis ?? null, item.confirmedReturnDeadline?.evidenceArtifactRef ?? null,
             item.confirmedReturnDeadline?.actionDate ?? null, now, now);
+        if (order.automaticSourceKind && item.hasExactUnverifiedReturnDeadline) {
+          ensurePurchaseDeadlineReviewAction(db, principal, {
+            itemRef: item.itemRef,
+            kind: 'unverified',
+            evidenceArtifactRef: artifact.artifact_id,
+            version: 1,
+            now,
+          });
+        }
       }
       if (order.sourceOrderReferenceSha256) {
         db.prepare(`INSERT OR IGNORE INTO purchase_order_identity_claims
@@ -922,7 +1039,8 @@ export async function createPurchaseImportReview(db, session, crypto, {
       actionType: 'purchases.import_review.created',
       eventType: 'purchases.import_review.created',
       sourceRef: sourceArtifactId,
-      eventPayload: { source_ref: sourceArtifactId, review_state: 'pending_review', order_count: preparedOrders.length, item_count: persistedItemCount },
+      eventPayload: { source_ref: sourceArtifactId, review_state: 'pending_review', order_count: preparedOrders.length,
+        item_count: persistedItemCount, automatically_observed_order_count: preparedOrders.filter((order) => order.automaticSourceKind).length },
       now,
     }, () => ({ result: { reviewRef, reviewState: 'pending_review', orderCount: preparedOrders.length, itemCount: persistedItemCount } }));
     return reviewCommand;
@@ -953,6 +1071,7 @@ export async function createPurchaseImportReview(db, session, crypto, {
     reviewState: 'pending_review',
     orderCount: created.orderCount,
     itemCount: created.itemCount,
+    automaticallyObservedOrderCount: preparedOrders.filter((order) => order.automaticSourceKind).length,
     unknownFactCount: counts.unknown,
     staleFactCount: counts.stale,
     version: created.version,
@@ -966,6 +1085,11 @@ export async function getPurchaseImportReview(db, session, crypto, reviewRef) {
   const entity = requireOwnedEntity(db, principal, reviewRef);
   const row = db.prepare('SELECT * FROM purchase_import_reviews WHERE review_ref = ? AND household_id = ?').get(reviewRef, principal.householdId);
   if (!row) throw new NotFoundError();
+  const automaticCounts = db.prepare(`SELECT
+      SUM(CASE WHEN automatic_source_observed_at IS NOT NULL THEN 1 ELSE 0 END) AS automatically_observed,
+      SUM(CASE WHEN review_state = 'pending_review' AND automatic_source_observed_at IS NULL THEN 1 ELSE 0 END) AS owner_confirmation_required
+    FROM purchase_orders WHERE review_ref = ? AND household_id = ? AND owner_id = ?`)
+    .get(reviewRef, principal.householdId, principal.userId);
   return {
     reviewRef,
     version: entity.version,
@@ -977,6 +1101,8 @@ export async function getPurchaseImportReview(db, session, crypto, reviewRef) {
     itemCount: row.item_count,
     unknownFactCount: row.unknown_fact_count,
     staleFactCount: row.stale_fact_count,
+    automaticallyObservedOrderCount: automaticCounts.automatically_observed ?? 0,
+    ownerConfirmationRequiredCount: automaticCounts.owner_confirmation_required ?? 0,
     observations: await openPayloadJson(crypto, row.encrypted_observations_json, principal, reviewRef, 'purchase_import_observations'),
   };
 }
@@ -1007,7 +1133,7 @@ export async function matchGmailEventToPurchaseOrder(db, session, crypto, { sour
       AND credential.status = 'connected' AND connector.status NOT IN ('revoked', 'blocked')
       AND me.household_id = ? AND me.owner_id = ? AND me.share_scope = 'private' AND me.deleted_at IS NULL
       AND EXISTS (SELECT 1 FROM gmail_disclosure_consents d WHERE d.connector_id = m.connector_id
-        AND d.household_id = ? AND d.owner_id = ? AND d.disclosure_version = 'gmail-readonly-data-use-v5'
+        AND d.household_id = ? AND d.owner_id = ? AND d.disclosure_version = 'gmail-readonly-data-use-v6'
         AND d.automatic_event_observations = 1 AND d.disclosure_consent_id = (SELECT latest.disclosure_consent_id
           FROM gmail_disclosure_consents latest WHERE latest.connector_id = d.connector_id
             AND latest.household_id = d.household_id AND latest.owner_id = d.owner_id
@@ -1158,7 +1284,7 @@ export async function matchGmailReceiptToReturnPackage(db, session, crypto, { im
       AND mapping.state = 'active' AND credential.status = 'connected'
       AND connector.status NOT IN ('revoked', 'blocked')
       AND EXISTS (SELECT 1 FROM gmail_disclosure_consents d WHERE d.connector_id = credential.connector_id
-        AND d.household_id = ? AND d.owner_id = ? AND d.disclosure_version = 'gmail-readonly-data-use-v5'
+        AND d.household_id = ? AND d.owner_id = ? AND d.disclosure_version = 'gmail-readonly-data-use-v6'
         AND d.automatic_event_observations = 1
         AND d.disclosure_consent_id = (SELECT latest.disclosure_consent_id FROM gmail_disclosure_consents latest
           WHERE latest.connector_id = d.connector_id AND latest.household_id = d.household_id AND latest.owner_id = d.owner_id
@@ -1354,6 +1480,7 @@ export async function getPurchaseItemReviewContext(db, session, crypto, itemRef)
   const row = db.prepare(`SELECT i.item_ref, i.ordinal AS item_ordinal, i.decision_state, i.decided_at,
       i.encrypted_observation_json AS item_observation, ie.version AS item_version,
       o.order_ref, o.ordinal AS order_ordinal, o.review_state AS order_review_state, o.reviewed_at,
+      o.automatic_source_kind, o.automatic_source_observed_at,
       o.encrypted_observation_json AS order_observation, oe.version AS order_version,
       r.review_ref, r.review_state AS review_state, r.import_batch_id, r.source_artifact_id,
       r.order_count, r.item_count, r.unknown_fact_count, r.stale_fact_count, re.version AS review_version
@@ -1383,6 +1510,8 @@ export async function getPurchaseItemReviewContext(db, session, crypto, itemRef)
     order: {
       orderRef: row.order_ref, version: row.order_version, ordinal: row.order_ordinal,
       reviewState: row.order_review_state, reviewedAt: row.reviewed_at, observation: orderObservation,
+      automaticSourceKind: row.automatic_source_kind, automaticSourceObservedAt: row.automatic_source_observed_at,
+      ownerConfirmationRequired: row.order_review_state === 'pending_review' && row.automatic_source_observed_at === null,
       items: [{
         itemRef: row.item_ref, version: row.item_version, ordinal: row.item_ordinal,
         decisionState: row.decision_state, decidedAt: row.decided_at, observation: itemObservation,
@@ -1397,7 +1526,8 @@ export async function listPurchaseOrders(db, session, crypto, reviewRef) {
   assertCrypto(crypto);
   const principal = principalFor(db, session);
   requireOwnedEntity(db, principal, reviewRef);
-  const rows = db.prepare(`SELECT o.order_ref, o.review_state, o.reviewed_at, o.ordinal, e.version, o.encrypted_observation_json
+  const rows = db.prepare(`SELECT o.order_ref, o.review_state, o.reviewed_at, o.ordinal, e.version,
+      o.automatic_source_kind, o.automatic_source_observed_at, o.encrypted_observation_json
     FROM purchase_orders o JOIN entity_registry e ON e.entity_ref = o.order_ref
     WHERE o.review_ref = ? AND o.household_id = ? AND o.owner_id = ?
       AND e.household_id = ? AND e.owner_id = ? AND e.share_scope = 'private' AND e.deleted_at IS NULL
@@ -1421,6 +1551,9 @@ export async function listPurchaseOrders(db, session, crypto, reviewRef) {
       ordinal: row.ordinal,
       reviewState: row.review_state,
       reviewedAt: row.reviewed_at,
+      automaticSourceKind: row.automatic_source_kind,
+      automaticSourceObservedAt: row.automatic_source_observed_at,
+      ownerConfirmationRequired: row.review_state === 'pending_review' && row.automatic_source_observed_at === null,
       observation,
       sourceCount: sourceEvidence.length,
       sourceEvidence: sourceEvidence.map((source) => ({ artifactId: source.source_artifact_id, matchState: source.match_state, capturedAt: source.captured_at })),
@@ -1468,7 +1601,7 @@ async function listMatchedMailboxLifecycleObservations(db, principal, crypto, or
       AND EXISTS (SELECT 1 FROM consents c WHERE c.household_id = $householdId AND c.user_id = $ownerId
         AND c.resource_ref = connector.entity_ref AND c.consent_type = 'source_connector' AND c.revoked_at IS NULL)
       AND EXISTS (SELECT 1 FROM gmail_disclosure_consents d WHERE d.connector_id = credential.connector_id
-        AND d.household_id = $householdId AND d.owner_id = $ownerId AND d.disclosure_version = 'gmail-readonly-data-use-v5'
+        AND d.household_id = $householdId AND d.owner_id = $ownerId AND d.disclosure_version = 'gmail-readonly-data-use-v6'
         AND d.automatic_event_observations = 1
         AND d.disclosure_consent_id = (SELECT latest.disclosure_consent_id FROM gmail_disclosure_consents latest
           WHERE latest.connector_id = credential.connector_id AND latest.household_id = $householdId AND latest.owner_id = $ownerId
@@ -1907,7 +2040,8 @@ export async function listPurchaseOrderPage(db, session, crypto, reviewRef, { li
     const anchor = db.prepare(`SELECT ordinal FROM purchase_orders WHERE order_ref = ? AND review_ref = ? AND household_id = ? AND owner_id = ?`)
       .get(checkedCursor.reference, reviewRef, principal.householdId, principal.userId);
     if (!anchor || anchor.ordinal !== checkedCursor.ordinal) throw new NotFoundError();
-    rows = db.prepare(`SELECT o.order_ref, o.review_state, o.reviewed_at, o.ordinal, e.version, o.encrypted_observation_json
+    rows = db.prepare(`SELECT o.order_ref, o.review_state, o.reviewed_at, o.ordinal, e.version,
+        o.automatic_source_kind, o.automatic_source_observed_at, o.encrypted_observation_json
       FROM purchase_orders o JOIN entity_registry e ON e.entity_ref = o.order_ref
       WHERE o.review_ref = ? AND o.household_id = ? AND o.owner_id = ?
         AND e.household_id = ? AND e.owner_id = ? AND e.share_scope = 'private' AND e.deleted_at IS NULL
@@ -1916,7 +2050,8 @@ export async function listPurchaseOrderPage(db, session, crypto, reviewRef, { li
       principal.householdId, principal.userId,
       checkedCursor.ordinal, checkedCursor.ordinal, checkedCursor.reference, checkedLimit + 1);
   } else {
-    rows = db.prepare(`SELECT o.order_ref, o.review_state, o.reviewed_at, o.ordinal, e.version, o.encrypted_observation_json
+    rows = db.prepare(`SELECT o.order_ref, o.review_state, o.reviewed_at, o.ordinal, e.version,
+        o.automatic_source_kind, o.automatic_source_observed_at, o.encrypted_observation_json
       FROM purchase_orders o JOIN entity_registry e ON e.entity_ref = o.order_ref
       WHERE o.review_ref = ? AND o.household_id = ? AND o.owner_id = ?
         AND e.household_id = ? AND e.owner_id = ? AND e.share_scope = 'private' AND e.deleted_at IS NULL
@@ -1943,6 +2078,9 @@ export async function listPurchaseOrderPage(db, session, crypto, reviewRef, { li
       ordinal: row.ordinal,
       reviewState: row.review_state,
       reviewedAt: row.reviewed_at,
+      automaticSourceKind: row.automatic_source_kind,
+      automaticSourceObservedAt: row.automatic_source_observed_at,
+      ownerConfirmationRequired: row.review_state === 'pending_review' && row.automatic_source_observed_at === null,
       observation,
       sourceCount: sourceEvidence.length,
       sourceEvidence: sourceEvidence.map((source) => ({ artifactId: source.source_artifact_id, matchState: source.match_state, capturedAt: source.captured_at })),
@@ -2144,6 +2282,11 @@ export async function rejectPurchaseOrder(db, session, crypto, {
     if (!current || current.review_state !== 'pending_review') throw new Error('Only a pending imported order can be rejected');
     tx.prepare(`UPDATE purchase_orders SET encrypted_observation_json = ?, review_state = 'rejected', reviewed_at = ?, reviewed_by_user_id = ?, updated_at = ? WHERE order_ref = ?`)
       .run(updatedEnvelope, now, principal.userId, now, orderRef);
+    const items = tx.prepare(`SELECT i.item_ref, e.version
+      FROM purchase_order_items i JOIN entity_registry e ON e.entity_ref = i.item_ref
+      WHERE i.order_ref = ? AND i.household_id = ? AND i.owner_id = ? AND e.deleted_at IS NULL`)
+      .all(orderRef, principal.householdId, principal.userId);
+    for (const item of items) dismissPurchaseDeadlineReviewActions(tx, principal, item.item_ref, item.version, now);
     const reviewState = updateAggregateReviewState(tx, row.review_ref, now);
     return { result: { orderRef, reviewState: 'rejected', aggregateReviewState: reviewState, priorVersion: entity.version } };
   });
@@ -2166,14 +2309,17 @@ export async function recordPurchaseItemDecision(db, session, crypto, {
   const normalizedReason = reason === null ? null : reason.trim() || null;
   if (normalizedReason !== null) assertSafeDecisionReason(normalizedReason);
   const principal = principalFor(db, session);
-  const row = db.prepare(`SELECT i.*, o.review_state AS order_review_state, o.review_ref
+  const row = db.prepare(`SELECT i.*, o.review_state AS order_review_state,
+      o.automatic_source_kind AS automatic_source_kind, o.review_ref
     FROM purchase_order_items i JOIN purchase_orders o ON o.order_ref = i.order_ref
     WHERE i.item_ref = ? AND i.household_id = ?`).get(itemRef, principal.householdId);
   if (!row) throw new NotFoundError();
   const entity = requireOwnedEntity(db, principal, itemRef);
   requireOwnedEntity(db, principal, row.order_ref);
   requireOwnedEntity(db, principal, row.review_ref);
-  if (row.order_review_state !== 'confirmed') throw new Error('Owner must confirm the imported order before deciding item units');
+  if (!purchaseOrderAllowsItemDecision(row.order_review_state, row.automatic_source_kind)) {
+    throw new Error('Item decisions require a pending supported observation or an owner-confirmed order');
+  }
   if (sourceEvidenceRef !== null) {
     if (!UUID.test(sourceEvidenceRef)) throw new TypeError('sourceEvidenceRef must be an artifact ID');
     const evidence = db.prepare(`SELECT a.entity_ref FROM source_artifacts a WHERE a.artifact_id = ?`).get(sourceEvidenceRef);
@@ -2198,6 +2344,13 @@ export async function recordPurchaseItemDecision(db, session, crypto, {
     eventPayload: { item_ref: itemRef, decision_state: state },
     now,
   }, ({ db: tx }) => {
+    const currentOrder = tx.prepare(`SELECT o.review_state, o.automatic_source_kind
+      FROM purchase_order_items i JOIN purchase_orders o ON o.order_ref = i.order_ref
+      WHERE i.item_ref = ? AND i.household_id = ? AND i.owner_id = ?`)
+      .get(itemRef, principal.householdId, principal.userId);
+    if (!currentOrder || !purchaseOrderAllowsItemDecision(currentOrder.review_state, currentOrder.automatic_source_kind)) {
+      throw new NotFoundError();
+    }
     const decisionVersion = expectedVersion + 1;
     tx.prepare(`UPDATE purchase_order_items SET encrypted_observation_json = ?, decision_state = ?, decided_at = ?, decided_by_user_id = ?, updated_at = ? WHERE item_ref = ?`)
       .run(updatedObservationEnvelope, state, now, principal.userId, now, itemRef);
@@ -3309,7 +3462,10 @@ export async function reportPurchaseRefundObservation(db, session, crypto, {
   if (kind !== 'reversed' && sourceRefs.reversalOfObservationId !== null) throw new TypeError('Only a reversal may link to an original posted observation');
   if (['financial_posted', 'reversed'].includes(kind) && sourceEvidenceRef === null) throw new TypeError('Financial posting evidence must be imported and owner-confirmed');
   const principal = principalFor(db, session);
-  const cleanEvidence = sourceEvidenceRef === null ? null : ownedCleanEvidenceArtifact(db, principal, sourceEvidenceRef, ['application/pdf', 'image/jpeg', 'image/png']);
+  const acceptedEvidenceTypes = kind === 'merchant_issued'
+    ? ['application/pdf', 'image/jpeg', 'image/png', 'message/rfc822']
+    : ['application/pdf', 'image/jpeg', 'image/png'];
+  const cleanEvidence = sourceEvidenceRef === null ? null : ownedCleanEvidenceArtifact(db, principal, sourceEvidenceRef, acceptedEvidenceTypes);
   const cleanSourceEvidenceRef = cleanEvidence?.artifact_id ?? null;
   const fingerprint = refundFingerprint({ expectationRef, kind, amountMinor: amount, currency: moneyCurrency, ...occurred, ...sourceRefs, sourceEvidenceRef: cleanSourceEvidenceRef });
   const duplicate = refundIdempotentRecord(db, principal, 'purchase_refund_observations', 'observation_ref', 'observation', clientActionId, fingerprint);
@@ -3490,10 +3646,12 @@ export async function allocatePurchaseRefund(db, session, crypto, {
 export async function listPurchaseRefundWorkspace(db, session, crypto) {
   assertCrypto(crypto);
   const principal = principalFor(db, session);
-  const expectationRows = db.prepare(`SELECT r.expectation_ref AS recordRef, r.case_ref AS caseRef, r.encrypted_details_json AS encryptedDetails, e.version AS recordVersion
+  const expectationRows = db.prepare(`SELECT r.expectation_ref AS recordRef, r.case_ref AS caseRef,
+      r.source_evidence_ref AS sourceEvidenceRef, r.encrypted_details_json AS encryptedDetails, e.version AS recordVersion
     FROM purchase_refund_expectations r JOIN entity_registry e ON e.entity_ref = r.expectation_ref
     WHERE r.household_id = ? AND r.owner_id = ? AND e.deleted_at IS NULL ORDER BY r.created_at, r.expectation_ref LIMIT 500`).all(principal.householdId, principal.userId);
-  const observationRows = db.prepare(`SELECT r.observation_ref AS recordRef, r.expectation_ref AS expectationRef, r.encrypted_details_json AS encryptedDetails, e.version AS recordVersion
+  const observationRows = db.prepare(`SELECT r.observation_ref AS recordRef, r.expectation_ref AS expectationRef,
+      r.source_evidence_ref AS sourceEvidenceRef, r.encrypted_details_json AS encryptedDetails, e.version AS recordVersion
     FROM purchase_refund_observations r JOIN entity_registry e ON e.entity_ref = r.observation_ref
     WHERE r.household_id = ? AND r.owner_id = ? AND e.deleted_at IS NULL ORDER BY r.recorded_at, r.observation_ref LIMIT 1000`).all(principal.householdId, principal.userId);
   const allocationRows = db.prepare(`SELECT allocation_ref AS recordRef, expectation_ref AS expectationRef, observation_ref AS observationRef, encrypted_details_json AS encryptedDetails
@@ -3524,6 +3682,91 @@ export async function listPurchaseRefundWorkspace(db, session, crypto) {
     const detail = await openPayloadJson(crypto, row.encryptedDetails, principal, row.recordRef, 'purchase_refund_expectation');
     return [row.recordRef, detail];
   })));
+  const usedEvidenceByExpectation = new Map();
+  for (const row of observationRows) {
+    if (!row.sourceEvidenceRef) continue;
+    const refs = usedEvidenceByExpectation.get(row.expectationRef) ?? new Set();
+    refs.add(row.sourceEvidenceRef);
+    usedEvidenceByExpectation.set(row.expectationRef, refs);
+  }
+  const expectationContexts = [];
+  for (const row of expectationRows) {
+    const returnLink = db.prepare(`SELECT i.item_ref AS itemRef, i.order_ref AS orderRef, o.encrypted_observation_json AS orderObservation
+      FROM purchase_return_cases c
+      JOIN purchase_return_intents intent ON intent.intent_ref = c.intent_ref
+      JOIN purchase_order_items i ON i.item_ref = intent.item_ref
+      JOIN purchase_orders o ON o.order_ref = i.order_ref
+      WHERE c.case_ref = ? AND c.household_id = ? AND c.owner_id = ? AND i.household_id = ? AND i.owner_id = ?
+        AND o.household_id = ? AND o.owner_id = ?`).get(row.caseRef, principal.householdId, principal.userId,
+      principal.householdId, principal.userId, principal.householdId, principal.userId);
+    if (!returnLink) continue;
+    requireOwnedEntity(db, principal, row.caseRef);
+    requireOwnedEntity(db, principal, returnLink.itemRef);
+    requireOwnedEntity(db, principal, returnLink.orderRef);
+    const orderObservation = await openPayloadJson(crypto, returnLink.orderObservation, principal, returnLink.orderRef, 'purchase_order_observation');
+    const orderReference = orderObservation?.sourceOrderId?.value;
+    if (typeof orderReference !== 'string' || !AMAZON_ORDER_REFERENCE.test(orderReference)) continue;
+    expectationContexts.push({ row, returnLink, orderObservation, orderReference, details: detailsByExpectation.get(row.recordRef) });
+  }
+  const expectationsByOrder = new Map();
+  for (const context of expectationContexts) {
+    const refs = expectationsByOrder.get(context.orderReference) ?? new Set();
+    refs.add(context.row.recordRef);
+    expectationsByOrder.set(context.orderReference, refs);
+  }
+  const lifecycleByOrderRef = new Map();
+  const mailboxRefundSignals = [];
+  for (const context of expectationContexts) {
+    let lifecycle = lifecycleByOrderRef.get(context.returnLink.orderRef);
+    if (!lifecycle) {
+      lifecycle = await listMatchedMailboxLifecycleObservations(db, principal, crypto,
+        context.returnLink.orderRef, context.orderObservation);
+      lifecycleByOrderRef.set(context.returnLink.orderRef, lifecycle);
+    }
+    const events = lifecycle.filter((event) => event.eventType?.value === 'refund' && event.canonicalEffects === false);
+    const groups = new Map();
+    for (const event of events) {
+      const amount = event.refundAmount?.value;
+      const amountValid = event.refundAmount?.status === 'unverified' && amount &&
+        Number.isSafeInteger(amount.minor) && amount.minor >= 0 && /^[A-Z]{3}$/.test(amount.currency ?? '');
+      const date = event.eventDate?.status === 'unverified' && typeof event.eventDate.value === 'string' &&
+        /^\d{4}-\d{2}-\d{2}$/.test(event.eventDate.value) ? event.eventDate.value : null;
+      const key = amountValid ? `${amount.currency}:${amount.minor}:${date ?? 'date-unknown'}` : `unknown:${event.artifactId}`;
+      const group = groups.get(key) ?? [];
+      group.push({ event, amountValid, date, amount });
+      groups.set(key, group);
+    }
+    const usedEvidence = usedEvidenceByExpectation.get(context.row.recordRef) ?? new Set();
+    const expectationEvidence = context.row.sourceEvidenceRef ? new Set([context.row.sourceEvidenceRef]) : new Set();
+    for (const group of groups.values()) {
+      const { event, amountValid, date, amount } = group[0];
+      const evidenceRefs = [...new Set(group.map((item) => item.event.artifactId).filter(Boolean))];
+      if (evidenceRefs.some((ref) => usedEvidence.has(ref) || expectationEvidence.has(ref))) continue;
+      if (!amountValid || evidenceRefs.length === 0) continue;
+      const multipleSignals = group.length > 1;
+      const multipleExpectations = (expectationsByOrder.get(context.orderReference)?.size ?? 0) > 1;
+      const currencyMismatch = context.details?.currency !== amount.currency;
+      mailboxRefundSignals.push({
+        expectationRef: context.row.recordRef,
+        caseRef: context.row.caseRef,
+        orderReference: context.orderReference,
+        source: event.source,
+        sourceLabel: event.accountLabel || (event.source === 'gmail' ? 'Owner-authorized Gmail' : 'Owner-authorized Outlook'),
+        evidenceArtifactRef: evidenceRefs[0],
+        evidenceArtifactCount: evidenceRefs.length,
+        capturedAt: event.capturedAt,
+        refundAmountMinor: amount.minor,
+        currency: amount.currency,
+        eventDate: date,
+        sourceTrust: 'unverified',
+        canonicalEffects: false,
+        canPrefill: !multipleSignals && !multipleExpectations && !currencyMismatch,
+        blockedReason: multipleSignals ? 'multiple_matching_refund_messages_require_review'
+          : multipleExpectations ? 'multiple_refund_expectations_share_order'
+            : currencyMismatch ? 'refund_currency_conflicts_with_expectation' : null,
+      });
+    }
+  }
   const matches = proposeRefundMatches(expectations, observations, new Map(expectations.map((expectation) => {
     const detail = detailsByExpectation.get(expectation.id);
     return [expectation.id, {
@@ -3536,6 +3779,7 @@ export async function listPurchaseRefundWorkspace(db, session, crypto) {
     expectations,
     observations,
     allocations,
+    mailboxRefundSignals,
     reconciliation: reconcileRefunds(expectations, observations, allocations),
     matches,
     unknownFacts: expectationRows.map((row) => ({ expectationRef: row.recordRef, refundTiming: 'unknown', reason: 'Merchant refund timing and issuer posting time have not been confirmed.' })),

@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypt
 import { NotFoundError, getScopedEntity, registerEntity, requireEntityWrite, resolvePrincipal } from '../authz/index.mjs';
 import { applyVersionedCommand } from '../commands/index.mjs';
 import { parseEnvelope, serializeEnvelope } from '../crypto/index.mjs';
-import { inspectEmailArtifactRetention, normalizeAmazonGmailCandidate } from '../importers/index.mjs';
+import { inspectEmailArtifactRetention, normalizeAmazonMicrosoftGraphCandidate } from '../importers/index.mjs';
 import { parseAuthorizedMicrosoftGraphMessageIsolated } from '../importers/process.mjs';
 import { createImportBatch, createSourceAccount, registerConnector } from '../sources/index.mjs';
 import { createMicrosoftGraphReadOnlyClient, MicrosoftGraphMailError } from './microsoft-graph-readonly.mjs';
@@ -23,7 +23,7 @@ const MAX_POLL_MESSAGES = 20;
 const MAX_POLL_BYTES = 25 * 1024 * 1024;
 const MAX_SENDER_RULES = 32;
 const TOKEN_VALUE = /^[\x21-\x7e]{20,4096}$/;
-const SAFE_CODE = /^[a-z0-9_]{1,64}$/i;
+const SAFE_CODE = /^[a-z0-9_]{1,64}$/;
 const EMAIL_ADDRESS = /^[^<>@,;:"\s]{1,64}@[^<>@,;:"\s]{1,255}$/;
 const DOMAIN = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i;
 const RETRYABLE_REVIEW_FAILURES = new Set([
@@ -688,7 +688,7 @@ export function createMicrosoftGraphOAuthService(db, {
         recordAutomaticReview(batchId, principal, 'blocked', detailCode, null, now, scan.retryAfterMs ?? null);
         return { state: 'blocked', detailCode };
       }
-      const normalized = normalizeAmazonGmailCandidate(preview, {
+      const normalized = normalizeAmazonMicrosoftGraphCandidate(preview, {
         sourceId: row.source_account_id,
         evidenceId: stored.artifactId,
         contentSha256: contentHash,
@@ -705,6 +705,7 @@ export function createMicrosoftGraphOAuthService(db, {
         sourceArtifactId: stored.artifactId,
         normalizedObservations: normalized.normalizedObservations,
         orders: normalized.orders,
+        automaticSourceKind: 'outlook_microsoft_graph_order_confirmation_v1',
         now,
       }, { assertSourceAuthorization });
       recordAutomaticReview(batchId, principal, 'created_pending_review', null, review.reviewRef, now);

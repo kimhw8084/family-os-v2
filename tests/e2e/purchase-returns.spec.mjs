@@ -57,7 +57,7 @@ function makeCleanSyntheticArtifact(db, principal, { mimeType, label }) {
   return { ...artifact, batchId: batch.importBatchId };
 }
 
-async function seedReturnJourney(projectName, { itemAmountMinor = 2199, bonusPurchaseActivityRef = null, expectedRefundMinor = null } = {}) {
+async function seedReturnJourney(projectName, { itemAmountMinor = 2199, bonusPurchaseActivityRef = null, expectedRefundMinor = null, sourceTransactionId = null } = {}) {
   const dataDirectory = process.env.FAMILY_OS_E2E_DATA_DIR;
   if (!dataDirectory) throw new Error('The isolated Playwright data directory is required');
   const payloadCrypto = createPayloadCryptoFromEnvironment();
@@ -75,6 +75,8 @@ async function seedReturnJourney(projectName, { itemAmountMinor = 2199, bonusPur
     const principal = resolvePrincipal(db, membership);
     const orderArtifact = makeCleanSyntheticArtifact(db, principal, { mimeType: 'text/csv', label: 'synthetic-order' });
     const evidenceArtifact = makeCleanSyntheticArtifact(db, principal, { mimeType: 'image/png', label: 'synthetic-return-evidence' });
+    const mailEvidenceArtifact = expectedRefundMinor === null ? null
+      : makeCleanSyntheticArtifact(db, principal, { mimeType: 'message/rfc822', label: 'synthetic-mail-refund-notice' });
     const repository = createPurchaseRepository(db, payloadCrypto.cryptor);
     const sourceHash = db.prepare('SELECT content_sha256 AS hash FROM source_artifacts WHERE artifact_id = ?').get(orderArtifact.artifactId).hash;
     const itemName = `Synthetic return item ${projectName} ${randomUUID().slice(0, 8)}`;
@@ -134,13 +136,15 @@ async function seedReturnJourney(projectName, { itemAmountMinor = 2199, bonusPur
         expectedGrossMinor: expectedRefundMinor,
         confirmedDeductionMinor: 0,
         merchantReturnId,
+        sourceTransactionId,
         originalPurchaseActivityRef: bonusPurchaseActivityRef,
         sourceEvidenceRef: evidenceArtifact.artifactId,
         now: NOW,
       });
       refundExpectationRef = expectation.expectationRef;
     }
-    return { itemName, evidenceArtifactId: evidenceArtifact.artifactId, importBatchId: orderArtifact.batchId, itemRef: item.itemRef, intentRef: intent.intentRef, refundExpectationRef, merchantReturnId };
+    return { itemName, evidenceArtifactId: evidenceArtifact.artifactId, mailEvidenceArtifactId: mailEvidenceArtifact?.artifactId ?? null,
+      importBatchId: orderArtifact.batchId, itemRef: item.itemRef, intentRef: intent.intentRef, refundExpectationRef, merchantReturnId };
   } finally {
     db.close();
     payloadCrypto.close();
@@ -450,7 +454,7 @@ test('PR126: empty refund workflow shows the exact next step instead of a blocke
   await page.goto('/refunds');
   const expected = page.locator('#record-expected-refund');
   await expect(expected.getByText('No return case yet.')).toBeVisible();
-  await expect(page.getByText('Source coverage: Owner reports only. Refund and return feeds are not connected; imported evidence stays owner-scoped.')).toBeVisible();
+  await expect(page.getByText('Source coverage: Owner reports only. Mailbox notices are review hints; bank posting and return feeds are not connected.')).toBeVisible();
   await expect(expected.getByRole('link', { name: 'Review orders' })).toHaveAttribute('href', '/orders');
   await expect(expected).toContainText('Choose an exact order item and confirm its return before recording a refund.');
   await expect(expected.locator('form')).toHaveCount(0);
@@ -484,7 +488,7 @@ test('T-PL042 / CX001 / CX002: owner reviews purchase provenance and links a con
   const before = await beforeResponse.json();
   await page.goto('/orders');
   const review = page.locator(`.import-card[data-review-ref="${fixture.reviewRef}"]`);
-  await activate(review.getByRole('button', { name: 'Review items' }), testInfo.project.name);
+  await activate(review.getByRole('button', { name: 'Open orders' }), testInfo.project.name);
   const order = review.locator('.order-card').filter({ hasText: fixture.orderId });
   await expect(order).toContainText('pending review', { timeout: 15_000 });
   const sources = order.locator('.purchase-source-provenance');
@@ -532,7 +536,7 @@ test('T-PR011-ITEM-DETAILS-UI-01 / T-PR007/PR008/PR009 plus PR033, PR034, PR035,
   await page.goto('/orders');
   const review = page.locator(`.import-card[data-review-ref="${fixture.reviewRef}"]`);
   await expect(review).toContainText('1 order · 2 item units');
-  await activate(review.getByRole('button', { name: 'Review items' }), testInfo.project.name);
+  await activate(review.getByRole('button', { name: 'Open orders' }), testInfo.project.name);
   const order = review.locator('.order-card').filter({ hasText: fixture.orderId });
   await expect(order).toContainText('pending review', { timeout: 15_000 });
   await expect(order.getByRole('heading', { name: new RegExp(`Merchant order ${fixture.orderId}`) })).toBeVisible();
@@ -953,8 +957,80 @@ test('CX038 / CX040: refund projection reverses with bonus restoration and reope
   });
   expect(fixture.refundExpectationRef).toBeTruthy();
 
+  let mailboxSignalAvailable = true;
+  const mailboxSignal = {
+    expectationRef: fixture.refundExpectationRef,
+    caseRef: 'synthetic-e2e-return-case',
+    orderReference: '111-2222222-3333333',
+    source: 'gmail', sourceLabel: 'Synthetic owner-authorized Gmail fixture',
+    evidenceArtifactRef: fixture.mailEvidenceArtifactId, evidenceArtifactCount: 1,
+    capturedAt: NOW, refundAmountMinor: 1234, currency: 'USD', eventDate: '2026-11-28',
+    sourceTrust: 'unverified', canonicalEffects: false, canPrefill: true, blockedReason: null,
+  };
+  await page.route('**/api/v1/purchases/refunds', async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    const response = await route.fetch();
+    const body = await response.json();
+    body.mailboxRefundSignals = mailboxSignalAvailable ? [mailboxSignal] : [];
+    return route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  await page.route('**/api/v1/purchases/refunds/observations', async (route) => {
+    if (route.request().method() === 'POST') {
+      const input = route.request().postDataJSON();
+      if (input.kind === 'merchant_issued') {
+        expect(input).toMatchObject({
+          expectationRef: fixture.refundExpectationRef, kind: 'merchant_issued',
+          amountMinor: 1234, currency: 'USD', occurredOn: '2026-11-28',
+          sourceEvidenceRef: fixture.mailEvidenceArtifactId,
+        });
+        mailboxSignalAvailable = false;
+      }
+    }
+    return route.continue();
+  });
+
   await page.goto('/refunds');
-  const reportForm = page.locator('form.workspace-form').nth(1);
+  const expectationSection = page.locator('#record-expected-refund');
+  await expect(expectationSection.locator('#new-refund-expectation-form')).toHaveCount(0);
+  await expect(expectationSection.locator('.refund-expectation-summary > div').filter({ hasText: fixture.refundExpectationRef.slice(0, 8) }).getByText('USD 350.00', { exact: true })).toBeVisible();
+  await activate(expectationSection.getByRole('button', { name: 'Add expected refund' }), testInfo.project.name);
+  await expect(expectationSection.locator('#new-refund-expectation-form')).toBeVisible();
+  await activate(expectationSection.getByRole('button', { name: 'Close form' }), testInfo.project.name);
+  await expect(expectationSection.locator('#new-refund-expectation-form')).toHaveCount(0);
+  const reportForm = page.locator('#report-refund-event form.workspace-form');
+  const mailboxNotice = page.getByRole('button', { name: 'Use notice' });
+  await expect(mailboxNotice).toBeVisible();
+  if (testInfo.project.name.endsWith('mobile')) {
+    const dimensions = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, viewport: window.innerWidth }));
+    expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
+    await expect(page.getByRole('navigation', { name: 'Mobile navigation' })).toBeVisible();
+    expect((await mailboxNotice.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  }
+  await page.screenshot({ path: `evidence/screens/refund-mailbox-signal-${testInfo.project.name}.png`, fullPage: !testInfo.project.name.endsWith('mobile') });
+  if (testInfo.project.name.endsWith('mobile')) await activate(mailboxNotice, testInfo.project.name);
+  else { await mailboxNotice.focus(); await page.keyboard.press('Enter'); }
+  await expect(page.getByRole('status')).toContainText('Saving records a merchant claim, not a bank posting.');
+  await expect(reportForm.getByLabel('Refund expectation')).toHaveValue(fixture.refundExpectationRef);
+  await expect(reportForm.getByLabel('Event kind')).toHaveValue('Merchant issued · notice only');
+  await expect(reportForm.locator('input[type="hidden"][name="kind"]')).toHaveValue('merchant_issued');
+  await expect(reportForm.getByLabel('Amount')).toHaveValue('12.34');
+  await expect(reportForm.getByLabel('Currency (ISO 4217)')).toHaveValue('USD');
+  await expect(reportForm.getByLabel('Occurrence date')).toHaveValue('2026-11-28');
+  await expect(reportForm.getByLabel('Private source evidence')).toHaveValue(fixture.mailEvidenceArtifactId);
+  await expect(reportForm.getByLabel('Event kind')).toHaveValue('Merchant issued · notice only');
+  await expect(reportForm.getByLabel('Timezone for date-only value')).toHaveCount(0);
+  await expect(reportForm.getByLabel('Source transaction reference, if known')).toHaveCount(0);
+  await expect(reportForm.getByRole('button', { name: 'Record merchant notice' })).toBeEnabled();
+  await page.screenshot({ path: `evidence/screens/refund-mailbox-review-${testInfo.project.name}.png`, fullPage: !testInfo.project.name.endsWith('mobile') });
+  const merchantNoticeResponse = page.waitForResponse((response) => response.url().endsWith('/api/v1/purchases/refunds/observations') && response.request().method() === 'POST');
+  await activate(reportForm.getByRole('button', { name: 'Record merchant notice' }), testInfo.project.name);
+  expect((await merchantNoticeResponse).status()).toBe(200);
+  await expect(page.getByRole('status')).toContainText('Recorded as a merchant notice. It does not confirm that funds reached an account.');
+  const afterMerchantNotice = await (await request.get('/api/v1/purchases/refunds')).json();
+  const merchantNotice = afterMerchantNotice.observations.find((row) => row.expectationRef === fixture.refundExpectationRef && row.kind === 'merchant_issued');
+  expect(merchantNotice).toMatchObject({ amountMinor: 1234, currency: 'USD', occurredOn: '2026-11-28' });
+  expect(afterMerchantNotice.reconciliation.expectations.find((row) => row.expectationId === fixture.refundExpectationRef).postedNetMinor).toBe(0);
+
   await reportForm.getByLabel('Refund expectation').selectOption(fixture.refundExpectationRef);
   await reportForm.getByLabel('Event kind').selectOption('financial_posted');
   await reportForm.getByLabel('Amount').fill('350.00');
@@ -982,7 +1058,7 @@ test('CX038 / CX040: refund projection reverses with bonus restoration and reope
   });
   expect(invalidOverAllocation.status()).toBe(422);
 
-  const allocationForm = page.locator('form.workspace-form').nth(2);
+  const allocationForm = page.locator('#confirm-refund-allocation form.workspace-form');
   await allocationForm.locator('select[name="expectationRef"]').selectOption(fixture.refundExpectationRef);
   await allocationForm.locator('select[name="observationRef"]').selectOption(observation.id);
   await allocationForm.getByLabel('Allocation amount').fill('350.00');
@@ -993,7 +1069,7 @@ test('CX038 / CX040: refund projection reverses with bonus restoration and reope
   const allocationResponse = page.waitForResponse((response) => response.url().endsWith('/api/v1/purchases/refunds/allocations') && response.request().method() === 'POST');
   await activate(allocationForm.getByRole('button', { name: 'Confirm allocation' }), testInfo.project.name);
   expect((await allocationResponse).status()).toBe(200);
-  await expect(page.getByRole('status')).toContainText('Nothing was submitted to a merchant or issuer');
+  await expect(page.getByRole('status')).toContainText('No merchant or issuer action was submitted');
 
   const refundWorkspace = await (await request.get('/api/v1/purchases/refunds')).json();
   expect(refundWorkspace.reconciliation.expectations.find((row) => row.expectationId === fixture.refundExpectationRef)).toMatchObject({
@@ -1102,4 +1178,79 @@ test('CX038 / CX040: refund projection reverses with bonus restoration and reope
   const screenshotDirectory = join(process.cwd(), 'evidence', 'screens');
   await mkdir(screenshotDirectory, { recursive: true });
   await page.screenshot({ path: join(screenshotDirectory, `cx038-purchase-refund-bonus-${testInfo.project.name}.png`), fullPage: !testInfo.project.name.endsWith("mobile") });
+});
+
+test('A1 refund matching prefills only a unique exact source and amount; owner still confirms the evidence', async ({ page, request }, testInfo) => {
+  const source = (suffix) => `synthetic-refund-${testInfo.project.name}-${suffix}`;
+  const seedExpected = (suffix, sourceTransactionId) => seedReturnJourney(testInfo.project.name, {
+    itemAmountMinor: 1234,
+    bonusPurchaseActivityRef: `synthetic-wallet-purchase-${randomUUID()}`,
+    expectedRefundMinor: 1234,
+    sourceTransactionId,
+  });
+  const wrongAmount = await seedExpected('wrong-amount', source('wrong-amount'));
+  const ambiguousFirst = await seedExpected('ambiguous-first', source('ambiguous'));
+  const ambiguousSecond = await seedExpected('ambiguous-second', source('ambiguous'));
+  const unique = await seedExpected('unique', source('unique'));
+  const reportPosted = async (expectationRef, sourceTransactionId, amountMinor, evidenceArtifactRef) => {
+    const response = await request.post('/api/v1/purchases/refunds/observations', {
+      headers: { origin: process.env.FAMILY_OS_ORIGIN || 'http://127.0.0.1:3100' },
+      data: {
+        expectationRef, clientActionId: randomUUID(), kind: 'financial_posted', amountMinor, currency: 'USD',
+        occurredOn: '2026-11-28', sourceId: 'synthetic-bank', sourceAccountId: 'checking-fixture',
+        sourceTransactionId, sourceEvidenceRef: evidenceArtifactRef,
+      },
+    });
+    expect(response.status()).toBe(200);
+    return (await response.json()).result.observationRef;
+  };
+  const wrongObservationRef = await reportPosted(wrongAmount.refundExpectationRef, source('wrong-amount'), 1235, wrongAmount.evidenceArtifactId);
+  const ambiguousObservationRef = await reportPosted(ambiguousFirst.refundExpectationRef, source('ambiguous'), 1234, ambiguousFirst.evidenceArtifactId);
+  const uniqueObservationRef = await reportPosted(unique.refundExpectationRef, source('unique'), 1234, unique.evidenceArtifactId);
+
+  const workspace = await (await request.get('/api/v1/purchases/refunds')).json();
+  expect(workspace.matches).toEqual(expect.arrayContaining([
+    expect.objectContaining({ expectationId: wrongAmount.refundExpectationRef, observationId: wrongObservationRef, confidence: 'exact_reference' }),
+    expect.objectContaining({ expectationId: ambiguousFirst.refundExpectationRef, observationId: ambiguousObservationRef, confidence: 'exact_reference' }),
+    expect.objectContaining({ expectationId: ambiguousSecond.refundExpectationRef, observationId: ambiguousObservationRef, confidence: 'exact_reference' }),
+    expect.objectContaining({ expectationId: unique.refundExpectationRef, observationId: uniqueObservationRef, confidence: 'exact_reference' }),
+  ]));
+  await page.goto('/refunds');
+  const wrongRow = page.locator('.step').filter({ hasText: wrongAmount.refundExpectationRef.slice(0, 8) });
+  const ambiguousFirstRow = page.locator('.step').filter({ hasText: ambiguousFirst.refundExpectationRef.slice(0, 8) });
+  const ambiguousSecondRow = page.locator('.step').filter({ hasText: ambiguousSecond.refundExpectationRef.slice(0, 8) });
+  const uniqueRow = page.locator('.step').filter({ hasText: unique.refundExpectationRef.slice(0, 8) });
+  await expect(wrongRow.getByRole('button', { name: `Review suggested allocation for refund ${wrongAmount.refundExpectationRef.slice(0, 8)}` })).toHaveCount(0);
+  await expect(ambiguousFirstRow.getByRole('button', { name: `Review suggested allocation for refund ${ambiguousFirst.refundExpectationRef.slice(0, 8)}` })).toHaveCount(0);
+  await expect(ambiguousSecondRow.getByRole('button', { name: `Review suggested allocation for refund ${ambiguousSecond.refundExpectationRef.slice(0, 8)}` })).toHaveCount(0);
+  const exactReview = uniqueRow.getByRole('button', { name: `Review suggested allocation for refund ${unique.refundExpectationRef.slice(0, 8)}` });
+  await expect(exactReview).toBeVisible();
+  await expect(exactReview).toHaveText('Review');
+  await expect(exactReview).toHaveAttribute('aria-label', `Review suggested allocation for refund ${unique.refundExpectationRef.slice(0, 8)}`);
+  const reviewButtonSize = await exactReview.evaluate((element) => ({ height: element.getBoundingClientRect().height, width: element.getBoundingClientRect().width, scrollWidth: element.scrollWidth }));
+  expect(reviewButtonSize.height).toBeGreaterThanOrEqual(testInfo.project.name.endsWith('mobile') ? 44 : 36);
+  expect(reviewButtonSize.scrollWidth).toBeLessThanOrEqual(reviewButtonSize.width + 1);
+  await exactReview.click();
+  const form = page.locator('#confirm-refund-allocation form.workspace-form');
+  await expect(form.locator('[name="expectationRef"]')).toHaveValue(unique.refundExpectationRef);
+  await expect(form.locator('[name="observationRef"]')).toHaveValue(uniqueObservationRef);
+  await expect(form.locator('[name="amount"]')).toHaveValue('12.34');
+  await expect(form.locator('[name="currency"]')).toHaveValue('USD');
+  await expect(form.locator('[name="matchBasis"]')).toHaveValue('exact_source_reference');
+  await expect(form.locator('[name="evidenceArtifactRef"]')).toHaveValue('');
+  await expect(form.locator('[name="confirmedByOwner"]')).not.toBeChecked();
+  await expect(form).toContainText('Select clean evidence and confirm the match yourself');
+  await page.screenshot({ path: 'evidence/screens/refund-exact-reference-prefill-' + testInfo.project.name + '.png', fullPage: !testInfo.project.name.endsWith('mobile') });
+
+  await form.locator('[name="evidenceArtifactRef"]').selectOption(unique.evidenceArtifactId);
+  await form.locator('[name="confirmedByOwner"]').check();
+  const allocationResponse = page.waitForResponse((response) => response.url().endsWith('/api/v1/purchases/refunds/allocations') && response.request().method() === 'POST');
+  await form.getByRole('button', { name: 'Confirm suggested allocation' }).click();
+  expect((await allocationResponse).status()).toBe(200);
+  await expect(page.getByRole('status').last()).toContainText('Refund allocation confirmed from the selected evidence');
+  const persisted = await (await request.get('/api/v1/purchases/refunds')).json();
+  expect(persisted.allocations).toEqual(expect.arrayContaining([
+    expect.objectContaining({ expectationId: unique.refundExpectationRef, observationId: uniqueObservationRef, amountMinor: 1234, currency: 'USD' }),
+  ]));
+  expect(persisted.externalActionsSubmitted).toBe(false);
 });

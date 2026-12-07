@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import styles from "./source-coverage.module.css";
 
 type CoverageSource = { sourceAccountId: string; amazonAccountLabel: string };
@@ -183,7 +184,7 @@ export function SourceCoverage() {
         <h4>Not connected as automatic sources</h4>
         <ul>
           <li><strong>Amazon US order history.</strong> No complete US buyer feed is qualified here. Connect mailboxes that receive order messages; a private archive is only a one-time backfill.</li>
-          <li><strong>Card issuer activity and benefits.</strong> No issuer feed is implemented or qualified. Keep missing account, transaction and benefit history unknown.</li>
+          <li><strong>Card issuer activity and benefits.</strong> Optional Plaid sync imports read-only transactions only. It requires host setup and owner verification of an eligible free Trial; never upgrade. Held-card inventory, benefit terms and complete source coverage remain unknown. <Link className={styles.issuerSyncLink} href="/wallet/transactions">Review issuer sync</Link></li>
           <li><strong>Merchant returns, carrier acceptance and posted refunds.</strong> There is no authoritative live feed. Use exact source evidence for owner review; eligibility and deadlines are never inferred.</li>
         </ul>
       </div>

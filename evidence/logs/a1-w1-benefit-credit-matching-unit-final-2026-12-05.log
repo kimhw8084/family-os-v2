@@ -1,0 +1,28 @@
+✔ PLAID-RENEWAL-CANDIDATE-01: only explicit posted credit-account annual-fee debits produce an unverified review signal (0.92325ms)
+✔ PLAID-AMOUNT-01: source money is normalized with currency minor units and exact independent oracle values (11.551542ms)
+✔ PLAID-CLIENT-01: bounded REST transport uses a fixed Plaid Production origin and never leaks provider errors (11.583791ms)
+✔ PLAID-SYNC-01: pagination restarts from the original cursor after a provider mutation and commits a complete batch (0.200166ms)
+✔ PLAID-LINK-SYNC-01: synthetic Hosted Link persists encrypted issuer observations, applies idempotent deltas, and disconnects safely (98.772083ms)
+✔ PLAID-LINK-02: unfinished Hosted Link is a persisted state and does not create a source or consume the Item slot (64.533833ms)
+✔ PLAID-SLOT-01: session completion without an Item releases only its reservation (65.795916ms)
+✔ W1 detects only repeated posted exact-description issuer credits across distinct months (7.708833ms)
+✔ W1 benefit matches require active linked card, current source, exact confirmed descriptor, and current known benefit terms (6.004625ms)
+✔ W1 accepts only exact owner-reviewed issuer observation facts and creates stable use identity (0.865958ms)
+✔ W-PERSIST-001: create, read, update, replay, and stale writes use encrypted payloads and stable versions (87.19875ms)
+✔ W-T-G06 / W-PERSIST-PAGE-001: immutable keyset pages traverse every high-volume owner record exactly once (436.044417ms)
+✔ W-PERSIST-008 / PL086: wallet persistence uses the real platform AES-GCM cryptor and owner-bound AAD (64.00225ms)
+✔ W-PERSIST-002: records start private and household summary sharing returns only the owner-approved summary (63.502084ms)
+✔ W-PERSIST-003: full-record grants are checked on each read and stop working when revoked (66.442583ms)
+✔ W-PERSIST-009 / PL007: member-scoped summary grants expose only the approved fields and revoke immediately (65.635ms)
+✔ W-PERSIST-004: revoked membership and foreign-household lookups cannot read or write the record (64.541167ms)
+✔ W-PERSIST-005: prohibited financial identifiers, credentials, malformed shapes, and oversized values fail before persistence (64.861125ms)
+✔ W-PERSIST-006: authenticated context binds purpose, household, owner, record, and schema version (64.162042ms)
+✔ W-PERSIST-007: migration constraints accept only the platform encrypted envelope and records are retained (62.051833ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1139.392458

@@ -24,6 +24,8 @@ type ConnectorStatus = {
   disclosureVersion: string | null;
   automaticPurchaseReviews: boolean;
   automaticEventObservations: boolean;
+  automaticReturnQrImages: boolean;
+  automaticReturnQrJpegs: boolean;
   amazonAccountMapping: {
     mappingRef: string;
     amazonAccountLabel: string;
@@ -51,6 +53,7 @@ type GmailImportResult = {
   coverage: "unknown";
   purchaseReviewRef?: string | null;
   automaticPurchaseReviewState?: "created_pending_review" | "blocked" | "paused" | null;
+  automaticallyObservedOrderCount?: number | null;
   automaticPurchaseReviewRetryCount?: number | null;
   automaticPurchaseReviewNextRetryAt?: string | null;
   automaticEventObservationState?: "captured_unverified" | "blocked" | "paused" | null;
@@ -149,7 +152,7 @@ type GmailImportDetail = {
   preview?: { observations?: EmailObservation[] };
 };
 
-const DISCLOSURE_VERSION = "gmail-readonly-data-use-v5";
+const DISCLOSURE_VERSION = "gmail-readonly-data-use-v6";
 
 function formatDate(value: string | null, missing = "Never") {
   if (!value) return missing;
@@ -193,6 +196,8 @@ export function GmailConnector() {
   const [accepted, setAccepted] = useState(false);
   const [automaticPurchaseReviews, setAutomaticPurchaseReviews] = useState(false);
   const [automaticEventObservations, setAutomaticEventObservations] = useState(false);
+  const [automaticReturnQrImages, setAutomaticReturnQrImages] = useState(false);
+  const [automaticReturnQrJpegs, setAutomaticReturnQrJpegs] = useState(false);
   const [amazonAccountLabels, setAmazonAccountLabels] = useState<Record<string, string>>({});
   const [mappingBusyId, setMappingBusyId] = useState<string | null>(null);
   const [mappingMessage, setMappingMessage] = useState("");
@@ -231,7 +236,7 @@ export function GmailConnector() {
 
   async function connect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!summary?.configured || !accepted || !query.trim()) return;
+    if (!summary?.configured || !accepted || !query.trim() || ((automaticReturnQrImages || automaticReturnQrJpegs) && !automaticEventObservations)) return;
     setBusy(true);
     setError("");
     setMessage("");
@@ -240,7 +245,7 @@ export function GmailConnector() {
         method: "POST",
         credentials: "same-origin",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ confirmed: true, disclosureVersion: DISCLOSURE_VERSION, query: query.trim(), automaticPurchaseReviews, automaticEventObservations }),
+        body: JSON.stringify({ confirmed: true, disclosureVersion: DISCLOSURE_VERSION, query: query.trim(), automaticPurchaseReviews, automaticEventObservations, automaticReturnQrImages, automaticReturnQrJpegs }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error === "gmail_oauth_not_configured" ? "Google OAuth is not configured for this private deployment. Use the file import until its owner configures the no-cost client." :
@@ -483,7 +488,8 @@ export function GmailConnector() {
             <li><strong>Access:</strong> Google grants mailbox-wide read-only scope; this query narrows fetched messages, not Google permissions.</li>
             <li><strong>Mailbox identity:</strong> Family OS requests only the Gmail profile address to prevent the same mailbox from being connected twice. It stays inside the encrypted private credential bundle and never appears in the source register, logs or exports.</li>
             <li><strong>Retention:</strong> Raw mail is discarded by default. Opted-in messages are encrypted only after a clean local scan; unsafe or unscannable messages are blocked.</li>
-            <li><strong>Effects:</strong> Automation prepares private reviews only. It never confirms orders, deliveries, deadlines, returns, refunds or eligibility, and never writes to Gmail or submits merchant or issuer actions. Google restricted-scope review is required before deployment.</li>
+            <li><strong>Return QR images:</strong> PNG/JPEG capture is optional, with separate consent per format. Only one exact-order Amazon image with a decodable QR is retained. The original stays encrypted; QR text is discarded. Visible text outside the QR is not screened.</li>
+            <li><strong>Effects:</strong> Automation saves private, unverified order observations or review records. It never confirms merchant deadlines, return eligibility, card payments or refunds, and never writes to Gmail or submits merchant or issuer actions. Google restricted-scope review is required before deployment.</li>
           </ul>
         </details>
       </div>
@@ -493,8 +499,10 @@ export function GmailConnector() {
         <p className="gmail-note">Starts with Gmail Purchases plus Amazon, UPS, FedEx, USPS and DHL. Connect each mailbox that carries these updates. A selected search cannot prove complete history.</p>
         <label className="gmail-confirmation"><input type="checkbox" aria-describedby={!disclosureRead ? "gmail-disclosure-gate" : undefined} disabled={!disclosureRead} checked={accepted} onChange={(event) => setAccepted(event.currentTarget.checked)} /> I have read this disclosure and authorize Family OS to request this Gmail search after Google asks me to sign in and approve access.</label>
         {!disclosureRead && <p className="gmail-note" id="gmail-disclosure-gate" role="status">Review the full data-use details to enable authorization.</p>}
-        <label className="gmail-confirmation gmail-automation-consent"><input type="checkbox" checked={automaticPurchaseReviews} onChange={(event) => setAutomaticPurchaseReviews(event.currentTarget.checked)} /><span className="gmail-consent-copy"><strong>Automatically capture supported Amazon confirmations</strong><span>They enter a private review after a clean scan. No manual order entry; facts stay unverified.</span></span></label>
-        <label className="gmail-confirmation gmail-automation-consent"><input type="checkbox" checked={automaticEventObservations} onChange={(event) => setAutomaticEventObservations(event.currentTarget.checked)} /><span className="gmail-consent-copy"><strong>Retain order and return evidence automatically</strong><span>Selected-query order updates and explicit carrier return drop-off receipts · clean scan required · facts remain unverified.</span></span></label>
+        <label className="gmail-confirmation gmail-automation-consent"><input type="checkbox" checked={automaticPurchaseReviews} onChange={(event) => setAutomaticPurchaseReviews(event.currentTarget.checked)} /><span className="gmail-consent-copy"><strong>Automatically capture supported Amazon confirmations</strong><span>Complete, consistent messages are saved as private, unverified orders. Incomplete or conflicting facts stay in review; you choose keep or return for each item.</span></span></label>
+        <label className="gmail-confirmation gmail-automation-consent"><input type="checkbox" checked={automaticEventObservations} onChange={(event) => { const enabled = event.currentTarget.checked; setAutomaticEventObservations(enabled); if (!enabled) { setAutomaticReturnQrImages(false); setAutomaticReturnQrJpegs(false); } }} /><span className="gmail-consent-copy"><strong>Retain order and return evidence automatically</strong><span>Selected-query order updates, carrier receipts, and exact-order return-label PDFs with readable text · private, encrypted, malware-scanned, and unverified.</span></span></label>
+        <label className="gmail-confirmation gmail-automation-consent"><input type="checkbox" checked={automaticReturnQrImages} disabled={!automaticEventObservations} onChange={(event) => setAutomaticReturnQrImages(event.currentTarget.checked)} /><span className="gmail-consent-copy"><strong>Also retain Amazon return QR PNGs</strong><span>One exact-order PNG with a decodable QR. Original stays encrypted and private; QR text is never saved. Visible text is not screened.</span></span></label>
+        <label className="gmail-confirmation gmail-automation-consent"><input type="checkbox" checked={automaticReturnQrJpegs} disabled={!automaticEventObservations} onChange={(event) => setAutomaticReturnQrJpegs(event.currentTarget.checked)} /><span className="gmail-consent-copy"><strong>Also retain Amazon return QR JPEGs</strong><span>Separate opt-in. One exact-order JPG/JPEG with a decodable QR. Original stays encrypted and private; QR text is never saved. Visible text is not screened.</span></span></label>
         <button className="button button-primary" type="submit" disabled={!summary?.configured || !accepted || !query.trim() || busy}>{busy ? "Preparing secure authorization…" : summary?.connectors.some((item) => item.status === "connected") ? "Add another Gmail mailbox" : "Continue to Google authorization"}</button>
         {!summary?.configured && <p className="gmail-note" role="status">Google OAuth is not configured. No connection request can be made here. <Link href="/inbox">Open private file import inbox</Link>.</p>}
       </form>
@@ -513,6 +521,8 @@ export function GmailConnector() {
             <div><dt>Source coverage</dt><dd>Unknown</dd></div>
             <div><dt>Auto order review</dt><dd>{connector.automaticPurchaseReviews ? "On" : "Off"}</dd></div>
             <div><dt>Auto event evidence</dt><dd>{connector.automaticEventObservations ? "On" : "Off"}</dd></div>
+            <div><dt>Return QR images</dt><dd>{connector.automaticReturnQrImages ? "On" : "Off"}</dd></div>
+            <div><dt>Return QR JPEGs</dt><dd>{connector.automaticReturnQrJpegs ? "On" : "Off"}</dd></div>
             <div><dt>Token revocation</dt><dd>{connector.providerRevocationStatus.replaceAll("_", " ")}</dd></div>
           </dl>
           <details className="gmail-source-register" data-testid="gmail-source-register">
@@ -567,7 +577,8 @@ export function GmailConnector() {
         return <article className="import-card" data-import-batch-id={item.importBatchId} key={item.importBatchId}>
           <div className="import-card-summary">
             <div className="import-card-header"><div><strong>Matching email</strong><div className="muted-small import-time-meta" data-testid="gmail-source-timestamps"><span className="import-time-pair">Gmail timestamp <time dateTime={item.providerTimestamp ?? undefined}>{formatDate(item.providerTimestamp, "Unknown")}</time></span><span className="import-time-pair">Imported <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time></span></div></div>{item.state !== "preview" && <span className="state-chip">{item.state.replaceAll("_", " ")}</span>}</div>
-            {item.automaticPurchaseReviewState === "created_pending_review" && <p className="gmail-automation-state" role="status">Private purchase review created automatically · order and item facts remain unverified.{item.purchaseReviewRef && <> <Link href={`/orders?reviewRef=${encodeURIComponent(item.purchaseReviewRef)}`}>Review order</Link></>}</p>}
+            {item.automaticPurchaseReviewState === "created_pending_review" && (item.automaticallyObservedOrderCount ?? 0) > 0 && <p className="gmail-automation-state" role="status">{item.automaticallyObservedOrderCount} {item.automaticallyObservedOrderCount === 1 ? "order" : "orders"} added automatically · facts remain unverified.{item.purchaseReviewRef && <> <Link href={`/orders?reviewRef=${encodeURIComponent(item.purchaseReviewRef)}`}>Open order</Link></>}</p>}
+            {item.automaticPurchaseReviewState === "created_pending_review" && (item.automaticallyObservedOrderCount ?? 0) === 0 && <p className="gmail-automation-state" role="status">Private order review created automatically · incomplete or conflicting facts need your review.{item.purchaseReviewRef && <> <Link href={`/orders?reviewRef=${encodeURIComponent(item.purchaseReviewRef)}`}>Review order</Link></>}</p>}
             {item.automaticPurchaseReviewState === "blocked" && item.automaticPurchaseReviewNextRetryAt && <p className="gmail-automation-state" role="status">Retry queued · {item.automaticPurchaseReviewRetryCount ?? 1}/6 · {automaticRetryWhen(item.automaticPurchaseReviewNextRetryAt)} · unverified</p>}
             {item.automaticPurchaseReviewState === "blocked" && !item.automaticPurchaseReviewNextRetryAt && <p className="gmail-automation-state" role="status">Automatic review stopped safely. This source needs account-holder attention; no purchase record was created.</p>}
             {item.automaticPurchaseReviewState === "paused" && <p className="gmail-automation-state" role="status">Automatic review consent changed before saving. No purchase record was created.</p>}

@@ -4,7 +4,7 @@ const PROVIDERS = Object.freeze([
   Object.freeze({
     id: 'google-gmail', label: 'Gmail', credentialTable: 'gmail_connector_credentials',
     importTable: 'gmail_message_imports', disclosureTable: 'gmail_disclosure_consents',
-    disclosureVersion: 'gmail-readonly-data-use-v5', setupHref: '/integrations#gmail-connector',
+    disclosureVersion: 'gmail-readonly-data-use-v6', setupHref: '/integrations#gmail-connector',
     scope: 'Account-holder-selected Gmail search',
   }),
   Object.freeze({

@@ -10,6 +10,7 @@ const testSecret = process.env.FAMILY_OS_AUTH_SECRET || "AAAAAAAAAAAAAAAAAAAAAAA
 const artifactTag = (process.env.FAMILY_OS_E2E_ARTIFACT_TAG || "default").replace(/[^a-z0-9_-]/gi, "_");
 const scannerPath = process.env.FAMILY_OS_CLAMSCAN_PATH?.trim() || path.join(testDataDirectory, "missing-test-scanner");
 const useProductionBuild = process.env.FAMILY_OS_E2E_USE_PRODUCTION === "1";
+const syntheticGoogleOAuth = process.env.FAMILY_OS_E2E_SYNTHETIC_GOOGLE_OAUTH === "1";
 
 process.env.FAMILY_OS_DATA_DIR = testDataDirectory;
 process.env.FAMILY_OS_ORIGIN = baseURL;
@@ -53,9 +54,11 @@ export default defineConfig({
       FAMILY_OS_DATABASE_KEY_ID: 'e2e-db-v1',
       FAMILY_OS_KEY_IDS: 'e2e-v1,e2e-db-v1',
       FAMILY_OS_CLAMSCAN_PATH: scannerPath,
-      FAMILY_OS_GOOGLE_OAUTH_CLIENT_ID: process.env.FAMILY_OS_GOOGLE_OAUTH_CLIENT_ID || '',
-      FAMILY_OS_GOOGLE_OAUTH_CLIENT_SECRET: process.env.FAMILY_OS_GOOGLE_OAUTH_CLIENT_SECRET || '',
-      FAMILY_OS_GOOGLE_OAUTH_REDIRECT_URI: process.env.FAMILY_OS_GOOGLE_OAUTH_REDIRECT_URI || '',
+      FAMILY_OS_GOOGLE_OAUTH_CLIENT_ID: syntheticGoogleOAuth ? 'familyos-local-test.apps.googleusercontent.com' : process.env.FAMILY_OS_GOOGLE_OAUTH_CLIENT_ID || '',
+      FAMILY_OS_GOOGLE_OAUTH_CLIENT_SECRET: syntheticGoogleOAuth ? 'not-a-real-provider-secret-for-tests' : process.env.FAMILY_OS_GOOGLE_OAUTH_CLIENT_SECRET || '',
+      FAMILY_OS_GOOGLE_OAUTH_REDIRECT_URI: syntheticGoogleOAuth
+        ? `${baseURL}/api/connectors/google-gmail/callback`
+        : process.env.FAMILY_OS_GOOGLE_OAUTH_REDIRECT_URI || '',
       FAMILY_OS_MICROSOFT_OAUTH_CLIENT_ID: '',
       FAMILY_OS_MICROSOFT_OAUTH_CLIENT_SECRET: '',
       FAMILY_OS_MICROSOFT_OAUTH_REDIRECT_URI: '',

@@ -1,0 +1,19 @@
+
+> family-os-v2@2.0.0 test:unit
+> node --experimental-strip-types --test tests/wallet/issuer-observation-history.test.mjs tests/wallet/issuer-benefit-candidates.test.mjs
+
+✔ W1 detects only repeated posted exact-description issuer credits across distinct months (7.366916ms)
+✔ W1 benefit matches require active linked card, current source, exact confirmed descriptor, and current known benefit terms (16.098625ms)
+✔ W1 accepts only exact owner-reviewed issuer observation facts and creates stable use identity (1.245416ms)
+✔ W1-ISSUER-HISTORY-01: scans older locally stored observations and keeps provider coverage unknown (2.624334ms)
+✔ W1-ISSUER-HISTORY-02: a visible bound prevents a huge issuer history from being treated as complete (0.095ms)
+✔ W1-ISSUER-HISTORY-04: production ceiling stops after exactly 25,000 rows and reports older local history (10.786375ms)
+✔ W1-ISSUER-HISTORY-03: exact page replays deduplicate; conflicting replays and stalled cursors fail closed (0.464208ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 108.812334

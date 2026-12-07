@@ -1,5 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import QRCode from "qrcode";
+import JPEG from "jpeg-js";
+import { PNG } from "pngjs";
 import {
   IMPORT_LIMITS,
   ImportError,
@@ -8,7 +12,11 @@ import {
   parseOfxStatement,
   parsePdfStatement,
   normalizeAmazonGmailCandidate,
+  normalizeAmazonMicrosoftGraphCandidate,
   inspectEmailArtifactRetention,
+  inspectReturnEvidenceAttachment,
+  inspectReturnLabelJpegContent,
+  inspectReturnLabelPngContent,
   previewImport,
 } from "../../packages/platform/importers/index.mjs";
 
@@ -19,6 +27,12 @@ const source = {
 };
 
 function bytes(value) { return Buffer.from(value, "utf8"); }
+
+function jpegFromPng(pngBytes, quality = 96) {
+  const raster = PNG.sync.read(pngBytes);
+  try { return JPEG.encode({ width: raster.width, height: raster.height, data: raster.data }, quality).data; }
+  finally { raster.data.fill(0); }
+}
 
 function pdfWithLines(lines) {
   const operations = lines.map((line, index) => `BT /F1 12 Tf 72 ${720 - index * 18} Td (${line}) Tj ET`).join("\n");
@@ -355,7 +369,7 @@ test("T-PL-AMZ-ITEMS-01 / T-PR011-ITEM-DETAILS-01 PR011, PR002, PR022, PR028: au
   assert.equal(first.observations[0].classification.value, "order", "item-level delivered dates do not relabel an order confirmation as a shipping notice");
   assert.deepEqual(candidate, second.observations[0].amazonOrderCandidate, "same evidence is processed deterministically");
   assert.equal(candidate.kind, "amazon_order_confirmation_candidate");
-  assert.equal(candidate.adapterVersion, "1.2.0");
+  assert.equal(candidate.adapterVersion, "1.2.2");
   assert.equal(candidate.state, "owner_review_required");
   assert.equal(candidate.sourceTrust, "unverified", "From is not trusted, even when it ends in amazon.com");
   assert.equal(candidate.coverageStatus, "unknown");
@@ -422,9 +436,45 @@ test("T-PL-AMZ-OUTLOOK-01: the authorized Microsoft mail source reuses unverifie
   assert.equal(candidate.coverageStatus, "unknown");
   assert.equal(candidate.returnDeadline.reason, "never_inferred_from_email_template");
   assert.equal(candidate.eligibleReturnMethods.value, null);
+  const normalized = normalizeAmazonMicrosoftGraphCandidate(preview, {
+    sourceId: source.sourceId,
+    evidenceId: "artifact-synthetic-outlook-01",
+    contentSha256: preview.source.contentSha256,
+    capturedAt: source.capturedAt,
+  });
+  assert.equal(normalized.normalizedObservations.parserId, "amazon-outlook-review");
+  assert.equal(normalized.normalizedObservations.source.trust, "owner_authorized_microsoft_graph_message_unverified");
+  assert.equal(normalized.orders[0].payload.orderTotalMinor.status, "unverified");
+  assert.equal(normalized.orders[0].payload.sourceCoverage.value, null);
+  assert.match(normalized.orders[0].payload.sourceCoverage.provenance.extraction, /^outlook_amazon_review_unknown$/);
+  assert.match(normalized.orders[0].items[0].payload.sourceLineId.value, /^outlook-line:/);
   const generic = await parseEml({ bytes: bytes(eml), source });
   assert.equal(generic.observations[0].amazonOrderCandidate, undefined,
     "message text alone cannot enable a provider-specific Amazon adapter");
+});
+
+test("T-PL-AMZ-HTML-01: HTML block whitespace preserves labeled Amazon order items through normalization", async () => {
+  const fixtures = JSON.parse(await readFile(new URL("../fixtures/amazon-automation-evaluation.json", import.meta.url), "utf8"));
+  const fixtureCase = fixtures.cases.find((item) => item.id === "html-order-explicit-items");
+  assert.ok(fixtureCase, "the independent HTML fixture is part of the measurement set");
+  const preview = await parseEml({ bytes: bytes(fixtureCase.eml), source }, {
+    authorizedSource: "owner-authorized-gmail-readonly",
+  });
+  const candidate = preview.observations[0].amazonOrderCandidate;
+  assert.equal(candidate.items.value.length, 1);
+  assert.equal(candidate.items.value[0].itemName.value, "Synthetic HTML cable");
+  assert.equal(candidate.items.value[0].quantity.value, 1);
+  assert.deepEqual(candidate.items.value[0].lineTotal.value, { minor: 849, currency: "USD" });
+  const normalized = normalizeAmazonGmailCandidate(preview, {
+    sourceId: source.sourceId,
+    evidenceId: "artifact-synthetic-html-01",
+    contentSha256: preview.source.contentSha256,
+    capturedAt: source.capturedAt,
+  });
+  assert.equal(normalized.orders[0].items.length, 1);
+  assert.equal(normalized.orders[0].items[0].payload.itemName.value, "Synthetic HTML cable");
+  assert.equal(normalized.orders[0].items[0].payload.itemName.status, "unverified");
+  assert.equal(candidate.coverageStatus, "unknown");
 });
 
 test("T-PL-AMZ-ITEMS-02 PR002, PR028: spoofed sender, template drift, malformed rows and arrival estimates stay unknown", async () => {
@@ -438,6 +488,26 @@ test("T-PL-AMZ-ITEMS-02 PR002, PR028: spoofed sender, template drift, malformed 
   ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
   assert.equal(drift.observations[0].amazonOrderCandidate, undefined, "shipping notice wording is outside the supported order-confirmation adapter");
   assert.equal(drift.observations[0].classification.value, "shipping");
+
+  const quotedExample = await parseEml({ bytes: bytes([
+    "From: attacker.invalid", "Subject: Question about Amazon", "",
+    "The Amazon.com order confirmation was pasted into support chat as an example. No purchase was made and no order reference or total is present.",
+  ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
+  assert.equal(quotedExample.observations[0].amazonOrderCandidate, undefined,
+    "a quoted phrase without any structured order evidence is not an order candidate");
+  assert.equal(quotedExample.observations[0].amazonEventCandidate, undefined,
+    "a quoted order-confirmation phrase without an identifier or labeled fact is not a lifecycle event");
+
+  const sparseConfirmation = await parseEml({ bytes: bytes([
+    "From: orders@example.test", "Subject: Amazon.com order confirmation", "",
+    "Amazon.com order confirmation",
+  ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
+  assert.equal(sparseConfirmation.observations[0].amazonOrderCandidate?.orderReference.value, null,
+    "a sparse confirmation remains an owner-review exception rather than disappearing");
+  assert.equal(sparseConfirmation.observations[0].amazonOrderCandidate?.orderDate.value, null);
+  assert.equal(sparseConfirmation.observations[0].amazonOrderCandidate?.orderTotal.value, null);
+  assert.equal(sparseConfirmation.observations[0].amazonEventCandidate?.eventType.value, "order_confirmation");
+  assert.equal(sparseConfirmation.observations[0].amazonEventCandidate?.orderReference.value, null);
 
   const ambiguous = await parseEml({ bytes: bytes([
     "From: attacker.invalid", "Subject: Amazon.com order confirmation", "", "Amazon.com order confirmation",
@@ -529,6 +599,8 @@ test("T-PR027 / T-PR004-AMAZON-EVENTS-01: authorized order, shipment, exception,
     ["delivery_exception", "Amazon.com delivery exception", "Amazon.com\r\nDelivery exception date: 2026-11-26\r\nCarrier: UPS\r\nOrder # 123-1234567-1234567", "2026-11-26"],
     ["delivery", "Amazon.com delivered", "Amazon.com\r\nDelivered on: 2026-11-26\r\nOrder # 123-1234567-1234567", "2026-11-26"],
     ["cancellation", "Amazon.com order cancellation", "Amazon.com\r\nYour order was canceled on: 2026-11-27\r\nOrder # 123-1234567-1234567", "2026-11-27"],
+    ["cancellation", "Your Amazon.com order was cancelled", "Your Amazon.com order was cancelled on: 2026-11-28\r\nOrder # 123-1234567-1234567", "2026-11-28"],
+    ["cancellation", "Amazon.com Order has been canceled", "Amazon.com\r\nThe order has been canceled on: 2026-11-29\r\nOrder # 123-1234567-1234567", "2026-11-29"],
     ["return", "Amazon.com return started", "Amazon.com\r\nReturn started on: 2026-11-28\r\nOrder # 123-1234567-1234567", "2026-11-28"],
     ["refund", "Amazon.com refund issued", "Amazon.com\r\nRefund issued on: 2026-11-28\r\nRefund amount: USD 12.34\r\nOrder # 123-1234567-1234567", "2026-11-28"],
   ];
@@ -538,7 +610,7 @@ test("T-PR027 / T-PR004-AMAZON-EVENTS-01: authorized order, shipment, exception,
     ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
     const event = preview.observations[0].amazonEventCandidate;
     assert.equal(event.kind, "amazon_message_event_candidate", expectedType);
-    assert.equal(event.adapterVersion, "1.0.0", expectedType);
+    assert.equal(event.adapterVersion, "1.0.2", expectedType);
     assert.equal(event.state, "owner_review_required", expectedType);
     assert.equal(event.sourceTrust, "unverified", "sender header never authenticates the message");
     assert.equal(event.coverageStatus, "unknown");
@@ -651,6 +723,166 @@ test("T-PR112-RETURN-RECEIPT-01 PR112, PR114, PR115: authorized Gmail return rec
 
   const generic = await parseEml({ bytes: bytes(eml), source });
   assert.equal(generic.observations[0].returnReceiptCandidate, undefined, "generic EML imports cannot invoke authorized Gmail event adapters");
+});
+
+test("A1-RETURN-ATTACHMENT-01: one exact-order return label is extracted as unverified private evidence", async () => {
+  const labelBytes = pdfWithLines(["Synthetic Amazon return label"]);
+  const boundary = "family-os-return-label";
+  const eml = Buffer.from([
+    "From: synthetic@amazon.example",
+    "Subject: Amazon.com return label for your item",
+    "MIME-Version: 1.0",
+    `Content-Type: multipart/mixed; boundary=\"${boundary}\"`, "",
+    `--${boundary}`, "Content-Type: text/plain; charset=utf-8", "",
+    "Amazon.com Return label is ready.", "Order # 123-1234567-1234567",
+    `--${boundary}`, "Content-Type: application/pdf; name=\"amazon-return-label.pdf\"",
+    "Content-Disposition: attachment; filename=\"amazon-return-label.pdf\"", "Content-Transfer-Encoding: base64", "",
+    labelBytes.toString("base64"), `--${boundary}--`, "",
+  ].join("\r\n"), "utf8");
+  const preview = await parseEml({ bytes: eml, source }, { authorizedSource: "owner-authorized-gmail-readonly" });
+  const candidate = preview.observations[0].amazonEventCandidate;
+  assert.equal(candidate.eventType.value, "return");
+  assert.equal(candidate.orderReference.value, "123-1234567-1234567");
+  const extracted = await inspectReturnEvidenceAttachment(eml, candidate);
+  assert.equal(extracted.retainable, true);
+  assert.equal(extracted.mimeType, "application/pdf");
+  assert.equal(extracted.byteLength, labelBytes.byteLength);
+  assert.equal(extracted.sha256.length, 64);
+  assert.deepEqual(extracted.bytes, labelBytes);
+  assert.equal(Object.hasOwn(extracted, "filename"), false);
+  assert.equal(Object.hasOwn(extracted, "orderReference"), false);
+  extracted.bytes.fill(0);
+});
+
+test("A1-RETURN-QR-PNG-01: bounded exact-order PNG QR screening returns no decoded payload", async () => {
+  const payload = "SYNTHETIC-RETURN-CODE-NEVER-PERSIST-OR-LOG";
+  const labelPng = await QRCode.toBuffer(payload, { type: "png", width: 384, margin: 4 });
+  const boundary = "family-os-return-qr-png";
+  const eml = Buffer.from([
+    "From: synthetic@amazon.example", "Subject: Amazon.com return label with QR code",
+    "MIME-Version: 1.0", `Content-Type: multipart/mixed; boundary=\"${boundary}\"`, "",
+    `--${boundary}`, "Content-Type: text/plain; charset=utf-8", "",
+    "Amazon.com Return label with QR code is ready. Order # 123-1234567-1234567",
+    `--${boundary}`, "Content-Type: image/png; name=\"amazon-return-qr.png\"",
+    "Content-Disposition: attachment; filename=\"amazon-return-qr.png\"", "Content-Transfer-Encoding: base64", "",
+    labelPng.toString("base64"), `--${boundary}--`, "",
+  ].join("\r\n"), "utf8");
+  const preview = await parseEml({ bytes: eml, source }, { authorizedSource: "owner-authorized-gmail-readonly" });
+  const evidence = await inspectReturnEvidenceAttachment(eml, preview.observations[0].amazonEventCandidate);
+  assert.equal(evidence.retainable, true);
+  assert.equal(evidence.evidenceKind, "png");
+  assert.equal(evidence.mimeType, "image/png");
+  assert.deepEqual(evidence.bytes, labelPng);
+
+  const screen = await inspectReturnLabelPngContent(evidence.bytes);
+  assert.deepEqual(screen, { qrDetected: true });
+  assert.equal(JSON.stringify(screen).includes(payload), false);
+  evidence.bytes.fill(0);
+
+  const labelJpeg = jpegFromPng(labelPng);
+  const jpegBoundary = "family-os-return-qr-jpeg";
+  const jpegEml = Buffer.from([
+    "From: synthetic@amazon.example", "Subject: Amazon.com return label with QR code",
+    "MIME-Version: 1.0", `Content-Type: multipart/mixed; boundary=\"${jpegBoundary}\"`, "",
+    `--${jpegBoundary}`, "Content-Type: text/plain; charset=utf-8", "",
+    "Amazon.com Return label with QR code is ready. Order # 123-1234567-1234567",
+    `--${jpegBoundary}`, "Content-Type: image/jpeg; name=\"amazon-return-qr.jpg\"",
+    "Content-Disposition: attachment; filename=\"amazon-return-qr.jpg\"", "Content-Transfer-Encoding: base64", "",
+    labelJpeg.toString("base64"), `--${jpegBoundary}--`, "",
+  ].join("\r\n"), "utf8");
+  const jpegPreview = await parseEml({ bytes: jpegEml, source }, { authorizedSource: "owner-authorized-gmail-readonly" });
+  const jpegEvidence = await inspectReturnEvidenceAttachment(jpegEml, jpegPreview.observations[0].amazonEventCandidate);
+  assert.equal(jpegEvidence.retainable, true);
+  assert.equal(jpegEvidence.evidenceKind, "jpeg");
+  assert.equal(jpegEvidence.mimeType, "image/jpeg");
+  assert.deepEqual(jpegEvidence.bytes, labelJpeg);
+  const jpegScreen = await inspectReturnLabelJpegContent(jpegEvidence.bytes);
+  assert.deepEqual(jpegScreen, { qrDetected: true });
+  assert.equal(JSON.stringify(jpegScreen).includes(payload), false);
+  jpegEvidence.bytes.fill(0);
+
+  const noQrJpeg = JPEG.encode({ width: 80, height: 80, data: Buffer.alloc(80 * 80 * 4, 255) }, 90).data;
+  assert.deepEqual(await inspectReturnLabelJpegContent(noQrJpeg), { qrDetected: false });
+  const tooWideJpeg = JPEG.encode({ width: 4097, height: 1, data: Buffer.alloc(4097 * 4, 255) }, 90).data;
+  await assert.rejects(() => inspectReturnLabelJpegContent(tooWideJpeg), (error) => error.code === "return_qr_image_dimensions_not_supported");
+  await assert.rejects(() => inspectReturnLabelJpegContent(Buffer.from("not a JPEG")), (error) => error.code === "return_qr_image_invalid");
+
+  const noQr = PNG.sync.write({ width: 80, height: 80, data: Buffer.alloc(80 * 80 * 4, 255) });
+  assert.deepEqual(await inspectReturnLabelPngContent(noQr), { qrDetected: false });
+  const oversizedDimensions = Buffer.from(labelPng);
+  oversizedDimensions.writeUInt32BE(5000, 16);
+  await assert.rejects(() => inspectReturnLabelPngContent(oversizedDimensions), (error) => error.code === "return_qr_image_dimensions_not_supported");
+  await assert.rejects(() => inspectReturnLabelPngContent(Buffer.from("not a PNG")), (error) => error.code === "return_qr_image_invalid");
+});
+
+test("A1-RETURN-ATTACHMENT-02: ambiguous, sensitive, forged, oversized, or mismatched evidence is not retained", async () => {
+  const labelBytes = pdfWithLines(["Synthetic Amazon return label"]);
+  const makeEmail = ({ filename = "return-label.pdf", content = labelBytes, mime = "application/pdf", body = "Amazon.com Return label. Order # 123-1234567-1234567", headers = [], extra = [] } = {}) => {
+    const boundary = "family-os-return-label";
+    const parts = [
+      "From: synthetic@amazon.example", "Subject: Amazon.com return label", ...headers, "MIME-Version: 1.0",
+      `Content-Type: multipart/mixed; boundary=\"${boundary}\"`, "", `--${boundary}`,
+      "Content-Type: text/plain; charset=utf-8", "", body,
+      `--${boundary}`, `Content-Type: ${mime}; name=\"${filename}\"`,
+      `Content-Disposition: attachment; filename=\"${filename}\"`, "Content-Transfer-Encoding: base64", "", content.toString("base64"),
+      ...extra.flatMap((attachment, index) => [
+        `--${boundary}`, `Content-Type: ${attachment.mime}; name=\"other-${index}.pdf\"`,
+        `Content-Disposition: attachment; filename=\"other-${index}.pdf\"`, "Content-Transfer-Encoding: base64", "", attachment.content.toString("base64"),
+      ]),
+      `--${boundary}--`, "",
+    ];
+    return Buffer.from(parts.join("\r\n"), "utf8");
+  };
+  const parseCandidate = async (eml) => (await parseEml({ bytes: eml, source }, { authorizedSource: "owner-authorized-gmail-readonly" })).observations[0].amazonEventCandidate;
+
+  const ambiguous = makeEmail({ extra: [{ mime: "application/pdf", content: labelBytes }] });
+  const ambiguousResult = await inspectReturnEvidenceAttachment(ambiguous, await parseCandidate(ambiguous));
+  assert.deepEqual(ambiguousResult, { retainable: false, detailCode: "return_attachment_count_ambiguous" });
+
+  const sensitive = makeEmail({ body: "Amazon.com Return label. Order # 123-1234567-1234567. Enter your password to view." });
+  const sensitiveResult = await inspectReturnEvidenceAttachment(sensitive, await parseCandidate(sensitive));
+  assert.equal(sensitiveResult.retainable, false);
+  assert.equal(sensitiveResult.detailCode, "email_sensitive_credential_or_payment_field");
+
+  const sensitiveHeader = makeEmail({ headers: ["X-Mailbox-Password: SyntheticHeaderSecret"] });
+  const sensitiveHeaderResult = await inspectReturnEvidenceAttachment(sensitiveHeader, await parseCandidate(sensitiveHeader));
+  assert.equal(sensitiveHeaderResult.retainable, false);
+  assert.equal(sensitiveHeaderResult.detailCode, "email_sensitive_credential_or_payment_field");
+
+  const mismatched = makeEmail({ filename: "return-label.pdf", content: bytes("not a pdf") });
+  const mismatchResult = await inspectReturnEvidenceAttachment(mismatched, await parseCandidate(mismatched));
+  assert.equal(mismatchResult.retainable, false);
+  assert.equal(mismatchResult.detailCode, "return_attachment_type_or_signature_mismatch");
+
+  const wrongName = makeEmail({ filename: "invoice.pdf" });
+  const nameResult = await inspectReturnEvidenceAttachment(wrongName, await parseCandidate(wrongName));
+  assert.equal(nameResult.retainable, false);
+  assert.equal(nameResult.detailCode, "return_attachment_name_not_supported");
+
+  const opaqueImage = makeEmail({ filename: "return-qr.png", content: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), mime: "image/png" });
+  const imageResult = await inspectReturnEvidenceAttachment(opaqueImage, await parseCandidate(opaqueImage));
+  assert.equal(imageResult.retainable, true, "the exact-order PNG is only an extraction candidate until isolated QR screening succeeds");
+  assert.equal(imageResult.evidenceKind, "png");
+  await assert.rejects(() => inspectReturnLabelPngContent(imageResult.bytes), (error) => error.code === "return_qr_image_invalid");
+  imageResult.bytes.fill(0);
+
+  const wrongOrder = makeEmail({ body: "Amazon.com Return label. Order # 999-9999999-9999999" });
+  const orderResult = await inspectReturnEvidenceAttachment(wrongOrder, await parseCandidate(makeEmail()));
+  assert.equal(orderResult.retainable, false);
+  assert.equal(orderResult.detailCode, "return_attachment_order_reference_mismatch");
+
+  const oversized = makeEmail({ content: Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(10 * 1024 * 1024)]) });
+  const oversizedResult = await inspectReturnEvidenceAttachment(oversized, await parseCandidate(makeEmail()));
+  assert.equal(oversizedResult.retainable, false);
+  assert.equal(oversizedResult.detailCode, "return_attachment_size_not_supported");
+
+  const forged = await inspectReturnEvidenceAttachment(makeEmail(), {
+    kind: "amazon_message_event_candidate", sourceTrust: "unverified", coverageStatus: "unknown",
+    canonicalEffects: { value: false }, eventType: { value: "return", status: "unverified" },
+    orderReference: { value: null, status: "unknown" },
+  });
+  assert.equal(forged.retainable, false);
+  assert.equal(forged.detailCode, "return_attachment_requires_exact_unverified_order_event");
 });
 
 test("T-PL-AMZ-HANDOFF-01 / T-PR011-ITEM-DETAILS-02 PR011, PR002, PR022, PR028: Gmail review conversion rebinds provenance and allocates exact cents without inventing quantity", async () => {

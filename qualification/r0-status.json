@@ -1,7 +1,7 @@
 {
   "scope": "R0 initial private controlled-use release",
   "status": "OWNER_SETUP_REQUIRED",
-  "updated": "2026-12-05",
+  "updated": "2026-12-06",
   "evidencePolicy": "No live qualification from synthetic fixtures or emulation. Each pass needs linked evidence.",
   "deferred": "Original 971-ID R1-R3 requirements and verifiers are preserved unchanged and are not R0 prerequisites.",
   "gates": [
@@ -13,7 +13,13 @@
         "evidence/implementation/deployment/r0-private-network-migration-2026-12-04.md",
         "tests/platform/tailscale-serve.test.mjs",
         "evidence/implementation/r0-live-automation-audit-2026-12-05.md",
-        "evidence/implementation/deployment/r0-acl-inspection-2026-12-05.md"
+        "evidence/implementation/deployment/r0-acl-inspection-2026-12-05.md",
+        "evidence/implementation/deployment/r0-private-origin-recheck-2026-12-05.md",
+        "evidence/implementation/deployment/r0-local-readiness-2026-12-05.md",
+        "evidence/implementation/deployment/r0-local-recheck-2026-12-06.md",
+        "evidence/implementation/deployment/r0-host-boundary-recheck-2026-12-06.md",
+        "evidence/implementation/deployment/r0-local-owner-readiness-2026-12-06.md",
+        "evidence/implementation/deployment/r0-live-owner-session-recheck-2026-12-06.md"
       ],
       "ownerRequired": [
         "verify the private HTTPS app from the intended iPhone while Tailscale is connected; the Family OS sign-in remains mandatory",
@@ -30,7 +36,12 @@
         "evidence/implementation/deployment/r0-owner-loopback-deployment-2026-12-04.log",
         "evidence/implementation/deployment/r0-private-network-migration-2026-12-04.md",
         "evidence/implementation/r0-live-automation-audit-2026-12-05.md",
-        "evidence/implementation/deployment/r0-oauth-clamav-2026-12-04.md"
+        "evidence/implementation/deployment/r0-oauth-clamav-2026-12-04.md",
+        "evidence/implementation/deployment/r0-local-readiness-2026-12-05.md",
+        "evidence/implementation/deployment/r0-local-recheck-2026-12-06.md",
+        "evidence/implementation/deployment/r0-host-boundary-recheck-2026-12-06.md",
+        "evidence/implementation/deployment/r0-local-owner-readiness-2026-12-06.md",
+        "evidence/implementation/deployment/r0-live-owner-session-recheck-2026-12-06.md"
       ],
       "ownerRequired": [
         "keep the owner Mac awake, signed in, and online for mailbox polling and deadline notifications; automation pauses while it sleeps or is unavailable",
@@ -48,7 +59,11 @@
         "tests/platform/macos-backup-agent.test.mjs",
         "evidence/implementation/deployment/scheduled-backup-audit-2026-12-03.md",
         "evidence/implementation/deployment/r0-backup-host-concurrency-002625b-2026-12-03.log",
-        "evidence/implementation/r0-live-automation-audit-2026-12-05.md"
+        "evidence/implementation/r0-live-automation-audit-2026-12-05.md",
+        "evidence/implementation/deployment/r0-local-readiness-2026-12-05.md",
+        "evidence/implementation/deployment/r0-local-recheck-2026-12-06.md",
+        "evidence/implementation/deployment/r0-local-owner-readiness-2026-12-06.md",
+        "evidence/implementation/deployment/r0-live-owner-session-recheck-2026-12-06.md"
       ],
       "ownerRequired": [
         "connect an owner-controlled, already-encrypted APFS volume; do not format or erase it",
@@ -63,7 +78,10 @@
         "tests/platform/authz-household.test.mjs",
         "tests/e2e/household-admin.spec.ts",
         "evidence/logs/p3-household-admin-e2e.log",
-        "evidence/implementation/r0-live-automation-audit-2026-12-05.md"
+        "evidence/implementation/r0-live-automation-audit-2026-12-05.md",
+        "evidence/implementation/deployment/r0-local-readiness-2026-12-05.md",
+        "evidence/implementation/deployment/r0-local-recheck-2026-12-06.md",
+        "evidence/implementation/deployment/r0-live-owner-session-recheck-2026-12-06.md"
       ],
       "ownerRequired": [
         "invite intended household members and verify only the approved records and scopes are visible; test revocation"
@@ -80,7 +98,9 @@
         "evidence/logs/p4-eligibility-integrated-e2e.log",
         "evidence/logs/p15-wallet-bonuses-e2e.log",
         "evidence/logs/p19-benefit-reversal-e2e-all-profiles.log",
-        "evidence/implementation/r0-live-automation-audit-2026-12-05.md"
+        "evidence/implementation/r0-live-automation-audit-2026-12-05.md",
+        "evidence/implementation/deployment/r0-local-readiness-2026-12-05.md",
+        "evidence/implementation/deployment/r0-live-owner-session-recheck-2026-12-06.md"
       ],
       "ownerRequired": [
         "after the non-sensitive recovery check, provide/confirm the actual held-card inventory and review evidence-backed benefits and offer terms; no issuer discovery feed is qualified"
@@ -96,7 +116,11 @@
         "evidence/implementation/amazon-email-return-dates/importer-tests.log",
         "evidence/logs/gmail-amazon-e2e-20261202.log",
         "evidence/logs/amazon-gmail-worker-unit-20261202.log",
-        "evidence/implementation/r0-live-automation-audit-2026-12-05.md"
+        "evidence/implementation/r0-live-automation-audit-2026-12-05.md",
+        "evidence/implementation/amazon-automation-measurement/README.md",
+        "evidence/implementation/amazon-automation-measurement/fixture-results-2026-12-05.json",
+        "evidence/implementation/deployment/r0-local-readiness-2026-12-05.md",
+        "evidence/implementation/deployment/r0-live-owner-session-recheck-2026-12-06.md"
       ],
       "ownerRequired": [
         "select the mailbox that receives Amazon confirmations and establish sustainable read-only OAuth consent; authorize as its account holder through the app",
@@ -114,7 +138,10 @@
         "evidence/logs/p3-purchase-return-e2e.log",
         "evidence/logs/p10-purchase-deadline-review-e2e.log",
         "evidence/logs/p20-cx038-e2e-all-profiles.log",
-        "evidence/implementation/r0-live-automation-audit-2026-12-05.md"
+        "evidence/implementation/r0-live-automation-audit-2026-12-05.md",
+        "evidence/implementation/amazon-automation-measurement/README.md",
+        "evidence/implementation/deployment/r0-local-readiness-2026-12-05.md",
+        "evidence/implementation/deployment/r0-live-owner-session-recheck-2026-12-06.md"
       ],
       "ownerRequired": [
         "review actual item-level deadline evidence and genuine historical return/refund evidence; import a genuine label/QR only when not present in authorized source data",
@@ -130,7 +157,18 @@
         "evidence/implementation/notifications/e2e.log",
         "evidence/implementation/notifications/unit.log",
         "evidence/implementation/r0-live-automation-audit-2026-12-05.md",
-        "tests/platform/push-notifications.test.mjs"
+        "evidence/implementation/deployment/r0-local-readiness-2026-12-05.md",
+        "evidence/logs/r0-push-settings-four-profile-2026-12-05.log",
+        "tests/platform/push-notifications.test.mjs",
+        "evidence/implementation/deployment/r0-local-recheck-2026-12-06.md",
+        "evidence/logs/w1-local-synthetic-push-2026-12-06.log",
+        "evidence/implementation/deployment/r0-host-boundary-recheck-2026-12-06.md",
+        "evidence/implementation/deployment/r0-local-owner-readiness-2026-12-06.md",
+        "evidence/logs/r0-synthetic-webpush-test-2026-12-06.log",
+        "evidence/logs/r0-live-push-unit-2026-12-06.log",
+        "evidence/logs/r0-live-oauth-push-e2e-2026-12-06.log",
+        "evidence/logs/r0-notification-settings-four-profile-2026-12-06.log",
+        "evidence/implementation/deployment/r0-live-owner-session-recheck-2026-12-06.md"
       ],
       "ownerRequired": [
         "install the private PWA on the actual iPhone and any intended Android device, sign in, enable consented notifications, and confirm a real delivery"
@@ -160,7 +198,12 @@
         "evidence/implementation/deployment/scheduled-backup-host-smoke-2026-12-03.log",
         "evidence/implementation/deployment/scheduled-backup-focused-2026-12-03.log",
         "evidence/implementation/r0-live-automation-audit-2026-12-05.md",
-        "evidence/implementation/deployment/r0-acl-inspection-2026-12-05.md"
+        "evidence/implementation/deployment/r0-acl-inspection-2026-12-05.md",
+        "evidence/implementation/deployment/r0-local-readiness-2026-12-05.md",
+        "evidence/implementation/deployment/r0-local-recheck-2026-12-06.md",
+        "evidence/implementation/deployment/r0-host-boundary-recheck-2026-12-06.md",
+        "evidence/logs/r0-live-oauth-push-e2e-2026-12-06.log",
+        "evidence/implementation/deployment/r0-live-owner-session-recheck-2026-12-06.md"
       ],
       "ownerRequired": [
         "verify the private HTTPS route from the intended household iPhone and from cellular with Tailscale disabled; confirm sign-in remains mandatory",

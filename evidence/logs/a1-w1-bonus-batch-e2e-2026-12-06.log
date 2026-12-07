@@ -1,0 +1,349 @@
+
+=== Playwright chromium-desktop / wallet-bonuses-spec with isolated synthetic data ===
+[WebServer] 
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer] 
+[WebServer] (node:2972) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:2973) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 186ms
+[WebServer] ✓ Running next.config.ts took 53ms
+[WebServer] 
+[WebServer] (node:2976) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /login 200 in 190ms (next.js: 48ms, application-code: 142ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 352ms (next.js: 77ms, application-code: 275ms)
+[WebServer]  POST /api/v1/household/invites 201 in 19ms (next.js: 13ms, application-code: 6ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:3005) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 594ms (next.js: 531ms, application-code: 63ms)
+[WebServer]  POST /api/v1/household/invites 201 in 5ms (next.js: 0.6ms, application-code: 4ms)
+[WebServer]  POST /api/v1/household/invites 201 in 5ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  POST /api/v1/household/invites 201 in 5ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 2ms, application-code: 56ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:3123) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 0.4ms, application-code: 56ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 61ms (next.js: 0.4ms, application-code: 61ms)
+
+Running 3 tests using 1 worker
+
+(node:3183) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:3241) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/bonuses 200 in 514ms (next.js: 401ms, application-code: 113ms)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+  ✘  1 [chromium-desktop] › tests/e2e/wallet-bonuses.spec.ts:252:1 › W1 issuer reconciliation: only a checked exact-card transaction can be asserted as eligible (6.6s)
+  -  2 [chromium-desktop] › tests/e2e/wallet-bonuses.spec.ts:326:1 › W1 issuer reconciliation: owner-excluded observations do not advance confirmed progress
+  -  3 [chromium-desktop] › tests/e2e/wallet-bonuses.spec.ts:372:1 › W1 issuer reconciliation: batch review preserves unknowns and safely retries a partial save
+
+
+  1) [chromium-desktop] › tests/e2e/wallet-bonuses.spec.ts:252:1 › W1 issuer reconciliation: only a checked exact-card transaction can be asserted as eligible 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('.bonus-offer').filter({ hasText: 'Synthetic issuer review chromium-desktop' }).locator('details.bonus-issuer-review')
+    Expected substring: "Eligibility is unknown"
+    Received string:    "Review 1 issuer charge in this offer windowOnly the linked account and confirmed offer dates matched. Eligibility remains unknown until you decide each charge. This source checks at most 100 recent observations; it does not establish complete history.Synthetic Market2026-11-02 · USD 600.00 · posted · observed 2026-12-05 · Plaid observation · Synthetic bank fixtureSynthetic Market offer eligibilityEligibleExcludeNo decisions selectedSave selected decisions"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" locator('.bonus-offer').filter({ hasText: 'Synthetic issuer review chromium-desktop' }).locator('details.bonus-issuer-review') with timeout 5000ms
+      - waiting for locator('.bonus-offer').filter({ hasText: 'Synthetic issuer review chromium-desktop' }).locator('details.bonus-issuer-review')
+        14 × locator resolved to <details open="" class="bonus-issuer-review">…</details>
+           - unexpected value "Review 1 issuer charge in this offer windowOnly the linked account and confirmed offer dates matched. Eligibility remains unknown until you decide each charge. This source checks at most 100 recent observations; it does not establish complete history.Synthetic Market2026-11-02 · USD 600.00 · posted · observed 2026-12-05 · Plaid observation · Synthetic bank fixtureSynthetic Market offer eligibilityEligibleExcludeNo decisions selectedSave selected decisions"
+
+
+      296 |     const review = offer.locator("details.bonus-issuer-review");
+      297 |     await review.locator("summary").click();
+    > 298 |     await expect(review).toContainText("Eligibility is unknown");
+          |                          ^
+      299 |     const row = review.locator("li").filter({ hasText: candidate.merchant });
+      300 |     const saveDecisions = review.getByRole("button", { name: "Save selected decisions" });
+      301 |     await expect(saveDecisions).toBeDisabled();
+        at $OWNER_HOME/.codex/worktrees/r0-automation-release-audit/family-os/tests/e2e/wallet-bonuses.spec.ts:298:26
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-wallet-bonuses-spec/wallet-bonuses-W1-issuer-r-43d45-can-be-asserted-as-eligible-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-wallet-bonuses-spec/wallet-bonuses-W1-issuer-r-43d45-can-be-asserted-as-eligible-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop-wallet-bonuses-spec/wallet-bonuses-W1-issuer-r-43d45-can-be-asserted-as-eligible-chromium-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-wallet-bonuses-spec/wallet-bonuses-W1-issuer-r-43d45-can-be-asserted-as-eligible-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop-wallet-bonuses-spec/wallet-bonuses-W1-issuer-r-43d45-can-be-asserted-as-eligible-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-desktop] › tests/e2e/wallet-bonuses.spec.ts:252:1 › W1 issuer reconciliation: only a checked exact-card transaction can be asserted as eligible 
+  2 did not run
+
+=== Playwright webkit-desktop / wallet-bonuses-spec with isolated synthetic data ===
+[WebServer] 
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3110
+[WebServer] 
+[WebServer] (node:4427) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:4450) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 167ms
+[WebServer] ✓ Running next.config.ts took 20ms
+[WebServer] 
+[WebServer]  GET /login 200 in 95ms (next.js: 41ms, application-code: 54ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 373ms (next.js: 72ms, application-code: 301ms)
+[WebServer]  POST /api/v1/household/invites 201 in 19ms (next.js: 13ms, application-code: 6ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:4640) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 587ms (next.js: 530ms, application-code: 57ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 1.8ms, application-code: 54ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:4734) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.3ms, application-code: 52ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 60ms (next.js: 0.4ms, application-code: 59ms)
+
+Running 3 tests using 1 worker
+
+(node:4741) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:4884) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/bonuses 200 in 468ms (next.js: 370ms, application-code: 98ms)
+[WebServer]  GET /manifest.webmanifest 200 in 13ms (next.js: 9ms, application-code: 4ms)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:22:104)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:22:104)
+  ✘  1 [webkit-desktop] › tests/e2e/wallet-bonuses.spec.ts:252:1 › W1 issuer reconciliation: only a checked exact-card transaction can be asserted as eligible (6.8s)
+  -  2 [webkit-desktop] › tests/e2e/wallet-bonuses.spec.ts:326:1 › W1 issuer reconciliation: owner-excluded observations do not advance confirmed progress
+  -  3 [webkit-desktop] › tests/e2e/wallet-bonuses.spec.ts:372:1 › W1 issuer reconciliation: batch review preserves unknowns and safely retries a partial save
+
+
+  1) [webkit-desktop] › tests/e2e/wallet-bonuses.spec.ts:252:1 › W1 issuer reconciliation: only a checked exact-card transaction can be asserted as eligible 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('.bonus-offer').filter({ hasText: 'Synthetic issuer review webkit-desktop' }).locator('details.bonus-issuer-review')
+    Expected substring: "Eligibility is unknown"
+    Received string:    "Review 1 issuer charge in this offer windowOnly the linked account and confirmed offer dates matched. Eligibility remains unknown until you decide each charge. This source checks at most 100 recent observations; it does not establish complete history.Synthetic Market2026-11-02 · USD 600.00 · posted · observed 2026-12-05 · Plaid observation · Synthetic bank fixtureSynthetic Market offer eligibilityEligibleExcludeNo decisions selectedSave selected decisions"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" locator('.bonus-offer').filter({ hasText: 'Synthetic issuer review webkit-desktop' }).locator('details.bonus-issuer-review') with timeout 5000ms
+      - waiting for locator('.bonus-offer').filter({ hasText: 'Synthetic issuer review webkit-desktop' }).locator('details.bonus-issuer-review')
+        14 × locator resolved to <details open="" class="bonus-issuer-review">…</details>
+           - unexpected value "Review 1 issuer charge in this offer windowOnly the linked account and confirmed offer dates matched. Eligibility remains unknown until you decide each charge. This source checks at most 100 recent observations; it does not establish complete history.Synthetic Market2026-11-02 · USD 600.00 · posted · observed 2026-12-05 · Plaid observation · Synthetic bank fixtureSynthetic Market offer eligibilityEligibleExcludeNo decisions selectedSave selected decisions"
+
+
+      296 |     const review = offer.locator("details.bonus-issuer-review");
+      297 |     await review.locator("summary").click();
+    > 298 |     await expect(review).toContainText("Eligibility is unknown");
+          |                          ^
+      299 |     const row = review.locator("li").filter({ hasText: candidate.merchant });
+      300 |     const saveDecisions = review.getByRole("button", { name: "Save selected decisions" });
+      301 |     await expect(saveDecisions).toBeDisabled();
+        at $OWNER_HOME/.codex/worktrees/r0-automation-release-audit/family-os/tests/e2e/wallet-bonuses.spec.ts:298:26
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-wallet-bonuses-spec/wallet-bonuses-W1-issuer-r-43d45-can-be-asserted-as-eligible-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-wallet-bonuses-spec/wallet-bonuses-W1-issuer-r-43d45-can-be-asserted-as-eligible-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop-wallet-bonuses-spec/wallet-bonuses-W1-issuer-r-43d45-can-be-asserted-as-eligible-webkit-desktop/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-wallet-bonuses-spec/wallet-bonuses-W1-issuer-r-43d45-can-be-asserted-as-eligible-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop-wallet-bonuses-spec/wallet-bonuses-W1-issuer-r-43d45-can-be-asserted-as-eligible-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit-desktop] › tests/e2e/wallet-bonuses.spec.ts:252:1 › W1 issuer reconciliation: only a checked exact-card transaction can be asserted as eligible 
+  2 did not run
+
+=== Playwright chromium-mobile / wallet-bonuses-spec with isolated synthetic data ===
+[WebServer] 
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3120
+[WebServer] 
+[WebServer] (node:5387) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:5394) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 162ms
+[WebServer] ✓ Running next.config.ts took 18ms
+[WebServer] 
+[WebServer]  GET /login 200 in 93ms (next.js: 40ms, application-code: 52ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 525ms (next.js: 71ms, application-code: 454ms)
+[WebServer]  POST /api/v1/household/invites 201 in 18ms (next.js: 13ms, application-code: 5ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:5451) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 578ms (next.js: 521ms, application-code: 58ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 1.9ms, application-code: 56ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:5493) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.3ms, application-code: 53ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 0.3ms, application-code: 58ms)
+
+Running 3 tests using 1 worker
+
+(node:5510) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:5539) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/bonuses 200 in 446ms (next.js: 357ms, application-code: 89ms)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+[WebServer] [browser] Service Worker registration blocked by Playwright (<anonymous>:3:100)
+  ✘  1 [chromium-mobile] › tests/e2e/wallet-bonuses.spec.ts:252:1 › W1 issuer reconciliation: only a checked exact-card transaction can be asserted as eligible (6.2s)
+  -  2 [chromium-mobile] › tests/e2e/wallet-bonuses.spec.ts:326:1 › W1 issuer reconciliation: owner-excluded observations do not advance confirmed progress
+  -  3 [chromium-mobile] › tests/e2e/wallet-bonuses.spec.ts:372:1 › W1 issuer reconciliation: batch review preserves unknowns and safely retries a partial save
+
+
+  1) [chromium-mobile] › tests/e2e/wallet-bonuses.spec.ts:252:1 › W1 issuer reconciliation: only a checked exact-card transaction can be asserted as eligible 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('.bonus-offer').filter({ hasText: 'Synthetic issuer review chromium-mobile' }).locator('details.bonus-issuer-review')
+    Expected substring: "Eligibility is unknown"
+    Received string:    "Review 1 issuer charge in this offer windowOnly the linked account and confirmed offer dates matched. Eligibility remains unknown until you decide each charge. This source checks at most 100 recent observations; it does not establish complete history.Synthetic Market2026-11-02 · USD 600.00 · posted · observed 2026-12-05 · Plaid observation · Synthetic bank fixtureSynthetic Market offer eligibilityEligibleExcludeNo decisions selectedSave selected decisions"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" locator('.bonus-offer').filter({ hasText: 'Synthetic issuer review chromium-mobile' }).locator('details.bonus-issuer-review') with timeout 5000ms
+      - waiting for locator('.bonus-offer').filter({ hasText: 'Synthetic issuer review chromium-mobile' }).locator('details.bonus-issuer-review')
+        14 × locator resolved to <details open="" class="bonus-issuer-review">…</details>
+           - unexpected value "Review 1 issuer charge in this offer windowOnly the linked account and confirmed offer dates matched. Eligibility remains unknown until you decide each charge. This source checks at most 100 recent observations; it does not establish complete history.Synthetic Market2026-11-02 · USD 600.00 · posted · observed 2026-12-05 · Plaid observation · Synthetic bank fixtureSynthetic Market offer eligibilityEligibleExcludeNo decisions selectedSave selected decisions"
+
+
+      296 |     const review = offer.locator("details.bonus-issuer-review");
+      297 |     await review.locator("summary").click();
+    > 298 |     await expect(review).toContainText("Eligibility is unknown");
+          |                          ^
+      299 |     const row = review.locator("li").filter({ hasText: candidate.merchant });
+      300 |     const saveDecisions = review.getByRole("button", { name: "Save selected decisions" });
+      301 |     await expect(saveDecisions).toBeDisabled();
+        at $OWNER_HOME/.codex/worktrees/r0-automation-release-audit/family-os/tests/e2e/wallet-bonuses.spec.ts:298:26
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile-wallet-bonuses-spec/wallet-bonuses-W1-issuer-r-43d45-can-be-asserted-as-eligible-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile-wallet-bonuses-spec/wallet-bonuses-W1-issuer-r-43d45-can-be-asserted-as-eligible-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-mobile-wallet-bonuses-spec/wallet-bonuses-W1-issuer-r-43d45-can-be-asserted-as-eligible-chromium-mobile/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile-wallet-bonuses-spec/wallet-bonuses-W1-issuer-r-43d45-can-be-asserted-as-eligible-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile-wallet-bonuses-spec/wallet-bonuses-W1-issuer-r-43d45-can-be-asserted-as-eligible-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-mobile] › tests/e2e/wallet-bonuses.spec.ts:252:1 › W1 issuer reconciliation: only a checked exact-card transaction can be asserted as eligible 
+  2 did not run
+
+=== Playwright webkit-mobile / wallet-bonuses-spec with isolated synthetic data ===
+[WebServer] 
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3130
+[WebServer] 
+[WebServer] (node:5845) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:5846) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 148ms
+[WebServer] ✓ Running next.config.ts took 18ms
+[WebServer] 
+[WebServer]  GET /login 200 in 92ms (next.js: 38ms, application-code: 54ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 350ms (next.js: 70ms, application-code: 281ms)
+[WebServer]  POST /api/v1/household/invites 201 in 18ms (next.js: 13ms, application-code: 5ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:5853) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 573ms (next.js: 519ms, application-code: 55ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 1.6ms, application-code: 53ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:5855) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 51ms (next.js: 0.3ms, application-code: 51ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 0.3ms, application-code: 58ms)
+
+Running 3 tests using 1 worker
+
+(node:5856) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:5871) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/bonuses 200 in 425ms (next.js: 343ms, application-code: 82ms)
+[WebServer]  GET /manifest.webmanifest 200 in 11ms (next.js: 7ms, application-code: 4ms)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:21:104)
+[WebServer] [browser] Service Worker registration blocked by Playwright (web-inspector://bootstrap.js:21:104)

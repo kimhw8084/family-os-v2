@@ -683,7 +683,9 @@ export function createPlaidTransactionsService(db, {
 
   function listTransactions(principalInput, { limit = 50, cursor = null, observationRef = null } = {}) {
     const principal = resolveOwner(db, principalInput);
-    if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new PlaidTransactionsError('plaid_page_limit_invalid', { status: 400 });
+    // Public HTTP pages stay capped at 100. Server-side reconciliation uses
+    // larger keyset pages to avoid repeatedly scanning high-volume local history.
+    if (!Number.isInteger(limit) || limit < 1 || limit > 1_000) throw new PlaidTransactionsError('plaid_page_limit_invalid', { status: 400 });
     if (cursor !== null && (typeof cursor !== 'string' || !/^[A-Za-z0-9_-]{1,2048}$/.test(cursor))) throw new PlaidTransactionsError('plaid_cursor_invalid', { status: 400 });
     if (observationRef !== null && (typeof observationRef !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(observationRef))) {
       throw new PlaidTransactionsError('plaid_observation_ref_invalid', { status: 400 });
@@ -699,11 +701,33 @@ export function createPlaidTransactionsService(db, {
       } catch { throw new PlaidTransactionsError('plaid_cursor_invalid', { status: 400 }); }
     }
     const selectColumns = `SELECT t.observation_ref AS observationRef, t.provider_transaction_id AS sourceTransactionId,
+          t.source_account_id AS localSourceAccountRef, t.provider_account_id AS providerAccountId,
           t.account_name AS accountName, t.account_mask AS accountMask, t.account_type AS accountType,
           t.account_subtype AS accountSubtype, t.amount_minor AS amountMinor, t.amount_source_decimal AS amountSourceDecimal,
           t.minor_unit_exponent AS minorUnitExponent, t.currency, t.transaction_name AS name, t.merchant_name AS merchantName,
           t.transaction_date AS transactionDate, t.authorized_date AS authorizedDate, t.pending, t.pending_transaction_id AS pendingTransactionId,
-          t.state, t.observed_at AS observedAt, a.display_hint AS sourceLabel
+          t.state, t.observed_at AS observedAt, a.display_hint AS sourceLabel,
+          CASE WHEN EXISTS (
+            SELECT 1 FROM plaid_connector_credentials p
+            JOIN source_connectors c ON c.connector_id = p.connector_id
+            JOIN source_accounts sa ON sa.source_account_id = p.source_account_id
+            JOIN entity_registry ce ON ce.entity_ref = c.entity_ref AND ce.household_id = p.household_id
+              AND ce.owner_id = p.owner_id AND ce.share_scope = 'private' AND ce.deleted_at IS NULL
+            JOIN entity_registry ae ON ae.entity_ref = sa.entity_ref AND ae.household_id = p.household_id
+              AND ae.owner_id = p.owner_id AND ae.share_scope = 'private' AND ae.deleted_at IS NULL
+            JOIN household_memberships m ON m.household_id = p.household_id AND m.user_id = p.owner_id AND m.status = 'active'
+            JOIN consents consent ON consent.resource_ref = c.entity_ref AND consent.household_id = p.household_id
+              AND consent.user_id = p.owner_id AND consent.consent_type = 'source_connector' AND consent.revoked_at IS NULL
+            JOIN plaid_disclosure_consents d ON d.session_ref = p.session_ref AND d.household_id = p.household_id
+              AND d.owner_id = p.owner_id AND d.disclosure_version = '${PLAID_DISCLOSURE_VERSION}'
+              AND d.trial_status_owner_verified = 1 AND d.no_upgrade_owner_confirmed = 1
+              AND d.disclosure_consent_id = (SELECT latest.disclosure_consent_id FROM plaid_disclosure_consents latest
+                WHERE latest.session_ref = p.session_ref AND latest.household_id = p.household_id AND latest.owner_id = p.owner_id
+                ORDER BY latest.accepted_at DESC, latest.disclosure_consent_id DESC LIMIT 1)
+            WHERE p.connector_id = a.connector_id AND p.source_account_id = a.source_account_id
+              AND p.household_id = t.household_id AND p.owner_id = t.owner_id AND p.status = 'connected'
+              AND c.status IN ('consented', 'healthy', 'degraded', 'stale') AND sa.enabled = 1
+          ) THEN 1 ELSE 0 END AS sourceAuthorized
         FROM plaid_transaction_observations t JOIN source_accounts a ON a.source_account_id = t.source_account_id`;
     const rows = observationRef !== null
       ? db.prepare(`${selectColumns}
@@ -718,16 +742,22 @@ export function createPlaidTransactionsService(db, {
         WHERE t.household_id = ? AND t.owner_id = ? ORDER BY COALESCE(t.transaction_date, '') DESC, t.observation_ref DESC LIMIT ?`)
         .all(principal.householdId, principal.userId, limit + 1);
     const hasMore = rows.length > limit;
-    const items = rows.slice(0, limit).map((row) => ({
-      ...row,
-      pending: row.pending === null ? null : row.pending === 1,
-      reviewSignal: classifyPlaidReviewSignal({ accountType: row.accountType, amountMinor: row.amountMinor,
-        transactionName: row.name, pending: row.pending === null ? null : row.pending === 1, state: row.state }),
-      sourceTrust: 'provider_observation_unverified',
-      coverage: 'unknown',
-      cardMapping: 'unknown',
-      canonicalLedgerEffect: false,
-    }));
+    const items = rows.slice(0, limit).map((row) => {
+      const { localSourceAccountRef, providerAccountId, ...safeRow } = row;
+      return {
+        ...safeRow,
+        issuerAccountRef: typeof localSourceAccountRef === 'string' && typeof providerAccountId === 'string'
+          ? sha256(`${localSourceAccountRef}\u0000${providerAccountId}`) : null,
+        pending: row.pending === null ? null : row.pending === 1,
+        reviewSignal: classifyPlaidReviewSignal({ accountType: row.accountType, amountMinor: row.amountMinor,
+          transactionName: row.name, pending: row.pending === null ? null : row.pending === 1, state: row.state }),
+        sourceTrust: 'provider_observation_unverified',
+        sourceAuthorized: row.sourceAuthorized === 1,
+        coverage: 'unknown',
+        cardMapping: 'unknown',
+        canonicalLedgerEffect: false,
+      };
+    });
     const last = items.at(-1);
     const nextCursor = hasMore && last ? Buffer.from(JSON.stringify({ date: last.transactionDate ?? '', ref: last.observationRef })).toString('base64url') : null;
     return Object.freeze({ items, nextCursor: observationRef !== null ? null : nextCursor, coverage: 'unknown', sourceTrust: 'unverified' });

@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { CardCatalogPicker, type CardCatalogProduct } from "./card-catalog-picker";
+import { CardIssuerDiscovery, type CardIssuerCandidate } from "./card-issuer-discovery";
 
 type WalletRecord = { recordRef: string; recordType: string; status: string; version: number; data: Record<string, unknown> };
 
@@ -12,6 +14,20 @@ function factValue(data: Record<string, unknown>, field: string): unknown {
 
 function dateLabel(value: unknown) {
   return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "Unknown · no renewal date inferred";
+}
+
+function safeCatalogUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.toString() : null;
+  } catch { return null; }
+}
+
+function otherCatalogSourceUrls(data: Record<string, unknown>): string[] {
+  if (!Array.isArray(data.catalogSources)) return [];
+  const official = safeCatalogUrl(data.catalogOfficialUrl);
+  return [...new Set(data.catalogSources.map(safeCatalogUrl).filter((value): value is string => Boolean(value) && value !== official))];
 }
 
 function feeLabel(data: Record<string, unknown>) {
@@ -36,6 +52,9 @@ export function WalletCards() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [selectedCatalogProduct, setSelectedCatalogProduct] = useState<CardCatalogProduct | null>(null);
+  const issuerInput = useRef<HTMLInputElement>(null);
+  const productInput = useRef<HTMLInputElement>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -82,28 +101,100 @@ export function WalletCards() {
       setMessage("Enter an issuer and product, use at most four masked digits, and enter an exact USD amount.");
       return;
     }
+    await saveCard({ issuer, product, lastFour, openedOn, renewalDate, feeMinor, selectedProduct: selectedCatalogProduct, formElement });
+  }
+
+  async function addDiscoveredCard(candidate: CardIssuerCandidate) {
+    const digits = candidate.accountMask?.replace(/\D/g, "") ?? "";
+    const lastFour = digits.length === 4 ? digits : "";
+    await saveCard({
+      issuer: candidate.product.issuer,
+      product: candidate.product.name,
+      lastFour,
+      openedOn: "",
+      renewalDate: "",
+      feeMinor: null,
+      selectedProduct: candidate.product,
+      source: candidate,
+    });
+  }
+
+  async function saveCard(input: {
+    issuer: string;
+    product: string;
+    lastFour: string;
+    openedOn: string;
+    renewalDate: string;
+    feeMinor: number | null;
+    selectedProduct: CardCatalogProduct | null;
+    source?: CardIssuerCandidate;
+    formElement?: HTMLFormElement;
+  }) {
+    if (saving) return;
+    if (input.source && records.some((record) => record.data.issuerAccountRef === input.source!.issuerAccountRef)) {
+      setMessage("This issuer account is already linked to a held card.");
+      return;
+    }
     const recordRef = crypto.randomUUID();
     const capturedAt = new Date().toISOString();
-    const provenance = { sourceId: "owner-manual-entry", evidenceRef: recordRef, capturedAt, asOf: capturedAt.slice(0, 10), policyVersion: "owner-entry-v1" };
+    const source = input.source;
+    const provenance = source
+      ? { sourceId: source.sourceLabel, evidenceRef: source.observationRef, capturedAt: source.observedAt,
+          asOf: source.observedAt.slice(0, 10), policyVersion: "issuer-observation-owner-confirmed-v1" }
+      : { sourceId: "owner-manual-entry", evidenceRef: recordRef, capturedAt, asOf: capturedAt.slice(0, 10), policyVersion: "owner-entry-v1" };
     const sourced = (value: unknown, reason: string) => value === null || value === "" ?
       { status: "unknown", value: null, provenance, reason } :
-      { status: "owner_asserted", value, provenance, reason: "Entered by the owner; not independently verified against issuer records." };
+      { status: source ? "owner_confirmed" : "owner_asserted", value, provenance, reason: source
+        ? "The owner confirmed this held card from an exact catalog match to a private provider account name; issuer records were not independently checked."
+        : "Entered by the owner; not independently verified against issuer records." };
+    const catalogProvenance = input.selectedProduct ? {
+      sourceId: "opencard-db@0.4.2",
+      evidenceRef: input.selectedProduct.id,
+      capturedAt,
+      asOf: input.selectedProduct.lastVerified,
+      policyVersion: "public-product-hint-v1",
+    } : null;
+    const publicFeeMinor = input.selectedProduct?.annualFee ? parseUsdMinor(input.selectedProduct.annualFee.amount.toFixed(2)) : null;
+    const annualFee = input.feeMinor !== null
+      ? sourced({ minor: input.feeMinor, currency: "USD" }, "Annual fee not entered")
+      : publicFeeMinor !== null && catalogProvenance
+        ? { status: "estimated", value: { minor: publicFeeMinor, currency: "USD" }, provenance: catalogProvenance,
+            reason: "Public catalog fee hint only; verify the actual account and offer terms." }
+        : sourced(null, "Annual fee not entered");
     const data = {
       id: recordRef,
-      sourceNamespace: "owner-manual",
-      issuerId: issuer,
-      productId: product,
+      sourceNamespace: source ? "owner-confirmed-issuer-observation" : "owner-manual",
+      issuerId: input.selectedProduct?.issuerId ?? input.issuer,
+      productId: input.selectedProduct?.id ?? input.product,
       productVersionId: null,
       lifecycle: "active",
-      openedOn: openedOn || null,
+      openedOn: input.openedOn || null,
       closedOn: null,
-      lastFour: lastFour || null,
-      issuer: sourced(issuer, "Issuer was not entered"),
-      product: sourced(product, "Product was not entered"),
-      annualFee: feeMinor === null ? sourced(null, "Annual fee not entered") : sourced({ minor: feeMinor, currency: "USD" }, "Annual fee not entered"),
-      renewalDate: sourced(renewalDate || null, "Owner has not supplied an exact account renewal date"),
+      lastFour: input.lastFour || null,
+      issuer: sourced(input.issuer, "Issuer was not entered"),
+      product: sourced(input.product, "Product was not entered"),
+      annualFee,
+      renewalDate: sourced(input.renewalDate || null, "Owner has not supplied an exact account renewal date"),
       eligibility: { status: "unknown", value: null, provenance, reason: "Issuer rules and complete member application history are not connected." },
       bonus: { status: "unknown", value: null, provenance, reason: "No sourced offer terms or eligible posted activity are linked." },
+      ...(source ? {
+        issuerAccountRef: source.issuerAccountRef,
+        issuerDiscoveryObservationRef: source.observationRef,
+        issuerDiscoverySourceLabel: source.sourceLabel,
+        issuerDiscoveryObservedAt: source.observedAt,
+      } : {}),
+      ...(input.selectedProduct ? {
+        catalogProductId: input.selectedProduct.id,
+        catalogSnapshotVersion: "opencard-db@0.4.2",
+        catalogLastVerified: input.selectedProduct.lastVerified,
+        catalogOfficialUrl: input.selectedProduct.officialUrl,
+        catalogOfficialUrlWithheld: input.selectedProduct.officialUrlWithheld,
+        catalogSources: input.selectedProduct.sources,
+        catalogSourceCount: input.selectedProduct.sourceCount,
+        catalogSourceOmissionCount: input.selectedProduct.sourceOmissionCount,
+        catalogBenefitOutlines: input.selectedProduct.benefits,
+        catalogSignupBonusHint: input.selectedProduct.signupBonus,
+      } : {}),
     };
     setSaving(true);
     setMessage("");
@@ -114,25 +205,37 @@ export function WalletCards() {
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error === "version_conflict" ? "This card was already submitted. Refresh the wallet." : "The private wallet record could not be saved.");
-      formElement.reset();
+      input.formElement?.reset();
+      setSelectedCatalogProduct(null);
       await refresh();
-      setMessage("Card saved privately as an owner assertion. Issuer eligibility and bonus progress remain unknown until supported by source evidence.");
+      setMessage(source
+        ? "Held card confirmed from the exact issuer account name. Public fee and benefit hints are estimates; issuer eligibility and the accepted welcome offer remain unknown."
+        : input.selectedProduct
+          ? "Card saved. Product and annual-fee hints came from a public snapshot; account eligibility and the accepted welcome offer remain unknown."
+          : "Card saved privately as an owner assertion. Issuer eligibility and bonus progress remain unknown until supported by source evidence.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "The private wallet record could not be saved."); }
     finally { setSaving(false); }
   }
 
-  return <div className="grid inbox-layout">
+  return <div className="grid inbox-layout wallet-cards-workspace">
     <section className="card section-card">
-      <h2>Add a card account</h2>
-      <p>Store only an owner-private summary. Never enter a full card number, login, PIN, security code, or password. Owner-entered terms stay labeled until evidence supports them.</p>
+      <h2>Add a held card</h2>
+      <p>Choose a public product or enter one manually. Confirm account terms with your issuer.</p>
+      <CardIssuerDiscovery records={records} onAdd={(candidate) => void addDiscoveredCard(candidate)} saving={saving} />
+      <CardCatalogPicker selectedProductId={selectedCatalogProduct?.id ?? null} onSelect={(candidate) => {
+        setSelectedCatalogProduct(candidate);
+        if (issuerInput.current) issuerInput.current.value = candidate.issuer;
+        if (productInput.current) productInput.current.value = candidate.name;
+        setMessage("");
+      }} />
       <form className="wallet-form" onSubmit={createCard}>
-        <label>Issuer<input name="issuer" autoComplete="off" maxLength={120} required /></label>
-        <label>Product<input name="product" autoComplete="off" maxLength={120} required /></label>
+        <label>Issuer<input ref={issuerInput} name="issuer" autoComplete="off" maxLength={120} required onChange={() => setSelectedCatalogProduct(null)} /></label>
+        <label>Product<input ref={productInput} name="product" autoComplete="off" maxLength={120} required onChange={() => setSelectedCatalogProduct(null)} /></label>
         <label>Last four digits (optional)<input name="lastFour" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} autoComplete="off" /></label>
         <label>Opened on (optional)<input name="openedOn" type="date" /></label>
-        <label>Annual fee in USD (optional)<input name="annualFee" inputMode="decimal" placeholder="95.00" autoComplete="off" /></label>
+        <label>Annual fee in USD (optional)<input name="annualFee" inputMode="decimal" placeholder={selectedCatalogProduct?.annualFee ? `${selectedCatalogProduct.annualFee.amount.toFixed(2)} · public hint` : "Unknown"} autoComplete="off" /></label>
         <label>Exact renewal date (optional)<input name="renewalDate" type="date" /></label>
-        <button className="button button-primary" type="submit" disabled={saving}>{saving ? "Saving encrypted record…" : "Save private card"}</button>
+        <button className="button button-primary" type="submit" disabled={saving}>{saving ? "Saving encrypted record…" : "Save held card"}</button>
       </form>
       {message && <p className="form-message" role="status" aria-live="polite">{message}</p>}
     </section>
@@ -142,6 +245,21 @@ export function WalletCards() {
         <div className="wallet-card-list">{records.map((record) => <article className="wallet-card-row" key={record.recordRef}>
           <div className="wallet-card-title"><strong>{String(factValue(record.data, "product") ?? record.data.productId ?? "Card product not entered")}</strong><span>{String(factValue(record.data, "issuer") ?? record.data.issuerId ?? "Issuer not entered")}{typeof record.data.lastFour === "string" ? ` · ···· ${record.data.lastFour}` : ""}</span></div>
           <dl><div><dt>Status</dt><dd>{String(record.data.lifecycle ?? "unknown").replaceAll("_", " ")}</dd></div><div><dt>Annual fee</dt><dd>{feeLabel(record.data)}</dd></div><div><dt>Renewal</dt><dd>{dateLabel(factValue(record.data, "renewalDate"))}</dd></div><div><dt>Eligibility</dt><dd>Unknown · source rules and application coverage unavailable</dd></div></dl>
+          {Array.isArray(record.data.catalogBenefitOutlines) && record.data.catalogBenefitOutlines.length > 0 && <details className="wallet-card-catalog-outline">
+            <summary>Public catalog outline · {record.data.catalogBenefitOutlines.length} benefit descriptions</summary>
+            <p>Public snapshot · last verified {String(record.data.catalogLastVerified ?? "unknown")} · attribution and account applicability are unverified.</p>
+            {(record.data.catalogOfficialUrlWithheld === true || (Number.isSafeInteger(record.data.catalogSourceOmissionCount) && Number(record.data.catalogSourceOmissionCount) > 0)) && <p role="note">{record.data.catalogOfficialUrlWithheld === true && "The official product URL is withheld by the wallet’s sensitive-identifier filter. "}{Number.isSafeInteger(record.data.catalogSourceOmissionCount) && Number(record.data.catalogSourceOmissionCount) > 0 && `${Number(record.data.catalogSourceOmissionCount)} of ${Number(record.data.catalogSourceCount)} cited source URLs are withheld by the wallet’s sensitive-identifier filter; cited-source coverage is partial.`}</p>}
+            <ul>{record.data.catalogBenefitOutlines.map((raw, index) => {
+              const benefit = raw && typeof raw === "object" ? raw as { id?: unknown; title?: unknown; category?: unknown; description?: unknown; source?: unknown } : {};
+              const source = benefit.source === "issuer" ? "Issuer source" : benefit.source === "co-brand" ? "Co-brand source" : benefit.source === "network" ? "Network source" : "Community source";
+              return <li key={`${String(benefit.id ?? "benefit")}-${index}`}><strong>{String(benefit.title ?? "Benefit title unavailable")}</strong><span className="muted-small">{typeof benefit.category === "string" ? `${benefit.category} · ` : ""}{source}</span>{typeof benefit.description === "string" && <span>{benefit.description}</span>}</li>;
+            })}</ul>
+            {safeCatalogUrl(record.data.catalogOfficialUrl) && <a href={safeCatalogUrl(record.data.catalogOfficialUrl)!} target="_blank" rel="noreferrer">Review issuer product page</a>}
+            {otherCatalogSourceUrls(record.data).length > 0 && <details>
+              <summary>Other cited sources</summary>
+              <ul>{otherCatalogSourceUrls(record.data).map((href) => <li key={href}><a href={href} target="_blank" rel="noreferrer">{new URL(href).hostname}</a></li>)}</ul>
+            </details>}
+          </details>}
           <div className="muted-small">Record {record.recordRef} · version {record.version} · {record.status === "active" ? "Active private record" : record.status}</div>
         </article>)}</div>}
       {nextCursor && <button className="button" type="button" onClick={() => void loadMore()} disabled={loadingMore} aria-label="Load more card accounts">{loadingMore ? "Loading…" : `Load 100 more · ${records.length} shown`}</button>}

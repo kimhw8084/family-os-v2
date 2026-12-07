@@ -5,15 +5,17 @@ import { createAction } from '../actions/index.mjs';
 import { getScopedEntity, NotFoundError, registerEntity, requireEntityWrite, resolvePrincipal } from '../authz/index.mjs';
 import { applyVersionedCommand } from '../commands/index.mjs';
 import { parseEnvelope, serializeEnvelope } from '../crypto/index.mjs';
-import { inspectEmailArtifactRetention, normalizeAmazonGmailCandidate } from '../importers/index.mjs';
-import { parseAuthorizedGmailMessageIsolated } from '../importers/process.mjs';
+import { inspectEmailArtifactRetention, inspectReturnEvidenceAttachment, normalizeAmazonGmailCandidate } from '../importers/index.mjs';
+import { inspectReturnLabelJpegIsolated, inspectReturnLabelPdfIsolated, inspectReturnLabelPngIsolated, parseAuthorizedGmailMessageIsolated } from '../importers/process.mjs';
 import {
   changeConnectorState, createImportBatch, createSourceAccount, registerConnector,
 } from '../sources/index.mjs';
 import { createGmailReadOnlyClient, GmailSourceError } from './gmail-readonly.mjs';
 
 export const GMAIL_READONLY_SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
-export const GMAIL_DISCLOSURE_VERSION = 'gmail-readonly-data-use-v5';
+export const GMAIL_DISCLOSURE_VERSION = 'gmail-readonly-data-use-v6';
+export const GMAIL_RETURN_QR_DISCLOSURE_VERSION = 'gmail-return-qr-retention-v1';
+export const GMAIL_RETURN_JPEG_QR_DISCLOSURE_VERSION = 'gmail-return-jpeg-qr-retention-v1';
 
 const AUTHORIZE_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -644,7 +646,26 @@ export function createGmailOAuthService(db, {
     return latest?.disclosure_version === GMAIL_DISCLOSURE_VERSION && latest.automatic_event_observations === 1;
   }
 
-  function recordAutomaticReview(importBatchId, principal, state, detailCode, reviewRef, now, retryAfterMs = null) {
+  function automaticReturnQrImagesEnabled(principal, connectorId) {
+    if (!automaticEventObservationsEnabled(principal, connectorId)) return false;
+    const latest = db.prepare(`SELECT disclosure_version, enabled FROM gmail_return_qr_consents
+      WHERE household_id = ? AND owner_id = ? AND connector_id = ?
+      ORDER BY accepted_at DESC, qr_consent_id DESC LIMIT 1`)
+      .get(principal.householdId, principal.userId, connectorId);
+    return latest?.disclosure_version === GMAIL_RETURN_QR_DISCLOSURE_VERSION && latest.enabled === 1;
+  }
+
+  function automaticReturnQrJpegsEnabled(principal, connectorId) {
+    if (!automaticEventObservationsEnabled(principal, connectorId)) return false;
+    const latest = db.prepare(`SELECT disclosure_version, enabled FROM gmail_return_jpeg_qr_consents
+      WHERE household_id = ? AND owner_id = ? AND connector_id = ?
+      ORDER BY accepted_at DESC, jpeg_qr_consent_id DESC LIMIT 1`)
+      .get(principal.householdId, principal.userId, connectorId);
+    return latest?.disclosure_version === GMAIL_RETURN_JPEG_QR_DISCLOSURE_VERSION && latest.enabled === 1;
+  }
+
+  function recordAutomaticReview(importBatchId, principal, state, detailCode, reviewRef, now, retryAfterMs = null,
+    automaticallyObservedOrderCount = 0) {
     const prior = db.prepare(`SELECT retry_count FROM gmail_automatic_purchase_reviews
       WHERE import_batch_id = ? AND household_id = ? AND owner_id = ?`)
       .get(importBatchId, principal.householdId, principal.userId);
@@ -655,14 +676,17 @@ export function createGmailOAuthService(db, {
       ? new Date(Date.parse(now) + automaticRetryDelayMs(retryCount, retryAfterMs)).toISOString()
       : null;
     db.prepare(`INSERT INTO gmail_automatic_purchase_reviews
-      (import_batch_id, household_id, owner_id, state, detail_code, review_ref, updated_at, retry_count, next_retry_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (import_batch_id, household_id, owner_id, state, detail_code, review_ref, updated_at, retry_count, next_retry_at,
+       automatically_observed_order_count)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(import_batch_id) DO UPDATE SET state = excluded.state, detail_code = excluded.detail_code,
         review_ref = excluded.review_ref, updated_at = excluded.updated_at,
-        retry_count = excluded.retry_count, next_retry_at = excluded.next_retry_at
+        retry_count = excluded.retry_count, next_retry_at = excluded.next_retry_at,
+        automatically_observed_order_count = excluded.automatically_observed_order_count
       WHERE gmail_automatic_purchase_reviews.household_id = excluded.household_id
         AND gmail_automatic_purchase_reviews.owner_id = excluded.owner_id`)
-      .run(importBatchId, principal.householdId, principal.userId, state, detailCode, reviewRef, now, retryCount, nextRetryAt);
+      .run(importBatchId, principal.householdId, principal.userId, state, detailCode, reviewRef, now, retryCount, nextRetryAt,
+        automaticallyObservedOrderCount);
   }
 
   async function automaticallyCreatePurchaseReview(principal, credential, leaseId, batch, preview, bytes, contentHash, now) {
@@ -723,10 +747,17 @@ export function createGmailOAuthService(db, {
         sourceArtifactId: stored.artifactId,
         normalizedObservations: normalized.normalizedObservations,
         orders: normalized.orders,
+        automaticSourceKind: 'gmail_amazon_order_confirmation_v1',
         now,
       }, { assertSourceAuthorization: assertAuthorized });
-      recordAutomaticReview(batch.importBatchId, principal, 'created_pending_review', null, review.reviewRef, now);
-      return { state: 'created_pending_review', reviewRef: review.reviewRef, duplicate: review.duplicate };
+      const observedOrderCount = review.automaticallyObservedOrderCount ?? (review.duplicate
+        ? db.prepare(`SELECT COUNT(*) AS count FROM purchase_orders
+            WHERE review_ref = ? AND household_id = ? AND owner_id = ? AND automatic_source_observed_at IS NOT NULL`)
+          .get(review.reviewRef, principal.householdId, principal.userId).count
+        : 0);
+      recordAutomaticReview(batch.importBatchId, principal, 'created_pending_review', null, review.reviewRef, now, null, observedOrderCount);
+      return { state: 'created_pending_review', reviewRef: review.reviewRef, duplicate: review.duplicate,
+        automaticallyObservedOrderCount: observedOrderCount };
     } catch (error) {
       const detailCode = typeof error?.code === 'string' && SAFE_CODE.test(error.code) ? error.code : 'automatic_import_failed';
       recordAutomaticReview(batch.importBatchId, principal, 'blocked', detailCode, null, now);
@@ -839,22 +870,86 @@ export function createGmailOAuthService(db, {
       return { state: 'blocked', detailCode: 'local_processing_unavailable' };
     }
     const retention = await inspectEmailArtifactRetention(bytes);
+    let artifactBytes = bytes;
+    let artifactMime = 'message/rfc822';
+    let extractedEvidence = null;
     if (!retention.retainable) {
-      recordAutomaticEventObservation(batch.importBatchId, principal, 'blocked', retention.detailCode, null, now);
-      return { state: 'blocked', detailCode: retention.detailCode };
+      const event = observation?.amazonEventCandidate;
+      if (retention.detailCode === 'email_attachments_not_inspected_for_private_values' && event?.eventType?.value === 'return') {
+        extractedEvidence = await inspectReturnEvidenceAttachment(bytes, event);
+        if (extractedEvidence.retainable) {
+          if (extractedEvidence.evidenceKind === 'pdf') {
+            let pdfScreen;
+            try { pdfScreen = await inspectReturnLabelPdfIsolated(extractedEvidence.bytes); }
+            catch {
+              extractedEvidence.bytes.fill(0);
+              recordAutomaticEventObservation(batch.importBatchId, principal, 'blocked', 'return_attachment_content_screen_failed', null, now);
+              return { state: 'blocked', detailCode: 'return_attachment_content_screen_failed' };
+            }
+            if (!pdfScreen.readableText || pdfScreen.containsSensitiveContent) {
+              extractedEvidence.bytes.fill(0);
+              const detailCode = pdfScreen.containsSensitiveContent
+                ? 'return_attachment_sensitive_content'
+                : 'return_attachment_text_unreadable';
+              recordAutomaticEventObservation(batch.importBatchId, principal, 'blocked', detailCode, null, now);
+              return { state: 'blocked', detailCode };
+            }
+          } else if (extractedEvidence.evidenceKind === 'png' || extractedEvidence.evidenceKind === 'jpeg') {
+            const jpegImage = extractedEvidence.evidenceKind === 'jpeg';
+            const consentEnabled = jpegImage
+              ? automaticReturnQrJpegsEnabled(principal, credential.connector_id)
+              : automaticReturnQrImagesEnabled(principal, credential.connector_id);
+            if (!consentEnabled) {
+              extractedEvidence.bytes.fill(0);
+              const detailCode = jpegImage ? 'return_qr_jpeg_image_consent_required' : 'return_qr_image_consent_required';
+              recordAutomaticEventObservation(batch.importBatchId, principal, 'blocked', detailCode, null, now);
+              return { state: 'blocked', detailCode };
+            }
+            let imageScreen;
+            try {
+              imageScreen = jpegImage
+                ? await inspectReturnLabelJpegIsolated(extractedEvidence.bytes)
+                : await inspectReturnLabelPngIsolated(extractedEvidence.bytes);
+            }
+            catch {
+              extractedEvidence.bytes.fill(0);
+              const detailCode = jpegImage ? 'return_qr_jpeg_image_screen_failed' : 'return_qr_image_screen_failed';
+              recordAutomaticEventObservation(batch.importBatchId, principal, 'blocked', detailCode, null, now);
+              return { state: 'blocked', detailCode };
+            }
+            if (!imageScreen.qrDetected) {
+              extractedEvidence.bytes.fill(0);
+              recordAutomaticEventObservation(batch.importBatchId, principal, 'blocked', 'return_qr_not_detected', null, now);
+              return { state: 'blocked', detailCode: 'return_qr_not_detected' };
+            }
+          }
+          artifactBytes = extractedEvidence.bytes;
+          artifactMime = extractedEvidence.mimeType;
+        } else {
+          recordAutomaticEventObservation(batch.importBatchId, principal, 'blocked', extractedEvidence.detailCode, null, now);
+          return { state: 'blocked', detailCode: extractedEvidence.detailCode };
+        }
+      } else {
+        recordAutomaticEventObservation(batch.importBatchId, principal, 'blocked', retention.detailCode, null, now);
+        return { state: 'blocked', detailCode: retention.detailCode };
+      }
     }
     try {
       const stored = await artifactStore.store(principal, {
-        bytes,
-        idempotencyKey: `gmail_eml_${sha256(`${credential.source_account_id}:${batch.sourceMessageId}`).slice(0, 40)}`,
+        bytes: artifactBytes,
+        idempotencyKey: extractedEvidence
+          ? `gmail_return_${sha256(`${credential.source_account_id}:${batch.sourceMessageId}:${extractedEvidence.partOrdinal}:${extractedEvidence.sha256}`).slice(0, 40)}`
+          : `gmail_eml_${sha256(`${credential.source_account_id}:${batch.sourceMessageId}`).slice(0, 40)}`,
         sourceAccountId: credential.source_account_id,
         importBatchId: batch.importBatchId,
         sourceMessageId: batch.sourceMessageId,
-        sniffedMimeType: 'message/rfc822',
-        declaredMimeType: 'message/rfc822',
+        sniffedMimeType: artifactMime,
+        declaredMimeType: artifactMime,
         receivedAt: now,
         capturedAt: now,
-        originRef: `gmail-message-${sha256(batch.sourceMessageId).slice(0, 32)}`,
+        originRef: extractedEvidence
+          ? `gmail-return-evidence-${sha256(`${batch.sourceMessageId}:${extractedEvidence.partOrdinal}:${extractedEvidence.sha256}`).slice(0, 32)}`
+          : `gmail-message-${sha256(batch.sourceMessageId).slice(0, 32)}`,
         now,
       });
       let scan = { status: stored.status === 'clean' ? 'clean' : stored.status, detailCode: 'scan_required' };
@@ -863,6 +958,14 @@ export function createGmailOAuthService(db, {
       if (!automaticEventObservationsEnabled(principal, credential.connector_id)) {
         recordAutomaticEventObservation(batch.importBatchId, principal, 'paused', 'owner_automation_consent_changed', null, now);
         return { state: 'paused', detailCode: 'owner_automation_consent_changed' };
+      }
+      if (extractedEvidence?.evidenceKind === 'png' && !automaticReturnQrImagesEnabled(principal, credential.connector_id)) {
+        recordAutomaticEventObservation(batch.importBatchId, principal, 'paused', 'return_qr_image_consent_changed', null, now);
+        return { state: 'paused', detailCode: 'return_qr_image_consent_changed' };
+      }
+      if (extractedEvidence?.evidenceKind === 'jpeg' && !automaticReturnQrJpegsEnabled(principal, credential.connector_id)) {
+        recordAutomaticEventObservation(batch.importBatchId, principal, 'paused', 'return_qr_jpeg_image_consent_changed', null, now);
+        return { state: 'paused', detailCode: 'return_qr_jpeg_image_consent_changed' };
       }
       if (scan.status !== 'clean' || !stored.artifactId) {
         const detailCode = typeof scan.detailCode === 'string' && SAFE_CODE.test(scan.detailCode) ? scan.detailCode : 'local_source_scan_blocked';
@@ -875,6 +978,8 @@ export function createGmailOAuthService(db, {
       const detailCode = typeof error?.code === 'string' && SAFE_CODE.test(error.code) ? error.code : 'automatic_event_capture_failed';
       recordAutomaticEventObservation(batch.importBatchId, principal, 'blocked', detailCode, null, now);
       return { state: 'blocked', detailCode };
+    } finally {
+      extractedEvidence?.bytes?.fill(0);
     }
   }
 
@@ -1079,7 +1184,9 @@ export function createGmailOAuthService(db, {
           (SELECT d.automatic_purchase_reviews FROM gmail_disclosure_consents d
             WHERE d.connector_id = g.connector_id ORDER BY d.accepted_at DESC, d.disclosure_consent_id DESC LIMIT 1) AS automatic_purchase_reviews,
           (SELECT d.automatic_event_observations FROM gmail_disclosure_consents d
-            WHERE d.connector_id = g.connector_id ORDER BY d.accepted_at DESC, d.disclosure_consent_id DESC LIMIT 1) AS automatic_event_observations
+            WHERE d.connector_id = g.connector_id ORDER BY d.accepted_at DESC, d.disclosure_consent_id DESC LIMIT 1) AS automatic_event_observations,
+          (SELECT q.enabled FROM gmail_return_qr_consents q
+            WHERE q.connector_id = g.connector_id ORDER BY q.accepted_at DESC, q.qr_consent_id DESC LIMIT 1) AS automatic_return_qr_images
         FROM gmail_connector_credentials g
         JOIN source_connectors c ON c.connector_id = g.connector_id
         JOIN entity_registry e ON e.entity_ref = c.entity_ref
@@ -1107,18 +1214,30 @@ export function createGmailOAuthService(db, {
           disclosureVersion: row.disclosure_version,
           automaticPurchaseReviews: row.automatic_purchase_reviews === 1,
           automaticEventObservations: row.automatic_event_observations === 1,
+          automaticReturnQrImages: automaticReturnQrImagesEnabled(principal, row.connector_id),
+          automaticReturnQrJpegs: automaticReturnQrJpegsEnabled(principal, row.connector_id),
           amazonAccountMapping: amazonAccountMapping(db, principal, row.source_account_id),
         }));
     },
 
     startConnect(principalInput, { confirmed = false, disclosureVersion, query,
-      automaticPurchaseReviews = false, automaticEventObservations = false, now = new Date().toISOString() } = {}) {
+      automaticPurchaseReviews = false, automaticEventObservations = false, automaticReturnQrImages = false,
+      automaticReturnQrJpegs = false,
+      now = new Date().toISOString() } = {}) {
       requireConfigured();
       const principal = requireAccountHolder(db, principalInput);
       if (confirmed !== true) throw new GmailOAuthError('gmail_owner_confirmation_required', { status: 403 });
       if (disclosureVersion !== GMAIL_DISCLOSURE_VERSION) throw new GmailOAuthError('gmail_disclosure_required', { status: 403 });
       if (typeof automaticPurchaseReviews !== 'boolean') throw new TypeError('automaticPurchaseReviews must be an explicit boolean');
       if (typeof automaticEventObservations !== 'boolean') throw new TypeError('automaticEventObservations must be an explicit boolean');
+      if (typeof automaticReturnQrImages !== 'boolean') throw new TypeError('automaticReturnQrImages must be an explicit boolean');
+      if (typeof automaticReturnQrJpegs !== 'boolean') throw new TypeError('automaticReturnQrJpegs must be an explicit boolean');
+      if (automaticReturnQrImages && !automaticEventObservations) {
+        throw new GmailOAuthError('gmail_return_qr_requires_event_consent', { status: 400 });
+      }
+      if (automaticReturnQrJpegs && !automaticEventObservations) {
+        throw new GmailOAuthError('gmail_return_jpeg_qr_requires_event_consent', { status: 400 });
+      }
       const approvedQuery = boundedQuery(query);
       const at = normalizeNow(now);
       const expiresAt = new Date(Date.parse(at) + STATE_TTL_MS).toISOString();
@@ -1179,6 +1298,16 @@ export function createGmailOAuthService(db, {
           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
           .run(randomUUID(), credential.connector_id, principal.householdId, principal.userId, GMAIL_DISCLOSURE_VERSION,
             automaticPurchaseReviews ? 1 : 0, automaticEventObservations ? 1 : 0, at);
+        db.prepare(`INSERT INTO gmail_return_qr_consents
+          (qr_consent_id, connector_id, household_id, owner_id, disclosure_version, enabled, accepted_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?)`)
+          .run(randomUUID(), credential.connector_id, principal.householdId, principal.userId, GMAIL_RETURN_QR_DISCLOSURE_VERSION,
+            automaticReturnQrImages ? 1 : 0, at);
+        db.prepare(`INSERT INTO gmail_return_jpeg_qr_consents
+          (jpeg_qr_consent_id, connector_id, household_id, owner_id, disclosure_version, enabled, accepted_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?)`)
+          .run(randomUUID(), credential.connector_id, principal.householdId, principal.userId, GMAIL_RETURN_JPEG_QR_DISCLOSURE_VERSION,
+            automaticReturnQrJpegs ? 1 : 0, at);
         return { connectorId: credential.connector_id, sourceAccountId: credential.source_account_id };
       }).immediate();
       return Object.freeze({
@@ -1313,6 +1442,8 @@ export function createGmailOAuthService(db, {
           ORDER BY accepted_at DESC, disclosure_consent_id DESC LIMIT 1`)
           .get(row.connector_id, principal.householdId, principal.userId)?.disclosure_version ?? null,
         automaticEventObservations: automaticEventObservationsEnabled(principal, row.connector_id),
+        automaticReturnQrImages: automaticReturnQrImagesEnabled(principal, row.connector_id),
+        automaticReturnQrJpegs: automaticReturnQrJpegsEnabled(principal, row.connector_id),
         amazonAccountMapping: amazonAccountMapping(db, principal, row.source_account_id),
       };
     },
@@ -1492,6 +1623,8 @@ export function createGmailOAuthService(db, {
               AND r.household_id = gmail_message_imports.household_id AND r.owner_id = gmail_message_imports.owner_id) AS purchaseReviewRef,
             (SELECT a.state FROM gmail_automatic_purchase_reviews a WHERE a.import_batch_id = gmail_message_imports.import_batch_id
               AND a.household_id = gmail_message_imports.household_id AND a.owner_id = gmail_message_imports.owner_id) AS automaticPurchaseReviewState,
+            (SELECT a.automatically_observed_order_count FROM gmail_automatic_purchase_reviews a WHERE a.import_batch_id = gmail_message_imports.import_batch_id
+              AND a.household_id = gmail_message_imports.household_id AND a.owner_id = gmail_message_imports.owner_id) AS automaticallyObservedOrderCount,
             (SELECT a.retry_count FROM gmail_automatic_purchase_reviews a WHERE a.import_batch_id = gmail_message_imports.import_batch_id
               AND a.household_id = gmail_message_imports.household_id AND a.owner_id = gmail_message_imports.owner_id) AS automaticPurchaseReviewRetryCount,
             (SELECT a.next_retry_at FROM gmail_automatic_purchase_reviews a WHERE a.import_batch_id = gmail_message_imports.import_batch_id
@@ -1519,6 +1652,8 @@ export function createGmailOAuthService(db, {
               AND r.household_id = gmail_message_imports.household_id AND r.owner_id = gmail_message_imports.owner_id) AS purchaseReviewRef,
             (SELECT a.state FROM gmail_automatic_purchase_reviews a WHERE a.import_batch_id = gmail_message_imports.import_batch_id
               AND a.household_id = gmail_message_imports.household_id AND a.owner_id = gmail_message_imports.owner_id) AS automaticPurchaseReviewState,
+            (SELECT a.automatically_observed_order_count FROM gmail_automatic_purchase_reviews a WHERE a.import_batch_id = gmail_message_imports.import_batch_id
+              AND a.household_id = gmail_message_imports.household_id AND a.owner_id = gmail_message_imports.owner_id) AS automaticallyObservedOrderCount,
             (SELECT a.retry_count FROM gmail_automatic_purchase_reviews a WHERE a.import_batch_id = gmail_message_imports.import_batch_id
               AND a.household_id = gmail_message_imports.household_id AND a.owner_id = gmail_message_imports.owner_id) AS automaticPurchaseReviewRetryCount,
             (SELECT a.next_retry_at FROM gmail_automatic_purchase_reviews a WHERE a.import_batch_id = gmail_message_imports.import_batch_id

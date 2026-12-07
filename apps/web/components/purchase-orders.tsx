@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-type ReviewSummary = { reviewRef: string; reviewState: string; orderCount: number; itemCount: number; unknownFactCount: number; staleFactCount: number; importBatchId: string; sourceArtifactId: string };
+type ReviewSummary = { reviewRef: string; reviewState: string; orderCount: number; itemCount: number; unknownFactCount: number; staleFactCount: number; automaticallyObservedOrderCount?: number; ownerConfirmationRequiredCount?: number; importBatchId: string; sourceArtifactId: string };
 type Fact<T = unknown> = { value: T | null; status: string; reason?: string | null };
 type DeadlineClaim = { kind: string; version: number; evidenceArtifactRef: string; recordedAt: string; verification: string; detail: { date: string; dateBasis: string; timezone: string | null; sourceLocator: string } };
 type Item = { itemRef: string; version: number; decisionState: string; observation: Record<string, unknown>; deadlineClaims: DeadlineClaim[]; deliveryCandidates?: LifecycleObservation[] };
@@ -45,7 +45,7 @@ function groupLifecycleObservations(observations: LifecycleObservation[]): Lifec
   return groups;
 }
 
-type Order = { orderRef: string; version: number; reviewState: string; observation: Record<string, unknown>; sourceCount?: number; sourceEvidence?: { artifactId: string; matchState: string; capturedAt: string }[]; lifecycleObservations?: LifecycleObservation[]; items: Item[]; itemLoaded: boolean; itemHasMore: boolean; itemCursor: string | null };
+type Order = { orderRef: string; version: number; reviewState: string; automaticSourceKind?: string | null; automaticSourceObservedAt?: string | null; ownerConfirmationRequired?: boolean; observation: Record<string, unknown>; sourceCount?: number; sourceEvidence?: { artifactId: string; matchState: string; capturedAt: string }[]; lifecycleObservations?: LifecycleObservation[]; items: Item[]; itemLoaded: boolean; itemHasMore: boolean; itemCursor: string | null };
 type ReviewDetail = { review: ReviewSummary & { version: number }; orders: Order[]; hasMore: boolean; nextCursor: string | null };
 type Page = { hasMore: boolean; nextCursor: string | null };
 type PaymentCandidate = { ledgerEntryRef: string; accountRef: string; accountLabel: string; memberId: string; memberName: string; cardholderRole: string; cardholderEvidenceRef: string; amountMinor: number; currency: string; date: string | null };
@@ -182,12 +182,21 @@ function paymentMoneyLabel(amountMinor: number, currency: string) {
   return moneyLabel({ value: amountMinor, status: "owner_asserted" }, { value: currency, status: "owner_asserted" });
 }
 
+type ReviewQueue = "all" | "exceptions";
+
 function withCursor(path: string, cursor: string | null) {
   if (!cursor) return path;
   return `${path}${path.includes("?") ? "&" : "?"}cursor=${encodeURIComponent(cursor)}`;
 }
 
+function reviewQueueUrl(cursor: string | null, queue: ReviewQueue) {
+  const query = new URLSearchParams({ queue });
+  if (cursor) query.set("cursor", cursor);
+  return `/api/v1/purchases/reviews?${query.toString()}`;
+}
+
 export function PurchaseOrders() {
+  const [queue, setQueue] = useState<ReviewQueue>("all");
   const [reviews, setReviews] = useState<ReviewSummary[]>([]);
   const [reviewPage, setReviewPage] = useState<Page>({ hasMore: false, nextCursor: null });
   const [details, setDetails] = useState<Record<string, ReviewDetail>>({});
@@ -199,30 +208,40 @@ export function PurchaseOrders() {
   const [decisionReasonDrafts, setDecisionReasonDrafts] = useState<Record<string, string>>({});
   const [paymentWorkspaces, setPaymentWorkspaces] = useState<Record<string, PaymentWorkspace>>({});
   const [paymentDrafts, setPaymentDrafts] = useState<Record<string, PaymentDraft>>({});
+  const listRequestSequence = useRef(0);
 
-  const refresh = useCallback(async (cursor: string | null = null, append = false) => {
+  const refresh = useCallback(async (cursor: string | null = null, append = false, selectedQueue: ReviewQueue = "all") => {
+    const requestSequence = ++listRequestSequence.current;
     if (append) setBusy("reviews");
     try {
-      const response = await fetch(withCursor("/api/v1/purchases/reviews", cursor), { credentials: "same-origin", cache: "no-store" });
+      const response = await fetch(reviewQueueUrl(cursor, selectedQueue), { credentials: "same-origin", cache: "no-store" });
       const body = await response.json();
       if (!response.ok) throw new Error("Could not load purchase reviews.");
+      if (requestSequence !== listRequestSequence.current) return;
       setReviews((current) => append ? [...current, ...(body.reviews ?? [])] : body.reviews ?? []);
       setReviewPage({ hasMore: Boolean(body.hasMore), nextCursor: body.nextCursor ?? null });
       setLoadError(false);
       setMessage((current) => current === "Could not load purchase reviews." ? "" : current);
     } catch (error) {
+      if (requestSequence !== listRequestSequence.current) return;
       setLoadError(true);
       setMessage(error instanceof Error ? error.message : "Could not load purchase reviews.");
     }
-    finally { setLoading(false); if (append) setBusy(""); }
+    finally {
+      if (requestSequence === listRequestSequence.current) setLoading(false);
+      if (append && requestSequence === listRequestSequence.current) setBusy("");
+    }
   }, []);
 
   useEffect(() => {
     let active = true;
     void (async () => {
-      await refresh();
-      const itemRef = new URLSearchParams(window.location.search).get("itemRef");
-      const targetReviewRef = new URLSearchParams(window.location.search).get("reviewRef");
+      const initialQuery = new URLSearchParams(window.location.search);
+      const initialQueue: ReviewQueue = initialQuery.get("queue") === "exceptions" ? "exceptions" : "all";
+      setQueue(initialQueue);
+      await refresh(null, false, initialQueue);
+      const itemRef = initialQueue === "all" ? initialQuery.get("itemRef") : null;
+      const targetReviewRef = initialQueue === "all" ? initialQuery.get("reviewRef") : null;
       if (!itemRef && !targetReviewRef) return;
       setBusy(itemRef ? "target-item" : "target-review");
       try {
@@ -247,7 +266,7 @@ export function PurchaseOrders() {
             ...review,
             orders: review.orders.map((order) => ({ ...order, items: [], itemLoaded: false, itemHasMore: false, itemCursor: null })),
           } }));
-      setMessage("Opened the possible exact-reference match. Order and message facts remain unverified.");
+          setMessage("Opened the private order review. Order and message facts remain unverified.");
         }
       } catch (error) {
         if (active) setMessage(error instanceof Error ? error.message : "Could not open this purchase item.");
@@ -375,29 +394,56 @@ export function PurchaseOrders() {
       }
       options.afterSuccess?.();
       setMessage(options.successMessage ?? "Saved privately. Family OS did not contact the merchant.");
-      await refresh();
+      await refresh(null, false, queue);
       if (options.refreshOrderRef) await loadItems(reviewRef, options.refreshOrderRef);
     } catch (error) { setMessage(error instanceof Error ? error.message : "The owner decision could not be saved."); }
     finally { setBusy(""); }
   }
 
+  async function selectQueue(nextQueue: ReviewQueue) {
+    if (nextQueue === queue) return;
+    setQueue(nextQueue);
+    setReviews([]);
+    setDetails({});
+    setReviewPage({ hasMore: false, nextCursor: null });
+    setLoading(true);
+    setLoadError(false);
+    setMessage("");
+    const url = new URL(window.location.href);
+    url.searchParams.delete("itemRef");
+    url.searchParams.delete("reviewRef");
+    if (nextQueue === "all") url.searchParams.delete("queue");
+    else url.searchParams.set("queue", nextQueue);
+    window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+    await refresh(null, false, nextQueue);
+  }
+
   return <div className="grid inbox-layout">
-    <section className={loadError || (!loading && reviews.length === 0) ? "purchase-orders-empty" : "card section-card"}>
-      {reviews.length > 0 && <>
-        <h2>Review imported orders</h2>
-        <p>Confirm the source, then choose what to do with each item unit.</p>
-        <p className="purchase-review-safety"><strong>Owner action required.</strong> Family OS saves your choices; it does not contact merchants or card issuers.</p>
-      </>}
+    <section className={loadError || (!loading && reviews.length === 0) ? "purchase-orders-empty" : "card section-card"} aria-label="Purchase order reviews">
+      <div className="purchase-review-header">
+        <div className="purchase-review-heading-copy"><p>{queue === "exceptions"
+          ? "Owner confirmation and stale facts only; other unknowns remain in All orders."
+          : "Exact order and item details are saved as unverified. Missing date or price stays unknown; conflicts need review."}</p></div>
+        <div className="purchase-review-queue" role="group" aria-label="Order review queue">
+          <button type="button" aria-pressed={queue === "all"} onClick={() => void selectQueue("all")}>All orders</button>
+          <button type="button" aria-pressed={queue === "exceptions"} onClick={() => void selectQueue("exceptions")}>Needs attention</button>
+        </div>
+      </div>
+      {reviews.length > 0 && <p className="purchase-review-safety"><strong>Your choices stay yours.</strong> Item keep/return choices, card payment links, and merchant steps require you. Family OS does not contact merchants or card issuers.</p>}
       {message && !loadError && <p className="form-message" role="status" aria-live="polite">{message}</p>}
       {loadError ? <div className="purchase-orders-load-error" role="alert">
         <span className="eyebrow">ORDER REVIEWS</span>
         <h2>Couldn’t load orders</h2>
         <p>This request did not change your saved records. Try again to refresh the list.</p>
-        <button className="button" type="button" onClick={() => { setLoadError(false); setLoading(true); setMessage(""); void refresh(); }}>Try again</button>
-      </div> : loading ? <p role="status">Loading private order reviews…</p> : reviews.length === 0 ? <div className="purchase-orders-empty-state" data-testid="purchase-orders-empty">
+        <button className="button" type="button" onClick={() => { setLoadError(false); setLoading(true); setMessage(""); void refresh(null, false, queue); }}>Try again</button>
+      </div> : loading ? <p role="status">Loading private order reviews…</p> : reviews.length === 0 && queue === "exceptions" ? <div className="purchase-orders-empty-state" data-testid="purchase-orders-no-exceptions">
+        <span className="eyebrow">EXCEPTION QUEUE</span>
+        <h2>Nothing needs attention</h2>
+        <p>There are no imported orders awaiting confirmation or carrying stale source facts. Other unknown fields are still available under All orders.</p>
+      </div> : reviews.length === 0 ? <div className="purchase-orders-empty-state" data-testid="purchase-orders-empty">
         <span className="eyebrow">AUTOMATIC INTAKE</span>
         <h2>No imported orders to review</h2>
-        <p>Connect a Gmail or Outlook account to prepare private reviews from supported order, delivery, return, refund and carrier-receipt messages. Email is incomplete; source coverage and return eligibility remain unknown until evidence confirms them.</p>
+        <p>Connect a read-only mailbox to capture supported Amazon order facts automatically. Incomplete orders stay in review. Email alone cannot establish history coverage, a return deadline, eligibility, or a drop-off method.</p>
         <div className="button-row">
           <a className="button button-primary" href="/integrations">Connect an inbox</a>
           <a className="button" href="/inbox#archive-backfill">One-time backfill</a>
@@ -405,7 +451,7 @@ export function PurchaseOrders() {
         <p className="status-line"><span className="status-mark" aria-hidden="true" /><span>Source coverage remains unknown until each authorized source and its search period are reconciled.</span></p>
       </div> :
         <div className="import-list">{reviews.map((review) => <article className="import-card" key={review.reviewRef} data-review-ref={review.reviewRef}>
-          <div className="import-card-header"><div><strong>{review.orderCount} {review.orderCount === 1 ? "order" : "orders"} · {review.itemCount} item {review.itemCount === 1 ? "unit" : "units"}</strong><div className="muted-small">{review.reviewState.replaceAll("_", " ")} · {review.unknownFactCount} unknown facts · {review.staleFactCount} stale facts</div></div><button className="button" type="button" disabled={busy === review.reviewRef} onClick={() => void openReview(review.reviewRef)}>{busy === review.reviewRef ? "Loading…" : details[review.reviewRef] ? "Close review" : "Review items"}</button></div>
+          <div className="import-card-header"><div><strong>{review.orderCount} {review.orderCount === 1 ? "order" : "orders"} · {review.itemCount} item {review.itemCount === 1 ? "unit" : "units"}</strong><div className="muted-small">{review.automaticallyObservedOrderCount ? `${review.automaticallyObservedOrderCount} added automatically · ${review.ownerConfirmationRequiredCount ?? 0} need order review` : `${review.reviewState.replaceAll("_", " ")} · ${review.unknownFactCount} unknown · ${review.staleFactCount} stale`}</div></div><button className="button" type="button" disabled={busy === review.reviewRef} onClick={() => void openReview(review.reviewRef)}>{busy === review.reviewRef ? "Loading…" : details[review.reviewRef] ? "Close orders" : "Open orders"}</button></div>
           {details[review.reviewRef] && <div className="order-list">{details[review.reviewRef].orders.map((order) => {
             const orderId = value<string>(order.observation, "merchantOrderId") ?? value<string>(order.observation, "sourceOrderId");
             const matchedDeliveryItemCount = order.items.filter((item) => (item.deliveryCandidates?.length ?? 0) > 0).length;
@@ -415,8 +461,8 @@ export function PurchaseOrders() {
                 : "no item-level delivery match";
             return <article className="order-card" key={order.orderRef}>
               <div className="order-card-heading">
-                <div className="order-card-title"><h3>Merchant order <FactValue fact={orderId} /></h3><div className="muted-small">{order.reviewState.replaceAll("_", " ")} · <FactValue fact={value<string>(order.observation, "orderDate")} /></div></div>
-                <div className="button-row order-card-actions">{order.reviewState === "pending_review" && <button className="button button-primary" type="button" disabled={busy === review.reviewRef} onClick={() => void postAction(`/api/v1/purchases/orders/${encodeURIComponent(order.orderRef)}/confirm`, { expectedVersion: order.version, clientActionId: crypto.randomUUID() }, review.reviewRef)}>Confirm imported order</button>}
+                <div className="order-card-title"><h3>Merchant order <FactValue fact={orderId} /></h3><div className="muted-small">{order.reviewState === "rejected" ? "Rejected by owner · source facts unverified" : order.automaticSourceObservedAt ? "Automatically added · source facts unverified" : order.reviewState.replaceAll("_", " ")} · <FactValue fact={value<string>(order.observation, "orderDate")} /></div></div>
+                <div className="button-row order-card-actions">{order.reviewState === "pending_review" && order.ownerConfirmationRequired !== false && <button className="button button-primary" type="button" disabled={busy === review.reviewRef} onClick={() => void postAction(`/api/v1/purchases/orders/${encodeURIComponent(order.orderRef)}/confirm`, { expectedVersion: order.version, clientActionId: crypto.randomUUID() }, review.reviewRef)}>Confirm imported order</button>}
                   {!order.itemLoaded && <button className="button" type="button" disabled={busy === order.orderRef} onClick={() => void loadItems(review.reviewRef, order.orderRef)}>{busy === order.orderRef ? "Loading…" : "Load item units"}</button>}</div>
                 {(order.sourceEvidence?.length ?? 0) > 0 && <details className="purchase-source-provenance" data-testid={`purchase-source-provenance-${order.orderRef}`}>
                   <summary>{order.sourceCount ?? order.sourceEvidence?.length} evidence {(order.sourceCount ?? order.sourceEvidence?.length) === 1 ? "source" : "sources"}</summary>
@@ -539,7 +585,7 @@ export function PurchaseOrders() {
                     {ownerDecision && <span>Latest owner decision reason: {typeof ownerDecision.reason === "string" && ownerDecision.reason ? ownerDecision.reason : "unknown (not provided)"}</span>}
                     {item.deadlineClaims.map((claim) => <span key={`${claim.kind}-${claim.version}`}>{claim.kind.replaceAll("_", " ")}: {claim.detail.date} · basis {claim.detail.dateBasis} · {claim.detail.timezone ?? "timezone unknown"} · owner reported, not independently verified · source {claim.evidenceArtifactRef.slice(0, 8)} / {claim.detail.sourceLocator}</span>)}
                   </div>
-              {order.reviewState === "confirmed" && <>
+              {(order.reviewState === "confirmed" || (order.reviewState === "pending_review" && order.automaticSourceObservedAt)) && <>
                     <details className="purchase-decision-note"><summary>Add a private note <span>(optional)</span></summary><label>Decision note<textarea maxLength={500} value={decisionReason} onChange={(event) => setDecisionReasonDrafts((current) => ({ ...current, [item.itemRef]: event.target.value }))} /><span className="muted-small">Saved with this item unit if you choose a new outcome.</span></label></details>
                     <div className="button-row">{(["keep", "return", "exchange"] as const).map((state) => <button key={state} className="button" type="button" disabled={busy === review.reviewRef} onClick={() => void postAction(`/api/v1/purchases/items/${encodeURIComponent(item.itemRef)}/decision`, { expectedVersion: item.version, clientActionId: crypto.randomUUID(), state, ...(decisionReason.trim() ? { reason: decisionReason.trim() } : {}) }, review.reviewRef, { refreshOrderRef: order.orderRef, afterSuccess: () => setDecisionReasonDrafts((current) => ({ ...current, [item.itemRef]: "" })) })}>{state === item.decisionState ? `Set ${state}` : `Mark ${state}`}</button>)}</div>
                   </>}
@@ -563,6 +609,7 @@ export function PurchaseOrders() {
                   </form></details>}
                 </div>;
               })}
+                {order.items.length === 0 && <p className="muted-small" data-testid={`purchase-order-no-items-${order.orderRef}`}>No item lines in this message. Keep/return choices remain unavailable.</p>}
                 {order.itemHasMore && <button className="button" type="button" disabled={busy === order.orderRef} onClick={() => void loadItems(review.reviewRef, order.orderRef, order.itemCursor)}>{busy === order.orderRef ? "Loading…" : "Load more item units"}</button>}
               </div>}
             </article>;
@@ -570,8 +617,8 @@ export function PurchaseOrders() {
             {details[review.reviewRef].hasMore && <button className="button" type="button" disabled={busy === review.reviewRef} onClick={() => void loadMoreOrders(review.reviewRef)}>{busy === review.reviewRef ? "Loading…" : "Load more orders"}</button>}
           </div>}
         </article>)}</div>}
-      {reviewPage.hasMore && !loadError && <button className="button" type="button" disabled={busy === "reviews"} onClick={() => void refresh(reviewPage.nextCursor, true)}>{busy === "reviews" ? "Loading…" : "Load more reviews"}</button>}
-      {reviews.length > 0 && !loadError && <div className="status-line"><span className="status-mark" aria-hidden="true" /><span>Source coverage: <strong>unknown</strong>. Review records cover only explicitly imported and owner-confirmed evidence.</span></div>}
+      {reviewPage.hasMore && !loadError && <button className="button" type="button" disabled={busy === "reviews"} onClick={() => void refresh(reviewPage.nextCursor, true, queue)}>{busy === "reviews" ? "Loading…" : "Load more reviews"}</button>}
+      {reviews.length > 0 && !loadError && <div className="status-line"><span className="status-mark" aria-hidden="true" /><span>Source coverage: <strong>unknown</strong>. Automatic capture records only messages this mailbox search found.</span></div>}
     </section>
   </div>;
 }

@@ -1,0 +1,7 @@
+# Public card catalog snapshot
+
+Family OS includes a filtered and reshaped subset of OpenCard DB credit-product data for the United States from commit `b3f34f81b2a0f11a36a5eab4ce5ce5eaa109ea6a` (`opencard-db@0.4.2`). The original `exports/cards-all.json` SHA-256 is `3bd65d8237c4d3835656c45a5cb480319117a06abb4358e0b46db989966ac73d`. The source data is provided under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Source project: [OpenCard DB](https://github.com/thedavidweng/opencard-db).
+
+Family OS retains the product name, issuer, public annual-fee hint, reward summary, signup-bonus snapshot, benefit descriptions, official product URL, source URLs, and per-product last-verified date. It omits card images, artwork, card-number/BIN hints, APR and other fields not needed for product selection. This is a filtered transformation of community data; no issuer endorsement is implied.
+
+Use this snapshot only to find and prefill a candidate product for owner review. It is not complete coverage, proof that a household holds a product, account-specific pricing or offer terms, benefit eligibility, enrollment status, or authoritative current issuer terms. Product and source records may be incomplete, incorrect, or stale. Follow the official links and verify the actual card, offer, benefit variant, and effective dates before recording confirmed facts. The application never promotes these entries to confirmed Wallet terms by itself.

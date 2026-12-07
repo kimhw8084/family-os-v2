@@ -382,14 +382,32 @@ test('W-PERSIST-005: prohibited financial identifiers, credentials, malformed sh
     assert.throws(() => repo.createWalletRecord(owner, createInput({ data: cyclic })), TypeError);
     assert.throws(() => repo.createWalletRecord(owner, createInput({ data: { memo: 'x'.repeat(1_048_577) } })), RangeError);
     assert.throws(() => repo.createWalletRecord(owner, createInput({ data: { accountId: '1234567890' } })), TypeError);
+    const issuerReference = '1'.repeat(64);
+    const issuerReferenceRecord = repo.createWalletRecord(owner, createInput({
+      recordRef: 'wallet-record-issuer-reference',
+      clientActionId: 'wallet-issuer-ref-001',
+      data: { issuerAccountRef: issuerReference },
+    }));
+    assert.ok(issuerReferenceRecord.recordRef, 'opaque SHA-256 issuer references may contain long digit runs');
+    assert.throws(() => repo.createWalletRecord(owner, createInput({
+      recordRef: 'wallet-record-invalid-issuer-reference',
+      clientActionId: 'wallet-issuer-ref-002',
+      data: { issuerAccountRef: 'provider-account-12345678' },
+    })), TypeError);
+    const issuerObservationRecord = repo.createWalletRecord(owner, createInput({
+      recordRef: 'wallet-record-issuer-observation',
+      clientActionId: 'wallet-issuer-obs-001',
+      data: { sourceEvidenceRef: 'familyos://issuer-observation/11111111-1111-4111-8111-111111111111' },
+    }));
+    assert.ok(issuerObservationRecord.recordRef, 'opaque internal observation URIs are not payment identifiers');
     const allowed = repo.createWalletRecord(owner, createInput({
       recordRef: 'wallet-record-internal-ref',
       clientActionId: 'wallet-internal-001',
       data: { accountId: 'wallet-account-synthetic-002', companionId: 'synthetic-companion-002', lastFour: '4321' },
     }));
     assert.ok(allowed.recordRef);
-    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM wallet_records').get().count, 1);
-    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM entity_registry WHERE module_id = ? AND entity_type = ?').get('wallet', 'wallet_record').count, 1);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM wallet_records').get().count, 3);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM entity_registry WHERE module_id = ? AND entity_type = ?').get('wallet', 'wallet_record').count, 3);
   } finally { close(); }
 });
 

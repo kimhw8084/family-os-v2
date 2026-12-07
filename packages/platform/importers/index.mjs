@@ -16,6 +16,11 @@ export const IMPORT_LIMITS = Object.freeze({
   maxEmailMessageIdentifiers: 50,
   maxFieldCharacters: 512,
 });
+const MAX_RETURN_EVIDENCE_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+const MAX_RETURN_QR_IMAGE_PIXELS = 8_000_000;
+const MAX_RETURN_QR_IMAGE_SIDE = 4096;
+const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+const JPEG_SIGNATURE = Buffer.from([0xff, 0xd8, 0xff]);
 
 const VERSION = "0.1.0";
 const ZERO_DECIMAL = new Set(["BIF", "CLP", "DJF", "GNF", "ISK", "JPY", "KMF", "KRW", "PYG", "RWF", "UGX", "UYI", "VND", "VUV", "XAF", "XOF", "XPF"]);
@@ -392,7 +397,11 @@ function htmlToText(html) {
     .replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">")
     .replace(/&quot;/gi, '"')
-    .replace(/&#0*39;|&apos;/gi, "'");
+    .replace(/&#0*39;|&apos;/gi, "'")
+    // HTML serializers often indent text nodes after a block boundary. Keep
+    // those presentation spaces from looking like RFC 5322 folded headers to
+    // emailBodyLines, which would otherwise collapse every extracted field.
+    .replace(/[ \t]*\n[ \t]*/g, "\n");
 }
 
 function luhnValid(value) {
@@ -441,11 +450,202 @@ export async function inspectEmailArtifactRetention(bytes) {
     : { retainable: true, detailCode: null };
 }
 
+/**
+ * Extract one original, explicitly named Amazon return label/QR attachment for
+ * an authorized mailbox event. The result stays unverified; callers must scan
+ * and encrypt it before exposing it as selectable return evidence.
+ */
+export async function inspectReturnEvidenceAttachment(bytes, candidate) {
+  if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0) throw new ImportError('input_bytes_required');
+  if (bytes.byteLength > IMPORT_LIMITS.maxBytes) throw new ImportError('input_too_large', 413);
+  if (candidate?.kind !== 'amazon_message_event_candidate' || candidate.sourceTrust !== 'unverified' ||
+      candidate.coverageStatus !== 'unknown' || candidate.canonicalEffects?.value !== false ||
+      candidate.eventType?.value !== 'return' || candidate.eventType?.status !== 'unverified' ||
+      candidate.orderReference?.status !== 'unverified' || !/^\d{3}-\d{7}-\d{7}$/.test(candidate.orderReference?.value ?? '')) {
+    return { retainable: false, detailCode: 'return_attachment_requires_exact_unverified_order_event' };
+  }
+
+  let message;
+  try { message = await PostalMime.parse(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength)); }
+  catch { throw new ImportError('eml_parse_failed'); }
+  const attachments = Array.isArray(message.attachments) ? message.attachments : [];
+  const body = [
+    typeof message.subject === 'string' ? message.subject : '',
+    typeof message.text === 'string' ? message.text : '',
+    typeof message.html === 'string' ? htmlToText(message.html) : '',
+    Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('utf8').split(/\r?\n\r?\n/, 1)[0],
+  ].join('\n').slice(0, IMPORT_LIMITS.maxBytes * 2);
+  const sensitiveCode = sensitiveEmailContent(body);
+  if (sensitiveCode) {
+    for (const attachment of attachments) attachment?.content?.fill?.(0);
+    return { retainable: false, detailCode: sensitiveCode };
+  }
+  if (!/\bamazon\.com\b/i.test(body) || !/\breturn\b/i.test(body)) {
+    for (const attachment of attachments) attachment?.content?.fill?.(0);
+    return { retainable: false, detailCode: 'return_attachment_event_text_not_supported' };
+  }
+  if (!body.includes(candidate.orderReference.value)) {
+    for (const attachment of attachments) attachment?.content?.fill?.(0);
+    return { retainable: false, detailCode: 'return_attachment_order_reference_mismatch' };
+  }
+  if (attachments.length !== 1) {
+    for (const attachment of attachments) attachment?.content?.fill?.(0);
+    return { retainable: false, detailCode: attachments.length > 1 ? 'return_attachment_count_ambiguous' : 'return_attachment_missing' };
+  }
+
+  const attachment = attachments[0];
+  const filename = typeof attachment.filename === 'string' ? attachment.filename.replace(/\\/g, '/').split('/').at(-1) : '';
+  if (!/(return|label|qr|code)/i.test(filename)) {
+    attachment.content?.fill?.(0);
+    return { retainable: false, detailCode: 'return_attachment_name_not_supported' };
+  }
+  const content = attachment.content instanceof Uint8Array
+    ? attachment.content
+    : attachment.content instanceof ArrayBuffer ? new Uint8Array(attachment.content) : null;
+  if (!content || content.byteLength < 1 || content.byteLength > MAX_RETURN_EVIDENCE_ATTACHMENT_BYTES) {
+    content?.fill?.(0);
+    return { retainable: false, detailCode: content ? 'return_attachment_size_not_supported' : 'return_attachment_bytes_unavailable' };
+  }
+  const signature = content.subarray(0, 8);
+  const mime = String(attachment.mimeType ?? '').split(';', 1)[0].trim().toLowerCase();
+  const isPdf = Buffer.from(content.subarray(0, 1024)).toString('latin1').includes('%PDF-');
+  const isPng = signature.byteLength === PNG_SIGNATURE.byteLength && Buffer.from(signature).equals(PNG_SIGNATURE);
+  const isJpeg = content.byteLength >= JPEG_SIGNATURE.byteLength && Buffer.from(content.subarray(0, JPEG_SIGNATURE.byteLength)).equals(JPEG_SIGNATURE);
+  const supportedPdf = mime === 'application/pdf' && /\.pdf$/i.test(filename) && isPdf;
+  const supportedPng = mime === 'image/png' && /\.png$/i.test(filename) && isPng;
+  const supportedJpeg = mime === 'image/jpeg' && /\.jpe?g$/i.test(filename) && isJpeg;
+  const supported = supportedPdf || supportedPng || supportedJpeg;
+  if (!supported) {
+    content.fill(0);
+    return { retainable: false, detailCode: 'return_attachment_type_or_signature_mismatch' };
+  }
+
+  const extracted = Buffer.from(content);
+  content.fill(0);
+  return {
+    retainable: true,
+    bytes: extracted,
+    mimeType: mime,
+    evidenceKind: supportedPdf ? 'pdf' : supportedPng ? 'png' : 'jpeg',
+    byteLength: extracted.byteLength,
+    sha256: createHash('sha256').update(extracted).digest('hex'),
+    partOrdinal: 1,
+  };
+}
+
+/**
+ * Decode a bounded PNG return attachment inside the permission-limited parser.
+ * Only QR presence is returned; decoded text is never returned, persisted, or
+ * included in an error. The original remains an owner-private encrypted file.
+ */
+export async function inspectReturnLabelPngContent(bytes) {
+  const image = inputBytes(bytes);
+  if (image.byteLength > MAX_RETURN_EVIDENCE_ATTACHMENT_BYTES) {
+    throw new ImportError('return_qr_image_too_large', 413);
+  }
+  if (image.byteLength < 33 || !image.subarray(0, 8).equals(PNG_SIGNATURE) || image.toString('ascii', 12, 16) !== 'IHDR') {
+    throw new ImportError('return_qr_image_invalid');
+  }
+  const width = image.readUInt32BE(16);
+  const height = image.readUInt32BE(20);
+  const interlaceMethod = image[28];
+  if (!width || !height || width > MAX_RETURN_QR_IMAGE_SIDE || height > MAX_RETURN_QR_IMAGE_SIDE ||
+      width * height > MAX_RETURN_QR_IMAGE_PIXELS || interlaceMethod !== 0) {
+    throw new ImportError('return_qr_image_dimensions_not_supported');
+  }
+
+  let raster = null;
+  let luminance = null;
+  try {
+    const [{ PNG }, zxing] = await Promise.all([import('pngjs'), import('@zxing/library')]);
+    raster = PNG.sync.read(image, { checkCRC: true });
+    if (raster.width !== width || raster.height !== height || raster.data.byteLength !== width * height * 4) {
+      throw new ImportError('return_qr_image_invalid');
+    }
+    luminance = new Uint8ClampedArray(width * height);
+    for (let source = 0, target = 0; source < raster.data.byteLength; source += 4, target += 1) {
+      const alpha = raster.data[source + 3] / 255;
+      const red = raster.data[source] * alpha + 255 * (1 - alpha);
+      const green = raster.data[source + 1] * alpha + 255 * (1 - alpha);
+      const blue = raster.data[source + 2] * alpha + 255 * (1 - alpha);
+      luminance[target] = (red * 299 + green * 587 + blue * 114) / 1000;
+    }
+    const bitmap = new zxing.BinaryBitmap(new zxing.HybridBinarizer(new zxing.RGBLuminanceSource(luminance, width, height)));
+    const decoded = new zxing.QRCodeReader().decode(bitmap);
+    return { qrDetected: decoded.getBarcodeFormat() === zxing.BarcodeFormat.QR_CODE };
+  } catch (error) {
+    if (error instanceof ImportError) throw error;
+    if (error?.name === 'NotFoundException' || error?.name === 'ChecksumException' || error?.name === 'FormatException') {
+      return { qrDetected: false };
+    }
+    throw new ImportError('return_qr_image_screen_failed');
+  } finally {
+    luminance?.fill(0);
+    raster?.data?.fill(0);
+  }
+}
+
+/**
+ * Decode a bounded JPEG return attachment inside the permission-limited parser.
+ * Only QR presence is returned; decoded text is never returned, persisted, or
+ * included in an error. The original remains an owner-private encrypted file.
+ */
+export async function inspectReturnLabelJpegContent(bytes) {
+  const image = inputBytes(bytes);
+  if (image.byteLength > MAX_RETURN_EVIDENCE_ATTACHMENT_BYTES) {
+    throw new ImportError('return_qr_image_too_large', 413);
+  }
+  if (image.byteLength < 4 || !image.subarray(0, JPEG_SIGNATURE.byteLength).equals(JPEG_SIGNATURE)) {
+    throw new ImportError('return_qr_image_invalid');
+  }
+
+  let raster = null;
+  let luminance = null;
+  try {
+    const [jpegModule, zxing] = await Promise.all([import('jpeg-js'), import('@zxing/library')]);
+    const jpeg = jpegModule.default ?? jpegModule;
+    raster = jpeg.decode(image, {
+      useTArray: true,
+      formatAsRGBA: true,
+      tolerantDecoding: false,
+      maxResolutionInMP: 8,
+      maxMemoryUsageInMB: 64,
+    });
+    const { width, height, data } = raster;
+    if (!width || !height || width > MAX_RETURN_QR_IMAGE_SIDE || height > MAX_RETURN_QR_IMAGE_SIDE ||
+        width * height > MAX_RETURN_QR_IMAGE_PIXELS || data.byteLength !== width * height * 4) {
+      throw new ImportError('return_qr_image_dimensions_not_supported');
+    }
+    luminance = new Uint8ClampedArray(width * height);
+    for (let source = 0, target = 0; source < data.byteLength; source += 4, target += 1) {
+      const alpha = data[source + 3] / 255;
+      const red = data[source] * alpha + 255 * (1 - alpha);
+      const green = data[source + 1] * alpha + 255 * (1 - alpha);
+      const blue = data[source + 2] * alpha + 255 * (1 - alpha);
+      luminance[target] = (red * 299 + green * 587 + blue * 114) / 1000;
+    }
+    const bitmap = new zxing.BinaryBitmap(new zxing.HybridBinarizer(new zxing.RGBLuminanceSource(luminance, width, height)));
+    const decoded = new zxing.QRCodeReader().decode(bitmap);
+    return { qrDetected: decoded.getBarcodeFormat() === zxing.BarcodeFormat.QR_CODE };
+  } catch (error) {
+    if (error instanceof ImportError) throw error;
+    if (error?.name === 'NotFoundException' || error?.name === 'ChecksumException' || error?.name === 'FormatException') {
+      return { qrDetected: false };
+    }
+    throw new ImportError('return_qr_image_screen_failed');
+  } finally {
+    luminance?.fill(0);
+    raster?.data?.fill(0);
+  }
+}
+
+const ORDER_CANCELLATION_PATTERN = /\b(?:order\s+cancell?ation|(?:your\s+(?:amazon\.com\s+)?)?order\s+(?:(?:was|has\s+been)\s+)?cancell?ed|cancell?ed\s+(?:your\s+(?:amazon\.com\s+)?)?order)\b/i;
+
 function emailClassification(subject, text, attachments) {
   const combined = `${subject}\n${text}`.toLowerCase();
   if (/\b(refund|refund(ed)?|credit issued)\b/.test(combined)) return "refund";
   if (/\b(return authorization|return label|return approved|return started)\b/.test(combined)) return "return";
-  if (/\b(?:order\s+cancell?ation|cancell?ed\s+(?:your\s+)?order|your\s+order\s+was\s+cancell?ed)\b/.test(combined)) return "order";
+  if (ORDER_CANCELLATION_PATTERN.test(combined)) return "order";
   const subjectSignalsShipment = /\b(shipped|out for delivery|delivered|tracking number)\b/i.test(subject);
   if (!subjectSignalsShipment && /\b(order confirmation|confirmation of your order|thanks for your order|order confirmed)\b/.test(combined)) return "order";
   if (/\b(shipped|out for delivery|delivered|tracking number)\b/.test(combined)) return "shipping";
@@ -473,7 +673,7 @@ function extractEmailFacts(context, subject, body) {
   return { orderIdFact, orderDateFact, totalFact };
 }
 
-const AMAZON_ORDER_ADAPTER_VERSION = "1.2.0";
+const AMAZON_ORDER_ADAPTER_VERSION = "1.2.2";
 const MAX_EMAIL_IDENTIFIER_FIELD_CHARACTERS = 65_536;
 
 function uniqueMatch(text, pattern) {
@@ -761,6 +961,12 @@ function amazonOrderCandidate(context, subject, body, bodyLines) {
   const reference = uniqueMatch(body, /\border\s*(?:number|no\.?|id|#)\s*[:#]?\s*(\d{3}-\d{7}-\d{7})\b/gi);
   const date = uniqueMatch(body, /\b(?:order\s+date|ordered\s+on)\s*[:：]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\b/gi);
   const total = uniqueMatch(body, /\border\s+total\s*[:：]?\s*([A-Z]{3})\s+(-?(?:0|[1-9]\d*|[1-9]\d{0,2}(?:,\d{3})+)(?:\.\d+)?)/gi);
+  const itemRows = parseAmazonItemRows(context, bodyLines);
+  // Explicit negative purchase language distinguishes a quoted support
+  // example from a sparse real confirmation. Keep the latter in review so a
+  // missing reference or total cannot silently hide a genuine order.
+  const noPurchaseClaim = /\b(?:no\s+(?:amazon\s+)?(?:purchase|order)\s+(?:was\s+)?(?:made|placed)|not\s+(?:an?\s+)?(?:amazon\s+)?(?:purchase|order)|does\s+not\s+refer\s+to\s+(?:an?\s+)?(?:purchase|order))\b/i.test(visibleText);
+  if (reference.values.length === 0 && date.values.length === 0 && total.values.length === 0 && itemRows.length === 0 && noPurchaseClaim) return null;
   const unknownField = (field, reason) => fact(context, null,
     { field, template: "amazon-order-confirmation-v1" }, "amazon_email_body_pattern_v1", reason);
   const orderReference = reference.value
@@ -783,7 +989,6 @@ function amazonOrderCandidate(context, subject, body, bodyLines) {
     ? fact(context, amount.value, { field: "order_total", template: "amazon-order-confirmation-v1" }, "amazon_email_body_order_total_label")
     : unknownField("order_total", amount.reason);
   const unknown = (field, reason) => fact(context, null, { field, template: "amazon-order-confirmation-v1" }, "amazon_adapter_v1_unknown", reason);
-  const itemRows = parseAmazonItemRows(context, bodyLines);
   const items = itemRows.length
     ? fact(context, itemRows, { field: "item_rows", template: "amazon-order-confirmation-v1", observedCount: itemRows.length }, "amazon_explicit_item_blocks")
     : unknown("items", "supported_item_rows_not_found");
@@ -805,7 +1010,7 @@ function amazonOrderCandidate(context, subject, body, bodyLines) {
   };
 }
 
-const AMAZON_EVENT_ADAPTER_VERSION = "1.0.0";
+const AMAZON_EVENT_ADAPTER_VERSION = "1.0.2";
 
 /**
  * Extract a deliberately narrow, unverified observation from an authorized
@@ -818,7 +1023,7 @@ function amazonEventCandidate(context, subject, body, bodyLines) {
 
   const signals = [
     ["order_confirmation", /\b(?:order\s+confirmation|confirmation\s+of\s+your\s+order|thanks\s+for\s+your\s+order|order\s+confirmed)\b/i],
-    ["cancellation", /\b(?:order\s+cancell?ation|cancell?ed\s+(?:your\s+)?order|your\s+order\s+was\s+cancell?ed)\b/i],
+    ["cancellation", ORDER_CANCELLATION_PATTERN],
     ["delivery_exception", /\b(?:delivery\s+exception|delivery\s+attempt(?:ed)?|unable\s+to\s+deliver|could\s+not\s+be\s+delivered|recipient\s+unavailable|carrier\s+exception)\b/i],
     ["delivery", /\b(?:delivered\s+on|delivery\s+confirmed|was\s+delivered|has\s+been\s+delivered|package\s+delivered|left\s+(?:at|with)\s+(?:your|the)|handed\s+to\s+(?:resident|customer))\b/i],
     ["shipment", /\b(?:shipped|on\s+its\s+way|on\s+the\s+way|out\s+for\s+delivery|tracking\s+(?:number|#|id))\b/i],
@@ -841,6 +1046,9 @@ function amazonEventCandidate(context, subject, body, bodyLines) {
 
   const referenceMatches = [...visibleText.matchAll(/(\d{3}-\d{7}-\d{7})/g)].map((match) => match[1]);
   const uniqueReferences = [...new Set(referenceMatches)];
+  const noPurchaseClaim = /\b(?:no\s+(?:amazon\s+)?(?:purchase|order)\s+(?:was\s+)?(?:made|placed)|not\s+(?:an?\s+)?(?:amazon\s+)?(?:purchase|order)|does\s+not\s+refer\s+to\s+(?:an?\s+)?(?:purchase|order))\b/i.test(visibleText);
+  if (classifiedTypes.length === 1 && classifiedTypes[0] === "order_confirmation" && uniqueReferences.length === 0 &&
+      !/^\s*item(?:\s+name)?\s*[:：]/im.test(body) && !/\b(?:order\s+date|ordered\s+on|order\s+total)\b/i.test(body) && noPurchaseClaim) return null;
   const reference = uniqueReferences.length === 1
     ? { value: uniqueReferences[0], ambiguous: false }
     : { value: null, ambiguous: uniqueReferences.length > 1 };
@@ -1102,20 +1310,26 @@ export async function parseEml(input, options = {}) {
   return context.envelope;
 }
 
-/** Convert an explicitly authorized Gmail Amazon hint into unverified purchase review rows.
+/** Convert an explicitly authorized mailbox Amazon hint into unverified purchase review rows.
  * The caller supplies an artifact ID only after the exact source message is encrypted and
  * a local malware scan passes. This function never promotes source facts or coverage.
  */
-export function normalizeAmazonGmailCandidate(preview, { sourceId, evidenceId, contentSha256, capturedAt } = {}) {
+export function normalizeAmazonMailboxCandidate(preview, { sourceId, evidenceId, contentSha256, capturedAt, mailboxProvider = 'gmail' } = {}) {
+  const mailbox = mailboxProvider === 'gmail'
+    ? { parserId: 'amazon-gmail-review', sourceTrust: 'owner_authorized_gmail_message_unverified', linePrefix: 'gmail-line' }
+    : mailboxProvider === 'outlook'
+      ? { parserId: 'amazon-outlook-review', sourceTrust: 'owner_authorized_microsoft_graph_message_unverified', linePrefix: 'outlook-line' }
+      : null;
+  if (!mailbox) throw new ImportError('mailbox_provider_unsupported');
   if (!safeIdentifier(sourceId) || !safeIdentifier(evidenceId) || !/^[a-f0-9]{64}$/i.test(contentSha256 ?? '') || !validInstant(capturedAt)) {
     throw new ImportError('source_evidence_required');
   }
   const observations = preview?.observations;
-  if (!Array.isArray(observations) || observations.length !== 1) throw new ImportError('gmail_candidate_unavailable');
+  if (!Array.isArray(observations) || observations.length !== 1) throw new ImportError('mailbox_candidate_unavailable');
   const candidate = observations[0]?.amazonOrderCandidate;
   if (!candidate || candidate.kind !== 'amazon_order_confirmation_candidate' || candidate.state !== 'owner_review_required' ||
-      !['1.1.0', '1.2.0'].includes(candidate.adapterVersion) || !['unverified', 'unknown'].includes(candidate.sourceTrust) ||
-      candidate.coverageStatus !== 'unknown') throw new ImportError('gmail_candidate_unsupported');
+      !['1.1.0', '1.2.0', '1.2.1', '1.2.2'].includes(candidate.adapterVersion) || !['unverified', 'unknown'].includes(candidate.sourceTrust) ||
+      candidate.coverageStatus !== 'unknown') throw new ImportError('mailbox_candidate_unsupported');
 
   const sourceHash = contentSha256.toLowerCase();
   const provenanceFor = (factValue, locatorFallback) => {
@@ -1126,7 +1340,7 @@ export function normalizeAmazonGmailCandidate(preview, { sourceId, evidenceId, c
       capturedAt,
       contentSha256: sourceHash,
       locator: original.locator ?? locatorFallback,
-      extraction: typeof original.extraction === 'string' ? original.extraction : 'gmail_amazon_review_hint',
+      extraction: typeof original.extraction === 'string' ? original.extraction : `${mailboxProvider}_amazon_review_hint`,
     };
   };
   const rebind = (factValue, locatorFallback, missingReason) => {
@@ -1139,20 +1353,21 @@ export function normalizeAmazonGmailCandidate(preview, { sourceId, evidenceId, c
       ...(reason ? { reason } : {}), provenance: provenanceFor(factValue, locatorFallback) };
   };
   const unknown = (reason, locator) => ({ value: null, status: 'unknown', reason,
-    provenance: { sourceId, evidenceId, capturedAt, contentSha256: sourceHash, locator, extraction: 'gmail_amazon_review_unknown' } });
+    provenance: { sourceId, evidenceId, capturedAt, contentSha256: sourceHash, locator, extraction: `${mailboxProvider}_amazon_review_unknown` } });
   const orderId = rebind(candidate.orderReference, { field: 'order_reference' }, 'explicit_order_reference_not_found');
-  if (orderId.value === null) throw new ImportError('gmail_order_reference_required');
+  if (orderId.value !== null && !/^\d{3}-\d{7}-\d{7}$/.test(orderId.value)) throw new ImportError('mailbox_order_reference_invalid');
   const orderDate = rebind(candidate.orderDate, { field: 'order_date' }, 'explicit_order_date_not_found');
   const total = rebind(candidate.orderTotal, { field: 'order_total' }, 'explicit_currency_order_total_not_found');
   const totalValue = total.value && typeof total.value === 'object' ? total.value : null;
-  const itemRows = candidate.items?.value;
-  if (!Array.isArray(itemRows) || itemRows.length < 1 || itemRows.length > 10_000) throw new ImportError('gmail_item_rows_unavailable');
+  const itemRows = candidate.items?.value === null && candidate.items?.status === 'unknown'
+    ? [] : candidate.items?.value;
+  if (!Array.isArray(itemRows) || itemRows.length > 10_000) throw new ImportError('mailbox_item_rows_unavailable');
 
   let unitRecords = 0;
   const items = [];
   for (const [rowIndex, row] of itemRows.entries()) {
     const name = rebind(row?.itemName, { field: 'item_name', itemOrdinal: row?.ordinal }, 'explicit_item_name_missing');
-    if (name.value === null || typeof name.value !== 'string') throw new ImportError('gmail_item_name_required');
+    if (name.value === null || typeof name.value !== 'string') throw new ImportError('mailbox_item_name_required');
     const quantity = rebind(row?.quantity, { field: 'quantity', itemOrdinal: row?.ordinal }, 'explicit_item_quantity_not_found');
     const quantityValue = Number.isSafeInteger(quantity.value) && quantity.value > 0 && quantity.value <= 999 ? quantity.value : null;
     const lineTotal = rebind(row?.lineTotal, { field: 'line_total', itemOrdinal: row?.ordinal }, 'explicit_item_line_total_not_found');
@@ -1168,7 +1383,7 @@ export function normalizeAmazonGmailCandidate(preview, { sourceId, evidenceId, c
         : null;
       const unitLocator = { itemOrdinal: row.ordinal, unitOrdinal: unitIndex + 1 };
       const sourceLineOrdinal = Number.isSafeInteger(row?.ordinal) && row.ordinal > 0 ? row.ordinal : rowIndex + 1;
-      const sourceLineId = `gmail-line:${sourceHash.slice(0, 24)}:${sourceLineOrdinal}`;
+      const sourceLineId = `${mailbox.linePrefix}:${sourceHash.slice(0, 24)}:${sourceLineOrdinal}`;
       const amountMinor = share === null
         ? unknown(quantityValue === null ? 'per_unit_amount_unavailable_quantity_unknown' : 'item_amount_unavailable', { ...unitLocator, field: 'amount_minor' })
         : { value: share, status: 'unverified', provenance: provenanceFor(lineTotal, { ...unitLocator, field: 'line_total' }) };
@@ -1218,13 +1433,13 @@ export function normalizeAmazonGmailCandidate(preview, { sourceId, evidenceId, c
     seller: unknown('supported_order_email_does_not_establish_order_seller', { field: 'seller' }),
     paymentReference: unknown('payment_reference_not_explicitly_supplied_by_supported_order_email', { field: 'payment_reference' }),
     carrierTrackingReference: unknown('carrier_tracking_reference_is_a_separate_lifecycle_fact', { field: 'carrier_tracking_reference' }),
-    retailerAccount: unknown('gmail_source_identity_is_not_verified_as_a_retailer_account', { field: 'retailer_account' }),
-    sourceCoverage: unknown('gmail_message_does_not_prove_complete_order_inventory', { field: 'source_coverage' }),
+    retailerAccount: unknown(`${mailboxProvider}_source_identity_is_not_verified_as_a_retailer_account`, { field: 'retailer_account' }),
+    sourceCoverage: unknown(`${mailboxProvider}_message_does_not_prove_complete_order_inventory`, { field: 'source_coverage' }),
     evidence: { evidenceId, contentSha256: sourceHash, capturedAt, sourceAccountId: sourceId },
   };
   const normalizedObservations = {
-    parserId: 'amazon-gmail-review', parserVersion: candidate.adapterVersion,
-    source: { sourceId, evidenceId, contentSha256: sourceHash, capturedAt, trust: 'owner_authorized_gmail_message_unverified' },
+    parserId: mailbox.parserId, parserVersion: candidate.adapterVersion,
+    source: { sourceId, evidenceId, contentSha256: sourceHash, capturedAt, trust: mailbox.sourceTrust },
     coverage: { status: 'unknown', reason: 'One message does not establish complete mailbox or order item inventory.' },
     classification: 'amazon_order_confirmation_candidate',
     originalPreviewSourceHash: preview.source?.contentSha256 ?? sourceHash,
@@ -1237,6 +1452,14 @@ export function normalizeAmazonGmailCandidate(preview, { sourceId, evidenceId, c
     orders: [{ payload: orderPayload, items }],
     counts: { orders: 1, itemRows: itemRows.length, units: items.length, coverage: 'unknown' },
   };
+}
+
+export function normalizeAmazonGmailCandidate(preview, options = {}) {
+  return normalizeAmazonMailboxCandidate(preview, { ...options, mailboxProvider: 'gmail' });
+}
+
+export function normalizeAmazonMicrosoftGraphCandidate(preview, options = {}) {
+  return normalizeAmazonMailboxCandidate(preview, { ...options, mailboxProvider: 'outlook' });
 }
 
 function parsePdfRows(lines, context, settings) {
@@ -1334,6 +1557,14 @@ export async function parsePdfStatement(input) {
   }
   context.envelope.warnings.push("pdf_text_parser_supports_only_explicit_rows_and_does_not_verify_statement_completeness");
   return finishStatement(context);
+}
+
+/** Screen extractable PDF text for private credentials before any source artifact is retained. */
+export async function inspectReturnLabelPdfContent(bytes) {
+  const pdfBytes = inputBytes(bytes);
+  const lines = await extractPdfLines({ bytes: pdfBytes });
+  const text = lines.join('\n');
+  return { readableText: text.trim().length > 0, containsSensitiveContent: Boolean(sensitiveEmailContent(text)) };
 }
 
 function classifyFormat(bytes, selectedFormat) {

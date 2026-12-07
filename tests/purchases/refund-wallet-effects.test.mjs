@@ -516,6 +516,44 @@ test('CX-LEDGER / CX026 / CX027 — one bank refund nets only after owner review
   } finally { closeFixture(f); }
 });
 
+test('PR-A1: a clean mailbox message can be a merchant notice but never proof of a posted refund', async () => {
+  const f = await buildFixture();
+  try {
+    const mailboxEvidence = addCleanArtifact(f.db, f.owner, {
+      hash: 'e'.repeat(64), mimeType: 'message/rfc822', parserId: 'synthetic.amazon_refund_notice',
+    });
+    const before = await f.purchases.refundWorkspace(f.owner);
+    const notice = await f.purchases.reportRefundObservation(f.owner, {
+      expectationRef: f.expectation.expectationRef,
+      clientActionId: 'synthetic-mailbox-refund-notice-01',
+      kind: 'merchant_issued', amountMinor: 1500, currency: 'USD', occurredOn: '2026-11-28',
+      merchantReturnId: 'SYN-RMA-REFUND-001', sourceEvidenceRef: mailboxEvidence.artifactId, now: NOW,
+    });
+    const replay = await f.purchases.reportRefundObservation(f.owner, {
+      expectationRef: f.expectation.expectationRef,
+      clientActionId: 'synthetic-mailbox-refund-notice-01',
+      kind: 'merchant_issued', amountMinor: 1500, currency: 'USD', occurredOn: '2026-11-28',
+      merchantReturnId: 'SYN-RMA-REFUND-001', sourceEvidenceRef: mailboxEvidence.artifactId, now: NOW,
+    });
+    assert.equal(notice.duplicate, false);
+    assert.equal(replay.duplicate, true, 'replaying the captured notice uses the original idempotent event');
+    const after = await f.purchases.refundWorkspace(f.owner);
+    assert.equal(after.observations.filter((row) => row.kind === 'merchant_issued').length,
+      before.observations.filter((row) => row.kind === 'merchant_issued').length + 1);
+    assert.equal(after.reconciliation.expectations[0].postedNetMinor, before.reconciliation.expectations[0].postedNetMinor,
+      'mailbox notices do not increase bank-posted refund totals');
+    assert.equal(f.db.prepare('SELECT source_evidence_ref FROM purchase_refund_observations WHERE observation_ref = ?')
+      .get(notice.observationRef).source_evidence_ref, mailboxEvidence.artifactId,
+    'the accepted .eml evidence remains linked to the private owner-scoped notice');
+    await assert.rejects(f.purchases.reportRefundObservation(f.owner, {
+      expectationRef: f.expectation.expectationRef,
+      clientActionId: 'synthetic-mailbox-refund-as-bank-01',
+      kind: 'financial_posted', amountMinor: 1500, currency: 'USD', occurredOn: '2026-11-28',
+      merchantReturnId: 'SYN-RMA-REFUND-001', sourceEvidenceRef: mailboxEvidence.artifactId, now: NOW,
+    }), /evidence|artifact|unsupported|clean/i, '.eml cannot prove money reached an account');
+  } finally { closeFixture(f); }
+});
+
 test('CX005 / CX026 — an allocation correction supersedes its prior wallet effect and bonus progress follows only the current amount', async () => {
   const f = await buildFixture();
   try {

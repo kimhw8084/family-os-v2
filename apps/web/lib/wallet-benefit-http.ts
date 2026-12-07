@@ -1,12 +1,21 @@
 import { resolveSessionPrincipal } from "@platform/auth/session.mjs";
 import { ConflictError, NotFoundError, UnauthorizedError } from "@platform/authz/index.mjs";
+import { catalogBenefitDraftCommands } from "@wallet/src/catalog-benefit-drafts.ts";
+import { getCardCatalogMetadata } from "@wallet/card-catalog.mjs";
 import { calculateBenefitBalance, validateBenefitDefinition, validateBenefitUse, type WalletBenefitRecord, type WalletBenefitUseRecord } from "@wallet/src/benefit-workflow.ts";
+import {
+  issuerBenefitCreditCandidates, issuerBenefitCreditMatches, issuerBenefitCreditObservationId, issuerBenefitUseRecordRef,
+  issuerBenefitPurchaseCandidates, issuerBenefitPurchaseMatches, issuerBenefitPurchaseUseRecordRef,
+  issuerCreditPatternMatches, issuerPurchasePatternMatches, recurringIssuerCreditPatterns, recurringIssuerPurchasePatterns,
+  type IssuerBenefitObservation,
+} from "@wallet/src/issuer-benefit-candidates.ts";
 import { getRouteSession } from "./auth-http";
+import { listIssuerObservationHistory } from "./issuer-observation-history.mjs";
 import type { getRuntime } from "./runtime.mjs";
 
 type Runtime = Awaited<ReturnType<typeof getRuntime>>;
 type Principal = { householdId: string; userId: string; sessionEpoch?: number };
-type Stored = { recordRef: string; recordType: string; status: string; data: Record<string, unknown> };
+type Stored = { recordRef: string; recordType: string; status: string; version?: number; data: Record<string, unknown> };
 const MAX_BODY_BYTES = 64 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ARTIFACT_REF = UUID;
@@ -43,7 +52,7 @@ function errorResponse(error: unknown) {
   if (error instanceof ConflictError || (typed?.status === 409 && typed.code === "version_conflict")) return response(409, { error: "version_conflict" });
   if (error instanceof TypeError || error instanceof RangeError) {
     const code = typeof typed?.message === "string" && /^[a-z_]+$/.test(typed.message) ? typed.message : "invalid_benefit_record";
-    if (code === "source_evidence_unavailable") return response(422, { error: code });
+    if (["source_evidence_unavailable", "issuer_credit_match_unavailable", "issuer_purchase_match_unavailable"].includes(code)) return response(422, { error: code });
     return response(400, { error: code });
   }
   return response(422, { error: "benefit_record_rejected" });
@@ -91,12 +100,89 @@ function assertStoredUse(value: Stored): WalletBenefitUseRecord {
   return value.data as unknown as WalletBenefitUseRecord;
 }
 
+function amountMinorFromInput(value: unknown): number | null {
+  if (typeof value !== "string" || !/^(?:0|[1-9]\d{0,10})(?:\.\d{1,2})?$/.test(value.trim())) return null;
+  const [whole, fraction = ""] = value.trim().split(".");
+  const minor = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
+  return minor <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(minor) : null;
+}
+
+function matchesIssuerUseReplay(
+  existing: WalletBenefitUseRecord,
+  recordRef: string,
+  data: Record<string, unknown>,
+  expectedRecordRef: string,
+): boolean {
+  const amountMinor = amountMinorFromInput(data.amount);
+  return recordRef === expectedRecordRef && recordRef === existing.id && amountMinor !== null &&
+    Number.isSafeInteger(existing.amountMinor) && amountMinor === Math.abs(existing.amountMinor) &&
+    data.benefitRef === existing.benefitId && data.date === existing.date && data.posting === existing.posting &&
+    data.sourceEvidenceRef === existing.sourceEvidenceRef && data.sourceLabel === existing.sourceLabel &&
+    data.sourceAsOf === existing.provenance?.asOf && data.ownerConfirmedUse === true &&
+    data.ownerConfirmedSubjectEligibility !== true && (data.subjectMemberId === null || data.subjectMemberId === "" || data.subjectMemberId === undefined) &&
+    (data.subjectEligibilityState === "not_applicable" || data.subjectEligibilityState === undefined) &&
+    (data.reversalOf === null || data.reversalOf === "" || data.reversalOf === undefined);
+}
+
 function pageRequest(url: URL) {
   const rawLimit = url.searchParams.get("limit");
   const limit = rawLimit === null ? 100 : /^\d{1,3}$/.test(rawLimit) ? Number(rawLimit) : NaN;
   const cursor = url.searchParams.get("cursor");
   if (!Number.isInteger(limit) || limit < 1 || limit > 200 || (cursor !== null && cursor.length > 1024)) throw new TypeError("page_request_invalid");
   return { limit, cursor };
+}
+
+function validateOwnerBenefitInput(runtime: Runtime, principal: Principal, recordRef: string, recordData: Record<string, unknown>) {
+  if (typeof recordData.accountRef !== "string" || !UUID.test(recordData.accountRef)) throw new TypeError("account_reference_invalid");
+  const accountRow = runtime.db.prepare(`SELECT record_type AS recordType FROM wallet_records
+    WHERE household_id = ? AND owner_id = ? AND record_ref = ?`).get(principal.householdId, principal.userId, recordData.accountRef) as { recordType: string } | undefined;
+  if (!accountRow || accountRow.recordType !== "card_account") throw new NotFoundError();
+  const account = runtime.walletRepository.readWalletRecord(principal, recordData.accountRef);
+  if (account.recordType !== "card_account") throw new NotFoundError();
+  const sourceEvidenceRef = typeof recordData.sourceEvidenceRef === "string" ? recordData.sourceEvidenceRef : null;
+  const evidenceAvailable = sourceEvidenceRef ? privateCleanArtifactExists(runtime, principal, sourceEvidenceRef) : false;
+  if (sourceEvidenceRef && !evidenceAvailable) throw new TypeError("source_evidence_unavailable");
+  let issuerEvidenceAvailable = false;
+  let issuerPurchaseEvidenceAvailable = false;
+  if (recordData.issuerCreditMatch !== undefined && recordData.issuerCreditMatch !== null) {
+    if (!recordData.issuerCreditMatch || typeof recordData.issuerCreditMatch !== "object" || Array.isArray(recordData.issuerCreditMatch) ||
+        !runtime.plaidTransactionsService) throw new TypeError("issuer_credit_match_unavailable");
+    const match = recordData.issuerCreditMatch as Record<string, unknown>;
+    const observationRef = issuerBenefitCreditObservationId(match.sourceEvidenceRef);
+    if (!observationRef) throw new TypeError("issuer_credit_match_unavailable");
+    try {
+      const history = listIssuerObservationHistory(runtime.plaidTransactionsService, principal);
+      const pattern = recurringIssuerCreditPatterns(history.observations as IssuerBenefitObservation[])
+        .find((candidate) => issuerCreditPatternMatches(candidate, match as NonNullable<WalletBenefitRecord["issuerCreditMatch"]>));
+      const cardData = account.data as Record<string, unknown>;
+      if (!pattern || pattern.issuerAccountRef !== cardData.issuerAccountRef) throw new TypeError("issuer_credit_match_unavailable");
+      issuerEvidenceAvailable = true;
+    } catch (error) {
+      if (error instanceof TypeError) throw error;
+      throw new TypeError("issuer_credit_match_unavailable");
+    }
+  }
+  if (recordData.issuerPurchaseMatch !== undefined && recordData.issuerPurchaseMatch !== null) {
+    if (!recordData.issuerPurchaseMatch || typeof recordData.issuerPurchaseMatch !== "object" || Array.isArray(recordData.issuerPurchaseMatch) ||
+        !runtime.plaidTransactionsService) throw new TypeError("issuer_purchase_match_unavailable");
+    const match = recordData.issuerPurchaseMatch as Record<string, unknown>;
+    const observationRef = issuerBenefitCreditObservationId(match.sourceEvidenceRef);
+    if (!observationRef) throw new TypeError("issuer_purchase_match_unavailable");
+    try {
+      const history = listIssuerObservationHistory(runtime.plaidTransactionsService, principal);
+      const pattern = recurringIssuerPurchasePatterns(history.observations as IssuerBenefitObservation[])
+        .find((candidate) => issuerPurchasePatternMatches(candidate, match as NonNullable<WalletBenefitRecord["issuerPurchaseMatch"]>));
+      const cardData = account.data as Record<string, unknown>;
+      if (!pattern || pattern.issuerAccountRef !== cardData.issuerAccountRef) throw new TypeError("issuer_purchase_match_unavailable");
+      issuerPurchaseEvidenceAvailable = true;
+    } catch (error) {
+      if (error instanceof TypeError) throw error;
+      throw new TypeError("issuer_purchase_match_unavailable");
+    }
+  }
+  return validateBenefitDefinition(recordRef, recordData, {
+    now: new Date().toISOString(), evidenceAvailable, issuerEvidenceAvailable, issuerPurchaseEvidenceAvailable,
+  });
 }
 
 function memberRows(runtime: Runtime, principal: Principal) {
@@ -115,18 +201,89 @@ export async function listBenefitWorkspace(runtime: Runtime, request: Request) {
     const members = memberRows(runtime, principal);
     if (memberId && !members.some((member) => member.userId === memberId)) return response(404, { error: "not_found" });
     const benefitsPage = runtime.walletRepository.listWalletRecordsPage(principal, { recordType: "benefit", ...page });
+    const cards = stored<Stored>(runtime, principal, "card_account").filter((item) => item.status === "active");
     const allUses = stored<Stored>(runtime, principal, "benefit_use")
       .filter((candidate) => candidate.status === "active")
       .map(assertStoredUse);
-    const benefits = benefitsPage.records
+    let issuerObservations: IssuerBenefitObservation[] = [];
+    let issuerCoverage: { state: "not_connected" | "no_authorized_observations" | "stored_history_scanned" | "stored_history_truncated" | "unavailable"; checkedCount: number; authorizedCount: number; moreAvailable: boolean } = {
+      state: "not_connected", checkedCount: 0, authorizedCount: 0, moreAvailable: false,
+    };
+    try {
+      if (runtime.plaidTransactionsService) {
+        const history = listIssuerObservationHistory(runtime.plaidTransactionsService, principal);
+        issuerObservations = history.observations as IssuerBenefitObservation[];
+        const authorizedCount = issuerObservations.filter((item) => item.sourceAuthorized === true).length;
+        issuerCoverage = {
+          state: authorizedCount === 0 ? "no_authorized_observations" : history.truncated ? "stored_history_truncated" : "stored_history_scanned",
+          checkedCount: history.scannedCount, authorizedCount, moreAvailable: history.truncated,
+        };
+      }
+    } catch {
+      issuerCoverage = { state: "unavailable", checkedCount: 0, authorizedCount: 0, moreAvailable: false };
+    }
+    const recurringCredits = recurringIssuerCreditPatterns(issuerObservations);
+    const recurringPurchases = recurringIssuerPurchasePatterns(issuerObservations);
+    const benefits: Array<{ rule: WalletBenefitRecord; version: number; balance: ReturnType<typeof calculateBenefitBalance>; usageCount: number }> = benefitsPage.records
       .filter((item: Stored) => item.status === "active")
       .map((item: Stored) => {
         const rule = assertStoredRule(item);
         const uses = allUses.filter((use) => use.benefitId === rule.id);
         const balance = calculateBenefitBalance(rule, uses, new Date().toISOString(), memberId);
-        return { rule, balance, usageCount: uses.length };
+        return { rule, version: item.version, balance, usageCount: uses.length };
       });
-    return response(200, { benefits, members, selectedMemberId: memberId, nextCursor: benefitsPage.nextCursor, sourceCoverage: "unknown" });
+    const allBenefitRules = stored<Stored>(runtime, principal, "benefit")
+      .filter((item) => item.status === "active")
+      .map(assertStoredRule);
+    const seenEvidenceRefs = new Set(allUses.map((use) => use.sourceEvidenceRef)
+      .filter((value): value is string => typeof value === "string"));
+    const proposed = allBenefitRules.flatMap((rule) => {
+      const card = cards.find((item) => item.recordRef === rule.accountId) ?? null;
+      return issuerBenefitCreditCandidates({ rule, card, observations: issuerObservations, seenEvidenceRefs });
+    });
+    const byObservation = new Map<string, typeof proposed>();
+    for (const candidate of proposed) {
+      const entries = byObservation.get(candidate.observationRef) ?? [];
+      entries.push(candidate);
+      byObservation.set(candidate.observationRef, entries);
+    }
+    const issuerUseCandidates = [...byObservation.values()].filter((entries) => entries.length === 1).map((entries) => ({
+      ...entries[0], recordRef: issuerBenefitUseRecordRef(entries[0].benefitRef, entries[0].observationRef),
+    }));
+    const issuerUseExceptions = [...byObservation.values()].filter((entries) => entries.length > 1).map((entries) => ({
+      observationRef: entries[0].observationRef,
+      descriptor: entries[0].descriptor,
+      date: entries[0].date,
+      amountMinor: entries[0].amountMinor,
+      benefitLabels: entries.map((entry) => entry.benefitLabel),
+      reason: "This exact credit description matches more than one benefit; no use was attributed.",
+    }));
+    const proposedPurchases = allBenefitRules.flatMap((rule) => {
+      const card = cards.find((item) => item.recordRef === rule.accountId) ?? null;
+      return issuerBenefitPurchaseCandidates({ rule, card, observations: issuerObservations, seenEvidenceRefs });
+    });
+    const purchaseByObservation = new Map<string, typeof proposedPurchases>();
+    for (const candidate of proposedPurchases) {
+      const entries = purchaseByObservation.get(candidate.observationRef) ?? [];
+      entries.push(candidate);
+      purchaseByObservation.set(candidate.observationRef, entries);
+    }
+    const issuerPurchaseCandidates = [...purchaseByObservation.values()].filter((entries) => entries.length === 1).map((entries) => ({
+      ...entries[0], recordRef: issuerBenefitPurchaseUseRecordRef(entries[0].benefitRef, entries[0].observationRef),
+    }));
+    const issuerPurchaseExceptions = [...purchaseByObservation.values()].filter((entries) => entries.length > 1).map((entries) => ({
+      observationRef: entries[0].observationRef,
+      descriptor: entries[0].descriptor,
+      date: entries[0].date,
+      amountMinor: entries[0].amountMinor,
+      benefitLabels: entries.map((entry) => entry.benefitLabel),
+      reason: "This exact purchase description matches more than one benefit; no use was attributed.",
+    }));
+    return response(200, {
+      benefits, members, selectedMemberId: memberId, nextCursor: benefitsPage.nextCursor, sourceCoverage: "unknown",
+      issuerCoverage, recurringCredits, recurringPurchases, issuerUseCandidates, issuerUseExceptions,
+      issuerPurchaseCandidates, issuerPurchaseExceptions,
+    });
   } catch (error) { return errorResponse(error); }
 }
 
@@ -153,21 +310,94 @@ export async function createBenefitRecord(runtime: Runtime, request: Request) {
     }
     if (!input.data || typeof input.data !== "object" || Array.isArray(input.data)) return response(400, { error: "invalid_request" });
     const recordData = input.data as Record<string, unknown>;
-    if (typeof recordData.accountRef !== "string" || !UUID.test(recordData.accountRef)) return response(400, { error: "account_reference_invalid" });
-    const accountRow = runtime.db.prepare(`SELECT record_type AS recordType FROM wallet_records
-      WHERE household_id = ? AND owner_id = ? AND record_ref = ?`).get(principal.householdId, principal.userId, recordData.accountRef) as { recordType: string } | undefined;
-    if (!accountRow || accountRow.recordType !== "card_account") return response(404, { error: "not_found" });
-    const account = runtime.walletRepository.readWalletRecord(principal, recordData.accountRef);
-    if (account.recordType !== "card_account") return response(404, { error: "not_found" });
-    const sourceEvidenceRef = typeof recordData.sourceEvidenceRef === "string" ? recordData.sourceEvidenceRef : null;
-    const evidenceAvailable = sourceEvidenceRef ? privateCleanArtifactExists(runtime, principal, sourceEvidenceRef) : false;
-    if (sourceEvidenceRef && !evidenceAvailable) return response(422, { error: "source_evidence_unavailable" });
-    const data = validateBenefitDefinition(input.recordRef, recordData, { now: new Date().toISOString(), evidenceAvailable });
+    const data = validateOwnerBenefitInput(runtime, principal, input.recordRef, recordData);
     const result = runtime.walletRepository.createWalletRecord(principal, {
       recordRef: input.recordRef, recordType: "benefit", schemaVersion: 1, status: "active",
       data: data as unknown as Record<string, unknown>, clientActionId: input.clientActionId, now: new Date().toISOString(),
     });
     return response(201, { result });
+  } catch (error) { return errorResponse(error); }
+}
+
+export async function updateCatalogBenefitDraft(runtime: Runtime, request: Request, recordRef: string) {
+  const rejection = assertWriteRequest(runtime, request);
+  if (rejection) return rejection;
+  if (!UUID.test(recordRef)) return response(400, { error: "invalid_request" });
+  try {
+    const session = await getRouteSession(runtime, request);
+    const principal = resolveSessionPrincipal(runtime.db, session);
+    const input = await bodyWithinLimit(request);
+    if (!input || Object.keys(input).some((key) => !["expectedVersion", "clientActionId", "data"].includes(key)) ||
+        !Number.isInteger(input.expectedVersion) || typeof input.clientActionId !== "string" || !UUID.test(input.clientActionId) ||
+        !input.data || typeof input.data !== "object" || Array.isArray(input.data)) return response(400, { error: "invalid_request" });
+    const current = runtime.walletRepository.readWalletRecord(principal, recordRef) as Stored;
+    if (current.recordType !== "benefit" || current.status !== "active" || !current.data.catalogHint || current.data.ownerConfirmedTerms === true) {
+      return response(404, { error: "not_found" });
+    }
+    const recordData = input.data as Record<string, unknown>;
+    if (recordData.accountRef !== current.data.accountId) return response(409, { error: "benefit_account_immutable" });
+    const data = validateOwnerBenefitInput(runtime, principal, recordRef, recordData);
+    const result = runtime.walletRepository.updateWalletRecord(principal, recordRef, {
+      expectedVersion: input.expectedVersion as number,
+      clientActionId: input.clientActionId,
+      data: { ...data, catalogHint: current.data.catalogHint },
+      status: "active",
+      now: new Date().toISOString(),
+    });
+    return response(200, { result });
+  } catch (error) { return errorResponse(error); }
+}
+
+export async function createCatalogBenefitDrafts(runtime: Runtime, request: Request) {
+  const rejection = assertWriteRequest(runtime, request);
+  if (rejection) return rejection;
+  try {
+    const session = await getRouteSession(runtime, request);
+    const principal = resolveSessionPrincipal(runtime.db, session);
+    const input = await bodyWithinLimit(request);
+    if (!input || Object.keys(input).some((key) => key !== "accountRef") || typeof input.accountRef !== "string" || !UUID.test(input.accountRef)) {
+      return response(400, { error: "invalid_request" });
+    }
+    const card = runtime.walletRepository.readWalletRecord(principal, input.accountRef);
+    if (card.recordType !== "card_account" || card.status !== "active") return response(404, { error: "not_found" });
+    const catalogVersion = getCardCatalogMetadata().version;
+    if (card.data.catalogSnapshotVersion !== catalogVersion || typeof card.data.catalogProductId !== "string") {
+      return response(409, { error: "current_catalog_product_required" });
+    }
+    const existing = stored<Stored>(runtime, principal, "benefit").map((item) => {
+      const raw = item.data.catalogHint;
+      const hint = raw && typeof raw === "object" ? raw as Record<string, unknown> : null;
+      return {
+        accountId: String(item.data.accountId ?? ""),
+        catalogHint: hint?.version === "opencard-db@0.4.2" && typeof hint.productId === "string" && typeof hint.benefitId === "string"
+          ? { version: "opencard-db@0.4.2" as const, productId: hint.productId, benefitId: hint.benefitId }
+          : null,
+      };
+    });
+    const result = catalogBenefitDraftCommands({
+      accountRef: input.accountRef,
+      productId: card.data.catalogProductId,
+      existing,
+    });
+    for (const draft of result.drafts) {
+      runtime.walletRepository.createWalletRecord(principal, {
+        recordRef: draft.recordRef,
+        recordType: "benefit",
+        schemaVersion: 1,
+        status: "active",
+        data: draft.data as unknown as Record<string, unknown>,
+        clientActionId: draft.clientActionId,
+        now: new Date().toISOString(),
+      });
+    }
+    return response(result.drafts.length > 0 ? 201 : 200, {
+      createdCount: result.drafts.length,
+      alreadyPreparedCount: result.alreadyPreparedCount,
+      unsupportedCount: result.unsupportedCount,
+      totalProductBenefits: result.drafts.length + result.alreadyPreparedCount + result.unsupportedCount,
+      applicability: "unknown",
+      terms: "unknown",
+    });
   } catch (error) { return errorResponse(error); }
 }
 
@@ -195,15 +425,89 @@ export async function createBenefitUsage(runtime: Runtime, request: Request) {
       const activeMember = memberRows(runtime, principal).some((member) => member.userId === recordData.subjectMemberId);
       if (!activeMember) return response(404, { error: "not_found" });
     }
-    const sourceEvidenceRef = typeof recordData.sourceEvidenceRef === "string" ? recordData.sourceEvidenceRef : null;
-    const evidenceAvailable = sourceEvidenceRef ? privateCleanArtifactExists(runtime, principal, sourceEvidenceRef) : false;
-    if (sourceEvidenceRef && !evidenceAvailable) return response(422, { error: "source_evidence_unavailable" });
     const existingUses = stored<Stored>(runtime, principal, "benefit_use")
       .filter((use) => use.status === "active")
       .map(assertStoredUse);
+    const sourceEvidenceRef = typeof recordData.sourceEvidenceRef === "string" ? recordData.sourceEvidenceRef : null;
+    const issuerObservationRef = issuerBenefitCreditObservationId(sourceEvidenceRef);
+    let issuerObservation: IssuerBenefitObservation | null = null;
+    let issuerCard: Stored | null = null;
+    let issuerEvidenceAvailable = false;
+    let issuerUseKind: "credit" | "purchase" | null = null;
+    if (issuerObservationRef) {
+      if (!runtime.plaidTransactionsService) return response(422, { error: "issuer_observation_unavailable" });
+      try {
+        issuerObservation = runtime.plaidTransactionsService.listTransactions(principal, {
+          limit: 1, observationRef: issuerObservationRef,
+        }).items[0] as IssuerBenefitObservation | undefined ?? null;
+      } catch { return response(422, { error: "issuer_observation_unavailable" }); }
+      const cardRecord = runtime.walletRepository.readWalletRecord(principal, rule.accountId) as Stored | null;
+      issuerCard = cardRecord && cardRecord.recordType === "card_account" && cardRecord.status === "active" ? cardRecord : null;
+      if (!issuerObservation || !issuerCard) return response(422, { error: "issuer_observation_unavailable" });
+      const alreadyUsed = existingUses.find((use) => use.sourceEvidenceRef === sourceEvidenceRef);
+      if (alreadyUsed) {
+        const expectedRecordRef = (issuerObservation.amountMinor ?? 0) < 0
+          ? issuerBenefitUseRecordRef(rule.id, issuerObservationRef)
+          : issuerBenefitPurchaseUseRecordRef(rule.id, issuerObservationRef);
+        if (matchesIssuerUseReplay(alreadyUsed, input.recordRef, recordData, expectedRecordRef)) {
+          return response(200, { duplicate: true, result: { recordRef: alreadyUsed.id } });
+        }
+        return response(409, { error: "issuer_transaction_replay_conflict" });
+      }
+      const allCards = stored<Stored>(runtime, principal, "card_account").filter((item) => item.status === "active");
+      const allBenefitRules = stored<Stored>(runtime, principal, "benefit")
+        .filter((item) => item.status === "active")
+        .map(assertStoredRule);
+      if ((issuerObservation.amountMinor ?? 0) < 0) {
+        if (!issuerBenefitCreditCandidates({ rule, card: issuerCard, observations: [issuerObservation] }).length) {
+          return response(422, { error: "issuer_credit_observation_does_not_match" });
+        }
+        const matches = allBenefitRules.flatMap((candidateRule) => {
+          const candidateCard = allCards.find((candidate) => candidate.recordRef === candidateRule.accountId) ?? null;
+          const seenEvidenceRefs = new Set(existingUses.filter((use) => use.benefitId === candidateRule.id)
+            .map((use) => use.sourceEvidenceRef).filter((value): value is string => typeof value === "string"));
+          return issuerBenefitCreditCandidates({ rule: candidateRule, card: candidateCard, observations: [issuerObservation!], seenEvidenceRefs });
+        });
+        if (matches.length !== 1 || matches[0].benefitRef !== rule.id) return response(422, { error: "issuer_credit_match_ambiguous" });
+        if (recordData.ownerConfirmedUse !== true || input.recordRef !== issuerBenefitUseRecordRef(rule.id, issuerObservationRef)) {
+          return response(422, { error: "issuer_credit_confirmation_required" });
+        }
+        issuerUseKind = "credit";
+      } else if ((issuerObservation.amountMinor ?? 0) > 0) {
+        if (!issuerBenefitPurchaseCandidates({ rule, card: issuerCard, observations: [issuerObservation] }).length) {
+          return response(422, { error: "issuer_purchase_observation_does_not_match" });
+        }
+        const matches = allBenefitRules.flatMap((candidateRule) => {
+          const candidateCard = allCards.find((candidate) => candidate.recordRef === candidateRule.accountId) ?? null;
+          const seenEvidenceRefs = new Set(existingUses.filter((use) => use.benefitId === candidateRule.id)
+            .map((use) => use.sourceEvidenceRef).filter((value): value is string => typeof value === "string"));
+          return issuerBenefitPurchaseCandidates({ rule: candidateRule, card: candidateCard, observations: [issuerObservation!], seenEvidenceRefs });
+        });
+        if (matches.length !== 1 || matches[0].benefitRef !== rule.id) return response(422, { error: "issuer_purchase_match_ambiguous" });
+        if (recordData.ownerConfirmedUse !== true || input.recordRef !== issuerBenefitPurchaseUseRecordRef(rule.id, issuerObservationRef)) {
+          return response(422, { error: "issuer_purchase_confirmation_required" });
+        }
+        issuerUseKind = "purchase";
+      } else {
+        return response(422, { error: "issuer_observation_does_not_match" });
+      }
+      issuerEvidenceAvailable = true;
+    } else {
+      const evidenceAvailable = sourceEvidenceRef ? privateCleanArtifactExists(runtime, principal, sourceEvidenceRef) : false;
+      if (sourceEvidenceRef && !evidenceAvailable) return response(422, { error: "source_evidence_unavailable" });
+      issuerEvidenceAvailable = evidenceAvailable;
+    }
     const data = validateBenefitUse(input.recordRef, recordData, rule, {
-      now: new Date().toISOString(), evidenceAvailable, existingUses,
+      now: new Date().toISOString(), evidenceAvailable: issuerEvidenceAvailable, existingUses,
     });
+    if (issuerObservationRef && issuerObservation && issuerCard && issuerUseKind === "credit" && !issuerBenefitCreditMatches({
+      rule, card: issuerCard, observation: issuerObservation,
+      use: { ...data, ownerConfirmedUse: recordData.ownerConfirmedUse === true },
+    })) return response(422, { error: "issuer_credit_observation_does_not_match" });
+    if (issuerObservationRef && issuerObservation && issuerCard && issuerUseKind === "purchase" && !issuerBenefitPurchaseMatches({
+      rule, card: issuerCard, observation: issuerObservation,
+      use: { ...data, ownerConfirmedUse: recordData.ownerConfirmedUse === true },
+    })) return response(422, { error: "issuer_purchase_use_does_not_match" });
     const result = runtime.walletRepository.createWalletRecord(principal, {
       recordRef: input.recordRef, recordType: "benefit_use", schemaVersion: 1, status: "active",
       data: data as unknown as Record<string, unknown>, clientActionId: input.clientActionId, now: new Date().toISOString(),

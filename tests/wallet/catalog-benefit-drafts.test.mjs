@@ -1,0 +1,91 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { catalogBenefitDraftCommands } from "../../packages/modules/wallet/src/catalog-benefit-drafts.ts";
+import { currentBenefitBalance } from "../../packages/modules/wallet/src/benefits.ts";
+
+const ACCOUNT = "86666666-6666-4666-8666-666666666601";
+const OTHER_ACCOUNT = "86666666-6666-4666-8666-666666666602";
+const NOW = "2026-12-06T12:00:00.000Z";
+const PRODUCT = "us-amex-blue-cash-everyday";
+
+test("catalog benefit drafts preserve exact public hints while every account term stays unknown", () => {
+  const result = catalogBenefitDraftCommands({ accountRef: ACCOUNT, productId: PRODUCT, now: NOW });
+  assert.equal(result.drafts.length, 9);
+  assert.equal(result.alreadyPreparedCount, 0);
+  assert.equal(result.unsupportedCount, 0);
+  for (const draft of result.drafts) {
+    assert.match(draft.recordRef, /^[0-9a-f-]{36}$/);
+    assert.match(draft.clientActionId, /^[0-9a-f-]{36}$/);
+    assert.equal(draft.data.id, draft.recordRef);
+    assert.equal(draft.data.accountId, ACCOUNT);
+    assert.equal(draft.data.status, "unknown");
+    assert.equal(draft.data.ownerConfirmedTerms, false);
+    assert.equal(draft.data.provenance, null);
+    assert.equal(draft.data.capMinor, null);
+    assert.equal(draft.data.cadence, null);
+    assert.equal(draft.data.timezone, null);
+    assert.equal(draft.data.enrollmentRequirement, "unknown");
+    assert.equal(draft.data.enrollment.status, "unknown");
+    assert.equal(draft.data.sourceEvidenceRef, null);
+    assert.equal(draft.data.catalogHint.applicability, "unknown");
+    assert.equal(draft.data.catalogHint.version, "opencard-db@0.4.2");
+    assert.match(draft.data.catalogHint.officialUrl, /^https:\/\//);
+    assert.equal(draft.data.catalogHint.sourceCount, 2);
+    assert.equal(draft.data.catalogHint.sourceOmissionCount, 1);
+    assert.equal(draft.data.catalogHint.sourceUrls.length, 1);
+    assert.equal(draft.data.catalogHint.sourceUrls.some((source) => /91101-10-0/.test(source)), false);
+  }
+  const draft = result.drafts[0];
+  const balance = currentBenefitBalance({
+    rule: draft.data,
+    asOf: "2026-12-06",
+    enrollment: draft.data.enrollment,
+    uses: [],
+  });
+  assert.equal(balance.status, "unknown");
+  assert.equal(balance.confirmedRemaining, null);
+});
+
+test("catalog draft IDs are stable across retry and existing owner drafts are not duplicated", () => {
+  const first = catalogBenefitDraftCommands({ accountRef: ACCOUNT, productId: PRODUCT, now: NOW });
+  assert.ok(first.drafts[0]);
+  assert.ok(first.drafts[1]);
+  const retry = catalogBenefitDraftCommands({ accountRef: ACCOUNT, productId: PRODUCT, now: "2026-12-07T12:00:00.000Z" });
+  assert.deepEqual(retry.drafts.map(({ recordRef, clientActionId }) => ({ recordRef, clientActionId })),
+    first.drafts.map(({ recordRef, clientActionId }) => ({ recordRef, clientActionId })));
+
+  const result = catalogBenefitDraftCommands({
+    accountRef: ACCOUNT,
+    productId: PRODUCT,
+    existing: [
+      { accountId: ACCOUNT, catalogHint: { version: "opencard-db@0.4.2", productId: PRODUCT, benefitId: first.drafts[0].data.catalogHint.benefitId } },
+      { accountId: OTHER_ACCOUNT, catalogHint: { version: "opencard-db@0.4.2", productId: PRODUCT, benefitId: first.drafts[1].data.catalogHint.benefitId } },
+    ],
+    now: NOW,
+  });
+  assert.equal(result.drafts.length, 8);
+  assert.equal(result.alreadyPreparedCount, 1);
+  assert.equal(result.unsupportedCount, 0);
+  assert.equal(result.drafts.some((draft) => draft.data.catalogHint.benefitId === first.drafts[0].data.catalogHint.benefitId), false);
+  assert.equal(result.drafts.some((draft) => draft.data.catalogHint.benefitId === first.drafts[1].data.catalogHint.benefitId), true);
+});
+
+test("catalog draft creation rejects malformed account and discontinued or unsupported products", () => {
+  assert.throws(() => catalogBenefitDraftCommands({ accountRef: "not-a-uuid", productId: PRODUCT, now: NOW }), /account_reference_invalid/);
+  assert.throws(() => catalogBenefitDraftCommands({ accountRef: ACCOUNT, productId: "not-a-product", now: NOW }), /catalog_product_unavailable/);
+  assert.throws(() => catalogBenefitDraftCommands({ accountRef: ACCOUNT, productId: "us-bank-of-america-free-spirit", now: NOW }), /catalog_product_unavailable/);
+});
+
+test("catalog drafts remain available when an official product URL is withheld", () => {
+  const result = catalogBenefitDraftCommands({ accountRef: ACCOUNT, productId: "us-barclays-aarp-essential-rewards", now: NOW });
+  assert.equal(result.drafts.length, 6);
+  for (const draft of result.drafts) {
+    assert.equal(draft.data.catalogHint.officialUrl, null);
+    assert.equal(draft.data.catalogHint.officialUrlWithheld, true);
+    assert.equal(draft.data.catalogHint.sourceCount, 2);
+    assert.equal(draft.data.catalogHint.sourceOmissionCount, 1);
+    assert.equal(draft.data.catalogHint.sourceUrls.length, 1);
+    assert.equal(draft.data.status, "unknown");
+    assert.equal(draft.data.catalogHint.applicability, "unknown");
+  }
+});

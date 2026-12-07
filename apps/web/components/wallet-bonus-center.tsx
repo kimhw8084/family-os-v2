@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { walletBonusCatalogPrefill, type BonusCatalogPrefill } from "../lib/wallet-bonus-catalog-hints";
 
 type WalletBonusContract = {
   recordRef: string;
@@ -51,6 +52,23 @@ type ReturnForecast = {
   externalActionSuggested: false;
   returnBlocked: false;
 };
+type IssuerBonusCandidate = {
+  observationRef: string;
+  amountMinor: number;
+  currency: "USD";
+  date: string;
+  posting: "pending" | "posted";
+  sourceLabel: string;
+  merchant: string;
+  observedAt: string;
+  eligibility: "unknown";
+  basis: "exact_linked_card_and_confirmed_offer_window";
+};
+type IssuerEligibilityDecision = {
+  eligibility: "confirmed_eligible" | "confirmed_ineligible";
+  candidateFingerprint: string;
+};
+type IssuerCoverage = { state: string; checkedCount: number; authorizedCount?: number; moreAvailable: boolean };
 type Progress = {
   status: "unknown" | "active" | "threshold_reached";
   confirmedSpend: Money;
@@ -60,8 +78,8 @@ type Progress = {
   remainingConfirmed: Money;
   explanation: string;
 };
-type Offer = { contract: WalletBonusContract; progress: Progress; activities: WalletBonusActivity[]; returnForecast: ReturnForecast | null };
-type Card = { recordRef: string; data: Record<string, unknown> };
+type Offer = { contract: WalletBonusContract; progress: Progress; activities: WalletBonusActivity[]; returnForecast: ReturnForecast | null; issuerActivityCandidates: IssuerBonusCandidate[] };
+type Card = { recordRef: string; status?: string; data: Record<string, unknown> };
 type PendingAction = { fingerprint: string; recordRef: string; clientActionId: string };
 
 function formatUsdMinor(minor: number | null | undefined) {
@@ -88,6 +106,11 @@ function rewardLabel(reward: WalletBonusContract["reward"]) {
   return unit ? `${reward.value} ${unit}` : reward.value;
 }
 
+function issuerCandidateFingerprint(candidate: IssuerBonusCandidate) {
+  return JSON.stringify([candidate.observationRef, candidate.amountMinor, candidate.currency, candidate.date, candidate.posting,
+    candidate.sourceLabel, candidate.merchant, candidate.observedAt, candidate.eligibility, candidate.basis]);
+}
+
 function useStableAction() {
   const pending = useRef<PendingAction | null>(null);
   const getAction = (recordType: string, data: Record<string, unknown>) => {
@@ -107,11 +130,16 @@ export function WalletBonusCenter() {
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [liveSource, setLiveSource] = useState("unknown");
+  const [issuerCoverage, setIssuerCoverage] = useState<IssuerCoverage>({ state: "unknown", checkedCount: 0, moreAvailable: false });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [issuerCandidateDecisions, setIssuerCandidateDecisions] = useState<Map<string, IssuerEligibilityDecision>>(() => new Map());
   const stableAction = useStableAction();
+  const [catalogBonusPrefill, setCatalogBonusPrefill] = useState<BonusCatalogPrefill | null>(null);
+  const bonusOfferDisclosure = useRef<HTMLDetailsElement | null>(null);
+  const bonusOfferTitle = useRef<HTMLInputElement | null>(null);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (preserveIssuerDecisions = false) => {
     setRefreshing(true);
     setLoadError("");
     try {
@@ -122,8 +150,20 @@ export function WalletBonusCenter() {
       const bonusBody = await bonusResponse.json();
       const cardBody = await cardResponse.json();
       if (!bonusResponse.ok || !cardResponse.ok) throw new Error("Could not load private bonus records.");
-      setOffers(bonusBody.offers ?? []);
+      const nextOffers = bonusBody.offers ?? [];
+      setOffers(nextOffers);
+      if (preserveIssuerDecisions) {
+        const currentCandidateFingerprints = new Map<string, string>();
+        for (const offer of nextOffers as Offer[]) {
+          for (const candidate of offer.issuerActivityCandidates ?? []) currentCandidateFingerprints.set(`${offer.contract.recordRef}:${candidate.observationRef}`, issuerCandidateFingerprint(candidate));
+        }
+        setIssuerCandidateDecisions((current) => new Map([...current].filter(([key, decision]) => currentCandidateFingerprints.get(key) === decision.candidateFingerprint)));
+      } else {
+        setIssuerCandidateDecisions(new Map());
+      }
       setLiveSource(typeof bonusBody.liveSource === "string" ? bonusBody.liveSource : "unknown");
+      setIssuerCoverage(bonusBody.issuerCoverage && typeof bonusBody.issuerCoverage === "object"
+        ? bonusBody.issuerCoverage as IssuerCoverage : { state: "unknown", checkedCount: 0, moreAvailable: false });
       setCards(cardBody.records ?? []);
     } catch (error) { setLoadError(error instanceof Error ? error.message : "Could not load private bonus records."); }
     finally { setLoading(false); setRefreshing(false); }
@@ -146,8 +186,12 @@ export function WalletBonusCenter() {
             "The bonus record could not be saved. Check the terms, date, source, and amount fields.");
       form.reset();
       stableAction.clear();
+      if (recordType === "bonus_contract") {
+        setCatalogBonusPrefill(null);
+        if (bonusOfferDisclosure.current) bonusOfferDisclosure.current.open = false;
+      }
       setMessage(recordType === "bonus_contract" ? "Offer terms saved privately. The entered source citation is an owner assertion; coverage remains unknown." : "Activity saved privately. Confirmed, pending, and unresolved amounts are kept separate.");
-      await refresh();
+      await refresh(true);
     } catch (error) { setMessage(error instanceof Error ? error.message : "The bonus record could not be saved."); }
     finally { setSaving(false); }
   }
@@ -195,6 +239,66 @@ export function WalletBonusCenter() {
     await save("bonus_posting", data, form);
   }
 
+  async function saveIssuerDecisions(contract: WalletBonusContract, candidates: IssuerBonusCandidate[]) {
+    const selected = candidates.flatMap((candidate) => {
+      const key = `${contract.recordRef}:${candidate.observationRef}`;
+      const decision = issuerCandidateDecisions.get(key);
+      return decision ? [{ candidate, key, eligibility: decision.eligibility }] : [];
+    });
+    if (saving || selected.length === 0) return;
+    setSaving(true);
+    setMessage("");
+    let completed = 0;
+    try {
+      let failure = "";
+      for (const { candidate, key, eligibility } of selected) {
+        const seed = `familyos:bonus-issuer-observation:v1:${contract.recordRef}:${candidate.observationRef}`;
+        const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(seed)));
+        const bytes = digest.slice(0, 16);
+        bytes[6] = (bytes[6] & 0x0f) | 0x50;
+        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+        const hex = [...bytes].map((value) => value.toString(16).padStart(2, "0")).join("");
+        const recordRef = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+        const amount = `${Math.floor(candidate.amountMinor / 100)}.${String(candidate.amountMinor % 100).padStart(2, "0")}`;
+        const response = await fetch("/api/v1/wallet/bonus-progress", {
+          method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            recordRef, clientActionId: recordRef, recordType: "bonus_posting",
+            data: {
+              contractRef: contract.recordRef, kind: "purchase", amount, currency: candidate.currency, date: candidate.date,
+              posting: candidate.posting, eligibility, sourceLabel: candidate.sourceLabel,
+              sourceEvidenceRef: `familyos://issuer-observation/${candidate.observationRef}`,
+              ownerConfirmedEligibility: true, originalActivityRef: null,
+            },
+          }),
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          failure = result.error === "issuer_observation_unavailable"
+            ? "An issuer observation is unavailable or its consent was revoked. Refresh the source; its decision was cleared."
+            : result.error === "issuer_observation_does_not_match_offer"
+              ? "An observation no longer matches this card or offer period. Refresh before deciding again."
+              : "A decision could not be saved. Your remaining choices are still selected; retry to finish.";
+          if (result.error === "issuer_observation_unavailable" || result.error === "issuer_observation_does_not_match_offer") {
+            setIssuerCandidateDecisions((current) => { const next = new Map(current); next.delete(key); return next; });
+          }
+          break;
+        }
+        completed += 1;
+        setIssuerCandidateDecisions((current) => { const next = new Map(current); next.delete(key); return next; });
+      }
+      if (completed > 0) {
+        setMessage(failure
+          ? `Saved ${completed} decision${completed === 1 ? "" : "s"}. ${selected.length - completed} remain selected. ${failure}`
+          : `Saved ${completed} decision${completed === 1 ? "" : "s"}. Pending charges remain pending; source coverage is still unknown.`);
+      } else if (failure) setMessage(failure);
+      await refresh(true);
+    } catch { setMessage(completed > 0
+      ? `Saved ${completed} decision${completed === 1 ? "" : "s"}. Remaining choices are still selected; check your connection and retry.`
+      : "No decisions were saved. Check your connection and retry; your choices are still selected."); }
+    finally { setSaving(false); }
+  }
+
   async function updateRefundTreatment(activity: WalletBonusActivity, event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -222,31 +326,62 @@ export function WalletBonusCenter() {
             result.error === "source_reference_invalid" ? "Use a private clean artifact reference or an HTTPS source URL without a query string." :
               "Refund treatment could not be saved. Check the eligibility, label, and evidence fields.");
       setMessage("Refund treatment saved as an owner assertion. Worker replay keeps it only while the refund amount, purchase, date, and cited evidence remain valid.");
-      await refresh();
+      await refresh(true);
     } catch (error) { setMessage(error instanceof Error ? error.message : "Refund treatment could not be saved."); }
     finally { setSaving(false); }
   }
 
+  function prefillCatalogOffer(hint: BonusCatalogPrefill) {
+    setCatalogBonusPrefill(hint);
+    setMessage("Draft ready for review.");
+    if (bonusOfferDisclosure.current) bonusOfferDisclosure.current.open = true;
+    window.requestAnimationFrame(() => bonusOfferTitle.current?.focus());
+  }
+
+  const catalogBonusHints = cards.flatMap((card) => {
+    const hint = walletBonusCatalogPrefill(card);
+    return hint ? [hint] : [];
+  });
+  const unsupportedCatalogBonusHintCount = cards.filter((card) =>
+    Boolean(card.data.catalogSignupBonusHint) && !walletBonusCatalogPrefill(card)).length;
+
   const manualEntry = (
     <section className="bonus-manual-tools span-12" aria-labelledby="bonus-manual-title">
-      <div className="section-heading"><div><h2 id="bonus-manual-title">Owner-assisted fallback</h2><p>Use only when an authorized source does not supply the record.</p></div></div>
-      <details className="bonus-manual-entry">
+      <div className="section-heading"><div><h2 id="bonus-manual-title">Offer setup</h2><p>Start with a held-card hint or enter the offer you accepted.</p></div></div>
+      {catalogBonusHints.length > 0 && <details className="bonus-catalog-hints">
+        <summary><span>Welcome offer hints from held cards</span><span>{catalogBonusHints.length} ready to prefill</span></summary>
+        <div className="bonus-catalog-hints-body">
+          <p>Public snapshot fields are clues only. Verify the accepted terms and exact dates with your issuer.</p>
+          <ul>{catalogBonusHints.map((hint) => <li key={hint.key}>
+            <div className="bonus-catalog-hint-copy">
+              <strong>{hint.productName}</strong>
+              <span>Public offer hint · {hint.rewardValue} {hint.rewardUnitLabel}{hint.windowMonths ? ` · ${hint.windowMonths}-month window in snapshot` : ""} · {hint.catalogAsOf ? `snapshot ${hint.catalogAsOf}` : "snapshot date unknown"}</span>
+              <p>{hint.description}</p>
+              <a href={hint.officialUrl} target="_blank" rel="noopener noreferrer">Open issuer product page</a>
+            </div>
+            <button className="button" type="button" onClick={() => prefillCatalogOffer(hint)}>Prefill review</button>
+          </li>)}</ul>
+          {unsupportedCatalogBonusHintCount > 0 && <p className="bonus-catalog-hints-limit">{unsupportedCatalogBonusHintCount} other saved-card hint{unsupportedCatalogBonusHintCount === 1 ? " does" : "s do"} not have complete, supported reward or source fields, so they remain unprefilled.</p>}
+        </div>
+      </details>}
+      {catalogBonusHints.length === 0 && unsupportedCatalogBonusHintCount > 0 && <p className="bonus-catalog-hints-limit">A public signup-bonus hint is saved on {unsupportedCatalogBonusHintCount} card{unsupportedCatalogBonusHintCount === 1 ? "" : "s"}, but its reward or source fields do not normalize safely. Review it from the card source before entering terms.</p>}
+      <details ref={bonusOfferDisclosure} className="bonus-manual-entry">
         <summary>Record owner-reviewed offer terms</summary>
         <div className="bonus-manual-entry-body">
-          <p>Only enter an offer you have already reviewed. The app does not fetch issuer offers or determine eligibility. Do not spend more than normal household plans to earn a reward.</p>
-          <form className="wallet-form" onSubmit={createOffer}>
-            <label>Offer name<input name="title" maxLength={120} autoComplete="off" required /></label>
-            <label>Offer type<select name="offerType"><option value="welcome">Welcome</option><option value="retention">Retention</option><option value="referral">Referral</option><option value="upgrade">Upgrade</option><option value="other">Other</option></select></label>
-            <label>Reward type<select name="rewardKind"><option value="cash">Cash</option><option value="points">Points</option><option value="miles">Miles</option><option value="certificate">Certificate</option><option value="status">Status</option></select></label>
-            <label>Reward amount or description<input name="rewardValue" maxLength={40} autoComplete="off" placeholder="300.00 or 50000" required /></label>
-            <label>Minimum spend in USD<input name="minimumSpend" inputMode="decimal" maxLength={20} autoComplete="off" placeholder="Leave blank if the source does not state it" /></label>
-            <label>Card account (optional)<select name="accountRef"><option value="">Unlinked · unknown account</option>{cards.map((card) => <option key={card.recordRef} value={card.recordRef}>{cardLabel(card)}</option>)}</select></label>
+          <p>Confirm the offer and exact dates in your issuer account before saving.</p>
+          <form key={catalogBonusPrefill?.key ?? "manual-offer"} className="wallet-form" onSubmit={createOffer}>
+            <label>Offer name<input ref={bonusOfferTitle} name="title" maxLength={120} autoComplete="off" defaultValue={catalogBonusPrefill?.title ?? ""} required /></label>
+            <label>Offer type<select name="offerType" defaultValue="welcome"><option value="welcome">Welcome</option><option value="retention">Retention</option><option value="referral">Referral</option><option value="upgrade">Upgrade</option><option value="other">Other</option></select></label>
+            <label>Reward type<select name="rewardKind" defaultValue={catalogBonusPrefill?.rewardKind ?? "cash"}><option value="cash">Cash</option><option value="points">Points</option><option value="miles">Miles</option><option value="certificate">Certificate</option><option value="status">Status</option></select></label>
+            <label>Reward amount or description<input name="rewardValue" maxLength={40} autoComplete="off" placeholder="300.00 or 50000" defaultValue={catalogBonusPrefill?.rewardValue ?? ""} required /></label>
+            <label>Minimum spend in USD<input name="minimumSpend" inputMode="decimal" maxLength={20} autoComplete="off" placeholder="Leave blank if the source does not state it" defaultValue={catalogBonusPrefill?.minimumSpend ?? ""} /></label>
+            <label>Card account (optional)<select name="accountRef" defaultValue={catalogBonusPrefill?.cardRef ?? ""}><option value="">Unlinked · unknown account</option>{cards.map((card) => <option key={card.recordRef} value={card.recordRef}>{cardLabel(card)}</option>)}</select></label>
             <label>Offer starts on (exact date)<input name="startsOn" type="date" /></label>
             <label>Offer ends on (exact date)<input name="endsOn" type="date" /></label>
             <label>Source label<input name="sourceLabel" maxLength={120} autoComplete="off" placeholder="Issuer offer notice" /></label>
             <label>Source URL or clean private artifact reference<input name="sourceEvidenceRef" maxLength={400} autoComplete="off" placeholder="https://issuer.example/... or artifact:<UUID>" /></label>
             <label>Source checked on<input name="sourceAsOf" type="date" /></label>
-            <label className="bonus-confirmation"><input name="ownerConfirmedTerms" type="checkbox" /> I checked these terms against the cited source</label>
+            <label className="bonus-confirmation"><input name="ownerConfirmedTerms" type="checkbox" /> I verified my account accepted this offer and checked its terms against the cited source</label>
             <button className="button button-primary" type="submit" disabled={saving}>{saving ? "Saving encrypted offer…" : "Save private offer"}</button>
           </form>
           <div className="callout"><span aria-hidden="true">i</span><span><strong>Owner assertion.</strong> Checking the box records your review and citation. Family OS does not independently validate the issuer source. Source coverage stays unknown; eligibility is never inferred.</span></div>
@@ -276,16 +411,21 @@ export function WalletBonusCenter() {
 
   return <div className="grid inbox-layout wallet-bonus-center">
     <section className="card section-card span-12">
-      <div className="section-heading"><div><h2>Offer progress</h2><p>Private to you · not shared with the household</p></div><button className="button" type="button" onClick={() => void refresh()} disabled={refreshing}>{refreshing ? "Refreshing…" : "Refresh"}</button></div>
+      <div className="section-heading"><div><h2>Offer progress</h2><p>Private to you · not shared with the household</p></div><button className="button" type="button" onClick={() => {
+        if (issuerCandidateDecisions.size > 0) setMessage("Unsaved issuer choices cleared. Review the refreshed observations before deciding again.");
+        void refresh();
+      }} disabled={refreshing}>{refreshing ? "Refreshing…" : "Refresh"}</button></div>
       {loadError && offers.length > 0 && <p className="bonus-load-error" role="alert">Refresh failed. Showing the last loaded records, which may be stale. {loadError}</p>}
-      {loading ? <p role="status">Loading private offers…</p> : loadError && offers.length === 0 ? <div className="empty-box bonus-load-empty" role="alert"><h3 className="empty-title">Bonus records unavailable</h3><p className="empty-copy">{loadError}</p><button className="button" type="button" onClick={() => void refresh()} disabled={refreshing}>{refreshing ? "Retrying…" : "Retry bonus records"}</button></div> : offers.length === 0 ? <div className="empty-box"><h3 className="empty-title">No offers imported</h3><p className="empty-copy">{liveSource === "not_connected" ? "No issuer offer feed is connected. Gmail can import Amazon order and return messages; it does not import issuer bonus terms or prove transaction eligibility." : "No bonus offers are available in the current source snapshot."}</p><Link className="button" href="/integrations">Review available sources</Link></div> :
-        <div className="order-list">{offers.map(({ contract, progress, activities, returnForecast }) => {
+      {loading ? <p role="status">Loading private offers…</p> : loadError && offers.length === 0 ? <div className="empty-box bonus-load-empty" role="alert"><h3 className="empty-title">Bonus records unavailable</h3><p className="empty-copy">{loadError}</p><button className="button" type="button" onClick={() => void refresh()} disabled={refreshing}>{refreshing ? "Retrying…" : "Retry bonus records"}</button></div> : offers.length === 0 ? <div className="empty-box"><h3 className="empty-title">No offers imported</h3><p className="empty-copy">{liveSource === "not_connected" ? "No issuer offer feed is connected. Gmail can import Amazon order and return messages; it does not import issuer bonus terms or prove transaction eligibility." : liveSource === "unknown" ? "Issuer connection status could not be checked. Source coverage remains unknown; review the saved integrations before relying on this empty view." : liveSource === "no_authorized_observations" ? "An issuer connection is active, but no authorized transactions have been captured yet. Source coverage remains unknown." : "No bonus offers are available in the current source snapshot."}</p><Link className="button" href="/integrations">Review available sources</Link></div> :
+        <div className="order-list">{offers.map(({ contract, progress, activities, returnForecast, issuerActivityCandidates = [] }) => {
           const confirmed = progress.confirmedSpend?.minor ?? null;
           const threshold = progress.threshold?.minor ?? null;
           const percentage = confirmed !== null && threshold !== null && threshold > 0 ? Number(BigInt(confirmed) * 100n / BigInt(threshold)) : null;
+          const selectedIssuerDecisionCount = issuerActivityCandidates.filter((candidate) => issuerCandidateDecisions.has(`${contract.recordRef}:${candidate.observationRef}`)).length;
           return <article className="order-card bonus-offer" key={contract.recordRef}>
             <div className="order-card-heading"><div><h3>{contract.title}</h3><p className="muted-small">{contract.offerType.replaceAll("_", " ")} · {rewardLabel(contract.reward)} · {contract.thresholdMinor === null ? "minimum spend unknown" : formatUsdMinor(contract.thresholdMinor)}</p></div>
               <span className={`state-chip ${contract.ownerConfirmedTerms ? "state-clean" : ""}`}>{contract.ownerConfirmedTerms ? "owner-confirmed terms" : "estimated terms"}</span></div>
+            {contract.accountRef && cards.some((card) => card.recordRef === contract.accountRef) && <p className="muted-small">Linked account · {cardLabel(cards.find((card) => card.recordRef === contract.accountRef)!)}</p>}
             <div className="bonus-progress-grid"><div><span>Confirmed eligible spend</span><strong>{progress.confirmedSpend ? formatUsdMinor(progress.confirmedSpend.minor) : "Unknown"}</strong></div>
               <div><span>Pending eligible spend</span><strong>{progress.pendingSpend ? formatUsdMinor(progress.pendingSpend.minor) : "Unknown"}</strong></div>
               <div><span>Unresolved activity</span><strong>{progress.unresolvedActivityMinor === null ? "Unknown" : formatUsdMinor(progress.unresolvedActivityMinor)}</strong></div>
@@ -304,6 +444,27 @@ export function WalletBonusCenter() {
             <div className="muted-small">Source terms period: {contract.startsOn ?? "unknown"} through {contract.endsOn ?? "unknown"} · account-relative completion deadline unknown.</div>
             <div className="muted-small">Terms source: {contract.sourceLabel ?? "not provided"} · {contract.sourceEvidenceRef ?? "no evidence reference"} · as of {contract.sourceAsOf ?? "unknown"} · source coverage unknown</div>
             <div className="muted-small">{activities.length} activity record{activities.length === 1 ? "" : "s"}. Refunds reduce confirmed eligible spend only when the owner records them with evidence.</div>
+            {issuerActivityCandidates.length > 0 && <details className="bonus-issuer-review">
+              <summary>Review {issuerActivityCandidates.length} issuer charge{issuerActivityCandidates.length === 1 ? "" : "s"} in this offer window</summary>
+              <p className="muted-small">Only the linked account and confirmed offer dates matched. Eligibility remains unknown until you decide each charge. Candidates use a bounded scan of locally saved issuer observations; provider and statement history coverage remain unknown.</p>
+              <ol className="bonus-issuer-review-list">{issuerActivityCandidates.map((candidate) => {
+                const key = `${contract.recordRef}:${candidate.observationRef}`;
+                return <li key={candidate.observationRef}>
+                  <div><strong>{candidate.merchant}</strong><span>{candidate.date} · {formatUsdMinor(candidate.amountMinor)} · {candidate.posting} · observed {candidate.observedAt.slice(0, 10)} · {candidate.sourceLabel}</span></div>
+                  <fieldset className="bonus-issuer-decision" disabled={saving}>
+                    <legend className="sr-only">{candidate.merchant} offer eligibility</legend>
+                    <label><input type="radio" name={`issuer-${contract.recordRef}-${candidate.observationRef}`} value="confirmed_eligible" checked={issuerCandidateDecisions.get(key)?.eligibility === "confirmed_eligible"} onChange={() => { setMessage(""); setIssuerCandidateDecisions((current) => new Map(current).set(key, { eligibility: "confirmed_eligible", candidateFingerprint: issuerCandidateFingerprint(candidate) })); }} /><span>Eligible</span></label>
+                    <label><input type="radio" name={`issuer-${contract.recordRef}-${candidate.observationRef}`} value="confirmed_ineligible" checked={issuerCandidateDecisions.get(key)?.eligibility === "confirmed_ineligible"} onChange={() => { setMessage(""); setIssuerCandidateDecisions((current) => new Map(current).set(key, { eligibility: "confirmed_ineligible", candidateFingerprint: issuerCandidateFingerprint(candidate) })); }} /><span>Exclude</span></label>
+                  </fieldset>
+                </li>;
+              })}</ol>
+              {selectedIssuerDecisionCount > 0 && <div className="bonus-issuer-review-footer">
+                <span>{selectedIssuerDecisionCount} decision{selectedIssuerDecisionCount === 1 ? "" : "s"} ready</span>
+                <button className="button button-primary" type="button" onClick={() => void saveIssuerDecisions(contract, issuerActivityCandidates)} disabled={saving}>
+                  {saving ? "Saving decisions…" : `Save ${selectedIssuerDecisionCount} decision${selectedIssuerDecisionCount === 1 ? "" : "s"}`}
+                </button>
+              </div>}
+            </details>}
             {activities.filter((activity) => activity.kind === "refund").map((activity) => <details className="refund-treatment" key={activity.recordRef}>
               <summary>Review refund treatment · {formatUsdMinor(activity.amountMinor)} · {activity.eligibility.replaceAll("_", " ")}</summary>
               <p className="muted-small">A known issuer treatment changes confirmed spend only after the owner cites and reviews evidence. This is an owner assertion; Family OS does not independently decide issuer eligibility.</p>
@@ -320,6 +481,7 @@ export function WalletBonusCenter() {
           </article>;
         })}</div>}
       <div className="status-line"><span className="status-mark" aria-hidden="true" /><span>Source coverage: <strong>unknown</strong>. Owner-entered terms and activity do not prove issuer eligibility, complete transaction history, or bonus approval.</span></div>
+      {issuerCoverage.checkedCount > 0 && <p className="muted-small">Issuer review scanned {issuerCoverage.checkedCount.toLocaleString()} saved transaction observation{issuerCoverage.checkedCount === 1 ? "" : "s"}{typeof issuerCoverage.authorizedCount === "number" ? `; ${issuerCoverage.authorizedCount.toLocaleString()} remain authorized` : ""}{issuerCoverage.moreAvailable ? "; older saved history remains unchecked" : "; all locally saved pages were scanned"}. Provider and statement history coverage remains unknown.</p>}
     </section>
     {manualEntry}
     {message && <p className="form-message span-12" role="status" aria-live="polite">{message}</p>}

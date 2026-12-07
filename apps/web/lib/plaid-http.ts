@@ -2,6 +2,9 @@ import { PLAID_DISCLOSURE_TEXT, PLAID_DISCLOSURE_VERSION, PlaidTransactionsError
 import { resolveSessionPrincipal } from "@platform/auth/session.mjs";
 import { UnauthorizedError, NotFoundError } from "@platform/authz/index.mjs";
 import { getRouteSession } from "./auth-http";
+import { listIssuerObservationHistory } from "./issuer-observation-history.mjs";
+import { discoverIssuerCardAccounts } from "@wallet/issuer-card-discovery.mjs";
+import { getCardCatalogMetadata } from "@wallet/card-catalog.mjs";
 import type { getRuntime } from "./runtime.mjs";
 
 type Runtime = Awaited<ReturnType<typeof getRuntime>>;
@@ -103,9 +106,26 @@ export async function listPlaidTransactions(runtime: Runtime, request: Request) 
     const session = await getRouteSession(runtime, request);
     const principal = resolveSessionPrincipal(runtime.db, session);
     const url = new URL(request.url);
+    const summaries = url.searchParams.getAll("summary");
     const limits = url.searchParams.getAll("limit");
     const cursors = url.searchParams.getAll("cursor");
     const observationRefs = url.searchParams.getAll("observationRef");
+    if (summaries.length > 0) {
+      const limit = limits.length ? Number(limits[0]) : 20;
+      if (summaries.length !== 1 || summaries[0] !== "card_accounts" || limits.length > 1 || cursors.length > 0 || observationRefs.length > 0 ||
+          !Number.isInteger(limit) || limit < 1 || limit > 100) return response(400, { error: "invalid_query" });
+      const history = listIssuerObservationHistory(runtime.plaidTransactionsService, principal);
+      const discovery = discoverIssuerCardAccounts(history.observations, { limit });
+      const authorizedCount = history.observations.reduce((count, item) => count + Number(item?.sourceAuthorized === true), 0);
+      return response(200, {
+        ...discovery,
+        scannedObservationCount: history.scannedCount,
+        historyTruncated: history.truncated,
+        authorizedObservationCount: authorizedCount,
+        sourceCoverage: "unknown",
+        catalogVersion: getCardCatalogMetadata().version,
+      });
+    }
     const limit = limits.length ? Number(limits[0]) : 50;
     if (limits.length > 1 || cursors.length > 1 || observationRefs.length > 1 || !Number.isInteger(limit) || limit < 1 || limit > 100 || (cursors[0]?.length ?? 0) > 2048) {
       return response(400, { error: "invalid_query" });

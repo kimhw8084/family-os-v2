@@ -12,7 +12,7 @@ test("T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disable
   const status = await statusResponse.json();
   expect(status).toMatchObject({
     configured: false,
-    disclosureVersion: "gmail-readonly-data-use-v5",
+    disclosureVersion: "gmail-readonly-data-use-v6",
     requestedScope: "https://www.googleapis.com/auth/gmail.readonly",
     coverage: "unknown",
   });
@@ -62,9 +62,19 @@ test("T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disable
   expect(invalidStart.status()).toBe(400);
   const invalidAutomationPreference = await request.post("/api/v1/connectors/google-gmail", {
     headers: { origin, "content-type": "application/json" },
-    data: { confirmed: true, disclosureVersion: "gmail-readonly-data-use-v5", query: "from:amazon.com", automaticEventObservations: "yes" },
+    data: { confirmed: true, disclosureVersion: "gmail-readonly-data-use-v6", query: "from:amazon.com", automaticEventObservations: "yes" },
   });
   expect(invalidAutomationPreference.status()).toBe(400);
+  const invalidQrPreference = await request.post("/api/v1/connectors/google-gmail", {
+    headers: { origin, "content-type": "application/json" },
+    data: { confirmed: true, disclosureVersion: "gmail-readonly-data-use-v6", query: "from:amazon.com", automaticReturnQrImages: "yes" },
+  });
+  expect(invalidQrPreference.status()).toBe(400);
+  const invalidJpegPreference = await request.post("/api/v1/connectors/google-gmail", {
+    headers: { origin, "content-type": "application/json" },
+    data: { confirmed: true, disclosureVersion: "gmail-readonly-data-use-v6", query: "from:amazon.com", automaticReturnQrJpegs: "yes" },
+  });
+  expect(invalidJpegPreference.status()).toBe(400);
 
   const externalRequests: string[] = [];
   page.on("request", (entry) => { if (entry.url().startsWith("https://accounts.google.com/")) externalRequests.push(entry.url()); });
@@ -99,7 +109,7 @@ test("T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disable
   const disclosureConsent = page.getByLabel(/I have read this disclosure/);
   await expect(disclosureConsent).toBeDisabled();
   await mkdir("evidence/screens", { recursive: true });
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await disclosure.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `evidence/screens/gmail-disclosure-initial-${testInfo.project.name}.png`, fullPage: !testInfo.project.name.endsWith("mobile") });
   await activateControl(page, disclosureToggle, testInfo.project.name);
   await expect(disclosure).toHaveAttribute("open", "");
@@ -108,11 +118,13 @@ test("T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disable
   await expect(page.getByText("Google grants mailbox-wide read-only scope")).toBeVisible();
   await expect(page.getByText(/Raw mail is discarded by default/)).toBeVisible();
   await expect(disclosureConsent).toBeEnabled();
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.getByText(/QR text is discarded/)).toBeVisible();
+  await expect(page.getByText(/Visible text outside the QR is not screened/)).toBeVisible();
+  await disclosure.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `evidence/screens/gmail-disclosure-expanded-${testInfo.project.name}.png`, fullPage: !testInfo.project.name.endsWith("mobile") });
   const automaticConsent = page.getByLabel(/Automatically capture supported Amazon confirmations/);
   await expect(automaticConsent).not.toBeChecked();
-  await expect(page.getByText("They enter a private review after a clean scan. No manual order entry; facts stay unverified.")).toBeVisible();
+  await expect(page.getByText("Complete, consistent messages are saved as private, unverified orders. Incomplete or conflicting facts stay in review; you choose keep or return for each item.")).toBeVisible();
   if (testInfo.project.name.endsWith("mobile")) {
     const touchLabel = automaticConsent.locator("xpath=..");
     expect(await touchLabel.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
@@ -121,9 +133,45 @@ test("T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disable
   await expect(automaticConsent).toBeChecked();
   const eventConsent = page.getByLabel(/Retain order and return evidence automatically/);
   await expect(eventConsent).not.toBeChecked();
+  await expect(page.getByText(/return-label PDFs with readable text/)).toBeVisible();
   await activateControl(page, eventConsent, testInfo.project.name, "check");
   await expect(eventConsent).toBeChecked();
-  await page.locator(".gmail-automation-consent").first().scrollIntoViewIfNeeded();
+  const qrConsent = page.getByLabel(/Also retain Amazon return QR PNGs/);
+  const jpegConsent = page.getByLabel(/Also retain Amazon return QR JPEGs/);
+  await expect(qrConsent).not.toBeChecked();
+  await expect(qrConsent).toBeEnabled();
+  await expect(jpegConsent).not.toBeChecked();
+  await expect(jpegConsent).toBeEnabled();
+  await expect(qrConsent.locator("xpath=..")).toContainText("Original stays encrypted and private; QR text is never saved.");
+  await expect(jpegConsent.locator("xpath=..")).toContainText("Separate opt-in. One exact-order JPG/JPEG");
+  await activateControl(page, qrConsent, testInfo.project.name, "check");
+  await expect(qrConsent).toBeChecked();
+  await activateControl(page, jpegConsent, testInfo.project.name, "check");
+  await expect(jpegConsent).toBeChecked();
+  await eventConsent.uncheck();
+  await expect(qrConsent).not.toBeChecked();
+  await expect(qrConsent).toBeDisabled();
+  await expect(jpegConsent).not.toBeChecked();
+  await expect(jpegConsent).toBeDisabled();
+  await activateControl(page, eventConsent, testInfo.project.name, "check");
+  await activateControl(page, qrConsent, testInfo.project.name, "check");
+  await activateControl(page, jpegConsent, testInfo.project.name, "check");
+  await expect(qrConsent).toBeChecked();
+  await expect(jpegConsent).toBeChecked();
+  const jpegLabel = jpegConsent.locator("xpath=..");
+  await jpegLabel.scrollIntoViewIfNeeded();
+  await expect(jpegConsent.locator("xpath=..")).toContainText("Visible text is not screened.");
+  await expect(jpegLabel).toBeInViewport();
+  if (testInfo.project.name.endsWith("mobile")) {
+    expect(await qrConsent.locator("xpath=..").evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    expect(await jpegConsent.locator("xpath=..").evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    const fitAboveMobileNavigation = await jpegLabel.evaluate((element) => {
+      const label = element.getBoundingClientRect();
+      const navigation = document.querySelector(".mobile-nav")?.getBoundingClientRect();
+      return label.top >= 0 && label.bottom <= (navigation?.top ?? window.innerHeight);
+    });
+    expect(fitAboveMobileNavigation).toBe(true, "the complete JPEG consent and disclosure must clear the fixed bottom navigation after scrolling");
+  }
   await page.screenshot({ path: `evidence/screens/gmail-order-auto-consent-${testInfo.project.name}.png`, animations: "disabled" });
   if (visibleStatus.connectors.length === 0) await expect(page.getByRole("heading", { name: "No Gmail connection" })).toBeVisible();
   else await expect(page.locator(".gmail-status")).toHaveCount(visibleStatus.connectors.length);
@@ -141,14 +189,14 @@ test("T-PL038-GMAIL-DISCLOSURE-01 PL038, PL043-PL046, PL050: Gmail stays disable
   await activateControl(page, disclosureToggle, testInfo.project.name);
   await expect(disclosure).not.toHaveAttribute("open", "");
   await expect(page.getByText(/Read-only inbox access/)).toBeVisible();
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await disclosure.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `evidence/screens/gmail-disclosure-collapsed-after-consent-${testInfo.project.name}.png` });
 });
 
 test("T-PL093-GMAIL-MULTI-ACCOUNT-02: multiple mailbox status stays private and the Integrations desktop layout uses two purposeful columns", async ({ page }, testInfo) => {
   const summary = {
     configured: true,
-    disclosureVersion: "gmail-readonly-data-use-v5",
+    disclosureVersion: "gmail-readonly-data-use-v6",
     requestedScope: "https://www.googleapis.com/auth/gmail.readonly",
     coverage: "unknown",
     connectors: [
@@ -158,8 +206,9 @@ test("T-PL093-GMAIL-MULTI-ACCOUNT-02: multiple mailbox status stays private and 
         capabilities: ["email.order", "email.refund", "email.return", "email.source_message"],
         permittedUseRef: "gmail_readonly_import", recordedCostMinor: 0, recordedCostCurrency: "USD",
         sourceConsentActive: true, status: "connected", lastPollAt: null, lastAttemptAt: null, lastSuccessfulReadAt: null,
-        coverage: "unknown", providerRevocationStatus: "not_requested", disclosureVersion: "gmail-readonly-data-use-v5",
+        coverage: "unknown", providerRevocationStatus: "not_requested", disclosureVersion: "gmail-readonly-data-use-v6",
         automaticPurchaseReviews: true, automaticEventObservations: true, amazonAccountMapping: null,
+        automaticReturnQrImages: false, automaticReturnQrJpegs: false,
       },
       {
         connectorId: "22222222-2222-4222-8222-222222222222", sourceAccountId: "b2222222-2222-4222-8222-222222222222",
@@ -167,8 +216,9 @@ test("T-PL093-GMAIL-MULTI-ACCOUNT-02: multiple mailbox status stays private and 
         capabilities: ["email.order", "email.refund", "email.return", "email.source_message"],
         permittedUseRef: "gmail_readonly_import", recordedCostMinor: 0, recordedCostCurrency: "USD",
         sourceConsentActive: true, status: "connected", lastPollAt: null, lastAttemptAt: null, lastSuccessfulReadAt: null,
-        coverage: "unknown", providerRevocationStatus: "not_requested", disclosureVersion: "gmail-readonly-data-use-v5",
+        coverage: "unknown", providerRevocationStatus: "not_requested", disclosureVersion: "gmail-readonly-data-use-v6",
         automaticPurchaseReviews: true, automaticEventObservations: true,
+        automaticReturnQrImages: true, automaticReturnQrJpegs: true,
         amazonAccountMapping: { mappingRef: "synthetic-mapping-0002", amazonAccountLabel: "Household Amazon", state: "active", createdAt: "2026-12-01T12:00:00.000Z", revokedAt: null },
       },
     ],

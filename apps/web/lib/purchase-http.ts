@@ -2,6 +2,7 @@ import { resolveSessionPrincipal } from "@platform/auth/session.mjs";
 import { ConflictError, NotFoundError, UnauthorizedError } from "@platform/authz/index.mjs";
 import { normalizeAmazonArchiveIsolated } from "@platform/importers/process.mjs";
 import { getMailboxCoverageView } from "@platform/sources/coverage-view.mjs";
+import { listPurchaseImportReviewRefs } from "@purchases/review-queue.mjs";
 import { getRouteSession } from "./auth-http";
 import type { getRuntime } from "./runtime.mjs";
 
@@ -61,31 +62,25 @@ export async function listPurchaseReviews(runtime: Runtime, request: Request) {
   try {
     const session = await getRouteSession(runtime, request);
     const principal = resolveSessionPrincipal(runtime.db, session);
+    const url = new URL(request.url);
     const limit = parseLimit(request);
-    const cursor = decodeCursor<{ createdAt?: unknown; reviewRef?: unknown }>(request);
-    let refs: Array<{ reviewRef: string; createdAt: string }>;
-    if (cursor) {
-      if (typeof cursor.createdAt !== "string" || typeof cursor.reviewRef !== "string") return invalidPageRequest();
-      const anchor = runtime.db.prepare(`SELECT created_at AS createdAt FROM purchase_import_reviews
-        WHERE review_ref = ? AND household_id = ? AND owner_id = ?`).get(cursor.reviewRef, principal.householdId, principal.userId) as { createdAt: string } | undefined;
-      if (!anchor || anchor.createdAt !== cursor.createdAt) return invalidPageRequest();
-      refs = runtime.db.prepare(`SELECT review_ref AS reviewRef, created_at AS createdAt FROM purchase_import_reviews
-        WHERE household_id = ? AND owner_id = ? AND (created_at < ? OR (created_at = ? AND review_ref < ?))
-        ORDER BY created_at DESC, review_ref DESC LIMIT ?`).all(principal.householdId, principal.userId,
-        cursor.createdAt, cursor.createdAt, cursor.reviewRef, limit + 1) as Array<{ reviewRef: string; createdAt: string }>;
-    } else {
-      refs = runtime.db.prepare(`SELECT review_ref AS reviewRef, created_at AS createdAt FROM purchase_import_reviews
-        WHERE household_id = ? AND owner_id = ? ORDER BY created_at DESC, review_ref DESC LIMIT ?`).all(principal.householdId, principal.userId, limit + 1) as Array<{ reviewRef: string; createdAt: string }>;
-    }
-    const hasMore = refs.length > limit;
-    if (hasMore) refs = refs.slice(0, limit);
-    const reviews = await Promise.all(refs.map(async ({ reviewRef }) => {
+    const requestedQueue = url.searchParams.get("queue") ?? "all";
+    if (requestedQueue !== "all" && requestedQueue !== "exceptions") return invalidPageRequest();
+    const queue: "all" | "exceptions" = requestedQueue;
+    const cursor = decodeCursor<{ createdAt?: unknown; reviewRef?: unknown; queue?: unknown }>(request);
+    if (cursor && (typeof cursor.createdAt !== "string" || typeof cursor.reviewRef !== "string")) return invalidPageRequest();
+    if (cursor && cursor.queue !== undefined && cursor.queue !== queue) return invalidPageRequest();
+    if (cursor && cursor.queue === undefined && queue !== "all") return invalidPageRequest();
+    const queueCursor = cursor ? { createdAt: cursor.createdAt as string, reviewRef: cursor.reviewRef as string, queue } : null;
+    let page;
+    try { page = listPurchaseImportReviewRefs(runtime.db, principal, { queue, limit, cursor: queueCursor }); }
+    catch (error) { if (error instanceof TypeError) return invalidPageRequest(); throw error; }
+    const reviews = await Promise.all(page.refs.map(async ({ reviewRef }) => {
       const value = await runtime.purchaseRepository.getImportReview(principal, reviewRef);
       const { observations: _privateObservation, ...safe } = value;
       return safe;
     }));
-    const last = refs.at(-1);
-    return response(200, { reviews, hasMore, nextCursor: hasMore && last ? encodeCursor({ createdAt: last.createdAt, reviewRef: last.reviewRef }) : null });
+    return response(200, { reviews, hasMore: page.hasMore, queue, nextCursor: page.nextCursor ? encodeCursor(page.nextCursor) : null });
   } catch (error) {
     if (error instanceof TypeError) return invalidPageRequest();
     return mapError(error);

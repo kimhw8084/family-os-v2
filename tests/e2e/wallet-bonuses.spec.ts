@@ -9,6 +9,7 @@ const origin = process.env.FAMILY_OS_ORIGIN || "http://127.0.0.1:3100";
 const testDirectory = process.env.FAMILY_OS_E2E_DATA_DIR!;
 const importNativeEsm = new Function("specifier", "return import(specifier)") as (specifier: string) => Promise<Record<string, any>>;
 test.describe.configure({ mode: "serial" });
+test.use({ serviceWorkers: "block" });
 
 
 function importWorkspaceModule(relativePath: string) {
@@ -101,6 +102,9 @@ async function makeCleanOwnerArtifact(label: string) {
 }
 
 test("W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists privately and stays exact", async ({ browser, playwright, request }, testInfo) => {
+  const initial = await request.get("/api/v1/wallet/bonus-progress");
+  expect(initial.status()).toBe(200);
+  expect(await initial.json()).toMatchObject({ liveSource: "not_connected", issuerCoverage: { state: "not_connected", checkedCount: 0, authorizedCount: 0 } });
   const ownerTitle = `Owner-private synthetic offer ${testInfo.project.name}`;
   const ownerRecordRef = randomUUID();
   const ownerCreate = await request.post("/api/v1/wallet/bonus-progress", {
@@ -245,15 +249,215 @@ test("W-T-R067/R068/R070/R071/R075, PL010: sourced bonus progress persists priva
   } finally { await member.close(); }
 });
 
+test("W1 issuer reconciliation: only an explicit decision on an exact-card transaction can be asserted as eligible", async ({ page }, testInfo) => {
+  const contractRef = "11111111-1111-4111-8111-111111111111";
+  const cardRef = "22222222-2222-4222-8222-222222222222";
+  const observationRef = "33333333-3333-4333-8333-333333333333";
+  const title = `Synthetic issuer review ${testInfo.project.name}`;
+  const candidate = {
+    observationRef, amountMinor: 60_000, currency: "USD", date: "2026-11-02", posting: "posted",
+    sourceLabel: "Plaid observation · Synthetic bank fixture", merchant: "Synthetic Market", observedAt: "2026-12-05T12:00:00.000Z",
+    eligibility: "unknown", basis: "exact_linked_card_and_confirmed_offer_window",
+  };
+  const contract = {
+    recordRef: contractRef, title, offerType: "welcome", reward: { kind: "cash", value: "75000", currency: "USD" },
+    accountRef: cardRef, currency: "USD", thresholdMinor: 100_000, startsOn: "2026-01-01", endsOn: "2026-12-31",
+    status: "confirmed", provenance: { evidenceRef: "https://issuer.example/synthetic-offer", asOf: "2026-01-01" },
+    sourceLabel: "Synthetic issuer terms", sourceEvidenceRef: "https://issuer.example/synthetic-offer", sourceAsOf: "2026-01-01", ownerConfirmedTerms: true,
+  };
+  let saved: Record<string, any> | null = null;
+  await page.route("**/api/v1/wallet/bonus-progress", async (route) => {
+    if (route.request().method() === "POST") {
+      saved = route.request().postDataJSON();
+      await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ result: { recordRef: saved.recordRef, version: 1 } }) });
+      return;
+    }
+    const activity = saved ? {
+      recordRef: saved.recordRef, version: 1, contractRef, kind: "purchase", date: "2026-11-02", amountMinor: 60_000,
+      currency: "USD", posting: "posted", eligibility: "confirmed_eligible", originalPurchaseIdentity: null,
+      sourceLabel: candidate.sourceLabel, sourceEvidenceRef: `familyos://issuer-observation/${observationRef}`, ownerConfirmedEligibility: true,
+    } : null;
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+      offers: [{ contract, progress: { status: "active", confirmedSpend: { minor: 0, currency: "USD" }, pendingSpend: { minor: 0, currency: "USD" },
+        unresolvedActivityMinor: 0, threshold: { minor: 100_000, currency: "USD" }, remainingConfirmed: { minor: 100_000, currency: "USD" },
+        explanation: "Confirmed spend includes only posted eligible activity" }, activities: activity ? [activity] : [], returnForecast: null,
+        issuerActivityCandidates: activity ? [] : [candidate] }],
+      sourceCoverage: "unknown", liveSource: "stored_history_scanned", issuerCoverage: { state: "stored_history_scanned", checkedCount: 1, authorizedCount: 1, moreAvailable: false },
+    }) });
+  });
+  await page.route("**/api/v1/wallet/records?recordType=card_account", async (route) => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify({ records: [{ recordRef: cardRef, recordType: "card_account", status: "active", version: 1,
+      data: { issuer: { value: "Synthetic Bank" }, product: { value: "Synthetic Rewards Card" } } }], nextCursor: null }),
+  }));
+  try {
+    await page.goto("/wallet/bonuses");
+    const offer = page.locator(".bonus-offer").filter({ hasText: title });
+    await expect(offer.getByText("Synthetic Bank · Synthetic Rewards Card")).toBeVisible();
+    const review = offer.locator("details.bonus-issuer-review");
+    await review.locator("summary").click();
+    await expect(review).toContainText("Eligibility remains unknown");
+    const row = review.locator("li").filter({ hasText: candidate.merchant });
+    await expect(review.locator(".bonus-issuer-review-footer")).toHaveCount(0);
+    await row.getByRole("radio", { name: "Eligible" }).check();
+    const saveOneDecision = review.getByRole("button", { name: "Save 1 decision" });
+    await expect(saveOneDecision).toBeEnabled();
+    await page.getByRole("button", { name: "Refresh" }).click();
+    await expect(row.getByRole("radio", { name: "Eligible" })).not.toBeChecked();
+    await expect(review.locator(".bonus-issuer-review-footer")).toHaveCount(0);
+    await expect(page.getByRole("status")).toContainText("Unsaved issuer choices cleared");
+    await expect.poll(() => saved).toBeNull();
+    await row.getByRole("radio", { name: "Eligible" }).check();
+    await expect(review.getByRole("button", { name: "Save 1 decision" })).toBeEnabled();
+    await expect.poll(() => saved).toBeNull();
+    await saveOneDecision.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    if (testInfo.project.name.endsWith("mobile")) {
+      const actionBottom = await saveOneDecision.evaluate((element) => element.getBoundingClientRect().bottom);
+      const navigationTop = await page.locator(".mobile-nav").evaluate((element) => element.getBoundingClientRect().top);
+      expect(actionBottom).toBeLessThanOrEqual(navigationTop - 8);
+    }
+    await page.screenshot({ path: `evidence/screens/wallet-bonus-issuer-review-open-${testInfo.project.name}.png`, fullPage: false });
+    await saveOneDecision.click();
+    await expect.poll(() => saved).not.toBeNull();
+    expect(saved).toMatchObject({ recordType: "bonus_posting", data: {
+      contractRef, kind: "purchase", amount: "600.00", currency: "USD", date: "2026-11-02", posting: "posted",
+      eligibility: "confirmed_eligible", sourceLabel: candidate.sourceLabel,
+      sourceEvidenceRef: `familyos://issuer-observation/${observationRef}`, ownerConfirmedEligibility: true,
+    } });
+    await expect(page.getByRole("status")).toContainText("Saved 1 decision");
+    await expect(offer).toContainText("1 activity record");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+    await page.screenshot({ path: `evidence/screens/wallet-bonus-issuer-review-${testInfo.project.name}.png`, fullPage: testInfo.project.name.endsWith("desktop") });
+  } finally { await page.unrouteAll({ behavior: "ignoreErrors" }); }
+});
+
+test("W1 issuer reconciliation: owner-excluded observations do not advance confirmed progress", async ({ page }, testInfo) => {
+  const contractRef = "11111111-1111-4111-8111-111111111111";
+  const cardRef = "22222222-2222-4222-8222-222222222222";
+  const observationRef = "44444444-4444-4444-8444-444444444444";
+  const candidate = { observationRef, amountMinor: 10_000, currency: "USD", date: "2026-11-02", posting: "posted",
+    sourceLabel: "Plaid observation · Synthetic bank fixture", merchant: "Synthetic Fee", observedAt: "2026-12-05T12:00:00.000Z",
+    eligibility: "unknown", basis: "exact_linked_card_and_confirmed_offer_window" };
+  const contract = { recordRef: contractRef, title: `Synthetic excluded review ${testInfo.project.name}`, offerType: "welcome",
+    reward: { kind: "cash", value: "75000", currency: "USD" }, accountRef: cardRef, currency: "USD", thresholdMinor: 100_000,
+    startsOn: "2026-01-01", endsOn: "2026-12-31", status: "confirmed", provenance: { evidenceRef: "https://issuer.example/synthetic-offer", asOf: "2026-01-01" },
+    sourceLabel: "Synthetic issuer terms", sourceEvidenceRef: "https://issuer.example/synthetic-offer", sourceAsOf: "2026-01-01", ownerConfirmedTerms: true };
+  let saved: Record<string, any> | null = null;
+  await page.route("**/api/v1/wallet/bonus-progress", async (route) => {
+    if (route.request().method() === "POST") {
+      saved = route.request().postDataJSON();
+      await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ result: { recordRef: saved.recordRef, version: 1 } }) });
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+      offers: [{ contract, progress: { status: "active", confirmedSpend: { minor: 0, currency: "USD" }, pendingSpend: { minor: 0, currency: "USD" },
+        unresolvedActivityMinor: 0, threshold: { minor: 100_000, currency: "USD" }, remainingConfirmed: { minor: 100_000, currency: "USD" }, explanation: "Confirmed spend includes only posted eligible activity" },
+        activities: saved ? [{ recordRef: saved.recordRef, version: 1, contractRef, kind: "purchase", date: "2026-11-02", amountMinor: 10_000,
+          currency: "USD", posting: "posted", eligibility: "confirmed_ineligible", originalPurchaseIdentity: null, sourceLabel: candidate.sourceLabel,
+          sourceEvidenceRef: `familyos://issuer-observation/${observationRef}`, ownerConfirmedEligibility: true }] : [],
+        returnForecast: null, issuerActivityCandidates: saved ? [] : [candidate] }], sourceCoverage: "unknown", liveSource: "stored_history_scanned",
+      issuerCoverage: { state: "stored_history_scanned", checkedCount: 1, authorizedCount: 1, moreAvailable: false },
+    }) });
+  });
+  await page.route("**/api/v1/wallet/records?recordType=card_account", async (route) => route.fulfill({ status: 200, contentType: "application/json",
+    body: JSON.stringify({ records: [{ recordRef: cardRef, recordType: "card_account", status: "active", version: 1, data: { issuer: { value: "Synthetic Bank" }, product: { value: "Synthetic Rewards Card" } } }], nextCursor: null }) }));
+  try {
+    await page.goto("/wallet/bonuses");
+    const offer = page.locator(".bonus-offer").filter({ hasText: contract.title });
+    const review = offer.locator("details.bonus-issuer-review");
+    await review.locator("summary").click();
+    await expect(review).toContainText("bounded scan of locally saved issuer observations");
+    await expect(review).toContainText("provider and statement history coverage remain unknown");
+    const excludedRow = review.locator("li").filter({ hasText: "Synthetic Fee" });
+    await excludedRow.getByRole("radio", { name: "Exclude" }).check();
+    await review.getByRole("button", { name: "Save 1 decision" }).click();
+    await expect.poll(() => saved).not.toBeNull();
+    expect(saved).toMatchObject({ data: { eligibility: "confirmed_ineligible", ownerConfirmedEligibility: true } });
+    await expect(page.getByRole("status")).toContainText("Saved 1 decision");
+    await expect(offer).toContainText("Confirmed eligible spendUSD 0.00");
+    await page.screenshot({ path: `evidence/screens/wallet-bonus-issuer-excluded-${testInfo.project.name}.png`, fullPage: testInfo.project.name.endsWith("desktop") });
+  } finally { await page.unrouteAll({ behavior: "ignoreErrors" }); }
+});
+
+test("W1 issuer reconciliation: batch review preserves unknowns and safely retries a partial save", async ({ page }, testInfo) => {
+  const contractRef = "11111111-1111-4111-8111-111111111111";
+  const cardRef = "22222222-2222-4222-8222-222222222222";
+  const candidates = [
+    { observationRef: "55555555-5555-4555-8555-555555555551", amountMinor: 60000, currency: "USD", date: "2026-11-02", posting: "posted", sourceLabel: "Synthetic source", merchant: "Synthetic One", observedAt: "2026-12-05T12:00:00.000Z", eligibility: "unknown", basis: "exact_linked_card_and_confirmed_offer_window" },
+    { observationRef: "55555555-5555-4555-8555-555555555552", amountMinor: 70000, currency: "USD", date: "2026-11-03", posting: "pending", sourceLabel: "Synthetic source", merchant: "Synthetic Two", observedAt: "2026-12-05T12:00:00.000Z", eligibility: "unknown", basis: "exact_linked_card_and_confirmed_offer_window" },
+    { observationRef: "55555555-5555-4555-8555-555555555553", amountMinor: 80000, currency: "USD", date: "2026-11-04", posting: "posted", sourceLabel: "Synthetic source", merchant: "Synthetic Three", observedAt: "2026-12-05T12:00:00.000Z", eligibility: "unknown", basis: "exact_linked_card_and_confirmed_offer_window" },
+  ];
+  const title = `Synthetic issuer batch ${testInfo.project.name}`;
+  const contract = { recordRef: contractRef, title, offerType: "welcome", reward: { kind: "cash", value: "75000", currency: "USD" }, accountRef: cardRef,
+    currency: "USD", thresholdMinor: 100000, startsOn: "2026-01-01", endsOn: "2026-12-31", status: "confirmed",
+    provenance: { evidenceRef: "https://issuer.example/synthetic-offer", asOf: "2026-01-01" }, sourceLabel: "Synthetic terms",
+    sourceEvidenceRef: "https://issuer.example/synthetic-offer", sourceAsOf: "2026-01-01", ownerConfirmedTerms: true };
+  const saved: Record<string, any>[] = [];
+  const attempts: Record<string, any>[] = [];
+  const failedRefs = new Set<string>();
+  await page.route("**/api/v1/wallet/bonus-progress", async (route) => {
+    if (route.request().method() === "POST") {
+      const input = route.request().postDataJSON();
+      attempts.push(input);
+      const ref = input.data.sourceEvidenceRef.split("/").at(-1);
+      if (ref === candidates[1].observationRef && !failedRefs.has(ref)) {
+        failedRefs.add(ref);
+        await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "temporary_unavailable" }) });
+        return;
+      }
+      saved.push(input);
+      await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ result: { recordRef: input.recordRef, version: 1 } }) });
+      return;
+    }
+    const savedRefs = new Set(saved.map((input) => input.data.sourceEvidenceRef.split("/").at(-1)));
+    const activities = saved.map((input) => ({ recordRef: input.recordRef, version: 1, contractRef, kind: "purchase", date: input.data.date,
+      amountMinor: Math.round(Number(input.data.amount) * 100), currency: "USD", posting: input.data.posting, eligibility: input.data.eligibility,
+      originalPurchaseIdentity: null, sourceLabel: input.data.sourceLabel, sourceEvidenceRef: input.data.sourceEvidenceRef, ownerConfirmedEligibility: true }));
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+      offers: [{ contract, progress: { status: "active", confirmedSpend: { minor: 60000, currency: "USD" }, pendingSpend: { minor: 0, currency: "USD" },
+        unresolvedActivityMinor: 0, threshold: { minor: 100000, currency: "USD" }, remainingConfirmed: { minor: 40000, currency: "USD" }, explanation: "Synthetic review" }, activities,
+        returnForecast: null, issuerActivityCandidates: candidates.filter((candidate) => !savedRefs.has(candidate.observationRef)) }],
+      sourceCoverage: "unknown", liveSource: "stored_history_scanned", issuerCoverage: { state: "stored_history_scanned", checkedCount: 3, authorizedCount: 3, moreAvailable: false },
+    }) });
+  });
+  await page.route("**/api/v1/wallet/records?recordType=card_account", async (route) => route.fulfill({ status: 200, contentType: "application/json",
+    body: JSON.stringify({ records: [{ recordRef: cardRef, recordType: "card_account", status: "active", version: 1, data: { issuer: { value: "Synthetic Bank" }, product: { value: "Synthetic Card" } } }], nextCursor: null }) }));
+  try {
+    await page.goto("/wallet/bonuses");
+    const offer = page.locator(".bonus-offer").filter({ hasText: title });
+    const review = offer.locator("details.bonus-issuer-review");
+    await review.locator("summary").click();
+    for (const merchant of ["Synthetic One", "Synthetic Two"]) {
+      await review.locator("li").filter({ hasText: merchant }).getByRole("radio", { name: merchant === "Synthetic One" ? "Eligible" : "Exclude" }).check();
+    }
+    await page.screenshot({ path: `evidence/screens/wallet-bonus-issuer-batch-selected-${testInfo.project.name}.png`, fullPage: false });
+    const batchSave = review.getByRole("button", { name: "Save 2 decisions" });
+    await expect(batchSave).toBeEnabled();
+    await expect(review.locator("li").filter({ hasText: "Synthetic Three" }).getByRole("radio", { name: "Eligible" })).not.toBeChecked();
+    await batchSave.click();
+    await expect(page.getByRole("status")).toContainText("Saved 1 decision. 1 remain selected");
+    await expect(review.getByRole("button", { name: "Save 1 decision" })).toBeEnabled();
+    await expect(review.locator("li").filter({ hasText: "Synthetic Three" })).toBeVisible();
+    await review.getByRole("button", { name: "Save 1 decision" }).click();
+    await expect(page.getByRole("status")).toContainText("Saved 1 decision");
+    expect(saved).toHaveLength(2);
+    expect(attempts).toHaveLength(3);
+    expect(attempts[1].recordRef).toBe(attempts[2].recordRef);
+    expect(saved.map((input) => input.data.eligibility).sort()).toEqual(["confirmed_eligible", "confirmed_ineligible"]);
+    await expect(review.locator("li")).toHaveCount(1);
+    await expect(review.locator("li").first()).toContainText("Synthetic Three");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  } finally { await page.unrouteAll({ behavior: "ignoreErrors" }); }
+});
+
 test("bonus load failure stays distinct from an empty feed and marks retained data stale", async ({ browser }, testInfo) => {
   const context = await browser.newContext({ storageState: process.env.FAMILY_OS_E2E_STORAGE_STATE!, serviceWorkers: "block" });
   const page = await context.newPage();
   const routePattern = "**/api/v1/wallet/bonus-progress";
   const unavailable = { status: 503, contentType: "application/json", body: JSON.stringify({ error: "bonus_unavailable" }) };
-  let failInitialRead = true;
+  let failedInitialReads = 0;
   await page.route(routePattern, async (route) => {
-    if (route.request().method() === "GET" && failInitialRead) {
-      failInitialRead = false;
+    if (route.request().method() === "GET" && failedInitialReads < 2) {
+      failedInitialReads += 1;
       await route.fulfill(unavailable);
       return;
     }

@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import QRCode from 'qrcode';
+import JPEG from 'jpeg-js';
+import { PNG } from 'pngjs';
 import { chmodSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -15,6 +18,7 @@ import { createEncryptedArtifactStore } from '../../packages/platform/artifacts/
 import { registerConnector, createSourceAccount, createImportBatch } from '../../packages/platform/sources/index.mjs';
 import { createPurchaseRepository } from '../../packages/modules/purchases/repository.mjs';
 import { normalizeAmazonGmailCandidate } from '../../packages/platform/importers/index.mjs';
+import { inspectReturnLabelPdfIsolated } from '../../packages/platform/importers/process.mjs';
 import { fixture, NOW } from './helpers.mjs';
 import { makeZipArchive } from '../helpers/zip-archive.mjs';
 
@@ -71,6 +75,16 @@ const SHIPMENT_EML = Buffer.from([
   'Tracking number: TBA123456789012',
   'Carrier: USPS',
 ].join('\r\n'));
+const CANCELLED_ORDER_EML = Buffer.from([
+  'From: order-update@amazon.com',
+  'To: synthetic-owner@example.test',
+  'Subject: Your Amazon.com order was cancelled',
+  'Date: Sat, 28 Nov 2026 12:00:00 +0000',
+  'Content-Type: text/plain; charset=utf-8',
+  '',
+  'Your Amazon.com order was cancelled on: 2026-11-28',
+  'Order # 123-1010101-0101010',
+].join('\r\n'));
 const CROSS_PROVIDER_EVENT_EML = Buffer.from([
   'From: returns@ups.com',
   'Subject: UPS return drop-off receipt',
@@ -85,6 +99,64 @@ const CROSS_PROVIDER_EVENT_EML = Buffer.from([
   'Tracking number: 1Z999AA10123456784',
   'Order # 111-2222222-3333333',
 ].join('\r\n'));
+
+function syntheticPdf(lines) {
+  const operations = lines.map((line, index) => `BT /F1 12 Tf 72 ${720 - index * 18} Td (${line}) Tj ET`).join('\n');
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    `<< /Length ${Buffer.byteLength(operations, 'ascii')} >>\nstream\n${operations}\nendstream`,
+  ];
+  let document = '%PDF-1.4\n';
+  const offsets = [0];
+  for (let index = 0; index < objects.length; index += 1) {
+    offsets.push(Buffer.byteLength(document, 'ascii'));
+    document += `${index + 1} 0 obj\n${objects[index]}\nendobj\n`;
+  }
+  const xrefOffset = Buffer.byteLength(document, 'ascii');
+  document += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const offset of offsets.slice(1)) document += `${String(offset).padStart(10, '0')} 00000 n \n`;
+  document += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+  return Buffer.from(document, 'ascii');
+}
+
+function amazonReturnLabelEmail(labelPdf, { orderReference = '111-2222222-3333333' } = {}) {
+  const boundary = 'family-os-return-label';
+  return Buffer.from([
+    'From: order-update@amazon.com', 'To: synthetic-owner@example.test',
+    'Subject: Amazon.com Your return label is ready', 'Date: Thu, 26 Nov 2026 12:00:00 +0000',
+    'MIME-Version: 1.0', `Content-Type: multipart/mixed; boundary="${boundary}"`, '',
+    `--${boundary}`, 'Content-Type: text/plain; charset=utf-8', '',
+    `Amazon.com Return label for Order # ${orderReference}`,
+    `--${boundary}`, 'Content-Type: application/pdf; name="amazon-return-label.pdf"',
+    'Content-Disposition: attachment; filename="amazon-return-label.pdf"', 'Content-Transfer-Encoding: base64', '',
+    labelPdf.toString('base64'), `--${boundary}--`, '',
+  ].join('\r\n'), 'utf8');
+}
+
+function jpegFromPng(pngBytes, quality = 96) {
+  const raster = PNG.sync.read(pngBytes);
+  try { return JPEG.encode({ width: raster.width, height: raster.height, data: raster.data }, quality).data; }
+  finally { raster.data.fill(0); }
+}
+
+function amazonReturnQrLabelEmail(labelBytes, {
+  orderReference = '111-2222222-3333333', mimeType = 'image/png', fileName = 'amazon-return-qr.png',
+} = {}) {
+  const boundary = 'family-os-return-qr-label';
+  return Buffer.from([
+    'From: order-update@amazon.com', 'To: synthetic-owner@example.test',
+    'Subject: Amazon.com Your return label with QR code is ready', 'Date: Thu, 26 Nov 2026 12:00:00 +0000',
+    'MIME-Version: 1.0', `Content-Type: multipart/mixed; boundary="${boundary}"`, '',
+    `--${boundary}`, 'Content-Type: text/plain; charset=utf-8', '',
+    `Amazon.com Return label with QR code for Order # ${orderReference}`,
+    `--${boundary}`, `Content-Type: ${mimeType}; name="${fileName}"`,
+    `Content-Disposition: attachment; filename="${fileName}"`, 'Content-Transfer-Encoding: base64', '',
+    labelBytes.toString('base64'), `--${boundary}--`, '',
+  ].join('\r\n'), 'utf8');
+}
 
 function createTestCryptor() {
   const key = Buffer.alloc(32, 0x4b);
@@ -172,8 +244,8 @@ function start(service, owner, options = {}) {
   return service.startConnect(owner, { disclosureVersion: GMAIL_DISCLOSURE_VERSION, ...options });
 }
 
-async function connect(service, owner, { now = NOW, query = 'from:amazon.com', stateCookie = undefined, automaticPurchaseReviews = false, automaticEventObservations = false } = {}) {
-  const started = start(service, owner, { confirmed: true, query, automaticPurchaseReviews, automaticEventObservations, now });
+async function connect(service, owner, { now = NOW, query = 'from:amazon.com', stateCookie = undefined, automaticPurchaseReviews = false, automaticEventObservations = false, automaticReturnQrImages = false, automaticReturnQrJpegs = false } = {}) {
+  const started = start(service, owner, { confirmed: true, query, automaticPurchaseReviews, automaticEventObservations, automaticReturnQrImages, automaticReturnQrJpegs, now });
   const authorizationUrl = new URL(started.authorizationUrl);
   const state = authorizationUrl.searchParams.get('state');
   const result = await service.handleCallback(owner, {
@@ -603,6 +675,7 @@ test('T-PL038-GMAIL-INGEST-01 PL036, PL038, PL093, PR002, PR022, PR028: authoriz
   const { cryptor, close: closeCrypto } = createTestCryptor();
   const root = privateTempDirectory();
   const artifactStore = createEncryptedArtifactStore(db, { directory: join(root, 'artifacts'), cryptor });
+  const purchaseRepository = createPurchaseRepository(db, cryptor);
   let scannerCalls = 0;
   const { service, google } = buildService(db, cryptor, {
     artifactStore,
@@ -907,15 +980,21 @@ test('T-PL038-GMAIL-AUTO-01 PR002, PR022, PR028: explicit automation consent cre
 
     const message = db.prepare('SELECT import_batch_id FROM gmail_message_imports WHERE source_account_id = ?').get(result.sourceAccountId);
     const automatic = db.prepare('SELECT * FROM gmail_automatic_purchase_reviews WHERE import_batch_id = ?').get(message.import_batch_id);
-    assert.equal(automatic.state, 'created_pending_review');
+    assert.equal(automatic.state, 'created_pending_review', automatic.detail_code ?? 'no detail code');
     assert.equal(automatic.detail_code, null);
     assert.ok(automatic.review_ref);
+    assert.equal(automatic.automatically_observed_order_count, 1);
     assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_import_reviews WHERE import_batch_id = ?').get(message.import_batch_id).count, 1);
     const review = await purchaseRepository.getImportReview(owner, automatic.review_ref);
     assert.equal(review.reviewState, 'pending_review');
     assert.equal(review.observations.coverage.status, 'unknown');
+    assert.equal(review.automaticallyObservedOrderCount, 1);
+    assert.equal(review.ownerConfirmationRequiredCount, 0);
     const [order] = await purchaseRepository.listOrders(owner, automatic.review_ref);
     assert.equal(order.reviewState, 'pending_review');
+    assert.equal(order.automaticSourceKind, 'gmail_amazon_order_confirmation_v1');
+    assert.equal(order.ownerConfirmationRequired, false);
+    assert.equal(order.reviewedAt, null, 'automatic source observation is not represented as an owner confirmation');
     assert.equal(order.observation.orderDate.status, 'unverified');
     assert.equal(order.observation.sourceCoverage.value, null);
     const itemRows = await purchaseRepository.listItems(owner, order.orderRef);
@@ -923,12 +1002,212 @@ test('T-PL038-GMAIL-AUTO-01 PR002, PR022, PR028: explicit automation consent cre
     assert.equal(itemRows[0].observation.eligibleReturnMethods.value, null);
     assert.equal(itemRows[0].observation.dropOffEligibility.value, null);
     assert.equal(service.listImportResults(owner).imports[0].automaticPurchaseReviewState, 'created_pending_review');
+    assert.equal(service.listImportResults(owner).imports[0].automaticallyObservedOrderCount, 1);
+    const itemDecision = await purchaseRepository.decideItem(owner, {
+      itemRef: itemRows[0].itemRef, expectedVersion: itemRows[0].version,
+      clientActionId: 'automatic-observation-keep-01', state: 'keep', now: NOW,
+    });
+    assert.equal(itemDecision.decisionState, 'keep', 'owner item disposition can follow without a redundant order-confirmation action');
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_return_intents WHERE household_id = ?').get(owner.householdId).count, 0,
+      'keeping an auto-observed item creates no merchant action');
 
     const secondPoll = await service.pollOneConnectedAccount({ now: NOW, maxMessages: 5 });
     assert.equal(secondPoll.duplicates, 1);
     assert.equal(scanCount, 1);
     assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_import_reviews WHERE import_batch_id = ?').get(message.import_batch_id).count, 1);
     await assert.rejects(() => purchaseRepository.getImportReview(principal('user_member_001'), automatic.review_ref), NotFoundError);
+  } finally {
+    closeCrypto();
+    close();
+    removeTempDirectory(root);
+  }
+});
+
+test('A1-GMAIL-PARTIAL-01: worker persists exact order/item identity when purchase date and prices are absent', async () => {
+  const { db, principal, close } = fixture();
+  const { cryptor, close: closeCrypto } = createTestCryptor();
+  const root = privateTempDirectory();
+  const artifactStore = createEncryptedArtifactStore(db, { directory: join(root, 'artifacts'), cryptor });
+  const purchaseRepository = createPurchaseRepository(db, cryptor);
+  const partialOrder = Buffer.from([
+    'From: orders@amazon.com',
+    'To: synthetic-owner@example.test',
+    'Subject: Amazon.com order confirmation',
+    'Content-Type: text/plain; charset=utf-8',
+    '',
+    'Amazon.com order confirmation',
+    'Order # 111-2222222-3333333',
+    'Item: Synthetic storage bin',
+    'Quantity: 2',
+  ].join('\r\n'));
+  let scanCount = 0;
+  const { service } = buildService(db, cryptor, {
+    artifactStore,
+    purchaseRepository,
+    scanArtifact: async (bytes) => {
+      scanCount += 1;
+      assert.deepEqual(bytes, partialOrder);
+      return { engineId: 'test-av', engineVersion: '1.0', signatureVersion: 'synthetic-1', verdict: 'clean', detailCode: 'no_detection' };
+    },
+    stubOptions: { raw: partialOrder },
+  });
+  try {
+    const owner = principal();
+    const { result } = await connect(service, owner, { automaticPurchaseReviews: true });
+    const firstPoll = await service.pollOneConnectedAccount({ now: NOW, maxMessages: 5 });
+    assert.equal(firstPoll.processed, 1);
+    assert.equal(scanCount, 1);
+
+    const message = db.prepare('SELECT import_batch_id FROM gmail_message_imports WHERE source_account_id = ?').get(result.sourceAccountId);
+    const automatic = db.prepare('SELECT * FROM gmail_automatic_purchase_reviews WHERE import_batch_id = ?').get(message.import_batch_id);
+    assert.equal(automatic.state, 'created_pending_review');
+    assert.equal(automatic.detail_code, null);
+    assert.equal(automatic.automatically_observed_order_count, 1);
+    const [order] = await purchaseRepository.listOrders(owner, automatic.review_ref);
+    assert.equal(order.ownerConfirmationRequired, false);
+    assert.equal(order.observation.orderDate.status, 'unknown');
+    assert.equal(order.observation.orderTotalMinor.status, 'unknown');
+    const items = await purchaseRepository.listItems(owner, order.orderRef);
+    assert.equal(items.length, 2);
+    assert.ok(items.every((item) => item.observation.amountMinor.status === 'unknown'));
+    const itemDecision = await purchaseRepository.decideItem(owner, {
+      itemRef: items[0].itemRef, expectedVersion: items[0].version,
+      clientActionId: 'partial-worker-keep-01', state: 'keep', now: NOW,
+    });
+    assert.equal(itemDecision.decisionState, 'keep');
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_return_intents WHERE household_id = ?').get(owner.householdId).count, 0);
+
+    const secondPoll = await service.pollOneConnectedAccount({ now: NOW, maxMessages: 5 });
+    assert.equal(secondPoll.duplicates, 1);
+    assert.equal(scanCount, 1);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_import_reviews WHERE import_batch_id = ?').get(message.import_batch_id).count, 1);
+  } finally {
+    closeCrypto();
+    close();
+    removeTempDirectory(root);
+  }
+});
+
+test('A1-GMAIL-QUOTED-ORDER-01: quoted support text is not retained or promoted to an Amazon purchase', async () => {
+  const { db, principal, close } = fixture();
+  const { cryptor, close: closeCrypto } = createTestCryptor();
+  const root = privateTempDirectory();
+  const artifactStore = createEncryptedArtifactStore(db, { directory: join(root, 'artifacts'), cryptor });
+  let scannerCalls = 0;
+  const quotedSupport = Buffer.from([
+    'From: support@example.test',
+    'Subject: Question about Amazon',
+    'Content-Type: text/plain; charset=utf-8',
+    '',
+    'The Amazon.com order confirmation was pasted into support chat as an example. No purchase was made and no order reference or total is present.',
+  ].join('\r\n'));
+  const { service } = buildService(db, cryptor, {
+    artifactStore,
+    purchaseRepository: createPurchaseRepository(db, cryptor),
+    scanArtifact: async () => { scannerCalls += 1; throw new Error('quoted support text must not reach artifact retention'); },
+    stubOptions: { raw: quotedSupport },
+  });
+  try {
+    const owner = principal();
+    const { result } = await connect(service, owner, { automaticPurchaseReviews: true, automaticEventObservations: true });
+    const poll = await service.pollOneConnectedAccount({ now: NOW, maxMessages: 5 });
+    assert.equal(poll.processed, 1);
+    const imported = db.prepare('SELECT import_batch_id FROM gmail_message_imports WHERE source_account_id = ?').get(result.sourceAccountId);
+    assert.ok(imported, 'message remains represented by its encrypted owner-private preview');
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM gmail_automatic_purchase_reviews WHERE import_batch_id = ?').get(imported.import_batch_id).count, 0);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM gmail_automatic_event_observations WHERE import_batch_id = ?').get(imported.import_batch_id).count, 0);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_import_reviews WHERE import_batch_id = ?').get(imported.import_batch_id).count, 0);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_orders').get().count, 0);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM source_artifacts WHERE import_batch_id = ?').get(imported.import_batch_id).count, 0);
+    assert.equal(scannerCalls, 0);
+    const resultRow = service.listImportResults(owner).imports[0];
+    assert.equal(resultRow.automaticPurchaseReviewState, null);
+    assert.equal(resultRow.automaticEventObservationState, null);
+  } finally {
+    closeCrypto();
+    close();
+    removeTempDirectory(root);
+  }
+});
+
+test('A1-GMAIL-SPARSE-ORDER-01: a confirmation with missing facts remains an owner-review exception', async () => {
+  const { db, principal, close } = fixture();
+  const { cryptor, close: closeCrypto } = createTestCryptor();
+  const root = privateTempDirectory();
+  const artifactStore = createEncryptedArtifactStore(db, { directory: join(root, 'artifacts'), cryptor });
+  let scanCount = 0;
+  const sparseConfirmation = Buffer.from([
+    'From: orders@example.test',
+    'Subject: Amazon.com order confirmation',
+    'Content-Type: text/plain; charset=utf-8',
+    '',
+    'Amazon.com order confirmation',
+  ].join('\r\n'));
+  const purchaseRepository = createPurchaseRepository(db, cryptor);
+  const { service } = buildService(db, cryptor, {
+    artifactStore,
+    purchaseRepository,
+    scanArtifact: async () => {
+      scanCount += 1;
+      return { engineId: 'test-av', engineVersion: '1.0', signatureVersion: 'synthetic-1', verdict: 'clean', detailCode: 'no_detection' };
+    },
+    stubOptions: { raw: sparseConfirmation },
+  });
+  try {
+    const owner = principal();
+    const { result } = await connect(service, owner, { automaticPurchaseReviews: true });
+    const poll = await service.pollOneConnectedAccount({ now: NOW, maxMessages: 5 });
+    assert.equal(poll.processed, 1);
+    assert.equal(scanCount, 1);
+    const imported = db.prepare('SELECT import_batch_id FROM gmail_message_imports WHERE source_account_id = ?').get(result.sourceAccountId);
+    const automatic = db.prepare('SELECT * FROM gmail_automatic_purchase_reviews WHERE import_batch_id = ?').get(imported.import_batch_id);
+    assert.equal(automatic.state, 'created_pending_review', automatic.detail_code ?? 'no detail code');
+    assert.equal(automatic.automatically_observed_order_count, 0);
+    const [order] = await purchaseRepository.listOrders(owner, automatic.review_ref);
+    assert.equal(order.reviewState, 'pending_review');
+    assert.equal(order.ownerConfirmationRequired, true);
+    assert.equal(order.automaticSourceObservedAt, null);
+    assert.equal(order.observation.merchantOrderId.value, null);
+    assert.equal(order.observation.orderDate.value, null);
+    assert.equal(order.observation.orderTotalMinor.value, null);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_payment_allocations').get().count, 0);
+  } finally {
+    closeCrypto();
+    close();
+    removeTempDirectory(root);
+  }
+});
+
+test('T-PL038-GMAIL-AUTO-07: incomplete item quantity remains an owner-review exception', async () => {
+  const { db, principal, close } = fixture();
+  const { cryptor, close: closeCrypto } = createTestCryptor();
+  const root = privateTempDirectory();
+  const artifactStore = createEncryptedArtifactStore(db, { directory: join(root, 'artifacts'), cryptor });
+  const purchaseRepository = createPurchaseRepository(db, cryptor);
+  const incomplete = Buffer.from(SAFE_EML.toString('utf8').replace('Quantity: 2', 'Quantity: uncertain'));
+  const { service } = buildService(db, cryptor, {
+    artifactStore,
+    purchaseRepository,
+    scanArtifact: async () => ({ engineId: 'test-av', engineVersion: '1.0', signatureVersion: 'synthetic-1', verdict: 'clean', detailCode: 'no_detection' }),
+    stubOptions: { raw: incomplete },
+  });
+  try {
+    const owner = principal();
+    const { result } = await connect(service, owner, { automaticPurchaseReviews: true });
+    await service.pollOneConnectedAccount({ now: NOW, maxMessages: 5 });
+    const message = db.prepare('SELECT import_batch_id FROM gmail_message_imports WHERE source_account_id = ?').get(result.sourceAccountId);
+    const automatic = db.prepare('SELECT * FROM gmail_automatic_purchase_reviews WHERE import_batch_id = ?').get(message.import_batch_id);
+    assert.equal(automatic.state, 'created_pending_review');
+    assert.equal(automatic.automatically_observed_order_count, 0);
+    const order = (await purchaseRepository.listOrders(owner, automatic.review_ref))[0];
+    assert.equal(order.automaticSourceObservedAt, null);
+    assert.equal(order.ownerConfirmationRequired, true);
+    const item = (await purchaseRepository.listItems(owner, order.orderRef))[0];
+    assert.equal(item.observation.sourceQuantity.status, 'unknown');
+    await assert.rejects(() => purchaseRepository.decideItem(owner, {
+      itemRef: item.itemRef, expectedVersion: item.version,
+      clientActionId: 'incomplete-item-decision-01', state: 'keep', now: NOW,
+    }), /pending supported observation or an owner-confirmed order/);
   } finally {
     closeCrypto();
     close();
@@ -1219,6 +1498,56 @@ test('T-PR004-GMAIL-AUTO-EVENT-01 PL043, PL045, PR004, PR022, PR028: opted-in li
   }
 });
 
+test('A1-GMAIL-CANCELLATION-01: natural cancellation wording persists one unverified lifecycle observation idempotently', async () => {
+  const { db, principal, close } = fixture();
+  const { cryptor, close: closeCrypto } = createTestCryptor();
+  const root = privateTempDirectory();
+  const artifactStore = createEncryptedArtifactStore(db, { directory: join(root, 'artifacts'), cryptor });
+  let scanCount = 0;
+  const { service } = buildService(db, cryptor, {
+    artifactStore,
+    purchaseRepository: createPurchaseRepository(db, cryptor),
+    scanArtifact: async (bytes) => {
+      scanCount += 1;
+      assert.deepEqual(bytes, CANCELLED_ORDER_EML);
+      return { engineId: 'test-av', engineVersion: '1.0', signatureVersion: 'synthetic-1', verdict: 'clean', detailCode: 'no_detection' };
+    },
+    stubOptions: { raw: CANCELLED_ORDER_EML },
+  });
+  try {
+    const owner = principal();
+    const { result } = await connect(service, owner, { automaticEventObservations: true });
+    const firstPoll = await service.pollOneConnectedAccount({ now: NOW, maxMessages: 5 });
+    assert.equal(firstPoll.processed, 1);
+    assert.equal(scanCount, 1);
+
+    const imported = db.prepare('SELECT import_batch_id FROM gmail_message_imports WHERE source_account_id = ?').get(result.sourceAccountId);
+    const event = db.prepare('SELECT state, detail_code, source_artifact_id FROM gmail_automatic_event_observations WHERE import_batch_id = ?').get(imported.import_batch_id);
+    assert.equal(event.state, 'captured_unverified');
+    assert.equal(event.detail_code, null);
+    assert.ok(event.source_artifact_id);
+    const preview = service.readImportPreview(owner, imported.import_batch_id).preview;
+    const candidate = preview.observations[0].amazonEventCandidate;
+    assert.equal(preview.observations[0].amazonOrderCandidate, undefined);
+    assert.equal(candidate.eventType.value, 'cancellation');
+    assert.equal(candidate.eventDate.value, '2026-11-28');
+    assert.equal(candidate.orderReference.value, '123-1010101-0101010');
+    assert.equal(candidate.sourceTrust, 'unverified');
+    assert.equal(candidate.canonicalEffects.value, false);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_orders').get().count, 0);
+
+    const replay = await service.pollOneConnectedAccount({ now: NOW, maxMessages: 5 });
+    assert.equal(replay.duplicates, 1);
+    assert.equal(scanCount, 1);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM gmail_automatic_event_observations WHERE import_batch_id = ?').get(imported.import_batch_id).count, 1);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM source_artifacts WHERE import_batch_id = ?').get(imported.import_batch_id).count, 1);
+  } finally {
+    closeCrypto();
+    close();
+    removeTempDirectory(root);
+  }
+});
+
 test('T-PR112-GMAIL-RETURN-RECEIPT-01 PL043, PL045, PR112, PR114: authorized return receipt is encrypted, scanned, idempotent and state-neutral', async () => {
   const { db, principal, close } = fixture();
   const { cryptor, close: closeCrypto } = createTestCryptor();
@@ -1266,6 +1595,291 @@ test('T-PR112-GMAIL-RETURN-RECEIPT-01 PL043, PL045, PR112, PR114: authorized ret
     assert.equal(replay.duplicates, 1);
     assert.equal(scanCount, 1);
     assert.equal(db.prepare('SELECT COUNT(*) AS count FROM gmail_automatic_event_observations WHERE import_batch_id = ?').get(imported.import_batch_id).count, 1);
+  } finally {
+    closeCrypto();
+    close();
+    removeTempDirectory(root);
+  }
+});
+
+test('A1-RETURN-GMAIL-ATTACHMENT-01: opted-in exact-order return label becomes private scanned Return Mode evidence', async () => {
+  const { db, principal, close } = fixture();
+  const { cryptor, close: closeCrypto } = createTestCryptor();
+  const root = privateTempDirectory();
+  const artifactStore = createEncryptedArtifactStore(db, { directory: join(root, 'artifacts'), cryptor });
+  const purchaseRepository = createPurchaseRepository(db, cryptor);
+  const labelPdf = syntheticPdf(['Synthetic Amazon return label QR code']);
+  const eml = amazonReturnLabelEmail(labelPdf);
+  let scanCount = 0;
+  const { service } = buildService(db, cryptor, {
+    artifactStore,
+    purchaseRepository,
+    scanArtifact: async (bytes) => {
+      scanCount += 1;
+      assert.deepEqual(bytes, labelPdf, 'the original label is scanned without retaining the full EML');
+      return { engineId: 'test-av', engineVersion: '1.0', signatureVersion: 'synthetic-1', verdict: 'clean', detailCode: 'no_detection' };
+    },
+    stubOptions: { raw: eml },
+  });
+  try {
+    const owner = principal();
+    const { result } = await connect(service, owner, { automaticEventObservations: true });
+    const firstPoll = await service.pollOneConnectedAccount({ now: NOW, maxMessages: 5 });
+    assert.equal(firstPoll.processed, 1);
+    assert.equal(scanCount, 1);
+
+    const imported = db.prepare('SELECT import_batch_id FROM gmail_message_imports WHERE source_account_id = ?')
+      .get(result.sourceAccountId);
+    const event = db.prepare('SELECT * FROM gmail_automatic_event_observations WHERE import_batch_id = ?')
+      .get(imported.import_batch_id);
+    assert.equal(event.state, 'captured_unverified');
+    assert.equal(event.correlation_state, 'unmatched');
+    assert.ok(event.source_artifact_id);
+    const metadata = db.prepare('SELECT mime_type, byte_size, malware_scan_status, retention_state, content_sha256 FROM source_artifacts WHERE artifact_id = ?')
+      .get(event.source_artifact_id);
+    assert.equal(metadata.mime_type, 'application/pdf');
+    assert.equal(metadata.byte_size, labelPdf.byteLength);
+    assert.equal(metadata.malware_scan_status, 'clean');
+    assert.ok(['active', 'retained'].includes(metadata.retention_state));
+    assert.equal(metadata.content_sha256, createHash('sha256').update(labelPdf).digest('hex'));
+    const opened = await artifactStore.read(owner, event.source_artifact_id);
+    assert.deepEqual(opened.bytes, labelPdf);
+    assert.equal(opened.mimeType, 'application/pdf');
+    opened.bytes.fill(0);
+    const returnWorkspace = await purchaseRepository.returnWorkspace(owner);
+    assert.equal(returnWorkspace.evidenceArtifacts.some((item) => item.artifactId === event.source_artifact_id && item.scanStatus === 'clean'), true,
+      'the clean owner-private artifact appears in the existing Return Mode evidence picker');
+    await assert.rejects(() => artifactStore.read(principal('user_member_001'), event.source_artifact_id), NotFoundError);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM source_artifacts WHERE import_batch_id = ?').get(imported.import_batch_id).count, 1);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_return_packages').get().count, 0);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_orders').get().count, 0);
+    const candidate = service.readImportPreview(owner, imported.import_batch_id).preview.observations[0].amazonEventCandidate;
+    assert.equal(candidate.eventType.value, 'return');
+    assert.equal(candidate.sourceTrust, 'unverified');
+    assert.equal(candidate.canonicalEffects.value, false);
+
+    const replay = await service.pollOneConnectedAccount({ now: NOW, maxMessages: 5 });
+    assert.equal(replay.duplicates, 1);
+    assert.equal(scanCount, 1);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM source_artifacts WHERE import_batch_id = ?').get(imported.import_batch_id).count, 1);
+  } finally {
+    closeCrypto();
+    close();
+    removeTempDirectory(root);
+  }
+});
+
+test('A1-RETURN-GMAIL-QR-01: separately opted-in exact-order PNG is scanned, privately retained, and payload-neutral', async () => {
+  const { db, principal, close } = fixture();
+  const { cryptor, close: closeCrypto } = createTestCryptor();
+  const root = privateTempDirectory();
+  const artifactStore = createEncryptedArtifactStore(db, { directory: join(root, 'artifacts'), cryptor });
+  const purchaseRepository = createPurchaseRepository(db, cryptor);
+  const qrPayload = 'SYNTHETIC-QR-AUTHORIZATION-NEVER-STORE-OR-LOG';
+  const labelPng = await QRCode.toBuffer(qrPayload, { type: 'png', width: 384, margin: 4 });
+  const eml = amazonReturnQrLabelEmail(labelPng);
+  let scanCount = 0;
+  const { service } = buildService(db, cryptor, {
+    artifactStore,
+    purchaseRepository,
+    scanArtifact: async (bytes) => {
+      scanCount += 1;
+      assert.deepEqual(bytes, labelPng, 'the original PNG is scanned after isolated QR-presence screening');
+      return { engineId: 'test-av', engineVersion: '1.0', signatureVersion: 'synthetic-1', verdict: 'clean', detailCode: 'no_detection' };
+    },
+    stubOptions: { raw: eml },
+  });
+  try {
+    const owner = principal();
+    const { result } = await connect(service, owner, { automaticEventObservations: true, automaticReturnQrImages: true });
+    assert.equal(service.listStatuses(owner).find((row) => row.connectorId === result.connectorId).automaticReturnQrImages, true);
+    const firstPoll = await service.pollOneConnectedAccount({ now: NOW, maxMessages: 5 });
+    assert.equal(firstPoll.processed, 1);
+    assert.equal(scanCount, 1);
+    const imported = db.prepare('SELECT import_batch_id FROM gmail_message_imports WHERE source_account_id = ?').get(result.sourceAccountId);
+    const event = db.prepare('SELECT * FROM gmail_automatic_event_observations WHERE import_batch_id = ?').get(imported.import_batch_id);
+    assert.equal(event.state, 'captured_unverified');
+    assert.ok(event.source_artifact_id);
+    const metadata = db.prepare('SELECT mime_type, byte_size, malware_scan_status, retention_state FROM source_artifacts WHERE artifact_id = ?')
+      .get(event.source_artifact_id);
+    assert.deepEqual(metadata, { mime_type: 'image/png', byte_size: labelPng.byteLength, malware_scan_status: 'clean', retention_state: 'active' });
+    const opened = await artifactStore.read(owner, event.source_artifact_id);
+    assert.deepEqual(opened.bytes, labelPng);
+    opened.bytes.fill(0);
+    assert.equal((await purchaseRepository.returnWorkspace(owner)).evidenceArtifacts.some((item) => item.artifactId === event.source_artifact_id), true);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_return_packages').get().count, 0);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_orders').get().count, 0);
+    const encryptedPreview = db.prepare('SELECT encrypted_preview_json FROM gmail_message_imports WHERE import_batch_id = ?').get(imported.import_batch_id);
+    assert.equal(JSON.stringify([event, metadata, encryptedPreview]).includes(qrPayload), false, 'no decoded return authorization is written to plaintext database fields');
+    const replay = await service.pollOneConnectedAccount({ now: NOW, maxMessages: 5 });
+    assert.equal(replay.duplicates, 1);
+    assert.equal(scanCount, 1);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM source_artifacts WHERE import_batch_id = ?').get(imported.import_batch_id).count, 1);
+  } finally {
+    closeCrypto();
+    close();
+    removeTempDirectory(root);
+  }
+});
+
+test('A1-RETURN-GMAIL-JPEG-QR-01: separately opted-in exact-order JPEG is scanned, privately retained, and payload-neutral', async () => {
+  const { db, principal, close } = fixture();
+  const { cryptor, close: closeCrypto } = createTestCryptor();
+  const root = privateTempDirectory();
+  const artifactStore = createEncryptedArtifactStore(db, { directory: join(root, 'artifacts'), cryptor });
+  const purchaseRepository = createPurchaseRepository(db, cryptor);
+  const qrPayload = 'SYNTHETIC-JPEG-QR-AUTHORIZATION-NEVER-STORE-OR-LOG';
+  const labelPng = await QRCode.toBuffer(qrPayload, { type: 'png', width: 384, margin: 4 });
+  const labelJpeg = jpegFromPng(labelPng);
+  const eml = amazonReturnQrLabelEmail(labelJpeg, { mimeType: 'image/jpeg', fileName: 'amazon-return-qr.jpg' });
+  let scanCount = 0;
+  const { service } = buildService(db, cryptor, {
+    artifactStore,
+    purchaseRepository,
+    scanArtifact: async (bytes) => {
+      scanCount += 1;
+      assert.deepEqual(bytes, labelJpeg, 'the original JPEG is scanned after isolated QR-presence screening');
+      return { engineId: 'test-av', engineVersion: '1.0', signatureVersion: 'synthetic-1', verdict: 'clean', detailCode: 'no_detection' };
+    },
+    stubOptions: { raw: eml },
+  });
+  try {
+    const owner = principal();
+    const { result } = await connect(service, owner, { automaticEventObservations: true, automaticReturnQrJpegs: true });
+    const status = service.listStatuses(owner).find((row) => row.connectorId === result.connectorId);
+    assert.equal(status.automaticReturnQrImages, false, 'JPEG consent does not turn on PNG retention');
+    assert.equal(status.automaticReturnQrJpegs, true);
+    const firstPoll = await service.pollOneConnectedAccount({ now: NOW, maxMessages: 5 });
+    assert.equal(firstPoll.processed, 1);
+    assert.equal(scanCount, 1);
+    const imported = db.prepare('SELECT import_batch_id FROM gmail_message_imports WHERE source_account_id = ?').get(result.sourceAccountId);
+    const event = db.prepare('SELECT * FROM gmail_automatic_event_observations WHERE import_batch_id = ?').get(imported.import_batch_id);
+    assert.equal(event.state, 'captured_unverified');
+    assert.ok(event.source_artifact_id);
+    const metadata = db.prepare('SELECT mime_type, byte_size, malware_scan_status, retention_state FROM source_artifacts WHERE artifact_id = ?')
+      .get(event.source_artifact_id);
+    assert.deepEqual(metadata, { mime_type: 'image/jpeg', byte_size: labelJpeg.byteLength, malware_scan_status: 'clean', retention_state: 'active' });
+    const opened = await artifactStore.read(owner, event.source_artifact_id);
+    assert.deepEqual(opened.bytes, labelJpeg);
+    opened.bytes.fill(0);
+    assert.equal((await purchaseRepository.returnWorkspace(owner)).evidenceArtifacts.some((item) => item.artifactId === event.source_artifact_id), true);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_return_packages').get().count, 0);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_orders').get().count, 0);
+    const encryptedPreview = db.prepare('SELECT encrypted_preview_json FROM gmail_message_imports WHERE import_batch_id = ?').get(imported.import_batch_id);
+    assert.equal(JSON.stringify([event, metadata, encryptedPreview]).includes(qrPayload), false);
+    const replay = await service.pollOneConnectedAccount({ now: NOW, maxMessages: 5 });
+    assert.equal(replay.duplicates, 1);
+    assert.equal(scanCount, 1);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM source_artifacts WHERE import_batch_id = ?').get(imported.import_batch_id).count, 1);
+  } finally {
+    closeCrypto();
+    close();
+    removeTempDirectory(root);
+  }
+});
+
+test('A1-RETURN-GMAIL-JPEG-QR-02: PNG consent does not authorize JPEG retention', async () => {
+  const { db, principal, close } = fixture();
+  const { cryptor, close: closeCrypto } = createTestCryptor();
+  const root = privateTempDirectory();
+  const artifactStore = createEncryptedArtifactStore(db, { directory: join(root, 'artifacts'), cryptor });
+  const png = await QRCode.toBuffer('SYNTHETIC-JPEG-CONSENT-BOUNDARY', { type: 'png', width: 256, margin: 4 });
+  const jpeg = jpegFromPng(png);
+  let scanCount = 0;
+  const { service } = buildService(db, cryptor, {
+    artifactStore,
+    scanArtifact: async () => { scanCount += 1; throw new Error('JPEG without its own consent must not be scanned or retained'); },
+    stubOptions: { raw: amazonReturnQrLabelEmail(jpeg, { mimeType: 'image/jpeg', fileName: 'return-code.jpeg' }) },
+  });
+  try {
+    const owner = principal();
+    const { result } = await connect(service, owner, { automaticEventObservations: true, automaticReturnQrImages: true });
+    const status = service.listStatuses(owner).find((row) => row.connectorId === result.connectorId);
+    assert.equal(status.automaticReturnQrImages, true);
+    assert.equal(status.automaticReturnQrJpegs, false);
+    const poll = await service.pollOneConnectedAccount({ now: NOW, maxMessages: 5 });
+    assert.equal(poll.processed, 1);
+    assert.equal(scanCount, 0);
+    const imported = db.prepare('SELECT import_batch_id FROM gmail_message_imports WHERE source_account_id = ?').get(result.sourceAccountId);
+    const event = db.prepare('SELECT state, detail_code, source_artifact_id FROM gmail_automatic_event_observations WHERE import_batch_id = ?').get(imported.import_batch_id);
+    assert.deepEqual(event, { state: 'blocked', detail_code: 'return_qr_jpeg_image_consent_required', source_artifact_id: null });
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM source_artifacts WHERE source_account_id = ?').get(result.sourceAccountId).count, 0);
+  } finally {
+    closeCrypto();
+    close();
+    removeTempDirectory(root);
+  }
+});
+
+test('A1-RETURN-GMAIL-QR-02: image capture stays off without its separate owner consent', async () => {
+  const { db, principal, close } = fixture();
+  const { cryptor, close: closeCrypto } = createTestCryptor();
+  const root = privateTempDirectory();
+  const artifactStore = createEncryptedArtifactStore(db, { directory: join(root, 'artifacts'), cryptor });
+  const qr = await QRCode.toBuffer('SYNTHETIC-QR-DO-NOT-STORE', { type: 'png', width: 256, margin: 4 });
+  let scanCount = 0;
+  const { service } = buildService(db, cryptor, {
+    artifactStore,
+    scanArtifact: async () => { scanCount += 1; throw new Error('a PNG without separate consent must not be scanned or retained'); },
+    stubOptions: { raw: amazonReturnQrLabelEmail(qr) },
+  });
+  try {
+    const owner = principal();
+    const { result } = await connect(service, owner, { automaticEventObservations: true });
+    assert.equal(service.listStatuses(owner).find((row) => row.connectorId === result.connectorId).automaticReturnQrImages, false);
+    const poll = await service.pollOneConnectedAccount({ now: NOW, maxMessages: 5 });
+    assert.equal(poll.processed, 1);
+    assert.equal(scanCount, 0);
+    const imported = db.prepare('SELECT import_batch_id FROM gmail_message_imports WHERE source_account_id = ?').get(result.sourceAccountId);
+    const event = db.prepare('SELECT state, detail_code, source_artifact_id FROM gmail_automatic_event_observations WHERE import_batch_id = ?').get(imported.import_batch_id);
+    assert.deepEqual(event, { state: 'blocked', detail_code: 'return_qr_image_consent_required', source_artifact_id: null });
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM source_artifacts WHERE source_account_id = ?').get(result.sourceAccountId).count, 0);
+  } finally {
+    closeCrypto();
+    close();
+    removeTempDirectory(root);
+  }
+});
+
+test('A1-RETURN-GMAIL-ATTACHMENT-02: unreadable or credential-bearing PDF labels never reach artifact storage', async () => {
+  const { db, principal, close } = fixture();
+  const { cryptor, close: closeCrypto } = createTestCryptor();
+  const root = privateTempDirectory();
+  const artifactStore = createEncryptedArtifactStore(db, { directory: join(root, 'artifacts'), cryptor });
+  const secretPdf = syntheticPdf(['Amazon.com return label', 'Order # 111-2222222-3333333', 'Retailer password: never-store-this']);
+  const unreadablePdf = syntheticPdf([]);
+  let scanCount = 0;
+  const messageIds = ['return-label-secret-pdf', 'return-label-unreadable-pdf'];
+  const { service } = buildService(db, cryptor, {
+    artifactStore,
+    scanArtifact: async () => { scanCount += 1; throw new Error('blocked PDFs must not reach malware scan or storage'); },
+    stubOptions: { messages: messageIds, rawById: {
+      [messageIds[0]]: amazonReturnLabelEmail(secretPdf),
+      [messageIds[1]]: amazonReturnLabelEmail(unreadablePdf),
+    } },
+  });
+  try {
+    const owner = principal();
+    const { result } = await connect(service, owner, { automaticEventObservations: true });
+    const poll = await service.pollOneConnectedAccount({ now: NOW, maxMessages: 5 });
+    assert.equal(poll.processed, 2);
+    assert.equal(scanCount, 0);
+    const imports = db.prepare('SELECT import_batch_id FROM gmail_message_imports WHERE source_account_id = ? ORDER BY source_message_id')
+      .all(result.sourceAccountId);
+    const events = imports.map(({ import_batch_id }) => db.prepare('SELECT state, detail_code FROM gmail_automatic_event_observations WHERE import_batch_id = ?')
+      .get(import_batch_id));
+    assert.deepEqual(events, [
+      { state: 'blocked', detail_code: 'return_attachment_sensitive_content' },
+      { state: 'blocked', detail_code: 'return_attachment_text_unreadable' },
+    ]);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM source_artifacts WHERE source_account_id = ?').get(result.sourceAccountId).count, 0);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM artifact_scan_evidence WHERE household_id = ?').get(owner.householdId).count, 0);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_return_packages').get().count, 0);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_orders').get().count, 0);
+    const sensitiveScreen = await inspectReturnLabelPdfIsolated(secretPdf);
+    const unreadableScreen = await inspectReturnLabelPdfIsolated(unreadablePdf);
+    assert.deepEqual(sensitiveScreen, { readableText: true, containsSensitiveContent: true });
+    assert.deepEqual(unreadableScreen, { readableText: false, containsSensitiveContent: false });
   } finally {
     closeCrypto();
     close();
@@ -2333,5 +2947,138 @@ test('T-PL035-SOURCE-REGISTER-01 PL035: owner source register exposes consent, c
   } finally {
     closeCrypto();
     close();
+  }
+});
+
+test('A1: exact owner-mapped Amazon refund mail pre-fills only a private merchant notice review', async () => {
+  const { db, principal, close } = fixture();
+  const { cryptor, close: closeCrypto } = createTestCryptor();
+  const root = privateTempDirectory();
+  const artifactStore = createEncryptedArtifactStore(db, { directory: join(root, 'artifacts'), cryptor });
+  const purchaseRepository = createPurchaseRepository(db, cryptor);
+  const refundMessage = Buffer.from([
+    'From: notice@example.test',
+    'To: synthetic-owner@example.test',
+    'Subject: Amazon.com refund issued',
+    'Date: Sat, 28 Nov 2026 12:00:00 +0000',
+    'Content-Type: text/plain; charset=utf-8',
+    '',
+    'Amazon.com refund issued on: 2026-11-28',
+    'Refund amount: USD 12.34',
+    'Order # 111-2222222-3333333',
+  ].join('\r\n'));
+  const orderId = 'synthetic-order-refund-review-01';
+  const refundId = 'synthetic-refund-review-01';
+  const { service } = buildService(db, cryptor, {
+    artifactStore,
+    purchaseRepository,
+    scanArtifact: async (bytes) => {
+      assert.ok(bytes.equals(SAFE_EML) || bytes.equals(refundMessage), 'only fixed synthetic mailbox messages are scanned');
+      return { engineId: 'test-av', engineVersion: '1.0', signatureVersion: 'synthetic-1', verdict: 'clean', detailCode: 'no_detection' };
+    },
+    stubOptions: {
+      messages: [orderId, refundId],
+      rawById: { [orderId]: SAFE_EML, [refundId]: refundMessage },
+      profileEmailAddress: 'synthetic-owner@example.test',
+    },
+  });
+  try {
+    const owner = principal();
+    const connection = await connect(service, owner, { automaticEventObservations: true });
+    await service.pollOneConnectedAccount({ now: NOW, maxMessages: 10 });
+    const imports = service.listImportResults(owner).imports;
+    assert.equal(imports.length, 2);
+
+    let normalizedOrder = null;
+    let orderBatch = null;
+    for (const imported of imports) {
+      const preview = service.readImportPreview(owner, imported.importBatchId).preview;
+      if (preview.observations?.[0]?.amazonOrderCandidate?.kind !== 'amazon_order_confirmation_candidate') continue;
+      const row = db.prepare('SELECT source_account_id, content_sha256 FROM gmail_message_imports WHERE import_batch_id = ?').get(imported.importBatchId);
+      const evidence = db.prepare('SELECT source_artifact_id FROM gmail_automatic_event_observations WHERE import_batch_id = ?').get(imported.importBatchId);
+      const normalized = normalizeAmazonGmailCandidate(preview, {
+        sourceId: row.source_account_id, evidenceId: evidence.source_artifact_id,
+        contentSha256: row.content_sha256, capturedAt: NOW,
+      });
+      if (normalized.orders.length === 1) {
+        normalizedOrder = { normalized, evidenceId: evidence.source_artifact_id, sourceAccountId: row.source_account_id };
+        orderBatch = imported;
+      }
+    }
+    assert.ok(normalizedOrder, 'the order-confirmation message produces one candidate purchase');
+    const review = await purchaseRepository.createImportReview(owner, {
+      importBatchId: orderBatch.importBatchId,
+      sourceArtifactId: normalizedOrder.evidenceId,
+      normalizedObservations: normalizedOrder.normalized.normalizedObservations,
+      orders: normalizedOrder.normalized.orders,
+      now: NOW,
+    });
+    service.setAmazonAccountMapping(owner, connection.result.connectorId, {
+      confirmed: true, accountLabel: 'Home Amazon', now: NOW,
+    });
+    await service.pollOneConnectedAccount({ now: NOW, maxMessages: 10 });
+
+    const [pendingOrder] = await purchaseRepository.listOrders(owner, review.reviewRef);
+    await purchaseRepository.confirmOrder(owner, {
+      orderRef: pendingOrder.orderRef, expectedVersion: pendingOrder.version,
+      clientActionId: 'synthetic-mailbox-refund-order-confirmation-01', now: NOW,
+    });
+    const [order] = await purchaseRepository.listOrders(owner, review.reviewRef);
+    const [item] = await purchaseRepository.listItems(owner, order.orderRef);
+    await purchaseRepository.decideItem(owner, {
+      itemRef: item.itemRef, expectedVersion: item.version,
+      clientActionId: 'synthetic-mailbox-refund-item-decision-01', state: 'return', now: NOW,
+    });
+    const [intent] = purchaseRepository.returnIntents(owner, item.itemRef);
+    const returnCase = await purchaseRepository.createReturnCase(owner, {
+      intentRef: intent.intentRef, expectedItemVersion: item.version + 1,
+      clientActionId: 'synthetic-mailbox-refund-return-case-01', merchantReturnId: 'SYN-RMA-REFUND-001',
+      methods: [{ methodId: 'owner-mail', name: 'Owner-reported mail', kind: 'mail', feeMinor: null,
+        feeCurrency: 'USD', packageRequired: true, labelRequired: true }],
+      now: NOW,
+    });
+    const expectation = await purchaseRepository.createRefundExpectation(owner, {
+      caseRef: returnCase.caseRef, clientActionId: 'synthetic-mailbox-refund-expectation-01',
+      tenderKind: 'cash_card', currency: 'USD', expectedGrossMinor: 1234,
+      confirmedDeductionMinor: 0, merchantReturnId: 'SYN-RMA-REFUND-001', now: NOW,
+    });
+
+    const workspace = await purchaseRepository.refundWorkspace(owner);
+    const [signal] = workspace.mailboxRefundSignals;
+    assert.equal(workspace.mailboxRefundSignals.length, 1);
+    assert.deepEqual({
+      expectationRef: signal.expectationRef,
+      orderReference: signal.orderReference,
+      refundAmountMinor: signal.refundAmountMinor,
+      currency: signal.currency,
+      eventDate: signal.eventDate,
+      sourceTrust: signal.sourceTrust,
+      canonicalEffects: signal.canonicalEffects,
+      canPrefill: signal.canPrefill,
+    }, {
+      expectationRef: expectation.expectationRef,
+      orderReference: '111-2222222-3333333',
+      refundAmountMinor: 1234,
+      currency: 'USD',
+      eventDate: '2026-11-28',
+      sourceTrust: 'unverified',
+      canonicalEffects: false,
+      canPrefill: true,
+    });
+    assert.equal(db.prepare('SELECT correlation_state FROM gmail_automatic_event_observations WHERE import_batch_id != ?')
+      .get(orderBatch.importBatchId).correlation_state, 'matched_unverified');
+    assert.equal(workspace.reconciliation.expectations[0].postedNetMinor, 0,
+      'a refund email remains a claim and does not reconcile posted funds');
+    assert.equal(JSON.stringify(workspace).includes('synthetic-owner@example.test'), false,
+      'mailbox identity stays private and absent from the refund workspace projection');
+    const memberWorkspace = await purchaseRepository.refundWorkspace(principal('user_member_001'));
+    assert.deepEqual(memberWorkspace.mailboxRefundSignals, [], 'another family account cannot see this private refund source');
+    service.revokeAmazonAccountMapping(owner, connection.result.connectorId, { confirmed: true, now: NOW });
+    const detachedWorkspace = await purchaseRepository.refundWorkspace(owner);
+    assert.deepEqual(detachedWorkspace.mailboxRefundSignals, [], 'revoking the owner mapping removes mailbox hints from the workflow');
+  } finally {
+    closeCrypto();
+    close();
+    removeTempDirectory(root);
   }
 });

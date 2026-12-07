@@ -6,7 +6,7 @@ import { fixture, NOW } from './helpers.mjs';
 
 const GMAIL = 'google-gmail';
 const OUTLOOK = 'microsoft-graph-outlook';
-const GMAIL_DISCLOSURE = 'gmail-readonly-data-use-v5';
+const GMAIL_DISCLOSURE = 'gmail-readonly-data-use-v6';
 const OUTLOOK_DISCLOSURE = 'microsoft-graph-mail-read-v2';
 const CURRENT = '2026-12-01T12:00:00.000Z';
 let sourceSequence = 0;

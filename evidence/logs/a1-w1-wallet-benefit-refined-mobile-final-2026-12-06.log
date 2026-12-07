@@ -1,0 +1,714 @@
+
+=== Playwright chromium-desktop / wallet-benefit-issuer-candidates-spec with isolated synthetic data ===
+[WebServer] 
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3100
+[WebServer] 
+[WebServer] (node:87483) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:87484) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3100
+[WebServer] - Network:       http://127.0.0.1:3100
+[WebServer] ✓ Ready in 196ms
+[WebServer] ✓ Running next.config.ts took 70ms
+[WebServer] 
+[WebServer] (node:87493) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /login 200 in 119ms (next.js: 51ms, application-code: 68ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 441ms (next.js: 82ms, application-code: 359ms)
+[WebServer]  POST /api/v1/household/invites 201 in 18ms (next.js: 13ms, application-code: 5ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 5ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer] (node:87500) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 588ms (next.js: 530ms, application-code: 58ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.5ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 8ms (next.js: 0.7ms, application-code: 7ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 3ms, application-code: 54ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.6ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:87502) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 55ms (next.js: 0.3ms, application-code: 55ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 11ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 57ms (next.js: 0.3ms, application-code: 57ms)
+
+Running 2 tests using 1 worker
+
+(node:87505) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 24ms (next.js: 14ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 26ms (next.js: 14ms, application-code: 12ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 12ms (next.js: 0.3ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 18ms (next.js: 0.5ms, application-code: 18ms)
+[WebServer] (node:87514) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/benefits 200 in 491ms (next.js: 397ms, application-code: 94ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 28ms (next.js: 0.4ms, application-code: 28ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 27ms (next.js: 0.3ms, application-code: 27ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 19ms (next.js: 0.6ms, application-code: 18ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 16ms (next.js: 0.3ms, application-code: 15ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 17ms (next.js: 9ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 4ms (next.js: 0.5ms, application-code: 3ms)
+  ✘  1 [chromium-desktop] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:166:1 › W1-CATALOG-06 / issuer credit review retains automatic catalog benefit prefill context (2.1s)
+(node:87522) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 14ms (next.js: 0.5ms, application-code: 13ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 11ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /wallet/benefits 200 in 34ms (next.js: 2ms, application-code: 32ms)
+[WebServer] (node:87531) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 26ms (next.js: 0.8ms, application-code: 26ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 23ms (next.js: 0.4ms, application-code: 23ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 23ms (next.js: 0.5ms, application-code: 22ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 19ms (next.js: 0.4ms, application-code: 19ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 8ms (next.js: 0.5ms, application-code: 8ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 8ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 12ms (next.js: 0.9ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 27ms (next.js: 0.4ms, application-code: 26ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 25ms (next.js: 0.3ms, application-code: 25ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 21ms (next.js: 0.5ms, application-code: 20ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 26ms (next.js: 0.4ms, application-code: 26ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 25ms (next.js: 0.2ms, application-code: 24ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+  ✘  2 [chromium-desktop] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:491:1 › W1 exact issuer credit batch records matched credits and retries only the unresolved observation (6.7s)
+
+
+  1) [chromium-desktop] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:166:1 › W1-CATALOG-06 / issuer credit review retains automatic catalog benefit prefill context 
+
+    Error: locator.click: Error: strict mode violation: locator('.wallet-manual-entry').first().locator('summary') resolved to 2 elements:
+        1) <summary>Review exact terms for catalog outline</summary> aka getByText('Review exact terms for')
+        2) <summary>Original public description</summary> aka getByText('Original public description')
+
+    Call log:
+      - waiting for locator('.wallet-manual-entry').first().locator('summary')
+
+
+       at ../helpers/activate-control.ts:51
+
+      49 |     await locator.press("Enter");
+      50 |   } else {
+    > 51 |     await locator.click();
+         |                   ^
+      52 |   }
+      53 | }
+      54 |
+        at activateControl ($OWNER_HOME/.codex/worktrees/r0-automation-release-audit/family-os/tests/helpers/activate-control.ts:51:19)
+        at $OWNER_HOME/.codex/worktrees/r0-automation-release-audit/family-os/tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:258:9
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-chromium-desktop/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-chromium-desktop/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium-desktop] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:491:1 › W1 exact issuer credit batch records matched credits and retries only the unresolved observation 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('region', { name: 'Issuer credit matches' }).locator('.wallet-credit-match-row')
+    Expected: 0
+    Received: 4
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('region', { name: 'Issuer credit matches' }).locator('.wallet-credit-match-row') with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Issuer credit matches' }).locator('.wallet-credit-match-row')
+        14 × locator resolved to 4 elements
+           - unexpected value "4"
+
+
+      588 |   expect(finalUses).toHaveLength(4);
+      589 |   expect(finalUses.map((use) => use.data.sourceEvidenceRef).filter(Boolean)).toHaveLength(4);
+    > 590 |   await expect(issuerSection.locator(".wallet-credit-match-row")).toHaveCount(0);
+          |                                                                   ^
+      591 |   const finalWorkspace = await request.get("/api/v1/wallet/benefits?limit=100");
+      592 |   expect((await finalWorkspace.json()).benefits[0].balance.confirmedRemaining).toMatchObject({ minor: 300, currency: "USD" });
+      593 | });
+        at $OWNER_HOME/.codex/worktrees/r0-automation-release-audit/family-os/tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:590:67
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-chromium-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-chromium-desktop/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-chromium-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-desktop-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-chromium-desktop/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-desktop-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-chromium-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-desktop-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-chromium-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium-desktop] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:166:1 › W1-CATALOG-06 / issuer credit review retains automatic catalog benefit prefill context 
+    [chromium-desktop] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:491:1 › W1 exact issuer credit batch records matched credits and retries only the unresolved observation 
+
+=== Playwright webkit-desktop / wallet-benefit-issuer-candidates-spec with isolated synthetic data ===
+[WebServer] 
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3110
+[WebServer] 
+[WebServer] (node:87607) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:87609) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3110
+[WebServer] - Network:       http://127.0.0.1:3110
+[WebServer] ✓ Ready in 154ms
+[WebServer] ✓ Running next.config.ts took 18ms
+[WebServer] 
+[WebServer]  GET /login 200 in 85ms (next.js: 37ms, application-code: 49ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 372ms (next.js: 63ms, application-code: 309ms)
+[WebServer]  POST /api/v1/household/invites 201 in 18ms (next.js: 13ms, application-code: 5ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:87613) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 583ms (next.js: 528ms, application-code: 55ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 1.7ms, application-code: 53ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:87615) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.2ms, application-code: 53ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 10ms (next.js: 0.3ms, application-code: 9ms)
+[WebServer]  POST /api/v1/household/invites 201 in 2ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 51ms (next.js: 0.3ms, application-code: 50ms)
+
+Running 2 tests using 1 worker
+
+(node:87617) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 21ms (next.js: 14ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 28ms (next.js: 14ms, application-code: 13ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 13ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 16ms (next.js: 0.4ms, application-code: 15ms)
+[WebServer] (node:87729) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/benefits 200 in 464ms (next.js: 372ms, application-code: 92ms)
+[WebServer]  GET /manifest.webmanifest 200 in 12ms (next.js: 7ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 36ms (next.js: 0.5ms, application-code: 36ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 25ms (next.js: 0.5ms, application-code: 25ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 17ms (next.js: 0.6ms, application-code: 16ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 6ms (next.js: 0.5ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 21ms (next.js: 10ms, application-code: 11ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 8ms (next.js: 0.4ms, application-code: 7ms)
+  ✘  1 [webkit-desktop] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:166:1 › W1-CATALOG-06 / issuer credit review retains automatic catalog benefit prefill context (2.5s)
+(node:87942) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 12ms (next.js: 0.4ms, application-code: 12ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 9ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /wallet/benefits 200 in 22ms (next.js: 1.8ms, application-code: 20ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 2.0ms)
+[WebServer] (node:88089) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 33ms (next.js: 0.5ms, application-code: 32ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 30ms (next.js: 0.7ms, application-code: 29ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 11ms (next.js: 0.4ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 45ms (next.js: 0.7ms, application-code: 44ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 39ms (next.js: 0.4ms, application-code: 39ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 15ms (next.js: 1.4ms, application-code: 14ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 9ms (next.js: 0.7ms, application-code: 8ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 8ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 26ms (next.js: 0.8ms, application-code: 26ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 8ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 11ms (next.js: 0.5ms, application-code: 10ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 26ms (next.js: 0.5ms, application-code: 25ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 9ms (next.js: 0.4ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+  ✘  2 [webkit-desktop] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:491:1 › W1 exact issuer credit batch records matched credits and retries only the unresolved observation (7.1s)
+
+
+  1) [webkit-desktop] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:166:1 › W1-CATALOG-06 / issuer credit review retains automatic catalog benefit prefill context 
+
+    Error: locator.scrollIntoViewIfNeeded: Error: strict mode violation: locator('.wallet-manual-entry').first().locator('summary') resolved to 2 elements:
+        1) <summary>Review exact terms for catalog outline</summary> aka getByText('Review exact terms for')
+        2) <summary>Original public description</summary> aka getByText('Original public description')
+
+    Call log:
+      - waiting for locator('.wallet-manual-entry').first().locator('summary')
+
+
+       at ../helpers/activate-control.ts:47
+
+      45 |     // sequence. Bring the control into view first, as a browser would while
+      46 |     // tabbing through the page, then exercise its native Enter behavior.
+    > 47 |     await locator.scrollIntoViewIfNeeded();
+         |                   ^
+      48 |     await locator.focus();
+      49 |     await locator.press("Enter");
+      50 |   } else {
+        at activateControl ($OWNER_HOME/.codex/worktrees/r0-automation-release-audit/family-os/tests/helpers/activate-control.ts:47:19)
+        at $OWNER_HOME/.codex/worktrees/r0-automation-release-audit/family-os/tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:258:9
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-webkit-desktop/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-webkit-desktop/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit-desktop] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:491:1 › W1 exact issuer credit batch records matched credits and retries only the unresolved observation 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('region', { name: 'Issuer credit matches' }).locator('.wallet-credit-match-row')
+    Expected: 0
+    Received: 4
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('region', { name: 'Issuer credit matches' }).locator('.wallet-credit-match-row') with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Issuer credit matches' }).locator('.wallet-credit-match-row')
+        14 × locator resolved to 4 elements
+           - unexpected value "4"
+
+
+      588 |   expect(finalUses).toHaveLength(4);
+      589 |   expect(finalUses.map((use) => use.data.sourceEvidenceRef).filter(Boolean)).toHaveLength(4);
+    > 590 |   await expect(issuerSection.locator(".wallet-credit-match-row")).toHaveCount(0);
+          |                                                                   ^
+      591 |   const finalWorkspace = await request.get("/api/v1/wallet/benefits?limit=100");
+      592 |   expect((await finalWorkspace.json()).benefits[0].balance.confirmedRemaining).toMatchObject({ minor: 300, currency: "USD" });
+      593 | });
+        at $OWNER_HOME/.codex/worktrees/r0-automation-release-audit/family-os/tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:590:67
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-webkit-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-webkit-desktop/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-webkit-desktop/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-desktop-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-webkit-desktop/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-desktop-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-webkit-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-desktop-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-webkit-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [webkit-desktop] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:166:1 › W1-CATALOG-06 / issuer credit review retains automatic catalog benefit prefill context 
+    [webkit-desktop] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:491:1 › W1 exact issuer credit batch records matched credits and retries only the unresolved observation 
+
+=== Playwright chromium-mobile / wallet-benefit-issuer-candidates-spec with isolated synthetic data ===
+[WebServer] 
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3120
+[WebServer] 
+[WebServer] (node:89163) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:89181) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3120
+[WebServer] - Network:       http://127.0.0.1:3120
+[WebServer] ✓ Ready in 167ms
+[WebServer] ✓ Running next.config.ts took 20ms
+[WebServer] 
+[WebServer]  GET /login 200 in 96ms (next.js: 41ms, application-code: 55ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 364ms (next.js: 73ms, application-code: 290ms)
+[WebServer]  POST /api/v1/household/invites 201 in 20ms (next.js: 14ms, application-code: 6ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer] (node:89381) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 573ms (next.js: 516ms, application-code: 57ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 2.0ms, application-code: 54ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 2ms)
+[WebServer] (node:89452) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.3ms, application-code: 53ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 10ms (next.js: 0.3ms, application-code: 9ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 53ms (next.js: 0.3ms, application-code: 53ms)
+
+Running 2 tests using 1 worker
+
+(node:89480) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 22ms (next.js: 14ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 26ms (next.js: 14ms, application-code: 12ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 13ms (next.js: 0.4ms, application-code: 13ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 16ms (next.js: 0.5ms, application-code: 15ms)
+[WebServer] (node:89559) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/benefits 200 in 488ms (next.js: 385ms, application-code: 103ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 33ms (next.js: 0.6ms, application-code: 32ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 24ms (next.js: 0.4ms, application-code: 24ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 20ms (next.js: 0.4ms, application-code: 20ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 9ms (next.js: 0.5ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 19ms (next.js: 10ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 4ms (next.js: 0.5ms, application-code: 4ms)
+  ✘  1 [chromium-mobile] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:166:1 › W1-CATALOG-06 / issuer credit review retains automatic catalog benefit prefill context (1.7s)
+(node:89658) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 5ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 13ms (next.js: 0.4ms, application-code: 13ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /wallet/benefits 200 in 28ms (next.js: 1.7ms, application-code: 26ms)
+[WebServer] (node:89699) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 32ms (next.js: 0.5ms, application-code: 31ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 27ms (next.js: 0.8ms, application-code: 27ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 30ms (next.js: 0.4ms, application-code: 29ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 14ms (next.js: 0.8ms, application-code: 13ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 12ms (next.js: 0.8ms, application-code: 11ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 9ms (next.js: 0.5ms, application-code: 9ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 8ms (next.js: 0.6ms, application-code: 8ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 8ms (next.js: 0.5ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 23ms (next.js: 0.4ms, application-code: 22ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 7ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 31ms (next.js: 0.3ms, application-code: 30ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 29ms (next.js: 0.2ms, application-code: 29ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 8ms (next.js: 0.5ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+  ✘  2 [chromium-mobile] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:491:1 › W1 exact issuer credit batch records matched credits and retries only the unresolved observation (6.7s)
+
+
+  1) [chromium-mobile] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:166:1 › W1-CATALOG-06 / issuer credit review retains automatic catalog benefit prefill context 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 596
+    Received:    610.6875
+
+      251 |     const focusedBottom = await page.getByLabel("Benefit name").evaluate((element) => element.getBoundingClientRect().bottom);
+      252 |     const navigationTop = await page.locator(".mobile-nav").evaluate((element) => element.getBoundingClientRect().top);
+    > 253 |     expect(focusedBottom).toBeLessThanOrEqual(navigationTop - 8);
+          |                           ^
+      254 |   }
+      255 |   await page.screenshot({ path: join("evidence/screens", `wallet-benefit-catalog-prefill-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
+      256 |   await activateControl(page, originalDescription.locator("summary"), testInfo.project.name);
+        at $OWNER_HOME/.codex/worktrees/r0-automation-release-audit/family-os/tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:253:27
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-chromium-mobile/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-chromium-mobile/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium-mobile] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:491:1 › W1 exact issuer credit batch records matched credits and retries only the unresolved observation 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('region', { name: 'Issuer credit matches' }).locator('.wallet-credit-match-row')
+    Expected: 0
+    Received: 4
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('region', { name: 'Issuer credit matches' }).locator('.wallet-credit-match-row') with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Issuer credit matches' }).locator('.wallet-credit-match-row')
+        14 × locator resolved to 4 elements
+           - unexpected value "4"
+
+
+      588 |   expect(finalUses).toHaveLength(4);
+      589 |   expect(finalUses.map((use) => use.data.sourceEvidenceRef).filter(Boolean)).toHaveLength(4);
+    > 590 |   await expect(issuerSection.locator(".wallet-credit-match-row")).toHaveCount(0);
+          |                                                                   ^
+      591 |   const finalWorkspace = await request.get("/api/v1/wallet/benefits?limit=100");
+      592 |   expect((await finalWorkspace.json()).benefits[0].balance.confirmedRemaining).toMatchObject({ minor: 300, currency: "USD" });
+      593 | });
+        at $OWNER_HOME/.codex/worktrees/r0-automation-release-audit/family-os/tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:590:67
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-chromium-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-chromium-mobile/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-chromium-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/chromium-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-chromium-mobile/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/chromium-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-chromium-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/chromium-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-chromium-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium-mobile] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:166:1 › W1-CATALOG-06 / issuer credit review retains automatic catalog benefit prefill context 
+    [chromium-mobile] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:491:1 › W1 exact issuer credit batch records matched credits and retries only the unresolved observation 
+
+=== Playwright webkit-mobile / wallet-benefit-issuer-candidates-spec with isolated synthetic data ===
+[WebServer] 
+[WebServer] > family-os-v2@2.0.0 dev
+[WebServer] > NEXT_TELEMETRY_DISABLED=1 next dev apps/web --hostname 127.0.0.1 --port 3130
+[WebServer] 
+[WebServer] (node:90148) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:90155) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3130
+[WebServer] - Network:       http://127.0.0.1:3130
+[WebServer] ✓ Ready in 168ms
+[WebServer] ✓ Running next.config.ts took 19ms
+[WebServer] 
+[WebServer]  GET /login 200 in 106ms (next.js: 44ms, application-code: 61ms)
+[WebServer]  POST /api/v1/bootstrap 200 in 418ms (next.js: 88ms, application-code: 330ms)
+[WebServer]  POST /api/v1/household/invites 201 in 19ms (next.js: 13ms, application-code: 5ms)
+[WebServer]  POST /api/v1/household/invites 201 in 6ms (next.js: 0.4ms, application-code: 6ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer] (node:90240) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 598ms (next.js: 535ms, application-code: 63ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.5ms, application-code: 4ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.4ms, application-code: 4ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.6ms, application-code: 4ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 58ms (next.js: 1.8ms, application-code: 56ms)
+[WebServer]  POST /api/v1/household/invites 201 in 4ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.3ms, application-code: 3ms)
+[WebServer] (node:90280) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/auth/sign-up/email 200 in 54ms (next.js: 0.3ms, application-code: 53ms)
+[WebServer]  POST /api/v1/household/invites 201 in 3ms (next.js: 0.4ms, application-code: 3ms)
+[WebServer]  POST /api/v1/household/invites 201 in 10ms (next.js: 0.3ms, application-code: 9ms)
+[WebServer]  POST /api/v1/household/invites 201 in 5ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/auth/sign-up/email 200 in 56ms (next.js: 0.3ms, application-code: 56ms)
+
+Running 2 tests using 1 worker
+
+(node:90292) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 24ms (next.js: 15ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 31ms (next.js: 15ms, application-code: 16ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 15ms (next.js: 0.3ms, application-code: 15ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 11ms (next.js: 0.4ms, application-code: 11ms)
+[WebServer] (node:90359) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /wallet/benefits 200 in 478ms (next.js: 382ms, application-code: 96ms)
+[WebServer]  GET /manifest.webmanifest 200 in 16ms (next.js: 10ms, application-code: 6ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 35ms (next.js: 0.5ms, application-code: 35ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 28ms (next.js: 0.5ms, application-code: 27ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 26ms (next.js: 0.8ms, application-code: 25ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 26ms (next.js: 0.5ms, application-code: 26ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 21ms (next.js: 6ms, application-code: 15ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 4ms (next.js: 0.4ms, application-code: 4ms)
+  ✘  1 [webkit-mobile] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:166:1 › W1-CATALOG-06 / issuer credit review retains automatic catalog benefit prefill context (2.2s)
+(node:90430) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  POST /api/v1/wallet/records 201 in 9ms (next.js: 0.5ms, application-code: 9ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 14ms (next.js: 0.4ms, application-code: 13ms)
+[WebServer]  POST /api/v1/wallet/benefits 201 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /wallet/benefits 200 in 35ms (next.js: 2ms, application-code: 32ms)
+[WebServer]  GET /manifest.webmanifest 200 in 2ms (next.js: 0.5ms, application-code: 1.9ms)
+[WebServer] (node:90480) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 36ms (next.js: 0.8ms, application-code: 35ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 36ms (next.js: 0.4ms, application-code: 36ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 45ms (next.js: 0.5ms, application-code: 45ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 46ms (next.js: 0.5ms, application-code: 46ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 24ms (next.js: 0.5ms, application-code: 24ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 14ms (next.js: 0.8ms, application-code: 13ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 12ms (next.js: 0.4ms, application-code: 11ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 7ms (next.js: 0.3ms, application-code: 7ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 22ms (next.js: 0.3ms, application-code: 22ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 20ms (next.js: 0.3ms, application-code: 20ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 5ms (next.js: 0.4ms, application-code: 5ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 4ms (next.js: 0.3ms, application-code: 4ms)
+[WebServer]  POST /api/v1/wallet/benefits/usage 201 in 8ms (next.js: 0.4ms, application-code: 8ms)
+[WebServer]  GET /api/v1/wallet/benefits?limit=100 200 in 23ms (next.js: 0.4ms, application-code: 22ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 21ms (next.js: 0.3ms, application-code: 21ms)
+[WebServer]  GET /api/v1/wallet/records?recordType=card_account&limit=200 200 in 7ms (next.js: 0.4ms, application-code: 7ms)
+[WebServer]  GET /api/v1/wallet/benefits/usage?limit=100 200 in 3ms (next.js: 0.4ms, application-code: 3ms)
+  ✘  2 [webkit-mobile] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:491:1 › W1 exact issuer credit batch records matched credits and retries only the unresolved observation (7.1s)
+
+
+  1) [webkit-mobile] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:166:1 › W1-CATALOG-06 / issuer credit review retains automatic catalog benefit prefill context 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 596
+    Received:    611.671875
+
+      251 |     const focusedBottom = await page.getByLabel("Benefit name").evaluate((element) => element.getBoundingClientRect().bottom);
+      252 |     const navigationTop = await page.locator(".mobile-nav").evaluate((element) => element.getBoundingClientRect().top);
+    > 253 |     expect(focusedBottom).toBeLessThanOrEqual(navigationTop - 8);
+          |                           ^
+      254 |   }
+      255 |   await page.screenshot({ path: join("evidence/screens", `wallet-benefit-catalog-prefill-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
+      256 |   await activateControl(page, originalDescription.locator("summary"), testInfo.project.name);
+        at $OWNER_HOME/.codex/worktrees/r0-automation-release-audit/family-os/tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:253:27
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-webkit-mobile/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-webkit-mobile/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-1f23b-log-benefit-prefill-context-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit-mobile] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:491:1 › W1 exact issuer credit batch records matched credits and retries only the unresolved observation 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('region', { name: 'Issuer credit matches' }).locator('.wallet-credit-match-row')
+    Expected: 0
+    Received: 4
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('region', { name: 'Issuer credit matches' }).locator('.wallet-credit-match-row') with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Issuer credit matches' }).locator('.wallet-credit-match-row')
+        14 × locator resolved to 4 elements
+           - unexpected value "4"
+
+
+      588 |   expect(finalUses).toHaveLength(4);
+      589 |   expect(finalUses.map((use) => use.data.sourceEvidenceRef).filter(Boolean)).toHaveLength(4);
+    > 590 |   await expect(issuerSection.locator(".wallet-credit-match-row")).toHaveCount(0);
+          |                                                                   ^
+      591 |   const finalWorkspace = await request.get("/api/v1/wallet/benefits?limit=100");
+      592 |   expect((await finalWorkspace.json()).benefits[0].balance.confirmedRemaining).toMatchObject({ minor: 300, currency: "USD" });
+      593 | });
+        at $OWNER_HOME/.codex/worktrees/r0-automation-release-audit/family-os/tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:590:67
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-webkit-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-webkit-mobile/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-webkit-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence/playwright-results/webkit-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-webkit-mobile/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence/playwright-results/webkit-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-webkit-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace evidence/playwright-results/webkit-mobile-wallet-benefit-issuer-candidates-spec/wallet-benefit-issuer-cand-68646--the-unresolved-observation-webkit-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [webkit-mobile] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:166:1 › W1-CATALOG-06 / issuer credit review retains automatic catalog benefit prefill context 
+    [webkit-mobile] › tests/e2e/wallet-benefit-issuer-candidates.spec.mjs:491:1 › W1 exact issuer credit batch records matched credits and retries only the unresolved observation 
