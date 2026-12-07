@@ -1,8 +1,15 @@
 # Family OS v2 progress
 
-Last updated: 2026-12-06 (America/Chicago)
+Last updated: 2026-12-07 (America/Chicago)
 
 > Historical checkpoints below are preserved as written. The first section is the current deployment state.
+
+## Isolated A1/W1 continuation — 2026-12-07
+
+- The Amazon email parser now accepts one additional safe lifecycle pattern: a brand-name-free authorized-mail notice with one exact order reference, one strong lifecycle phrase, and one lifecycle type. It remains unverified with unknown coverage and no canonical effects; tracking-number-only carrier receipts stay on the receipt path. Gmail and Outlook worker replay remains idempotent. Evidence: `evidence/implementation/amazon-automation-measurement/markerless-lifecycle-v7-2026-12-07.md` and `fixture-results-2026-12-07.json`.
+- The expanded 21-case synthetic fixture set reports 0 false candidates, 100% candidate/fact precision and recall on those curated examples, and deterministic replay **21/21**. The original order denominator remains 7: **4/7** eligible, **84/200 fields (42%)** populated for 8 item units. Across all normalized orders, **95/243 fields (39.1%)** are populated. The benchmark counts 2 minimum order-confirmation actions and 9 known item decisions; it cannot estimate real household effort. Coverage remains unknown.
+- Focused importer/Gmail/Outlook tests pass **93/93**; the complete Node suite passes **513/513**, zero skips. Typecheck and optimized build pass. Bundle verification preserves all **638** wallet IDs and **971** requirement mappings; the release map remains R1=794/R2=142/R3=35. No production deployment, source authorization, or household record changed.
+- R0 is unchanged and open: 3 gates remain `OWNER_QUALIFICATION`, 6 remain `OWNER_SETUP_REQUIRED`, and `controlledUseAllowed` remains false. Owner-held encrypted media/separate-location recovery, live read-only mailbox consent, actual order/card data, household-device boundary checks, and a real notification are still outstanding. See `qualification/r0-status.json` for the exact gate actions.
 
 ## R0 production recheck and isolated automation follow-up — 2026-12-06
 

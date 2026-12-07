@@ -1,5 +1,5 @@
 {
-  "fixtureSet": "familyos-amazon-mail-independent-v6",
+  "fixtureSet": "familyos-amazon-mail-independent-v7",
   "dataClass": "synthetic",
   "sourceCoverage": "unknown",
   "cases": [
@@ -247,7 +247,50 @@
       "id": "unrecognized-order-template",
       "template": "unsupported-order-language-v1",
       "workflow": "order",
-      "eml": "From: attacker.invalid\r\nSubject: Your purchase is on its way\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nHello. Your package has shipped. Order # 123-1212121-3434343\r\n",
+      "eml": "From: attacker.invalid\r\nSubject: Your purchase is on its way\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nHello. Your purchase is being prepared. No order reference is included.\r\n",
+      "expectedCandidate": null,
+      "expectedFacts": {}
+    },
+    {
+      "id": "merchant-omitted-shipment-exact-order",
+      "template": "generic-shipment-exact-order-v1",
+      "workflow": "lifecycle",
+      "eml": "From: attacker.invalid\r\nSubject: Your package shipped\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nYour package shipped on: 2026-11-27.\r\nOrder # 123-1212121-3434343\r\n",
+      "expectedCandidate": "amazonEventCandidate",
+      "expectedFacts": {
+        "amazonEventCandidate.eventType.value": "shipment",
+        "amazonEventCandidate.orderReference.value": "123-1212121-3434343",
+        "amazonEventCandidate.eventDate.value": "2026-11-27",
+        "amazonEventCandidate.requiresExactOrderMatch": true
+      }
+    },
+    {
+      "id": "merchant-omitted-return-exact-order",
+      "template": "generic-return-deadline-exact-order-v1",
+      "workflow": "lifecycle",
+      "eml": "From: attacker.invalid\r\nSubject: Your return was authorized\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nReturn authorization date: 2026-11-27.\r\nReturn by: 2026-12-05.\r\nOrder # 123-2323232-3232323\r\n",
+      "expectedCandidate": "amazonEventCandidate",
+      "expectedFacts": {
+        "amazonEventCandidate.eventType.value": "return",
+        "amazonEventCandidate.orderReference.value": "123-2323232-3232323",
+        "amazonEventCandidate.returnAuthorizedOn.value": "2026-11-27",
+        "amazonEventCandidate.returnCompletionDeadline.value": "2026-12-05",
+        "amazonEventCandidate.requiresExactOrderMatch": true
+      }
+    },
+    {
+      "id": "merchant-omitted-shipment-without-exact-order",
+      "template": "generic-shipment-without-reference-v1",
+      "workflow": "non_order",
+      "eml": "From: attacker.invalid\r\nSubject: Your package shipped\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nYour package shipped on: 2026-11-27.\r\n",
+      "expectedCandidate": null,
+      "expectedFacts": {}
+    },
+    {
+      "id": "merchant-omitted-shipment-with-ambiguous-order",
+      "template": "generic-shipment-ambiguous-reference-v1",
+      "workflow": "non_order",
+      "eml": "From: attacker.invalid\r\nSubject: Your package shipped\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nYour package shipped on: 2026-11-27.\r\nOrder # 123-3434343-4343434\r\nRelated order # 123-4545454-5454545\r\n",
       "expectedCandidate": null,
       "expectedFacts": {}
     }

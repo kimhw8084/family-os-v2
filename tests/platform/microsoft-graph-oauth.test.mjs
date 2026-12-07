@@ -55,6 +55,16 @@ const SAFE_EVENT_EML = Buffer.from([
   'Refund amount: USD 12.34',
   'Order # 111-2222222-3333333',
 ].join('\r\n'));
+const GENERIC_EVENT_EML = Buffer.from([
+  'From: attacker.invalid',
+  'Subject: Your package was delivered',
+  'Message-ID: <synthetic-outlook-generic-event-01@example.invalid>',
+  'Date: Thu, 26 Nov 2026 12:00:00 +0000',
+  'Content-Type: text/plain; charset=utf-8',
+  '',
+  'Your package was delivered on: 2026-11-27.',
+  'Order # 111-2222222-3333333',
+].join('\r\n'));
 const SAFE_RECEIPT_EML = Buffer.from([
   'From: returns@ups.com',
   'Subject: UPS return drop-off receipt',
@@ -326,14 +336,14 @@ test('T-PL-OUTLOOK-EVENT-02: clean lifecycle evidence is captured once, remains 
   const { cryptor, close: closeCrypto } = testCryptor();
   const directory = privateDirectory();
   const artifactStore = createEncryptedArtifactStore(db, { directory: join(directory, 'artifacts'), cryptor });
-  const graph = graphStub({ rawBytes: SAFE_EVENT_EML });
+  const graph = graphStub({ rawBytes: GENERIC_EVENT_EML });
   let scanCount = 0;
   const repository = createPurchaseRepository(db, cryptor);
   const { service } = serviceFor(db, cryptor, {
     graph, artifactStore, purchaseRepository: repository,
     scanArtifact: async (bytes) => {
       scanCount += 1;
-      assert.deepEqual(bytes, SAFE_EVENT_EML);
+      assert.deepEqual(bytes, GENERIC_EVENT_EML);
       return { engineId: 'synthetic-av', engineVersion: '1', signatureVersion: 'synthetic-1', verdict: 'clean', detailCode: 'no_detection' };
     },
   });
@@ -361,6 +371,9 @@ test('T-PL-OUTLOOK-EVENT-02: clean lifecycle evidence is captured once, remains 
     assert.equal(scan.malware_scan_status, 'clean');
     assert.ok(['active', 'retained'].includes(scan.retention_state));
     assert.equal(service.listImportResults(owner).imports[0].automaticEventObservationState, 'captured_unverified');
+    const preview = service.readImportPreview(owner, imported.import_batch_id).preview;
+    assert.equal(preview.observations[0].amazonEventCandidate.requiresExactOrderMatch, true);
+    assert.equal(preview.observations[0].amazonEventCandidate.sourceTrust, 'unverified');
     assert.throws(() => service.readImportPreview(member, imported.import_batch_id), NotFoundError);
     await assert.rejects(repository.matchMicrosoftGraphEventToOrder(member, { sourceAccountId: result.sourceAccountId, orderReference: '111-2222222-3333333' }), NotFoundError);
     const second = await service.pollOneConnectedAccount({ now: '2026-11-26T12:01:00.000Z', maxMessages: 5 });

@@ -572,6 +572,59 @@ test("T-PL-AMZ-ITEMS-02 PR002, PR028: spoofed sender, template drift, malformed 
   assert.equal(drift.observations[0].amazonOrderCandidate, undefined, "shipping notice wording is outside the supported order-confirmation adapter");
   assert.equal(drift.observations[0].classification.value, "shipping");
 
+  const merchantOmittedLifecycle = await parseEml({ bytes: bytes([
+    "From: attacker.invalid", "Subject: Your package shipped", "",
+    "Your package shipped on: 2026-11-27.", "Order # 123-4545454-5454545",
+  ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
+  const merchantOmittedEvent = merchantOmittedLifecycle.observations[0].amazonEventCandidate;
+  assert.equal(merchantOmittedLifecycle.observations[0].amazonOrderCandidate, undefined,
+    "merchant-omitted lifecycle text is never promoted to an order confirmation");
+  assert.equal(merchantOmittedEvent.eventType.value, "shipment");
+  assert.equal(merchantOmittedEvent.orderReference.value, "123-4545454-5454545");
+  assert.equal(merchantOmittedEvent.eventDate.value, "2026-11-27");
+  assert.equal(merchantOmittedEvent.requiresExactOrderMatch, true,
+    "the worker must use the exact reference and owner-mapped account before linking this unverified hint");
+  assert.equal(merchantOmittedEvent.sourceTrust, "unverified");
+  assert.equal(merchantOmittedEvent.coverageStatus, "unknown");
+  assert.equal(merchantOmittedEvent.canonicalEffects.value, false);
+
+  const genericWithoutReference = await parseEml({ bytes: bytes([
+    "Subject: Your package shipped", "", "Your package shipped on: 2026-11-27.",
+  ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
+  assert.equal(genericWithoutReference.observations[0].amazonEventCandidate, undefined,
+    "merchant-omitted lifecycle messages without an exact order reference are not retained as Amazon updates");
+
+  const genericAmbiguousReference = await parseEml({ bytes: bytes([
+    "Subject: Your package shipped", "", "Your package shipped on: 2026-11-27.",
+    "Order # 123-4545454-5454545", "Related order # 123-5656565-6565656",
+  ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
+  assert.equal(genericAmbiguousReference.observations[0].amazonEventCandidate, undefined,
+    "multiple exact-looking references remain an exception rather than a guess");
+
+  const genericConflictingSignals = await parseEml({ bytes: bytes([
+    "Subject: Your package shipped and was delivered", "", "Your package shipped on: 2026-11-26.",
+    "Your package was delivered on: 2026-11-27.", "Order # 123-4545454-5454545",
+  ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
+  assert.equal(genericConflictingSignals.observations[0].amazonEventCandidate, undefined,
+    "multiple lifecycle types remain withheld until their message timeline is unambiguous");
+
+  const genericCarrierReceipt = await parseEml({ bytes: bytes([
+    "From: returns@ups.com", "Subject: UPS return drop-off receipt", "",
+    "Your return package was on its way to the carrier.", "Your return package was dropped off.",
+    "Receipt timestamp: 2026-11-27T10:15:00-06:00",
+    "Carrier: UPS", "Tracking number: 1Z999AA10123456784", "Order # 123-4545454-5454545",
+  ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
+  assert.equal(genericCarrierReceipt.observations[0].amazonEventCandidate, undefined,
+    "a carrier tracking label alone is not a shipment event and cannot steal a return receipt");
+  assert.equal(genericCarrierReceipt.observations[0].returnReceiptCandidate?.kind, "carrier_return_receipt_candidate");
+
+  const unauthorisedGeneric = await parseEml({ bytes: bytes([
+    "Subject: Your package shipped", "", "Your package shipped on: 2026-11-27.",
+    "Order # 123-4545454-5454545",
+  ].join("\r\n")), source });
+  assert.equal(unauthorisedGeneric.observations[0].amazonEventCandidate, undefined,
+    "local file imports cannot enable mailbox-only lifecycle extraction");
+
   const quotedExample = await parseEml({ bytes: bytes([
     "From: attacker.invalid", "Subject: Question about Amazon", "",
     "The Amazon.com order confirmation was pasted into support chat as an example. No purchase was made and no order reference or total is present.",
@@ -710,7 +763,7 @@ test("T-PR027 / T-PR004-AMAZON-EVENTS-01: authorized order, shipment, exception,
     ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
     const event = preview.observations[0].amazonEventCandidate;
     assert.equal(event.kind, "amazon_message_event_candidate", expectedType);
-    assert.equal(event.adapterVersion, "1.0.4", expectedType);
+    assert.equal(event.adapterVersion, "1.0.5", expectedType);
     assert.equal(event.state, "owner_review_required", expectedType);
     assert.equal(event.sourceTrust, "unverified", "sender header never authenticates the message");
     assert.equal(event.coverageStatus, "unknown");

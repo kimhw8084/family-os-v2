@@ -63,15 +63,14 @@ const SAFE_EML = Buffer.from(EML.toString('utf8').split('\r\n')
   .filter((line) => !/^(?:Merchant password|One time code|Payment card):/i.test(line))
   .join('\r\n'));
 const SHIPMENT_EML = Buffer.from([
-  'From: shipment-update@amazon.com',
+  'From: attacker.invalid',
   'To: synthetic-owner@example.test',
-  'Subject: Amazon.com Your package shipped',
+  'Subject: Your package shipped',
   'Date: Thu, 26 Nov 2026 12:00:00 +0000',
   'Content-Type: text/plain; charset=utf-8',
   '',
-  'Amazon.com shipping update',
+  'Your package shipped on: 2026-11-27.',
   'Order # 111-2222222-3333333',
-  'Shipped on: 2026-11-27',
   'Tracking number: TBA123456789012',
   'Carrier: USPS',
 ].join('\r\n'));
@@ -1474,6 +1473,7 @@ test('T-PR004-GMAIL-AUTO-EVENT-01 PL043, PL045, PR004, PR022, PR028: opted-in li
     const preview = service.readImportPreview(owner, imported.import_batch_id).preview;
     const candidate = preview.observations[0].amazonEventCandidate;
     assert.equal(candidate.eventType.value, 'shipment');
+    assert.equal(candidate.requiresExactOrderMatch, true);
     assert.equal(candidate.sourceTrust, 'unverified');
     assert.equal(candidate.canonicalEffects.value, false);
     assert.equal(candidate.eventDate.value, '2026-11-27');

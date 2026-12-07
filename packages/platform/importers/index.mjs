@@ -1040,7 +1040,15 @@ function amazonOrderCandidate(context, subject, body, bodyLines) {
   };
 }
 
-const AMAZON_EVENT_ADAPTER_VERSION = "1.0.4";
+const AMAZON_EVENT_ADAPTER_VERSION = "1.0.5";
+const MERCHANT_OMITTED_EVENT_PATTERNS = Object.freeze({
+  cancellation: ORDER_CANCELLATION_PATTERN,
+  delivery_exception: /\b(?:delivery\s+exception|delivery\s+attempt(?:ed)?|unable\s+to\s+deliver|could\s+not\s+be\s+delivered|recipient\s+unavailable|carrier\s+exception)\b/i,
+  delivery: /\b(?:delivered\s+on|delivery\s+confirmed|was\s+delivered|has\s+been\s+delivered|package\s+delivered|left\s+(?:at|with)\s+(?:your|the)|handed\s+to\s+(?:resident|customer))\b/i,
+  shipment: /\b(?:shipped|on\s+its\s+way|on\s+the\s+way|out\s+for\s+delivery)\b/i,
+  return: /\b(?:return\s+(?:started|requested|authorized|authorization|label|received|shipped)|item\s+returned|we\s+received\s+your\s+return)\b/i,
+  refund: /\b(?:refund\s+(?:issued|processed|completed|sent|credited)|refunded\s+to|credit\s+issued|your\s+refund)\b/i,
+});
 
 /**
  * Extract a deliberately narrow, unverified observation from an authorized
@@ -1049,7 +1057,7 @@ const AMAZON_EVENT_ADAPTER_VERSION = "1.0.4";
  */
 function amazonEventCandidate(context, subject, body, bodyLines) {
   const visibleText = `${subject}\n${body}`;
-  if (!/\bamazon\.com\b/i.test(visibleText)) return null;
+  const hasAmazonMarker = /\bamazon\.com\b/i.test(visibleText);
 
   const signals = [
     ["order_confirmation", /\b(?:order\s+confirmation|confirmation\s+of\s+your\s+order|thanks\s+for\s+your\s+order|order\s+confirmed)\b/i],
@@ -1076,6 +1084,13 @@ function amazonEventCandidate(context, subject, body, bodyLines) {
 
   const referenceMatches = [...visibleText.matchAll(/(\d{3}-\d{7}-\d{7})/g)].map((match) => match[1]);
   const uniqueReferences = [...new Set(referenceMatches)];
+  // Some authorized mailbox lifecycle notices omit the merchant name. They
+  // are useful only when one explicit Amazon-format order reference and one
+  // unambiguous lifecycle type are present; repository matching later still
+  // requires the owner's exact Amazon-account mapping. Never broaden generic
+  // order confirmation detection on this path.
+  if (!hasAmazonMarker && (lifecycleTypes.length !== 1 || uniqueReferences.length !== 1 ||
+      !MERCHANT_OMITTED_EVENT_PATTERNS[lifecycleTypes[0]]?.test(visibleText))) return null;
   const noPurchaseClaim = /\b(?:no\s+(?:amazon\s+)?(?:purchase|order)\s+(?:was\s+)?(?:made|placed)|not\s+(?:an?\s+)?(?:amazon\s+)?(?:purchase|order)|does\s+not\s+refer\s+to\s+(?:an?\s+)?(?:purchase|order))\b/i.test(visibleText);
   if (classifiedTypes.length === 1 && classifiedTypes[0] === "order_confirmation" && uniqueReferences.length === 0 &&
       !/^\s*item(?:\s+name)?\s*[:：]/im.test(body) && !/\b(?:order\s+date|ordered\s+on|order\s+total)\b/i.test(body) && noPurchaseClaim) return null;
@@ -1196,6 +1211,7 @@ function amazonEventCandidate(context, subject, body, bodyLines) {
   return {
     kind: "amazon_message_event_candidate",
     adapterVersion: AMAZON_EVENT_ADAPTER_VERSION,
+    ...(!hasAmazonMarker ? { requiresExactOrderMatch: true } : {}),
     state: "owner_review_required",
     sourceTrust: "unverified",
     coverageStatus: "unknown",
@@ -1319,12 +1335,18 @@ export async function parseEml(input, options = {}) {
   const amazonCandidate = authorizedMailbox
     ? amazonOrderCandidate(context, subject, body, bodyLines)
     : null;
-  const amazonEvent = authorizedMailbox
+  const parsedAmazonEvent = authorizedMailbox
     ? amazonEventCandidate(context, subject, body, bodyLines)
     : null;
   const returnReceipt = authorizedMailbox
     ? returnReceiptCandidate(context, subject, bodyLines.join("\n"))
     : null;
+  // A generic carrier receipt can mention that a package is travelling. Keep
+  // a markerless delivery update from taking precedence over the more
+  // specific acceptance receipt evidence from that same message.
+  const amazonEvent = parsedAmazonEvent?.requiresExactOrderMatch && returnReceipt
+    ? null
+    : parsedAmazonEvent;
   context.envelope.observations.push({
     observationId: observationKey(context.source.sourceId, `email:${context.envelope.source.contentSha256}`),
     kind: "email_message",

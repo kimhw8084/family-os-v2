@@ -1069,3 +1069,11 @@ Only a unique exact transaction reference plus exact integer-cent expected-net a
 - Decision: accept exact English month-name dates only behind existing explicit date labels for order, shipment, item delivery/deadline, and return lifecycle facts. Continue strict Gregorian validation and keep facts unverified with original message provenance.
 - Boundary: invalid dates and conflicting labels remain unknown/exceptions. The parser does not calculate a return window, eligibility, delivery date, or drop-off method from an order date.
 - Evidence: parser adapter versions 1.2.3/1.0.3, `tests/platform/amazon-email-date-challenge.test.mjs`, and `evidence/implementation/amazon-automation-measurement/date-challenge-results-2026-12-06.json`.
+
+## ADR-124: Capture narrow brand-name-free Amazon lifecycle notices
+
+- Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.
+- Decision: a brand-name-free message in an already authorized read-only mailbox may produce an unverified Amazon lifecycle hint only when it has one exact Amazon-format order reference, one strong lifecycle phrase, and one lifecycle type. A generic tracking-number label does not qualify. Mark the hint `requiresExactOrderMatch`; link it only through the existing exact order and owner-confirmed Amazon-account mapping path.
+- Boundary: message headers and body are not sender authentication. The hint keeps source trust unverified and coverage unknown, creates no order, and has no canonical purchase, deadline, eligibility, return, refund, wallet, or merchant effects. Missing/multiple references and mixed lifecycle signals remain withheld. Mailbox-only parsing remains disabled for local file imports.
+- Reason: the independent synthetic set contained a shipment notice with an exact order reference but no Amazon brand marker. The previous parser discarded it. A broad tracking-number fallback briefly caused carrier-return fixtures to be treated as shipments; strong lifecycle phrases plus return-acceptance precedence prevent that false event while preserving the receipt path.
+- Evidence: `evidence/implementation/amazon-automation-measurement/markerless-lifecycle-v7-2026-12-07.md`, `tests/importers/importers.test.mjs`, Gmail and Outlook worker tests, and fixture set `familyos-amazon-mail-independent-v7`.
