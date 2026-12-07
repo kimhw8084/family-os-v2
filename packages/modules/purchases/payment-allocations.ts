@@ -20,6 +20,7 @@ export interface WalletPurchasePayment {
   evidenceState: string;
   sourceEvidenceRef: string | null;
   sourceEvidenceCurrent: boolean;
+  merchantName?: string | null;
 }
 
 export interface PurchasePaymentAllocation {
@@ -66,6 +67,10 @@ export function validateWalletPurchasePayment(payment: WalletPurchasePayment): W
       !validDate(payment.date) || !payment.date || payment.ownerConfirmed !== true ||
       payment.evidenceState !== "confirmed" || !UUID.test(payment.sourceEvidenceRef ?? "") ||
       payment.sourceEvidenceCurrent !== true) {
+    throw new TypeError("wallet_purchase_payment_unqualified");
+  }
+  if (payment.merchantName !== undefined && payment.merchantName !== null &&
+      (typeof payment.merchantName !== "string" || !payment.merchantName.trim() || payment.merchantName.length > 160)) {
     throw new TypeError("wallet_purchase_payment_unqualified");
   }
   return payment;

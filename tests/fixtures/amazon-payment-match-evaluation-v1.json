@@ -5,63 +5,402 @@
   "cases": [
     {
       "id": "visa-exact-amount-currency-date-and-suffix",
-      "order": { "paymentReference": { "value": "Visa •••• 1234", "status": "unverified" }, "orderDate": { "value": "2026-11-20", "status": "unverified" }, "orderTotalMinor": 3000, "orderCurrency": "USD" },
-      "candidates": [{ "ledgerEntryRef": "fixture-posted-visa-1", "lastFour": "1234", "amountMinor": 3000, "currency": "USD", "date": "2026-11-20" }],
-      "expected": { "state": "unique_exact_match", "ledgerEntryRef": "fixture-posted-visa-1" }
+      "order": {
+        "paymentReference": {
+          "value": "Visa •••• 1234",
+          "status": "unverified"
+        },
+        "orderDate": {
+          "value": "2026-11-20",
+          "status": "unverified"
+        },
+        "orderTotalMinor": 3000,
+        "orderCurrency": "USD",
+        "merchant": {
+          "value": "Amazon.com",
+          "status": "unverified"
+        }
+      },
+      "candidates": [
+        {
+          "ledgerEntryRef": "fixture-posted-visa-1",
+          "lastFour": "1234",
+          "amountMinor": 3000,
+          "currency": "USD",
+          "date": "2026-11-20",
+          "merchantName": "AMAZON.COM"
+        }
+      ],
+      "expected": {
+        "state": "unique_exact_match",
+        "ledgerEntryRef": "fixture-posted-visa-1"
+      }
     },
     {
       "id": "amex-exact-amount-currency-date-and-suffix",
-      "order": { "paymentReference": { "value": "American Express •••• 7392", "status": "unverified" }, "orderDate": { "value": "2026-11-21", "status": "unverified" }, "orderTotalMinor": 849, "orderCurrency": "USD" },
-      "candidates": [{ "ledgerEntryRef": "fixture-posted-amex-2", "lastFour": "7392", "amountMinor": 849, "currency": "USD", "date": "2026-11-21" }],
-      "expected": { "state": "unique_exact_match", "ledgerEntryRef": "fixture-posted-amex-2" }
+      "order": {
+        "paymentReference": {
+          "value": "American Express •••• 7392",
+          "status": "unverified"
+        },
+        "orderDate": {
+          "value": "2026-11-21",
+          "status": "unverified"
+        },
+        "orderTotalMinor": 849,
+        "orderCurrency": "USD",
+        "merchant": {
+          "value": "Amazon.com",
+          "status": "unverified"
+        }
+      },
+      "candidates": [
+        {
+          "ledgerEntryRef": "fixture-posted-amex-2",
+          "lastFour": "7392",
+          "amountMinor": 849,
+          "currency": "USD",
+          "date": "2026-11-21",
+          "merchantName": "AMAZON.COM"
+        }
+      ],
+      "expected": {
+        "state": "unique_exact_match",
+        "ledgerEntryRef": "fixture-posted-amex-2"
+      }
     },
     {
       "id": "two-exact-posted-transactions-are-ambiguous",
-      "order": { "paymentReference": { "value": "Visa •••• 5500", "status": "unverified" }, "orderDate": { "value": "2026-11-22", "status": "unverified" }, "orderTotalMinor": 1400, "orderCurrency": "USD" },
-      "candidates": [{ "ledgerEntryRef": "fixture-posted-ambiguous-1", "lastFour": "5500", "amountMinor": 1400, "currency": "USD", "date": "2026-11-22" }, { "ledgerEntryRef": "fixture-posted-ambiguous-2", "lastFour": "5500", "amountMinor": 1400, "currency": "USD", "date": "2026-11-22" }],
-      "expected": { "state": "ambiguous" }
+      "order": {
+        "paymentReference": {
+          "value": "Visa •••• 5500",
+          "status": "unverified"
+        },
+        "orderDate": {
+          "value": "2026-11-22",
+          "status": "unverified"
+        },
+        "orderTotalMinor": 1400,
+        "orderCurrency": "USD",
+        "merchant": {
+          "value": "Amazon.com",
+          "status": "unverified"
+        }
+      },
+      "candidates": [
+        {
+          "ledgerEntryRef": "fixture-posted-ambiguous-1",
+          "lastFour": "5500",
+          "amountMinor": 1400,
+          "currency": "USD",
+          "date": "2026-11-22",
+          "merchantName": "AMAZON.COM"
+        },
+        {
+          "ledgerEntryRef": "fixture-posted-ambiguous-2",
+          "lastFour": "5500",
+          "amountMinor": 1400,
+          "currency": "USD",
+          "date": "2026-11-22",
+          "merchantName": "AMAZON.COM"
+        }
+      ],
+      "expected": {
+        "state": "ambiguous"
+      }
     },
     {
       "id": "wrong-card-suffix-does-not-match",
-      "order": { "paymentReference": { "value": "Discover •••• 2841", "status": "unverified" }, "orderDate": { "value": "2026-11-23", "status": "unverified" }, "orderTotalMinor": 1975, "orderCurrency": "USD" },
-      "candidates": [{ "ledgerEntryRef": "fixture-wrong-suffix", "lastFour": "2842", "amountMinor": 1975, "currency": "USD", "date": "2026-11-23" }],
-      "expected": { "state": "none" }
+      "order": {
+        "paymentReference": {
+          "value": "Discover •••• 2841",
+          "status": "unverified"
+        },
+        "orderDate": {
+          "value": "2026-11-23",
+          "status": "unverified"
+        },
+        "orderTotalMinor": 1975,
+        "orderCurrency": "USD",
+        "merchant": {
+          "value": "Amazon.com",
+          "status": "unverified"
+        }
+      },
+      "candidates": [
+        {
+          "ledgerEntryRef": "fixture-wrong-suffix",
+          "lastFour": "2842",
+          "amountMinor": 1975,
+          "currency": "USD",
+          "date": "2026-11-23",
+          "merchantName": "AMAZON.COM"
+        }
+      ],
+      "expected": {
+        "state": "none"
+      }
     },
     {
       "id": "wrong-amount-does-not-match",
-      "order": { "paymentReference": { "value": "Visa •••• 6666", "status": "unverified" }, "orderDate": { "value": "2026-11-24", "status": "unverified" }, "orderTotalMinor": 4800, "orderCurrency": "USD" },
-      "candidates": [{ "ledgerEntryRef": "fixture-wrong-amount", "lastFour": "6666", "amountMinor": 4801, "currency": "USD", "date": "2026-11-24" }],
-      "expected": { "state": "none" }
+      "order": {
+        "paymentReference": {
+          "value": "Visa •••• 6666",
+          "status": "unverified"
+        },
+        "orderDate": {
+          "value": "2026-11-24",
+          "status": "unverified"
+        },
+        "orderTotalMinor": 4800,
+        "orderCurrency": "USD",
+        "merchant": {
+          "value": "Amazon.com",
+          "status": "unverified"
+        }
+      },
+      "candidates": [
+        {
+          "ledgerEntryRef": "fixture-wrong-amount",
+          "lastFour": "6666",
+          "amountMinor": 4801,
+          "currency": "USD",
+          "date": "2026-11-24",
+          "merchantName": "AMAZON.COM"
+        }
+      ],
+      "expected": {
+        "state": "none"
+      }
     },
     {
       "id": "wrong-currency-does-not-match",
-      "order": { "paymentReference": { "value": "Mastercard •••• 3300", "status": "unverified" }, "orderDate": { "value": "2026-11-25", "status": "unverified" }, "orderTotalMinor": 2499, "orderCurrency": "USD" },
-      "candidates": [{ "ledgerEntryRef": "fixture-wrong-currency", "lastFour": "3300", "amountMinor": 2499, "currency": "CAD", "date": "2026-11-25" }],
-      "expected": { "state": "none" }
+      "order": {
+        "paymentReference": {
+          "value": "Mastercard •••• 3300",
+          "status": "unverified"
+        },
+        "orderDate": {
+          "value": "2026-11-25",
+          "status": "unverified"
+        },
+        "orderTotalMinor": 2499,
+        "orderCurrency": "USD",
+        "merchant": {
+          "value": "Amazon.com",
+          "status": "unverified"
+        }
+      },
+      "candidates": [
+        {
+          "ledgerEntryRef": "fixture-wrong-currency",
+          "lastFour": "3300",
+          "amountMinor": 2499,
+          "currency": "CAD",
+          "date": "2026-11-25",
+          "merchantName": "AMAZON.COM"
+        }
+      ],
+      "expected": {
+        "state": "none"
+      }
     },
     {
       "id": "wrong-transaction-date-does-not-match",
-      "order": { "paymentReference": { "value": "Visa •••• 4444", "status": "unverified" }, "orderDate": { "value": "2026-11-26", "status": "unverified" }, "orderTotalMinor": 2199, "orderCurrency": "USD" },
-      "candidates": [{ "ledgerEntryRef": "fixture-wrong-date", "lastFour": "4444", "amountMinor": 2199, "currency": "USD", "date": "2026-11-27" }],
-      "expected": { "state": "none" }
+      "order": {
+        "paymentReference": {
+          "value": "Visa •••• 4444",
+          "status": "unverified"
+        },
+        "orderDate": {
+          "value": "2026-11-26",
+          "status": "unverified"
+        },
+        "orderTotalMinor": 2199,
+        "orderCurrency": "USD",
+        "merchant": {
+          "value": "Amazon.com",
+          "status": "unverified"
+        }
+      },
+      "candidates": [
+        {
+          "ledgerEntryRef": "fixture-wrong-date",
+          "lastFour": "4444",
+          "amountMinor": 2199,
+          "currency": "USD",
+          "date": "2026-11-27",
+          "merchantName": "AMAZON.COM"
+        }
+      ],
+      "expected": {
+        "state": "none"
+      }
     },
     {
       "id": "already-allocated-posted-transaction-is-not-reused",
-      "order": { "paymentReference": { "value": "Visa •••• 7777", "status": "unverified" }, "orderDate": { "value": "2026-11-28", "status": "unverified" }, "orderTotalMinor": 3600, "orderCurrency": "USD", "allocations": [{ "ledgerEntryRef": "fixture-already-linked" }] },
-      "candidates": [{ "ledgerEntryRef": "fixture-already-linked", "lastFour": "7777", "amountMinor": 3600, "currency": "USD", "date": "2026-11-28" }],
-      "expected": { "state": "none" }
+      "order": {
+        "paymentReference": {
+          "value": "Visa •••• 7777",
+          "status": "unverified"
+        },
+        "orderDate": {
+          "value": "2026-11-28",
+          "status": "unverified"
+        },
+        "orderTotalMinor": 3600,
+        "orderCurrency": "USD",
+        "allocations": [
+          {
+            "ledgerEntryRef": "fixture-already-linked"
+          }
+        ],
+        "merchant": {
+          "value": "Amazon.com",
+          "status": "unverified"
+        }
+      },
+      "candidates": [
+        {
+          "ledgerEntryRef": "fixture-already-linked",
+          "lastFour": "7777",
+          "amountMinor": 3600,
+          "currency": "USD",
+          "date": "2026-11-28",
+          "merchantName": "AMAZON.COM"
+        }
+      ],
+      "expected": {
+        "state": "none"
+      }
     },
     {
       "id": "unmasked-four-digit-reference-is-never-a-match-key",
-      "order": { "paymentReference": { "value": "Visa 1111", "status": "unverified" }, "orderDate": { "value": "2026-11-29", "status": "unverified" }, "orderTotalMinor": 5500, "orderCurrency": "USD" },
-      "candidates": [{ "ledgerEntryRef": "fixture-unmasked-pan", "lastFour": "1111", "amountMinor": 5500, "currency": "USD", "date": "2026-11-29" }],
-      "expected": { "state": "unavailable" }
+      "order": {
+        "paymentReference": {
+          "value": "Visa 1111",
+          "status": "unverified"
+        },
+        "orderDate": {
+          "value": "2026-11-29",
+          "status": "unverified"
+        },
+        "orderTotalMinor": 5500,
+        "orderCurrency": "USD",
+        "merchant": {
+          "value": "Amazon.com",
+          "status": "unverified"
+        }
+      },
+      "candidates": [
+        {
+          "ledgerEntryRef": "fixture-unmasked-pan",
+          "lastFour": "1111",
+          "amountMinor": 5500,
+          "currency": "USD",
+          "date": "2026-11-29",
+          "merchantName": "AMAZON.COM"
+        }
+      ],
+      "expected": {
+        "state": "unavailable"
+      }
     },
     {
       "id": "impossible-calendar-date-remains-unavailable",
-      "order": { "paymentReference": { "value": "Visa •••• 8888", "status": "unverified" }, "orderDate": { "value": "2026-02-31", "status": "unverified" }, "orderTotalMinor": 999, "orderCurrency": "USD" },
-      "candidates": [{ "ledgerEntryRef": "fixture-invalid-date", "lastFour": "8888", "amountMinor": 999, "currency": "USD", "date": "2026-02-31" }],
-      "expected": { "state": "unavailable" }
+      "order": {
+        "paymentReference": {
+          "value": "Visa •••• 8888",
+          "status": "unverified"
+        },
+        "orderDate": {
+          "value": "2026-02-31",
+          "status": "unverified"
+        },
+        "orderTotalMinor": 999,
+        "orderCurrency": "USD",
+        "merchant": {
+          "value": "Amazon.com",
+          "status": "unverified"
+        }
+      },
+      "candidates": [
+        {
+          "ledgerEntryRef": "fixture-invalid-date",
+          "lastFour": "8888",
+          "amountMinor": 999,
+          "currency": "USD",
+          "date": "2026-02-31",
+          "merchantName": "AMAZON.COM"
+        }
+      ],
+      "expected": {
+        "state": "unavailable"
+      }
+    },
+    {
+      "id": "exact-payment-facts-with-different-merchant-do-not-match",
+      "order": {
+        "paymentReference": {
+          "value": "Visa •••• 1234",
+          "status": "unverified"
+        },
+        "orderDate": {
+          "value": "2026-11-20",
+          "status": "unverified"
+        },
+        "orderTotalMinor": 3000,
+        "orderCurrency": "USD",
+        "merchant": {
+          "value": "Amazon.com",
+          "status": "unverified"
+        }
+      },
+      "candidates": [
+        {
+          "ledgerEntryRef": "fixture-posted-visa-1",
+          "lastFour": "1234",
+          "amountMinor": 3000,
+          "currency": "USD",
+          "date": "2026-11-20",
+          "merchantName": "Amazon Marketplace"
+        }
+      ],
+      "expected": {
+        "state": "none"
+      }
+    },
+    {
+      "id": "unknown-order-merchant-withholds-exact-amount-payment-match",
+      "order": {
+        "paymentReference": {
+          "value": "Visa •••• 1234",
+          "status": "unverified"
+        },
+        "orderDate": {
+          "value": "2026-11-20",
+          "status": "unverified"
+        },
+        "orderTotalMinor": 3000,
+        "orderCurrency": "USD",
+        "merchant": {
+          "value": null,
+          "status": "unknown"
+        }
+      },
+      "candidates": [
+        {
+          "ledgerEntryRef": "fixture-posted-visa-1",
+          "lastFour": "1234",
+          "amountMinor": 3000,
+          "currency": "USD",
+          "date": "2026-11-20",
+          "merchantName": "AMAZON.COM"
+        }
+      ],
+      "expected": {
+        "state": "unavailable"
+      }
     }
   ]
 }

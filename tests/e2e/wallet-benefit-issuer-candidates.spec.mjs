@@ -399,6 +399,7 @@ test("W1-CATALOG-06 / issuer credit review retains automatic catalog benefit pre
 
   const purchaseSection = page.getByRole("region", { name: "Possible benefit purchases" });
   await activateControl(page, purchaseSection.getByRole("button", { name: "Refresh" }), testInfo.project.name);
+  await expect(purchaseSection.locator(".wallet-purchase-match-groups")).toBeVisible();
   const purchaseA11y = await new AxeBuilder({ page }).include(".wallet-purchase-match-groups").analyze();
   expect(purchaseA11y.violations, JSON.stringify(purchaseA11y.violations)).toEqual([]);
   const purchaseCandidateRow = purchaseSection.locator(".wallet-purchase-match-row").filter({ hasText: "2026-12-01" });
@@ -561,7 +562,10 @@ test("W1 exact issuer credit batch records matched credits and retries only the 
   await page.screenshot({ path: join("evidence/screens", `wallet-benefit-credit-batch-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
 
   await activateControl(page, group.getByRole("button", { name: "Confirm all 4 credits" }), testInfo.project.name);
-  await expect.poll(async () => (await readPosts()).length).toBe(4);
+  await expect.poll(async () => {
+    const attempts = await readPosts();
+    return attempts.length === 4 && attempts.every((attempt) => Number.isInteger(attempt.status));
+  }).toBe(true);
   const posts = await readPosts();
   const failedObservationDate = posts[0].date;
   expect(posts.filter((candidate) => candidate.status === 201)).toHaveLength(3);
@@ -571,6 +575,8 @@ test("W1 exact issuer credit batch records matched credits and retries only the 
   const partialUsesResponse = await request.get("/api/v1/wallet/benefits/usage?limit=100");
   const partialUses = (await partialUsesResponse.json()).uses.filter((use) => use.data.benefitId === benefitRef);
   expect(partialUses).toHaveLength(3);
+  const partialWorkspaceResponse = await request.get("/api/v1/wallet/benefits?limit=100");
+  expect((await partialWorkspaceResponse.json()).issuerUseCandidates).toHaveLength(1);
   await expect(group.locator(".wallet-credit-match-row")).toHaveCount(1);
   await expect(group.locator(".wallet-credit-match-row").first()).toContainText(failedObservationDate);
   await page.screenshot({ path: join("evidence/screens", `wallet-benefit-credit-batch-partial-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
@@ -587,7 +593,9 @@ test("W1 exact issuer credit batch records matched credits and retries only the 
   const finalUses = (await finalUsesResponse.json()).uses.filter((use) => use.data.benefitId === benefitRef);
   expect(finalUses).toHaveLength(4);
   expect(finalUses.map((use) => use.data.sourceEvidenceRef).filter(Boolean)).toHaveLength(4);
+  const finalWorkspaceResponse = await request.get("/api/v1/wallet/benefits?limit=100");
+  const finalWorkspaceBody = await finalWorkspaceResponse.json();
+  expect(finalWorkspaceBody.issuerUseCandidates, JSON.stringify(finalWorkspaceBody.issuerUseCandidates)).toHaveLength(0);
   await expect(issuerSection.locator(".wallet-credit-match-row")).toHaveCount(0);
-  const finalWorkspace = await request.get("/api/v1/wallet/benefits?limit=100");
-  expect((await finalWorkspace.json()).benefits[0].balance.confirmedRemaining).toMatchObject({ minor: 300, currency: "USD" });
+  expect(finalWorkspaceBody.benefits[0].balance.confirmedRemaining).toMatchObject({ minor: 300, currency: "USD" });
 });

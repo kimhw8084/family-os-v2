@@ -16,6 +16,8 @@ import { GmailSourceError } from '../../packages/platform/connectors/gmail-reado
 import { createMicrosoftGraphOAuthService, microsoftOAuthConfigFromEnvironment, MICROSOFT_GRAPH_DISCLOSURE_VERSION, MicrosoftGraphOAuthError, MicrosoftGraphSourceError } from '../../packages/platform/connectors/microsoft-graph-oauth.mjs';
 import { createPlaidTransactionsService, PlaidTransactionsError, plaidConfigurationFromEnvironment } from '../../packages/platform/connectors/plaid-transactions.mjs';
 import { createWalletRepository } from '../../packages/modules/wallet/persistence.mjs';
+import { createIssuerBenefitIntelligenceWorker } from '../../packages/modules/wallet/issuer-benefit-worker.mjs';
+import { createIssuerTransactionReconciler } from '../../packages/modules/wallet/issuer-transaction-reconciler.mjs';
 import { createPurchaseRepository } from '../../packages/modules/purchases/repository.mjs';
 import { processPendingPurchaseWalletEffects } from '../../packages/modules/purchases/refund-wallet-effects.mjs';
 import { createWebPushTransport, deliverPushNotifications, schedulePushDeadlineNotifications } from '../../packages/platform/notifications/web-push.mjs';
@@ -267,6 +269,8 @@ export async function runWorker({
   plaidTransactionsService = null,
   purchaseRepository = null,
   purchaseWalletEffects = null,
+  issuerBenefitIntelligenceService = null,
+  issuerTransactionReconciler = null,
   pushNotificationService = null,
   pollIntervalMs = 1000,
   signal,
@@ -281,6 +285,8 @@ export async function runWorker({
   let purchaseReminderErrorCode = null;
   let pushNotificationErrorCode = null;
   let artifactCleanupErrorCode = null;
+  let issuerBenefitErrorCode = null;
+  let issuerReconcileErrorCode = null;
   updateHealth(db, 'starting', clock());
   try {
     while (!signal?.aborted) {
@@ -303,6 +309,14 @@ export async function runWorker({
         }
       }
       if (purchaseWalletEffects) await processPendingPurchaseWalletEffects(db, purchaseWalletEffects, { now: clock() });
+      if (issuerBenefitIntelligenceService) {
+        try {
+          const result = await issuerBenefitIntelligenceService.runOneTick({ now: clock() });
+          issuerBenefitErrorCode = result.success === false ? result.errorCode : null;
+        } catch {
+          issuerBenefitErrorCode = 'issuer_benefit_worker_failed';
+        }
+      }
       if (pushNotificationService) {
         try {
           await pushNotificationService.runTick({ now: clock() });
@@ -336,14 +350,22 @@ export async function runWorker({
           if (!plaidPollErrorCode) throw error;
         }
       }
+      if (issuerTransactionReconciler) {
+        try {
+          const result = issuerTransactionReconciler.runOneTick({ now: clock() });
+          issuerReconcileErrorCode = result.success === false ? 'issuer_transaction_reconciliation_failed' : null;
+        } catch {
+          issuerReconcileErrorCode = 'issuer_transaction_reconciliation_failed';
+        }
+      }
       const result = runJobOnce(db, workerId, handlers, { now: clock(), clock });
       if (result.failed || result.retry) failedJobs += 1;
-      updateHealth(db, 'healthy', clock(), purchaseReminderErrorCode ?? pushNotificationErrorCode ?? gmailPollErrorCode ?? outlookPollErrorCode ?? plaidPollErrorCode ?? artifactCleanupErrorCode);
+      updateHealth(db, 'healthy', clock(), purchaseReminderErrorCode ?? pushNotificationErrorCode ?? gmailPollErrorCode ?? outlookPollErrorCode ?? plaidPollErrorCode ?? artifactCleanupErrorCode ?? issuerBenefitErrorCode ?? issuerReconcileErrorCode);
       if (!result.claimed && !signal?.aborted) await delay(pollIntervalMs, signal);
     }
     return { stopped: true, failedJobs };
   } finally {
-    updateHealth(db, 'stopped', clock(), purchaseReminderErrorCode ?? pushNotificationErrorCode ?? gmailPollErrorCode ?? outlookPollErrorCode ?? plaidPollErrorCode ?? artifactCleanupErrorCode);
+    updateHealth(db, 'stopped', clock(), purchaseReminderErrorCode ?? pushNotificationErrorCode ?? gmailPollErrorCode ?? outlookPollErrorCode ?? plaidPollErrorCode ?? artifactCleanupErrorCode ?? issuerBenefitErrorCode ?? issuerReconcileErrorCode);
   }
 }
 
@@ -383,12 +405,16 @@ export function startWorkerFromEnvironment(environment = process.env) {
     scanArtifact: (bytes) => scanWithClamAV(bytes, { environment }),
   });
   const plaidTransactionsService = createWorkerPlaidTransactionsService(db, payloadCrypto.cryptor, environment);
+  const walletRepository = createWalletRepository(db, payloadCrypto.cryptor);
   const purchaseWalletEffects = {
     purchaseRepository,
-    walletRepository: createWalletRepository(db, payloadCrypto.cryptor),
+    walletRepository,
   };
+  const issuerBenefitIntelligenceService = createIssuerBenefitIntelligenceWorker(db, { walletRepository });
+  const issuerTransactionReconciler = plaidTransactionsService
+    ? createIssuerTransactionReconciler(db, { walletRepository, plaidTransactionsService }) : null;
   const pushNotificationService = createWorkerWebPushNotificationService(db, payloadCrypto.cryptor, environment);
-  return runWorker({ db, signal: controller.signal, artifactStore, gmailOAuthService, microsoftGraphOAuthService, plaidTransactionsService, purchaseRepository, purchaseWalletEffects, pushNotificationService,
+  return runWorker({ db, signal: controller.signal, artifactStore, gmailOAuthService, microsoftGraphOAuthService, plaidTransactionsService, purchaseRepository, purchaseWalletEffects, issuerBenefitIntelligenceService, issuerTransactionReconciler, pushNotificationService,
     pollIntervalMs: PRODUCTION_IDLE_POLL_INTERVAL_MS }).finally(() => {
     closeDatabase(db);
     payloadCrypto.close();

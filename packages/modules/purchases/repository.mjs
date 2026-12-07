@@ -3935,6 +3935,7 @@ export async function getPurchaseOrderPaymentWorkspace(db, session, crypto, orde
     orderCurrency,
     orderDate: observation?.orderDate ?? null,
     paymentReference: observation?.paymentReference ?? null,
+    merchant: observation?.merchant ?? null,
     totalFactStatus: observation?.orderTotalMinor?.status ?? 'unknown',
     currencyFactStatus: observation?.currency?.status ?? 'unknown',
     reconciliation,

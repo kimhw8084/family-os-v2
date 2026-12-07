@@ -1077,3 +1077,18 @@ Only a unique exact transaction reference plus exact integer-cent expected-net a
 - Boundary: message headers and body are not sender authentication. The hint keeps source trust unverified and coverage unknown, creates no order, and has no canonical purchase, deadline, eligibility, return, refund, wallet, or merchant effects. Missing/multiple references and mixed lifecycle signals remain withheld. Mailbox-only parsing remains disabled for local file imports.
 - Reason: the independent synthetic set contained a shipment notice with an exact order reference but no Amazon brand marker. The previous parser discarded it. A broad tracking-number fallback briefly caused carrier-return fixtures to be treated as shipments; strong lifecycle phrases plus return-acceptance precedence prevent that false event while preserving the receipt path.
 - Evidence: `evidence/implementation/amazon-automation-measurement/markerless-lifecycle-v7-2026-12-07.md`, `tests/importers/importers.test.mjs`, Gmail and Outlook worker tests, and fixture set `familyos-amazon-mail-independent-v7`.
+
+## ADR-125: Reconcile exact issuer evidence automatically, preserve owner-only judgments
+
+- Status: accepted for the isolated A1/W1 candidate; production remains unchanged.
+- Decision: the persistent worker may draft private benefits from a saved catalog card, capture issuer-host-allowlisted public term snapshots with field-level provenance/effective dates, and automatically write a unique posted statement credit to one owner-confirmed benefit rule only after current-source, exact-descriptor, effective-period cap and evidence checks pass. Exact posted purchases inside a confirmed welcome-offer period are tracked as bonus activity with eligibility unknown.
+- Boundary: a public source does not confirm personalized cardholder terms, enrollment or eligibility. Ambiguous, conflicting, stale, pending, unauthorized and over-cap facts remain exceptions. Bonus eligibility, purchase-to-benefit amount and keep/return decisions remain owner judgments. Merchant payment matching requires exact normalized merchant identity and remains a review suggestion; no external financial or merchant action is submitted.
+- Evidence: evidence/implementation/w1-benefit-credit-matching/README.md, tests/wallet/issuer-benefit-intelligence.test.mjs, tests/wallet/issuer-transaction-reconciler.test.mjs, and the three four-profile Playwright logs listed there.
+
+## ADR-126: Resolve issuer monetary schedules by explicit effective version
+
+- Status: accepted for the isolated A1/W1 candidate; production remains unchanged.
+- Decision: resolve amount schedules and coverage limits per source URL using explicit effective-from/effective-through dates and freshness of the matching source-content hash. Compare only current effective schedules across sources. Retain expired/undated source passages as evidence; they cannot prefill current terms. Overlapping periods, current source disagreement, or stale active evidence remain disputed/unknown.
+- Reason: before this correction, an expired amount and a new effective amount from one issuer URL remained disputed forever. A SQLite regression now observes two disagreeing overlapping sources, then a non-overlapping $700 source revision; current amount, cadence and effective date resolve to that revision while previous snapshots remain recorded.
+- Boundary: this is parser and repository behavior on synthetic issuer text; it is not real issuer terms coverage or a personalized account assertion.
+- Evidence: packages/modules/wallet/issuer-benefit-worker.mjs and tests/wallet/issuer-benefit-intelligence.test.mjs.

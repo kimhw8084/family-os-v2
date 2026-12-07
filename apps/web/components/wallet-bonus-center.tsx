@@ -299,7 +299,7 @@ export function WalletBonusCenter() {
     finally { setSaving(false); }
   }
 
-  async function updateRefundTreatment(activity: WalletBonusActivity, event: FormEvent<HTMLFormElement>) {
+  async function updateActivityTreatment(activity: WalletBonusActivity, event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const values = new FormData(form);
@@ -322,12 +322,16 @@ export function WalletBonusCenter() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error === "source_evidence_unavailable" ? "The cited private file is missing, not cleanly scanned, or not accessible to this owner." :
         result.error === "version_conflict" ? "This refund changed in another session. Refresh before reviewing it." :
+          result.error === "issuer_observation_unavailable" ? "The issuer source is no longer authorized. Reconnect and refresh before confirming eligibility." :
+            result.error === "issuer_observation_does_not_match_offer" ? "The issuer observation changed or no longer matches this card and offer. Refresh before deciding." :
           result.error === "owner_confirmation_required" ? "Confirm the issuer-specific source before setting a known treatment." :
             result.error === "source_reference_invalid" ? "Use a private clean artifact reference or an HTTPS source URL without a query string." :
-              "Refund treatment could not be saved. Check the eligibility, label, and evidence fields.");
-      setMessage("Refund treatment saved as an owner assertion. Worker replay keeps it only while the refund amount, purchase, date, and cited evidence remain valid.");
+                "Activity treatment could not be saved. Check the eligibility, label, and evidence fields.");
+      setMessage(activity.kind === "purchase"
+        ? "Eligibility decision saved. The transaction remains linked to its current issuer observation; only owner-confirmed activity affects the offer total."
+        : "Refund treatment saved as an owner assertion. Worker replay keeps it only while the refund amount, purchase, date, and cited evidence remain valid.");
       await refresh(true);
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Refund treatment could not be saved."); }
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Activity treatment could not be saved."); }
     finally { setSaving(false); }
   }
 
@@ -444,6 +448,21 @@ export function WalletBonusCenter() {
             <div className="muted-small">Source terms period: {contract.startsOn ?? "unknown"} through {contract.endsOn ?? "unknown"} · account-relative completion deadline unknown.</div>
             <div className="muted-small">Terms source: {contract.sourceLabel ?? "not provided"} · {contract.sourceEvidenceRef ?? "no evidence reference"} · as of {contract.sourceAsOf ?? "unknown"} · source coverage unknown</div>
             <div className="muted-small">{activities.length} activity record{activities.length === 1 ? "" : "s"}. Refunds reduce confirmed eligible spend only when the owner records them with evidence.</div>
+            {activities.filter((activity) => activity.kind === "purchase" && activity.eligibility === "unknown" &&
+              activity.sourceEvidenceRef?.startsWith("familyos://issuer-observation/")).map((activity) => <details className="refund-treatment" key={`issuer-purchase-${activity.recordRef}`}>
+              <summary>Review issuer match · {formatUsdMinor(activity.amountMinor)} · {activity.date ?? "date unknown"}</summary>
+              <p className="muted-small">This purchase was added automatically from the linked issuer account and confirmed offer dates. Only its eligibility needs your decision; the issuer source remains attached.</p>
+              <form className="wallet-form" onSubmit={(event) => void updateActivityTreatment(activity, event)}>
+                <label>Offer eligibility<select name="eligibility" defaultValue="" required>
+                  <option value="" disabled>Choose after review</option><option value="confirmed_eligible">Eligible</option><option value="confirmed_ineligible">Exclude</option>
+                </select></label>
+                <div className="bonus-issuer-source"><span>Issuer source</span><strong>{activity.sourceLabel ?? "Linked issuer observation"}</strong></div>
+                <input name="sourceLabel" type="hidden" value={activity.sourceLabel ?? ""} readOnly />
+                <input name="sourceEvidenceRef" type="hidden" value={activity.sourceEvidenceRef ?? ""} readOnly />
+                <label className="bonus-confirmation"><input name="ownerConfirmedEligibility" type="checkbox" required /> I reviewed this transaction for this offer</label>
+                <button className="button button-primary" type="submit" disabled={saving}>{saving ? "Saving review…" : "Save eligibility"}</button>
+              </form>
+            </details>)}
             {issuerActivityCandidates.length > 0 && <details className="bonus-issuer-review">
               <summary>Review {issuerActivityCandidates.length} issuer charge{issuerActivityCandidates.length === 1 ? "" : "s"} in this offer window</summary>
               <p className="muted-small">Only the linked account and confirmed offer dates matched. Eligibility remains unknown until you decide each charge. Candidates use a bounded scan of locally saved issuer observations; provider and statement history coverage remain unknown.</p>
@@ -468,7 +487,7 @@ export function WalletBonusCenter() {
             {activities.filter((activity) => activity.kind === "refund").map((activity) => <details className="refund-treatment" key={activity.recordRef}>
               <summary>Review refund treatment · {formatUsdMinor(activity.amountMinor)} · {activity.eligibility.replaceAll("_", " ")}</summary>
               <p className="muted-small">A known issuer treatment changes confirmed spend only after the owner cites and reviews evidence. This is an owner assertion; Family OS does not independently decide issuer eligibility.</p>
-              <form className="wallet-form" onSubmit={(event) => void updateRefundTreatment(activity, event)}>
+              <form className="wallet-form" onSubmit={(event) => void updateActivityTreatment(activity, event)}>
                 <label>Issuer treatment<select name="eligibility" defaultValue={activity.eligibility}>
                   <option value="unknown">Unknown</option><option value="confirmed_eligible">Confirmed eligible by owner</option><option value="confirmed_ineligible">Confirmed ineligible by owner</option>
                 </select></label>

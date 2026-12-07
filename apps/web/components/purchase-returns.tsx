@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import styles from "./purchase-returns.module.css";
+import { initialReturnDateDraft, reconcileReturnDateDraft } from "../../../packages/modules/purchases/return-date-draft.mjs";
 
 type Evidence = { artifactId: string; mimeType: string; scanStatus: string; retentionState: string };
 type ReturnDateCandidate = { kind: "authorization" | "completion_deadline"; date: string; source: string; accountLabel: string | null; evidenceArtifactRef: string; capturedAt: string; status: "unverified"; sourceCoverage: "unknown"; matchScope: "exact_order_reference_item_unmatched" | "exact_order_reference_unique_item_asin" };
@@ -12,7 +13,7 @@ type Intent = { intentRef: string; itemRef: string; itemVersion: number; desired
 type Workspace = { intents: Intent[]; evidenceArtifacts: Evidence[]; sourceCoverage: string; externalActionsSubmitted: boolean };
 type ReturnFactDisplay = { value: string; note: string; status: string };
 type MethodDraft = { name: string; terms: string; kind: string; network: string; feeMinor: string; feeCurrency: string; packageRequired: string; labelRequired: string };
-type ReturnDraft = { merchantReturnId: string; methods: MethodDraft[]; trackingNumber: string; evidenceRef: string; labelValidUntil: string; returnAuthorizedOn: string; returnAuthorizedEvidenceRef: string; returnCompletionDeadline: string; returnCompletionEvidenceRef: string; returnDatesReviewed: boolean };
+type ReturnDraft = { merchantReturnId: string; methods: MethodDraft[]; trackingNumber: string; evidenceRef: string; labelValidUntil: string; returnAuthorizedOn: string; returnAuthorizedEvidenceRef: string; returnCompletionDeadline: string; returnCompletionEvidenceRef: string; returnAuthorizedDateOrigin: "candidate" | "owner" | "empty"; returnAuthorizedEvidenceOrigin: "candidate" | "owner" | "empty"; returnCompletionDateOrigin: "candidate" | "owner" | "empty"; returnCompletionEvidenceOrigin: "candidate" | "owner" | "empty"; returnDateCandidateSignatures: Record<string, string>; returnDatesReviewed: boolean };
 
 function blankMethod(): MethodDraft { return { name: "", terms: "", kind: "drop_off", network: "", feeMinor: "", feeCurrency: "USD", packageRequired: "unknown", labelRequired: "unknown" }; }
 
@@ -81,6 +82,17 @@ export function PurchaseReturns() {
   }, []);
   useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => {
+    const refreshVisibleWorkspace = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    window.addEventListener("focus", refreshVisibleWorkspace);
+    document.addEventListener("visibilitychange", refreshVisibleWorkspace);
+    return () => {
+      window.removeEventListener("focus", refreshVisibleWorkspace);
+      document.removeEventListener("visibilitychange", refreshVisibleWorkspace);
+    };
+  }, [refresh]);
+  useEffect(() => {
     if (recoveryTargetHandled.current) return;
     const target = document.getElementById(window.location.hash.slice(1));
     if (!target?.classList.contains("return-package-evidence")) return;
@@ -90,34 +102,11 @@ export function PurchaseReturns() {
   }, [workspace]);
 
   function draft(intentRef: string, candidates: ReturnDateCandidate[]) {
-    const existing = drafts[intentRef];
-    if (existing) return existing;
-
-    // A unique exact order + item-ASIN match can prefill the date and its clean
-    // evidence reference. Identical dates from multiple authorized mailboxes
-    // corroborate one fact; conflicting dates remain unselected. This only
-    // prepares the owner draft: saving still requires evidence review.
-    const exactItemCandidates = candidates.filter((candidate) =>
-      candidate.matchScope === "exact_order_reference_unique_item_asin" &&
-      candidate.status === "unverified" && candidate.sourceCoverage === "unknown" &&
-      /^\d{4}-\d{2}-\d{2}$/.test(candidate.date) && candidate.evidenceArtifactRef);
-    const uniqueDateCandidate = (kind: ReturnDateCandidate["kind"]) => {
-      const matching = exactItemCandidates.filter((candidate) => candidate.kind === kind);
-      const dates = new Set(matching.map((candidate) => candidate.date));
-      if (dates.size !== 1) return null;
-      return matching.sort((left, right) => right.capturedAt.localeCompare(left.capturedAt) ||
-        left.evidenceArtifactRef.localeCompare(right.evidenceArtifactRef))[0];
-    };
-    const authorization = uniqueDateCandidate("authorization");
-    const deadline = uniqueDateCandidate("completion_deadline");
-    return {
+    const base = drafts[intentRef] ?? {
       merchantReturnId: "", methods: [blankMethod()], trackingNumber: "", evidenceRef: "", labelValidUntil: "",
-      returnAuthorizedOn: authorization?.date ?? "",
-      returnAuthorizedEvidenceRef: authorization?.evidenceArtifactRef ?? "",
-      returnCompletionDeadline: deadline?.date ?? "",
-      returnCompletionEvidenceRef: deadline?.evidenceArtifactRef ?? "",
-      returnDatesReviewed: false,
+      ...initialReturnDateDraft(candidates),
     };
+    return reconcileReturnDateDraft(base, candidates) as ReturnDraft;
   }
 
   async function mutate(url: string, body: Record<string, unknown>, key: string, success: string) {
@@ -180,8 +169,8 @@ export function PurchaseReturns() {
           const setDateCandidate = (candidate: ReturnDateCandidate) => setDrafts((state) => {
             const previous = state[intent.intentRef] ?? current;
             return { ...state, [intent.intentRef]: candidate.kind === "authorization"
-              ? { ...previous, returnAuthorizedOn: candidate.date, returnAuthorizedEvidenceRef: candidate.evidenceArtifactRef, returnDatesReviewed: false }
-              : { ...previous, returnCompletionDeadline: candidate.date, returnCompletionEvidenceRef: candidate.evidenceArtifactRef, returnDatesReviewed: false } };
+              ? { ...previous, returnAuthorizedOn: candidate.date, returnAuthorizedEvidenceRef: candidate.evidenceArtifactRef, returnAuthorizedDateOrigin: "candidate", returnAuthorizedEvidenceOrigin: "candidate", returnDatesReviewed: false }
+              : { ...previous, returnCompletionDeadline: candidate.date, returnCompletionEvidenceRef: candidate.evidenceArtifactRef, returnCompletionDateOrigin: "candidate", returnCompletionEvidenceOrigin: "candidate", returnDatesReviewed: false } };
           });
           return <article className="import-card" key={intent.intentRef}>
             <div className="import-card-header"><div><strong>{name}</strong><div className="muted-small">{intent.desiredOutcome} requested</div></div><span className="state-chip">{returnCase?.state ?? "intent only"}</span></div>
@@ -226,10 +215,10 @@ export function PurchaseReturns() {
               <p className="muted-small">Save only the options and dates the retailer actually showed you.</p>
               <label>Merchant return ID, if shown<input maxLength={120} value={current.merchantReturnId} onChange={(event) => setDrafts((state) => ({ ...state, [intent.intentRef]: { ...current, merchantReturnId: event.target.value } }))} placeholder="Leave unknown if not provided" /></label>
               <fieldset className="method-option return-date-fields"><legend>Authorization and completion dates</legend>
-                <label>Return authorization date<input type="date" value={current.returnAuthorizedOn} onChange={(event) => setDrafts((state) => ({ ...state, [intent.intentRef]: { ...current, returnAuthorizedOn: event.target.value, returnDatesReviewed: false } }))} /></label>
-                <label>Evidence for authorization date<select value={current.returnAuthorizedEvidenceRef} onChange={(event) => setDrafts((state) => ({ ...state, [intent.intentRef]: { ...current, returnAuthorizedEvidenceRef: event.target.value, returnDatesReviewed: false } }))}><option value="">No evidence selected</option>{cleanEvidence.map((item) => <option key={item.artifactId} value={item.artifactId}>{item.mimeType} · {item.artifactId.slice(0, 8)}</option>)}</select></label>
-                <label>Return completion deadline<input type="date" value={current.returnCompletionDeadline} onChange={(event) => setDrafts((state) => ({ ...state, [intent.intentRef]: { ...current, returnCompletionDeadline: event.target.value, returnDatesReviewed: false } }))} /></label>
-                <label>Evidence for completion deadline<select value={current.returnCompletionEvidenceRef} onChange={(event) => setDrafts((state) => ({ ...state, [intent.intentRef]: { ...current, returnCompletionEvidenceRef: event.target.value, returnDatesReviewed: false } }))}><option value="">No evidence selected</option>{cleanEvidence.map((item) => <option key={item.artifactId} value={item.artifactId}>{item.mimeType} · {item.artifactId.slice(0, 8)}</option>)}</select></label>
+                <label>Return authorization date<input type="date" value={current.returnAuthorizedOn} onChange={(event) => setDrafts((state) => ({ ...state, [intent.intentRef]: { ...current, returnAuthorizedOn: event.target.value, returnAuthorizedDateOrigin: "owner", returnDatesReviewed: false } }))} /></label>
+                <label>Evidence for authorization date<select value={current.returnAuthorizedEvidenceRef} onChange={(event) => setDrafts((state) => ({ ...state, [intent.intentRef]: { ...current, returnAuthorizedEvidenceRef: event.target.value, returnAuthorizedEvidenceOrigin: "owner", returnDatesReviewed: false } }))}><option value="">No evidence selected</option>{cleanEvidence.map((item) => <option key={item.artifactId} value={item.artifactId}>{item.mimeType} · {item.artifactId.slice(0, 8)}</option>)}</select></label>
+                <label>Return completion deadline<input type="date" value={current.returnCompletionDeadline} onChange={(event) => setDrafts((state) => ({ ...state, [intent.intentRef]: { ...current, returnCompletionDeadline: event.target.value, returnCompletionDateOrigin: "owner", returnDatesReviewed: false } }))} /></label>
+                <label>Evidence for completion deadline<select value={current.returnCompletionEvidenceRef} onChange={(event) => setDrafts((state) => ({ ...state, [intent.intentRef]: { ...current, returnCompletionEvidenceRef: event.target.value, returnCompletionEvidenceOrigin: "owner", returnDatesReviewed: false } }))}><option value="">No evidence selected</option>{cleanEvidence.map((item) => <option key={item.artifactId} value={item.artifactId}>{item.mimeType} · {item.artifactId.slice(0, 8)}</option>)}</select></label>
                 <p className="muted-small">Dates are stored separately as date-only values. Missing time zone or time remains unknown. Email candidates do not create canonical deadlines.</p>
                 {(current.returnAuthorizedOn || current.returnCompletionDeadline) && <label className="bonus-confirmation"><input type="checkbox" checked={current.returnDatesReviewed} onChange={(event) => setDrafts((state) => ({ ...state, [intent.intentRef]: { ...current, returnDatesReviewed: event.target.checked } }))} /> I reviewed each date against its evidence and confirmed it applies to this item</label>}
               </fieldset>

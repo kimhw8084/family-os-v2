@@ -5,6 +5,7 @@ import { validateLedger, type LedgerEntry, type LedgerKind } from "./ledger.ts";
 export type LedgerEvidenceState = "confirmed" | "estimated" | "stale" | "unknown" | "disputed";
 
 export interface WalletLedgerRecord extends LedgerEntry {
+  merchantName?: string | null;
   sourceEvidenceRef: string | null;
   sourceLabel: string | null;
   sourceAsOf: string | null;
@@ -64,7 +65,7 @@ export function validateWalletLedgerRecord(
   }
   const allowed = new Set([
     "accountRef", "memberId", "kind", "amount", "currency", "posting", "date", "reversalOf",
-    "sourceEvidenceRef", "sourceLabel", "sourceAsOf", "evidenceState", "ownerConfirmed",
+    "merchantName", "sourceEvidenceRef", "sourceLabel", "sourceAsOf", "evidenceState", "ownerConfirmed",
   ]);
   if (Object.keys(input).some((key) => !allowed.has(key))) throw new TypeError("ledger_input_invalid");
   const accountRef = input.accountRef === null || input.accountRef === "" ? null : input.accountRef;
@@ -82,6 +83,8 @@ export function validateWalletLedgerRecord(
   const reversalOf = input.reversalOf === null || input.reversalOf === "" ? null : input.reversalOf;
   if (reversalOf !== null && (typeof reversalOf !== "string" || !UUID.test(reversalOf))) throw new TypeError("reversal_reference_invalid");
   const sourceEvidenceRef = optionalEvidenceRef(input.sourceEvidenceRef);
+  const merchantName = input.merchantName === undefined || input.merchantName === null || input.merchantName === ""
+    ? null : normalizedText(input.merchantName, "merchant_name", 160);
   const sourceLabel = input.sourceLabel === null || input.sourceLabel === "" ? null : normalizedText(input.sourceLabel, "source_label", 120);
   const sourceAsOf = optionalDate(input.sourceAsOf, "source_as_of");
   const evidenceState = input.evidenceState;
@@ -125,6 +128,7 @@ export function validateWalletLedgerRecord(
     status: posting,
     reversalOf: reversalOf as string | null,
     date,
+    ...(merchantName === null ? {} : { merchantName }),
     sourceEvidenceRef,
     sourceLabel,
     sourceAsOf,

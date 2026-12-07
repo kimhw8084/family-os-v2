@@ -449,6 +449,74 @@ test("W1 issuer reconciliation: batch review preserves unknowns and safely retri
   } finally { await page.unrouteAll({ behavior: "ignoreErrors" }); }
 });
 
+test("W1 issuer automation: posted offer-window spend is pre-recorded and only eligibility needs owner review", async ({ page }, testInfo) => {
+  const contractRef = randomUUID();
+  const cardRef = randomUUID();
+  const observationRef = randomUUID();
+  const recordRef = randomUUID();
+  const title = `Synthetic automatic spend ${testInfo.project.name}`;
+  const sourceEvidenceRef = `familyos://issuer-observation/${observationRef}`;
+  const contract = {
+    recordRef: contractRef, title, offerType: "welcome", reward: { kind: "cash", value: "75000", currency: "USD" },
+    accountRef: cardRef, currency: "USD", thresholdMinor: 100_000, startsOn: "2026-01-01", endsOn: "2026-12-31",
+    status: "confirmed", provenance: { evidenceRef: "https://issuer.example/synthetic-offer", asOf: "2026-01-01" },
+    sourceLabel: "Synthetic issuer terms", sourceEvidenceRef: "https://issuer.example/synthetic-offer", sourceAsOf: "2026-01-01", ownerConfirmedTerms: true,
+  };
+  let activity = {
+    recordRef, version: 1, contractRef, kind: "purchase", date: "2026-11-02", amountMinor: 60_000,
+    currency: "USD", posting: "posted", eligibility: "unknown", originalPurchaseIdentity: null,
+    sourceLabel: "Automatically tracked · Synthetic Market", sourceEvidenceRef, ownerConfirmedEligibility: false,
+  };
+  let updateInput: Record<string, any> | null = null;
+  const writes: string[] = [];
+  await page.route("**/api/v1/wallet/bonus-progress", async (route) => {
+    const method = route.request().method();
+    if (method === "PUT") {
+      updateInput = route.request().postDataJSON();
+      writes.push(method);
+      activity = { ...activity, version: 2, eligibility: updateInput.eligibility, ownerConfirmedEligibility: updateInput.ownerConfirmedEligibility };
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: { recordRef, version: 2 } }) });
+      return;
+    }
+    if (method === "POST") {
+      writes.push(method);
+      await route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "unexpected_new_record" }) });
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+      offers: [{ contract, progress: { status: "active", confirmedSpend: { minor: 0, currency: "USD" }, pendingSpend: { minor: 0, currency: "USD" },
+        unresolvedActivityMinor: activity.eligibility === "unknown" ? 60_000 : 0, threshold: { minor: 100_000, currency: "USD" },
+        remainingConfirmed: { minor: 100_000, currency: "USD" }, explanation: "Only owner-reviewed eligible spend counts" },
+        activities: [activity], returnForecast: null, issuerActivityCandidates: [] }], sourceCoverage: "unknown", liveSource: "stored_history_scanned",
+      issuerCoverage: { state: "stored_history_scanned", checkedCount: 1, authorizedCount: 1, moreAvailable: false },
+    }) });
+  });
+  await page.route("**/api/v1/wallet/records?recordType=card_account", async (route) => route.fulfill({ status: 200, contentType: "application/json",
+    body: JSON.stringify({ records: [{ recordRef: cardRef, recordType: "card_account", status: "active", version: 1,
+      data: { issuer: { value: "Synthetic Bank" }, product: { value: "Synthetic Rewards Card" } } }], nextCursor: null }) }));
+  try {
+    await page.goto("/wallet/bonuses");
+    const offer = page.locator(".bonus-offer").filter({ hasText: title });
+    await expect(offer).toContainText("1 activity record");
+    await expect(offer).toContainText("USD 600.00");
+    const review = offer.locator("details.refund-treatment");
+    await expect(review.locator("summary")).toContainText("Review issuer match");
+    await review.locator("summary").click();
+    await expect(review).toContainText("added automatically");
+    const form = review.locator("form.wallet-form");
+    await form.locator('[name="eligibility"]').selectOption("confirmed_eligible");
+    await form.locator('[name="ownerConfirmedEligibility"]').check();
+    await page.screenshot({ path: `evidence/screens/wallet-bonus-auto-tracked-review-${testInfo.project.name}.png` });
+    await form.getByRole("button", { name: "Save eligibility" }).click();
+    await expect.poll(() => updateInput).not.toBeNull();
+    expect(updateInput).toMatchObject({ recordRef, expectedVersion: 1, eligibility: "confirmed_eligible",
+      ownerConfirmedEligibility: true, sourceEvidenceRef });
+    expect(writes).toEqual(["PUT"], "review updates the automatic record instead of creating another transaction row");
+    await expect(page.getByRole("status")).toContainText("only owner-confirmed activity affects the offer total");
+    await expect(offer).toContainText("Confirmed eligible spend");
+  } finally { await page.unrouteAll({ behavior: "ignoreErrors" }); }
+});
+
 test("bonus load failure stays distinct from an empty feed and marks retained data stale", async ({ browser }, testInfo) => {
   const context = await browser.newContext({ storageState: process.env.FAMILY_OS_E2E_STORAGE_STATE!, serviceWorkers: "block" });
   const page = await context.newPage();
@@ -571,4 +639,33 @@ test("W-T-R067/R068/R071/R075 — owner reviews an existing refund without chang
     path: resolve(screenshotDirectory, `wallet-refund-treatment-${testInfo.project.name}.png`),
     fullPage: !testInfo.project.name.endsWith("mobile"),
   });
+});
+
+test("owner cannot qualify a manually entered purchase as issuer-linked eligibility", async ({ request }, testInfo) => {
+  const origin = process.env.FAMILY_OS_ORIGIN || "http://127.0.0.1:3100";
+  const contractRef = randomUUID();
+  const title = `Synthetic manual activity guard ${testInfo.project.name}`;
+  const contract = await request.post("/api/v1/wallet/bonus-progress", {
+    headers: { origin }, data: bonusContract(contractRef, title, "1000.00"),
+  });
+  expect(contract.status()).toBe(201);
+  const activityRef = randomUUID();
+  const purchase = await request.post("/api/v1/wallet/bonus-progress", {
+    headers: { origin }, data: bonusActivity(activityRef, contractRef, {
+      eligibility: "unknown", sourceLabel: "Owner-entered statement", sourceEvidenceRef: "https://issuer.example/statement",
+      ownerConfirmedEligibility: false,
+    }),
+  });
+  expect(purchase.status()).toBe(201);
+  const rejected = await request.put("/api/v1/wallet/bonus-progress", {
+    headers: { origin }, data: {
+      recordRef: activityRef, expectedVersion: 1, clientActionId: randomUUID(), eligibility: "confirmed_eligible",
+      sourceLabel: "Owner-selected source", sourceEvidenceRef: "https://issuer.example/statement", ownerConfirmedEligibility: true,
+    },
+  });
+  expect(rejected.status()).toBe(422);
+  expect(await rejected.json()).toEqual({ error: "issuer_purchase_decision_required" });
+  const progress = await request.get("/api/v1/wallet/bonus-progress");
+  const offer = (await progress.json()).offers.find((candidate: { contract: { recordRef: string } }) => candidate.contract.recordRef === contractRef);
+  expect(offer.progress).toMatchObject({ confirmedSpend: { minor: 0, currency: "USD" }, unresolvedActivityMinor: 60_000 });
 });

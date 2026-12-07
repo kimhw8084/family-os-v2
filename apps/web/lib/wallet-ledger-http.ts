@@ -188,6 +188,7 @@ export function resolveWalletPurchasePayment(runtime: Runtime, principal: Princi
     evidenceState: entry.evidenceState,
     sourceEvidenceRef: entry.sourceEvidenceRef,
     sourceEvidenceCurrent: privateCleanArtifactExists(runtime, principal, entry.sourceEvidenceRef),
+    merchantName: entry.merchantName ?? null,
   };
 }
 
@@ -229,6 +230,7 @@ export function listWalletPurchasePaymentCandidates(runtime: Runtime, principal:
         amountMinor: Math.abs(entry.amountMinor),
         currency: entry.currency,
         date: entry.date,
+        merchantName: entry.merchantName ?? null,
       });
     } catch { /* Unqualified or inaccessible Wallet entries remain unavailable for linking. */ }
   }

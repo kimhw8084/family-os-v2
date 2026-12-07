@@ -348,7 +348,7 @@ export async function createBonusRecord(runtime: Runtime, request: Request) {
   }
 }
 
-/** Owner-reviewed issuer treatment may update only the eligibility evidence on an existing refund projection. */
+/** Owner-reviewed eligibility may update an automatic issuer purchase or refund record only. */
 export async function updateBonusRefundTreatment(runtime: Runtime, request: Request) {
   if (request.headers.get("origin") !== runtime.settings.origin) return response(403, { error: "same_origin_required" });
   if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) return response(415, { error: "json_required" });
@@ -371,12 +371,36 @@ export async function updateBonusRefundTreatment(runtime: Runtime, request: Requ
     const existing = runtime.walletRepository.readWalletRecord(principal, input.recordRef) as StoredWalletRecord;
     if (existing.recordType !== "bonus_posting" || existing.status !== "active") return response(404, { error: "not_found" });
     const current = storedActivity(existing);
-    if (current.kind !== "refund") return response(422, { error: "refund_treatment_only" });
+    if (current.kind !== "refund" && current.kind !== "purchase") return response(422, { error: "activity_treatment_not_supported" });
     const sourceLabel = typeof input.sourceLabel === "string" ? input.sourceLabel.trim() || null : null;
     const sourceEvidenceRef = typeof input.sourceEvidenceRef === "string" ? input.sourceEvidenceRef.trim() || null : null;
     const ownerConfirmedEligibility = input.ownerConfirmedEligibility;
     if (input.eligibility !== "unknown" && ownerConfirmedEligibility !== true) return response(422, { error: "owner_confirmation_required" });
     if (input.eligibility === "unknown" && ownerConfirmedEligibility) return response(422, { error: "owner_confirmation_required" });
+
+    if (current.kind === "purchase") {
+      const observationRef = issuerBonusObservationId(current.sourceEvidenceRef);
+      if (!observationRef || !runtime.plaidTransactionsService || input.eligibility === "unknown" || !ownerConfirmedEligibility) {
+        return response(422, { error: "issuer_purchase_decision_required" });
+      }
+      const contractRecord = listAllPrivateRecords(runtime, principal, "bonus_contract")
+        .find((record) => record.recordRef === current.contractRef && record.status === "active");
+      if (!contractRecord) return response(404, { error: "not_found" });
+      const contract = storedContract(contractRecord);
+      const card = listAllPrivateRecords(runtime, principal, "card_account")
+        .find((record) => record.recordRef === contract.accountRef && record.status === "active") ?? null;
+      let observation: IssuerTransactionObservation | null = null;
+      try {
+        observation = runtime.plaidTransactionsService.listTransactions(principal, { limit: 1, observationRef }).items[0] as IssuerTransactionObservation | undefined ?? null;
+      } catch { return response(422, { error: "issuer_observation_unavailable" }); }
+      const candidate = observation && issuerBonusActivityCandidates({ contract, card, observations: [observation] })[0];
+      if (!candidate || input.recordRef !== issuerActivityRecordRef(contract.recordRef, observationRef) ||
+          candidate.amountMinor !== current.amountMinor || candidate.currency !== current.currency ||
+          candidate.date !== current.date || candidate.posting !== current.posting ||
+          sourceEvidenceRef !== candidate.sourceEvidenceRef) {
+        return response(422, { error: "issuer_observation_does_not_match_offer" });
+      }
+    }
 
     const validated = normalizeEvidenceReference(validateBonusActivityData(input.recordRef, {
       contractRef: current.contractRef,

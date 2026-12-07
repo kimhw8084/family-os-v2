@@ -299,3 +299,7 @@ When a saved card has a public catalog outline whose exact description contains 
 ### Isolated A1 refund allocation suggestion — not deployed
 
 The candidate's `/refunds` screen may offer a compact **Review** action for a unique exact source-reference refund that matches the expected net amount and currency. Review the expected and posted amounts plus both short references, select the clean imported evidence, verify the association, check the owner-confirmation box, and submit. This records a household allocation only; it does not contact a merchant or issuer. Amount mismatches, ambiguous matches and missing evidence stay manual. This interaction is synthetic-only and is not available on the production release. Qualification evidence and owner-effort measurement are in `evidence/implementation/a1-refund-exact-reference-prefill-2026-12-06/README.md`.
+
+### Isolated A1/W1 automation chain — 2026-12-07
+
+Candidate development is on codex/a1-w1-automation-foundation at the user's qualification checkpoint; it is not installed or deployed. It adds issuer-source term snapshots, automatic safe benefit-credit and bonus-activity persistence, merchant-checked Amazon payment suggestions, and stale return-date evidence clearing. Synthetic qualification and its limits are recorded in evidence/implementation/w1-benefit-credit-matching/README.md. Do not use sensitive household data or mark R0 gates complete based on this branch; production and the owner-dependent recovery/source/device gates remain unchanged.

@@ -1,0 +1,467 @@
+import { createHash } from "node:crypto";
+import { resolvePrincipal } from "../../platform/authz/index.mjs";
+import { extractPublicPdfText } from "../../platform/importers/index.mjs";
+import { getCardCatalogMetadata, getCardCatalogProductById } from "./card-catalog.mjs";
+import { catalogBenefitDraftCommands } from "./src/catalog-benefit-drafts.ts";
+import { resolveIssuerBenefitField } from "./issuer-benefit-intelligence.mjs";
+import { extractIssuerBenefitIntelligence, htmlToIssuerText, isIssuerBenefitSourceUrl, issuerBenefitSourceCandidates } from "./issuer-benefit-intelligence.mjs";
+
+const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
+const SUCCESS_REFRESH_MS = 7 * 24 * 60 * 60 * 1000;
+const FAILURE_RETRY_MS = 6 * 60 * 60 * 1000;
+const TERM_FIELDS = ["amountKind", "amountMinor", "amountSchedule", "coverageLimits", "currency", "cadence", "enrollmentRequirement", "merchantConstraints", "eligibility", "exclusions", "renewal", "expiration", "effectiveFrom", "effectiveTo"];
+const CLAUSE_FIELDS = new Set(["merchantConstraints", "eligibility", "exclusions", "renewal", "expiration"]);
+const WORKER_NAMESPACE = "f2b1d570-9b56-5e91-80ef-50eb6473c812";
+
+function uuidV5(namespace, name) {
+  const namespaceBytes = Buffer.from(namespace.replaceAll("-", ""), "hex");
+  const digest = createHash("sha1").update(namespaceBytes).update(name, "utf8").digest().subarray(0, 16);
+  digest[6] = (digest[6] & 0x0f) | 0x50;
+  digest[8] = (digest[8] & 0x3f) | 0x80;
+  const hex = digest.toString("hex");
+  return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
+}
+
+function sha256(value) {
+  return createHash("sha256").update(value).digest("hex");
+}
+
+function timestamp(value) {
+  const parsed = Date.parse(value);
+  if (!Number.isFinite(parsed)) throw new TypeError("issuer_worker_time_invalid");
+  return parsed;
+}
+
+function plusMilliseconds(value, duration) {
+  return new Date(timestamp(value) + duration).toISOString();
+}
+
+function safeSourceId(issuerId, productId, url) {
+  return sha256(issuerId + "\u0000" + productId + "\u0000" + url);
+}
+
+async function boundedBody(response) {
+  const declared = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_RESPONSE_BYTES) throw new Error("issuer_source_size_limit");
+  if (!response.body) throw new Error("issuer_source_empty");
+  const reader = response.body.getReader();
+  const chunks = [];
+  let size = 0;
+  while (true) {
+    const result = await reader.read();
+    if (result.done) break;
+    size += result.value.byteLength;
+    if (size > MAX_RESPONSE_BYTES) {
+      await reader.cancel();
+      throw new Error("issuer_source_size_limit");
+    }
+    chunks.push(Buffer.from(result.value));
+  }
+  return Buffer.concat(chunks, size);
+}
+
+function redirectUrl(response, currentUrl, issuerId) {
+  const location = response.headers.get("location");
+  if (!location) throw new Error("issuer_source_redirect_blocked");
+  const target = new URL(location, currentUrl).toString();
+  if (new URL(target).hostname !== new URL(currentUrl).hostname || !isIssuerBenefitSourceUrl(target, issuerId)) {
+    throw new Error("issuer_source_redirect_blocked");
+  }
+  return target;
+}
+
+async function fetchPublicDocument(fetchImpl, initialUrl, issuerId) {
+  let url = initialUrl;
+  let response;
+  for (let hop = 0; hop <= 3; hop += 1) {
+    if (!isIssuerBenefitSourceUrl(url, issuerId)) throw new Error("issuer_source_host_blocked");
+    response = await fetchImpl(url, {
+      method: "GET", redirect: "manual", credentials: "omit", cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+      headers: { accept: "text/html,application/xhtml+xml,application/pdf,text/plain;q=0.8" },
+    });
+    if (response.status >= 300 && response.status < 400) {
+      if (hop === 3) throw new Error("issuer_source_redirect_limit");
+      url = redirectUrl(response, url, issuerId);
+      continue;
+    }
+    break;
+  }
+  if (!response || response.status !== 200) throw new Error("issuer_source_http_status");
+  const bytes = await boundedBody(response);
+  const contentType = (response.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+  const pdfSignature = bytes.subarray(0, 1024).toString("latin1").includes("%PDF-");
+  if (pdfSignature && (contentType === "application/pdf" || contentType === "application/octet-stream")) {
+    return { bytes, mediaType: "application/pdf", text: await extractPublicPdfText(bytes), finalUrl: url };
+  }
+  if (!["text/html", "application/xhtml+xml", "text/plain"].includes(contentType)) throw new Error("issuer_source_type_unsupported");
+  const raw = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+  return { bytes, mediaType: contentType, text: htmlToIssuerText(raw), finalUrl: url };
+}
+
+function sourceRows(db) {
+  return db.prepare(`SELECT r.record_ref AS recordRef, r.household_id AS householdId, r.owner_id AS ownerId
+    FROM wallet_records r
+    JOIN entity_registry e ON e.entity_ref = r.record_ref AND e.household_id = r.household_id AND e.owner_id = r.owner_id
+    JOIN household_memberships m ON m.household_id = r.household_id AND m.user_id = r.owner_id AND m.status = 'active'
+    WHERE r.record_type = 'card_account' AND r.status = 'active' AND e.deleted_at IS NULL AND e.share_scope = 'private'
+    ORDER BY r.updated_at, r.record_ref LIMIT 500`).all();
+}
+
+/** Prepare unknown private benefit drafts automatically after an owner-authorized catalog card appears. */
+function prepareOneCardBenefitCatalog(db, walletRepository, now) {
+  const catalogVersion = getCardCatalogMetadata().version;
+  for (const row of sourceRows(db)) {
+    let principal;
+    let card;
+    try {
+      principal = resolvePrincipal(db, { householdId: row.householdId, userId: row.ownerId });
+      card = walletRepository.readWalletRecord(principal, row.recordRef);
+    } catch { continue; }
+    if (!card || card.recordType !== "card_account" || card.status !== "active" || card.data.lifecycle !== "active" ||
+        card.data.catalogSnapshotVersion !== catalogVersion || typeof card.data.catalogProductId !== "string") continue;
+    const product = getCardCatalogProductById(card.data.catalogProductId);
+    if (!product || product.status !== "active" || product.benefits.length === 0) continue;
+    const benefitRefs = db.prepare(`SELECT record_ref AS recordRef FROM wallet_records
+      WHERE household_id = ? AND owner_id = ? AND record_type = 'benefit' AND status = 'active'
+      ORDER BY record_ref`).all(principal.householdId, principal.userId);
+    const existing = [];
+    for (const benefitRow of benefitRefs) {
+      try {
+        const benefit = walletRepository.readWalletRecord(principal, benefitRow.recordRef);
+        if (benefit?.recordType === "benefit" && benefit.status === "active") existing.push(benefit.data);
+      } catch { /* Corrupt or inaccessible records are not used to infer coverage. */ }
+    }
+    const result = catalogBenefitDraftCommands({
+      accountRef: card.recordRef,
+      productId: product.id,
+      existing,
+      now,
+    });
+    let createdCount = 0;
+    for (const draft of result.drafts) {
+      walletRepository.createWalletRecord(principal, {
+        recordRef: draft.recordRef,
+        recordType: "benefit",
+        schemaVersion: 1,
+        status: "active",
+        data: draft.data,
+        clientActionId: draft.clientActionId,
+        now,
+      });
+      createdCount += 1;
+    }
+    if (createdCount > 0) return { attempted: true, success: true, cardRef: card.recordRef, createdCount, alreadyPreparedCount: result.alreadyPreparedCount, unsupportedCount: result.unsupportedCount };
+  }
+  return { attempted: false, reason: "no_catalog_benefit_drafts_missing" };
+}
+
+function getDueSource(db, walletRepository, now) {
+  const catalogVersion = getCardCatalogMetadata().version;
+  for (const row of sourceRows(db)) {
+    let principal;
+    let card;
+    try {
+      principal = resolvePrincipal(db, { householdId: row.householdId, userId: row.ownerId });
+      card = walletRepository.readWalletRecord(principal, row.recordRef);
+    } catch { continue; }
+    if (!card || card.recordType !== "card_account" || card.status !== "active" || card.data.lifecycle !== "active" ||
+        card.data.catalogSnapshotVersion !== catalogVersion || typeof card.data.catalogProductId !== "string") continue;
+    const product = getCardCatalogProductById(card.data.catalogProductId);
+    if (!product || product.status !== "active" || product.benefits.length === 0) continue;
+    for (const url of issuerBenefitSourceCandidates(product)) {
+      const sourceId = safeSourceId(product.issuerId, product.id, url);
+      const state = db.prepare("SELECT next_attempt_at AS nextAttemptAt FROM issuer_benefit_source_state WHERE source_id = ?").get(sourceId);
+      if (state && state.nextAttemptAt > now) continue;
+      return { principal, card, product, sourceId, url };
+    }
+  }
+  return null;
+}
+
+function updateSourceState(db, source, { now, nextAttemptAt, success, contentSha256 = null, errorCode = null }) {
+  db.prepare(`INSERT INTO issuer_benefit_source_state
+    (source_id, issuer_id, product_id, source_url, last_attempt_at, last_success_at, next_attempt_at,
+      last_content_sha256, last_error_code, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(source_id) DO UPDATE SET
+      last_attempt_at = excluded.last_attempt_at,
+      last_success_at = COALESCE(excluded.last_success_at, issuer_benefit_source_state.last_success_at),
+      next_attempt_at = excluded.next_attempt_at,
+      last_content_sha256 = COALESCE(excluded.last_content_sha256, issuer_benefit_source_state.last_content_sha256),
+      last_error_code = excluded.last_error_code,
+      updated_at = excluded.updated_at`)
+    .run(source.sourceId, source.issuerId, source.productId, source.url, now,
+      success ? now : null, nextAttemptAt, contentSha256, errorCode, now);
+}
+
+function latestSnapshots(db, issuerId, productId) {
+  return db.prepare(`SELECT s.snapshot_id AS snapshotRef, s.source_id AS sourceId, s.source_url AS sourceUrl, s.content_sha256 AS contentSha256,
+      s.captured_at AS capturedAt, st.last_success_at AS sourceLastCheckedAt, st.last_content_sha256 AS lastContentSha256,
+      s.source_as_of AS sourceAsOf, s.structured_terms_json AS termsJson
+    FROM issuer_benefit_term_snapshots s JOIN issuer_benefit_source_state st ON st.source_id = s.source_id
+    WHERE s.issuer_id = ? AND s.product_id = ?
+    ORDER BY s.source_id, s.captured_at`).all(issuerId, productId);
+}
+
+function mergeField(entries, fieldName, asOf) {
+  const values = [];
+  const evidence = [];
+  let disputed = false;
+  const dated = [];
+  let hasUndated = false;
+  for (const entry of entries) {
+    const field = entry.field;
+    if (!field || field.state === "unknown") continue;
+    if (field.state === "disputed") disputed = true;
+    const effectiveFrom = entry.candidate.terms.effectiveFrom?.state === "observed_unconfirmed"
+      ? entry.candidate.terms.effectiveFrom.value : null;
+    const effectiveTo = entry.candidate.terms.effectiveTo?.state === "observed_unconfirmed"
+      ? entry.candidate.terms.effectiveTo.value : null;
+    if (typeof effectiveFrom === "string") {
+      const lastCheckedAt = entry.snapshot.lastCheckedAt ?? entry.snapshot.capturedAt;
+      const version = { id: entry.snapshot.snapshotRef, effectiveFrom, effectiveTo: typeof effectiveTo === "string" ? effectiveTo : null, status: "confirmed", value: field.value, field, capturedAt: lastCheckedAt, provenance: { sourceId: entry.snapshot.sourceId, evidenceRef: entry.snapshot.snapshotRef, capturedAt: lastCheckedAt, asOf: lastCheckedAt.slice(0, 10), policyVersion: "issuer-benefit-intelligence@1" } };
+      const duplicateIndex = dated.findIndex((candidate) => candidate.provenance.sourceId === version.provenance.sourceId &&
+        candidate.effectiveFrom === version.effectiveFrom && candidate.effectiveTo === version.effectiveTo &&
+        JSON.stringify(candidate.value) === JSON.stringify(version.value));
+      if (duplicateIndex < 0) dated.push(version);
+      else if (dated[duplicateIndex].capturedAt < version.capturedAt) dated[duplicateIndex] = version;
+    } else hasUndated = true;
+    for (const candidate of Array.isArray(field.candidates) ? field.candidates : []) {
+      const expanded = CLAUSE_FIELDS.has(fieldName) && Array.isArray(candidate) ? candidate : [candidate];
+      for (const value of expanded) if (typeof value === "string" && !values.includes(value)) values.push(value);
+    }
+    for (const item of Array.isArray(field.evidence) ? field.evidence : []) {
+      if (!item || typeof item.quote !== "string") continue;
+      if (!evidence.some((existing) => existing.sourceUrl === item.sourceUrl && existing.quote === item.quote)) evidence.push(item);
+    }
+  }
+  if (CLAUSE_FIELDS.has(fieldName)) {
+    return values.length
+      ? { state: disputed ? "disputed" : "observed_unconfirmed", value: disputed ? null : values, candidates: values, evidence: evidence.slice(0, 10), reason: "Official-source clauses are a review aid, not confirmed personalized terms." }
+      : { state: "unknown", value: null, candidates: [], evidence: [], reason: "No exact official-source clause was found." };
+  }
+  if (fieldName === "amountSchedule" || fieldName === "coverageLimits") {
+    const allCandidates = entries.flatMap((entry) => {
+      const from = entry.candidate.terms.effectiveFrom?.state === "observed_unconfirmed"
+        ? entry.candidate.terms.effectiveFrom.value : null;
+      const to = entry.candidate.terms.effectiveTo?.state === "observed_unconfirmed"
+        ? entry.candidate.terms.effectiveTo.value : null;
+      const raw = Array.isArray(entry.field?.candidates) ? entry.field.candidates
+        : Array.isArray(entry.field?.value) ? entry.field.value : [];
+      return raw.filter((item) => item && typeof item === "object").map((item) => ({
+        ...item, effectiveFrom: from, effectiveTo: to, sourceUrl: entry.snapshot.sourceUrl,
+        snapshotRef: entry.snapshot.snapshotRef,
+      }));
+    });
+    const versionsBySource = new Map();
+    let sourceDisputed = false;
+    let sawStaleVersion = false;
+    for (const version of dated) {
+      const sourceId = version.provenance.sourceId;
+      const list = versionsBySource.get(sourceId) ?? [];
+      list.push(version);
+      versionsBySource.set(sourceId, list);
+    }
+
+    const current = [];
+    for (const [sourceId, versions] of versionsBySource) {
+      const result = resolveIssuerBenefitField(versions, asOf);
+      if (result.state === "disputed") sourceDisputed = true;
+      if (result.state === "stale") sawStaleVersion = true;
+      if (result.state !== "observed_unconfirmed" || !Array.isArray(result.value)) continue;
+      for (const item of result.value) if (item && typeof item === "object") current.push({ ...item, sourceId });
+    }
+
+    const byCadence = new Map();
+    for (const item of current) {
+      const key = fieldName === "amountSchedule"
+        ? item.kind + "\u0000" + (item.cadence ?? "unknown")
+        : String(item.scope ?? "unknown").toLocaleLowerCase("en-US");
+      const sources = byCadence.get(key) ?? new Map();
+      const sourceValues = sources.get(item.sourceId) ?? [];
+      sourceValues.push(item);
+      sources.set(item.sourceId, sourceValues);
+      byCadence.set(key, sources);
+    }
+    let hasConflict = false;
+    for (const sourceGroups of byCadence.values()) {
+      const canonicalSets = [];
+      for (const sourceItems of sourceGroups.values()) {
+        const amounts = new Set(sourceItems.map((item) => String(item.amountMinor)));
+        if (amounts.size > 1 && !sourceItems.every((item) => item.alternative === true)) hasConflict = true;
+        canonicalSets.push([...amounts].sort().join(","));
+      }
+      if (canonicalSets.length > 1 && canonicalSets.some((value) => value !== canonicalSets[0])) hasConflict = true;
+    }
+    const safeCurrent = current.map(({ sourceId: _sourceId, ...item }) => item);
+    const safeCandidates = allCandidates;
+    if (sourceDisputed || hasConflict) {
+      return { state: "disputed", value: null, candidates: safeCandidates, evidence: evidence.slice(0, 10), reason: "Currently effective official source schedules overlap or disagree for the same credit type, cadence, or coverage scope." };
+    }
+    if (safeCurrent.length === 0) {
+      return sawStaleVersion
+        ? { state: "stale", value: null, candidates: safeCandidates, evidence: evidence.slice(0, 10), reason: "The explicitly effective monetary schedule is outside the source freshness window." }
+        : { state: "unknown", value: null, candidates: safeCandidates, evidence: evidence.slice(0, 10), reason: safeCandidates.length
+          ? "Source passages were found, but no explicitly effective monetary schedule covers this date."
+          : "No source-stated monetary schedule was found." };
+    }
+    const uniqueCurrent = safeCurrent.filter((item, index, all) => all.findIndex((candidate) => JSON.stringify(candidate) === JSON.stringify(item)) === index);
+    return { state: "observed_unconfirmed", value: uniqueCurrent, candidates: safeCandidates, evidence: evidence.slice(0, 10),
+      reason: "Only explicitly effective fresh source schedules are selected; historic and undated passages remain candidates and account applicability remains unverified." };
+  }
+  if (dated.length > 0 && !hasUndated) {
+    const sourceIds = [...new Set(entries.map((entry) => entry.snapshot.sourceId))];
+    const resolved = [];
+    for (const sourceId of sourceIds) {
+      const sourceVersions = dated.filter((version) => version.provenance.sourceId === sourceId);
+      const result = resolveIssuerBenefitField(sourceVersions, asOf);
+      if (result.state === "disputed") return { state: "disputed", value: null, candidates: values, evidence: evidence.slice(0, 10), reason: result.reason };
+      if (result.state === "observed_unconfirmed" || result.state === "confirmed") resolved.push(result.value);
+      if (result.state === "stale") return { state: "stale", value: null, candidates: values, evidence: evidence.slice(0, 10), reason: result.reason };
+    }
+    const effectiveValues = [...new Set(resolved.flatMap((value) => Array.isArray(value) ? value : [value]).filter((value) => typeof value === "string"))];
+    if (effectiveValues.length > 1) return { state: "disputed", value: null, candidates: effectiveValues, evidence: evidence.slice(0, 10), reason: "Effective official source versions disagree for this date." };
+    if (effectiveValues.length === 1) return { state: "observed_unconfirmed", value: effectiveValues[0], candidates: effectiveValues, evidence: evidence.slice(0, 10), reason: "Explicitly effective source candidate only; account-specific terms are unverified." };
+    return { state: "unknown", value: null, candidates: values, evidence: evidence.slice(0, 10), reason: "No explicitly effective source version covers this date." };
+  }
+  return values.length === 0
+    ? { state: "unknown", value: null, candidates: [], evidence: [], reason: "No exact official-source value was found." }
+    : disputed || values.length > 1
+      ? { state: "disputed", value: null, candidates: values, evidence: evidence.slice(0, 10), reason: "Official source passages conflict; review is required." }
+      : { state: "observed_unconfirmed", value: values[0], candidates: values, evidence: evidence.slice(0, 10), reason: "Official-source candidate only; account-specific eligibility and terms are unverified." };
+}
+
+function mergedBenefitTerms(db, product, benefitId, now) {
+  const snapshots = latestSnapshots(db, product.issuerId, product.id).map((row) => ({
+    snapshotRef: row.snapshotRef, sourceId: row.sourceId, sourceUrl: row.sourceUrl, contentSha256: row.contentSha256, capturedAt: row.capturedAt,
+    lastCheckedAt: row.lastContentSha256 === row.contentSha256 ? row.sourceLastCheckedAt : row.capturedAt,
+    sourceAsOf: row.sourceAsOf, terms: JSON.parse(row.termsJson),
+  }));
+  const matching = snapshots.flatMap((snapshot) => {
+    const candidate = snapshot.terms.candidates.find((item) => item.benefitId === benefitId);
+    return candidate && candidate.matchedPassageCount > 0 ? [{ snapshot, candidate }] : [];
+  });
+  const sourcesById = new Map();
+  for (const snapshot of snapshots) {
+    if (!sourcesById.has(snapshot.sourceId) || sourcesById.get(snapshot.sourceId).lastCheckedAt < snapshot.lastCheckedAt) sourcesById.set(snapshot.sourceId, snapshot);
+  }
+  const terms = Object.fromEntries(TERM_FIELDS.map((field) => [field,
+    mergeField(matching.map(({ snapshot, candidate }) => ({ snapshot, candidate, field: candidate.terms[field] })), field, now.slice(0, 10))]));
+  for (const field of Object.values(terms)) {
+    field.evidence = field.evidence.map((item) => {
+      const snapshot = snapshots.find((candidate) => candidate.sourceUrl === item.sourceUrl &&
+        candidate.contentSha256 === item.contentSha256);
+      const { contentSha256: _contentSha256, ...safeEvidence } = item;
+      return { ...safeEvidence, snapshotRef: snapshot?.snapshotRef ?? null };
+    });
+  }
+  const latestSources = [...sourcesById.values()].sort((left, right) => left.sourceId.localeCompare(right.sourceId));
+  const latestCapturedAt = latestSources.reduce((latest, item) => item.capturedAt > latest ? item.capturedAt : latest, "");
+  const latestCheckedAt = latestSources.reduce((latest, item) => item.lastCheckedAt > latest ? item.lastCheckedAt : latest, "");
+  const matchedSourceIds = new Set(matching.map(({ snapshot }) => snapshot.sourceId));
+  return {
+    version: "issuer-benefit-intelligence@1",
+    state: matching.length ? "source_candidates_unconfirmed" : "no_source_match",
+    capturedAt: latestCapturedAt || now,
+    lastCheckedAt: latestCheckedAt || latestCapturedAt || now,
+    sourceAsOf: null,
+    explicitEffectiveDatesOnly: true,
+    applicability: { state: "unknown", value: null, reason: "Public terms do not establish this cardholder's account-specific eligibility." },
+    sources: latestSources.map((snapshot) => ({
+      url: snapshot.sourceUrl, snapshotRef: snapshot.snapshotRef, capturedAt: snapshot.capturedAt,
+      sourceAsOf: snapshot.sourceAsOf, matchedBenefit: matchedSourceIds.has(snapshot.sourceId),
+    })),
+    terms,
+    coverage: {
+      status: "partial", matchedSourceCount: new Set(matching.map(({ snapshot }) => snapshot.sourceId)).size, checkedSourceCount: sourcesById.size,
+      totalKnownBenefitSources: issuerBenefitSourceCandidates(product).length,
+      note: "Source acquisition is allowlisted and partial. Catalog and issuer pages do not prove account coverage.",
+    },
+  };
+}
+
+function propagateToBenefitDrafts(db, walletRepository, principal, product, cardRef, now) {
+  const rows = db.prepare(`SELECT record_ref AS recordRef FROM wallet_records
+    WHERE household_id = ? AND owner_id = ? AND record_type = 'benefit' AND status = 'active'
+    ORDER BY record_ref`).all(principal.householdId, principal.userId);
+  let updated = 0;
+  for (const row of rows) {
+    let benefit;
+    try { benefit = walletRepository.readWalletRecord(principal, row.recordRef); } catch { continue; }
+    const data = benefit?.data;
+    const hint = data?.catalogHint;
+    if (benefit?.recordType !== "benefit" || !data || data.accountId !== cardRef ||
+        !hint || hint.version !== "opencard-db@0.4.2" || hint.productId !== product.id ||
+        typeof hint.benefitId !== "string") continue;
+    const issuerTerms = mergedBenefitTerms(db, product, hint.benefitId, now);
+    const { lastCheckedAt: _lastCheckedAt, ...storedIssuerTerms } = issuerTerms;
+    if (JSON.stringify(hint.issuerTerms ?? null) === JSON.stringify(storedIssuerTerms)) continue;
+    const nextData = { ...data, catalogHint: { ...hint, issuerTerms: storedIssuerTerms } };
+    const actionId = uuidV5(WORKER_NAMESPACE, row.recordRef + "\u0000" + issuerTerms.sources.map((item) => item.snapshotRef).join(","));
+    try {
+      walletRepository.updateWalletRecord(principal, row.recordRef, {
+        expectedVersion: benefit.version, clientActionId: actionId, data: nextData, status: benefit.status, now,
+      });
+      updated += 1;
+    } catch { /* Owner edits win; a later tick reloads before retrying. */ }
+  }
+  return updated;
+}
+
+function failureCode(error) {
+  const message = typeof error?.message === "string" ? error.message : "";
+  return /^issuer_source_[a-z_]+$/.test(message) ? message : "issuer_source_fetch_failed";
+}
+
+export function createIssuerBenefitIntelligenceWorker(db, { walletRepository, fetchImpl = globalThis.fetch } = {}) {
+  if (!db?.prepare || typeof walletRepository?.readWalletRecord !== "function" ||
+      typeof walletRepository?.updateWalletRecord !== "function" || typeof fetchImpl !== "function") {
+    throw new TypeError("issuer_benefit_worker_dependencies_invalid");
+  }
+  return Object.freeze({
+    async runOneTick({ now = new Date().toISOString() } = {}) {
+      timestamp(now);
+      const preparation = prepareOneCardBenefitCatalog(db, walletRepository, now);
+      if (preparation.attempted) return { ...preparation, kind: "catalog_benefit_preparation" };
+      const due = getDueSource(db, walletRepository, now);
+      if (!due) return { attempted: false, reason: "no_due_private_catalog_card" };
+      const source = { sourceId: due.sourceId, issuerId: due.product.issuerId, productId: due.product.id, url: due.url };
+      try {
+        const document = await fetchPublicDocument(fetchImpl, due.url, due.product.issuerId);
+        const contentSha256 = sha256(document.bytes);
+        const intelligence = extractIssuerBenefitIntelligence({
+          sourceText: document.text, sourceUrl: document.finalUrl, issuerId: due.product.issuerId,
+          productId: due.product.id, benefits: due.product.benefits, capturedAt: now, contentSha256,
+        });
+        const snapshotId = uuidV5(WORKER_NAMESPACE, source.sourceId + "\u0000" + contentSha256);
+        const prior = db.prepare("SELECT 1 FROM issuer_benefit_term_snapshots WHERE source_id = ? AND content_sha256 = ?").get(source.sourceId, contentSha256);
+        const persist = db.transaction(() => {
+          updateSourceState(db, source, {
+            now, nextAttemptAt: plusMilliseconds(now, SUCCESS_REFRESH_MS), success: true, contentSha256, errorCode: null,
+          });
+          db.prepare(`INSERT OR IGNORE INTO issuer_benefit_term_snapshots
+          (snapshot_id, source_id, issuer_id, product_id, source_url, content_sha256, captured_at,
+            source_as_of, parser_version, structured_terms_json)
+          VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`)
+            .run(snapshotId, source.sourceId, source.issuerId, source.productId, document.finalUrl, contentSha256,
+            now, intelligence.version, JSON.stringify(intelligence));
+        });
+        persist.immediate();
+        const propagatedCount = propagateToBenefitDrafts(db, walletRepository, due.principal, due.product, due.card.recordRef, now);
+        return {
+          attempted: true, success: true, changed: !prior, snapshotId,
+          matchedBenefits: intelligence.coverage.matchedBenefits,
+          totalBenefits: intelligence.coverage.totalCatalogBenefits,
+          propagatedCount, coverage: "partial",
+        };
+      } catch (error) {
+        const code = failureCode(error);
+        updateSourceState(db, source, {
+          now, nextAttemptAt: plusMilliseconds(now, FAILURE_RETRY_MS), success: false, errorCode: code,
+        });
+        return { attempted: true, success: false, errorCode: code };
+      }
+    },
+  });
+}

@@ -1615,6 +1615,12 @@ async function extractPdfLines(context) {
   }
 }
 
+/** Extract bounded, text-based PDF content for other allowlisted local import pipelines. */
+export async function extractPublicPdfText(input) {
+  const bytes = inputBytes(input);
+  return (await extractPdfLines({ bytes })).join("\n");
+}
+
 export async function parsePdfStatement(input) {
   const context = inputContext(input, "pdf-statement-text");
   const settings = input.mapping ?? {};

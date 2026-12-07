@@ -75,6 +75,13 @@ test("owner-confirmed posted activity requires exact clean private evidence and 
   }), /source_label_invalid/);
 });
 
+test("source merchant identity persists only as a bounded, secret-free ledger field", () => {
+  const purchase = entry("88888888-8888-4888-8888-888888888897", { merchantName: "  Amazon.com  " });
+  assert.equal(purchase.merchantName, "Amazon.com");
+  assert.throws(() => entry("88888888-8888-4888-8888-888888888898", { merchantName: "account password: synthetic" }), /merchant_name_invalid/);
+  assert.equal(entry("88888888-8888-4888-8888-888888888899").merchantName, undefined);
+});
+
 test("ledger reversals append an opposite signed amount and cannot reverse past the original", () => {
   const original = entry("88888888-8888-4888-8888-888888888901");
   const reversal = entry("88888888-8888-4888-8888-888888888902", {

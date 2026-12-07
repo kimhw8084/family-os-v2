@@ -21,6 +21,23 @@ export type CatalogBenefitHint = {
   sourceOmissionCount: number;
   lastVerified: string;
   applicability: "unknown";
+  issuerTerms?: {
+    version: string;
+    state: "source_candidates_unconfirmed" | "no_source_match";
+    capturedAt: string;
+    sourceAsOf: string | null;
+    explicitEffectiveDatesOnly: true;
+    applicability: { state: "unknown"; value: null; reason: string };
+    sources: Array<{ url: string; snapshotRef: string; capturedAt: string; sourceAsOf: string | null }>;
+    terms: Record<string, {
+      state: "observed_unconfirmed" | "disputed" | "unknown" | "stale";
+      value: unknown;
+      candidates: unknown[];
+      evidence: Array<{ sourceUrl: string; capturedAt: string; quote: string | null; quoteOmitted?: string | null; snapshotRef?: string | null }>;
+      reason: string;
+    }>;
+    coverage: { status: "partial"; matchedSourceCount: number; checkedSourceCount: number; totalKnownBenefitSources: number; note: string };
+  };
 };
 
 export type CatalogBenefitDraftCommand = {

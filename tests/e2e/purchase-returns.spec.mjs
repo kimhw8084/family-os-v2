@@ -220,7 +220,7 @@ async function seedPendingOrderReview(projectName, { withDuplicateAmazonSource =
         payload: {
           sourceOrderId: observed(orderId),
           merchantOrderId: observed(orderId),
-          merchant: unknown('merchant_identity_not_authenticated'),
+          merchant: withPaymentReference ? observed('Amazon Marketplace') : unknown('merchant_identity_not_authenticated'),
           retailerAccount: unknown('gmail_source_identity_is_not_verified_as_a_retailer_account'),
           purchaser: unknown('mailbox_owner_does_not_establish_who_placed_the_order'),
           seller: unknown('supported_order_email_does_not_establish_order_seller'),
@@ -328,6 +328,7 @@ async function seedPaymentCandidate(projectName) {
     const ledgerEntryRef = randomUUID();
     const ledger = validateWalletLedgerRecord(ledgerEntryRef, {
       accountRef, memberId: principal.userId, kind: 'purchase_principal', amount: '30.00', currency: 'USD', posting: 'posted',
+      merchantName: 'Amazon Marketplace',
       date: '2026-11-20', reversalOf: null, sourceEvidenceRef: source.artifactId, sourceLabel: 'Synthetic owner-imported statement',
       sourceAsOf: '2026-11-21', evidenceState: 'confirmed', ownerConfirmed: true,
     }, { now: NOW, evidenceAvailable: true, existingEntries: [], economicKey: `e2e-payment-${projectName}-economic`, sourceIdentity: `e2e-statement-${projectName}` });
@@ -510,7 +511,7 @@ test('T-PL042 / CX001 / CX002: owner reviews purchase provenance and links a con
   await activate(paymentPanel.getByRole('button', { name: 'Load payment links' }), testInfo.project.name);
   await expect(paymentPanel).toContainText('USD 30.00');
   await expect(paymentPanel).toContainText('Issuer verification: not_connected');
-  await expect(paymentPanel.getByRole('status')).toContainText('One exact candidate is prefilled');
+  await expect(paymentPanel.getByRole('status')).toContainText('One exact candidate matches the merchant, masked card suffix, amount, currency and order date.');
   await expect(paymentPanel.getByLabel('Posted Wallet purchase')).toHaveValue(fixture.ledgerEntryRef);
   await expect(paymentPanel.getByLabel('Allocated amount in minor units')).toHaveValue('3000');
   await expect(paymentPanel.getByLabel(/I confirm the current owner-provided cardholder evidence/)).not.toBeChecked();
@@ -521,7 +522,7 @@ test('T-PL042 / CX001 / CX002: owner reviews purchase provenance and links a con
   expect(result.status(), await result.text()).toBe(200);
   await expect(paymentPanel).toContainText('owner asserted match');
   await expect(paymentPanel).toContainText('USD 30.00 · owner asserted');
-  await expect(paymentPanel.getByText('One exact candidate is prefilled from the masked card, order date and total. Review it and confirm before linking.')).toHaveCount(0);
+  await expect(paymentPanel.getByText('One exact candidate matches the merchant, masked card suffix, amount, currency and order date. Review it and confirm before linking.')).toHaveCount(0);
   await expect(paymentPanel.locator('form.workspace-form')).toHaveCount(0);
   await expect(paymentPanel.getByRole('status')).toContainText('The order total is fully allocated. Existing links remain available above.');
   await expect(paymentPanel.getByRole('button', { name: 'Correct link' })).toBeVisible();
@@ -719,7 +720,7 @@ test('PR029 / PR071: an exact item-ASIN date prepopulates its evidence without c
   await expect(item.getByLabel('Return completion deadline')).toHaveValue('2026-12-04');
   await expect(item.getByLabel('Evidence for completion deadline')).toHaveValue(fixture.orderArtifactId);
   await expect(item.getByRole('checkbox', { name: /reviewed each date against its evidence and confirmed it applies to this item/i })).not.toBeChecked();
-  await expect(page.locator('input[type="date"]')).toHaveCount(2);
+  await expect(item.locator('input[type="date"]')).toHaveCount(2);
   await expect(item.locator('form.workspace-form')).toBeVisible();
   await expect(item.getByRole('button', { name: /Save owner-reported options/ })).toBeVisible();
   await item.getByLabel('Return completion deadline').scrollIntoViewIfNeeded();
@@ -745,6 +746,43 @@ test('PR029 / PR071: conflicting exact-item deadline candidates remain unselecte
   await page.goto('/returns');
   const item = page.locator('.import-card').filter({ hasText: fixture.itemName });
   await activate(item.getByRole('button', { name: 'Add retailer details' }), testInfo.project.name);
+  await expect(item.getByLabel('Return completion deadline')).toHaveValue('');
+  await expect(item.getByLabel('Evidence for completion deadline')).toHaveValue('');
+  await expect(item.getByRole('checkbox', { name: /reviewed each date against its evidence and confirmed it applies to this item/i })).toHaveCount(0);
+});
+
+test('PR029 / PR071: a refreshed source conflict clears stale prefilled evidence from an edited date draft', async ({ page }, testInfo) => {
+  const fixture = await seedReturnJourney(testInfo.project.name);
+  let refreshed = false;
+  await page.route('**/api/v1/purchases/returns', async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    const response = await route.fetch();
+    const workspace = await response.json();
+    workspace.intents = workspace.intents.map((intent) => intent.intentRef === fixture.intentRef ? {
+      ...intent,
+      returnDateCandidates: refreshed ? [
+        { kind: 'completion_deadline', date: '2026-12-04', source: 'gmail', accountLabel: 'Synthetic mailbox', evidenceArtifactRef: fixture.evidenceArtifactId, capturedAt: NOW, status: 'unverified', sourceCoverage: 'unknown', matchScope: 'exact_order_reference_unique_item_asin' },
+        { kind: 'completion_deadline', date: '2026-12-05', source: 'outlook', accountLabel: 'Synthetic mailbox', evidenceArtifactRef: fixture.orderArtifactId, capturedAt: '2026-12-02T12:00:00.000Z', status: 'unverified', sourceCoverage: 'unknown', matchScope: 'exact_order_reference_unique_item_asin' },
+      ] : [
+        { kind: 'completion_deadline', date: '2026-12-04', source: 'gmail', accountLabel: 'Synthetic mailbox', evidenceArtifactRef: fixture.evidenceArtifactId, capturedAt: NOW, status: 'unverified', sourceCoverage: 'unknown', matchScope: 'exact_order_reference_unique_item_asin' },
+      ],
+    } : intent);
+    await route.fulfill({ response, json: workspace });
+  });
+  await page.goto('/returns');
+  const item = page.locator('.import-card').filter({ hasText: fixture.itemName });
+  await activate(item.getByRole('button', { name: 'Add retailer details' }), testInfo.project.name);
+  await expect(item.getByLabel('Return completion deadline')).toHaveValue('2026-12-04');
+  await expect(item.getByLabel('Evidence for completion deadline')).toHaveValue(fixture.evidenceArtifactId);
+  await item.getByLabel('Merchant return ID, if shown').fill('SYN-RMA-EDITED-DRAFT');
+  await item.getByRole('checkbox', { name: /reviewed each date against its evidence and confirmed it applies to this item/i }).check();
+
+  refreshed = true;
+  const refreshedWorkspace = page.waitForResponse((response) => response.url().endsWith('/api/v1/purchases/returns') && response.request().method() === 'GET');
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await refreshedWorkspace;
+
+  await expect(item.getByLabel('Merchant return ID, if shown')).toHaveValue('SYN-RMA-EDITED-DRAFT');
   await expect(item.getByLabel('Return completion deadline')).toHaveValue('');
   await expect(item.getByLabel('Evidence for completion deadline')).toHaveValue('');
   await expect(item.getByRole('checkbox', { name: /reviewed each date against its evidence and confirmed it applies to this item/i })).toHaveCount(0);

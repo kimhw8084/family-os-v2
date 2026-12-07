@@ -232,6 +232,20 @@ export async function listBenefitWorkspace(runtime: Runtime, request: Request) {
         const balance = calculateBenefitBalance(rule, uses, new Date().toISOString(), memberId);
         return { rule, version: item.version, balance, usageCount: uses.length };
       });
+    for (const item of benefits) {
+      const rawHint = (item.rule as unknown as Record<string, unknown>).catalogHint;
+      if (!rawHint || typeof rawHint !== "object" || Array.isArray(rawHint)) continue;
+      const hint = rawHint as Record<string, unknown>;
+      const rawTerms = hint.issuerTerms;
+      const productId = typeof hint.productId === "string" ? hint.productId : null;
+      if (!productId || !rawTerms || typeof rawTerms !== "object" || Array.isArray(rawTerms)) continue;
+      const latest = runtime.db.prepare(`SELECT MAX(last_success_at) AS lastCheckedAt
+        FROM issuer_benefit_source_state WHERE product_id = ?`).get(productId) as { lastCheckedAt: string | null };
+      (item.rule as unknown as Record<string, unknown>).catalogHint = {
+        ...hint,
+        issuerTerms: { ...(rawTerms as Record<string, unknown>), lastCheckedAt: latest?.lastCheckedAt ?? null },
+      };
+    }
     const allBenefitRules = stored<Stored>(runtime, principal, "benefit")
       .filter((item) => item.status === "active")
       .map(assertStoredRule);

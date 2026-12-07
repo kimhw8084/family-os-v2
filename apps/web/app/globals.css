@@ -620,6 +620,9 @@ button { color: inherit; }
 .wallet-form button { align-self: end; min-height: 40px; }
 .wallet-form label.bonus-confirmation { grid-template-columns: auto minmax(0, 1fr); align-items: center; font-weight: 500; }
 .wallet-form label.bonus-confirmation input { width: 18px; min-height: 18px; margin: 0; accent-color: var(--text); }
+.bonus-issuer-source { display: grid; min-width: 0; align-content: start; gap: 6px; border-inline-start: 2px solid var(--border); padding-inline-start: 10px; }
+.bonus-issuer-source > span { color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.bonus-issuer-source > strong { overflow-wrap: anywhere; font-size: 13px; font-weight: 500; line-height: 1.45; }
 .wallet-form label.checkbox-row { display: flex; grid-column: 1 / -1; align-items: flex-start; gap: 8px; font-weight: 450; line-height: 1.5; }
 .wallet-form label.checkbox-row input[type="checkbox"] { flex: 0 0 auto; width: 16px; height: 16px; min-height: 16px; margin: 2px 0 0; accent-color: var(--text); }
 .member-view-select { display: grid; gap: 6px; min-width: 0; margin-top: 12px; color: var(--text); font-size: 12px; font-weight: 620; }
@@ -676,6 +679,13 @@ button { color: inherit; }
 .wallet-benefit-catalog-draft > div > span { color: var(--muted); font-size: 10px; }
 .wallet-benefit-catalog-draft > p { grid-column: 1 / -1; max-width: 76ch; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
 .wallet-benefit-catalog-draft > .button { grid-column: 2; grid-row: 1; }
+.wallet-benefit-issuer-terms { grid-column: 1 / -1; display: grid; gap: 6px; padding: 9px 11px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--surface-muted); }
+.wallet-benefit-issuer-terms > strong { color: var(--text); font-size: 11px; font-weight: 620; }
+.wallet-benefit-issuer-terms > span, .wallet-benefit-issuer-terms > p { max-width: 76ch; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.wallet-benefit-issuer-terms details > summary { min-height: 34px; display: flex; align-items: center; cursor: pointer; color: var(--text); font-size: 11px; }
+.wallet-benefit-issuer-terms details > p { margin: 0; color: var(--muted); font-size: 11px; }
+.wallet-benefit-issuer-terms blockquote { margin: 8px 0; padding: 7px 10px; border-left: 1px solid var(--border-strong); color: var(--text); font-size: 11px; line-height: 1.55; }
+.wallet-benefit-issuer-terms blockquote > span { display: block; margin-bottom: 3px; color: var(--muted); font-size: 9px; letter-spacing: .04em; text-transform: uppercase; }
 .wallet-benefit-form-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 .wallet-card-row dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin: 0; }
 .wallet-card-row dl div { display: grid; gap: 4px; }
@@ -1093,6 +1103,7 @@ button { color: inherit; }
   .wallet-catalog-product-group li > .button { width: 100%; min-height: 44px; }
   .wallet-benefit-catalog-draft { grid-template-columns: minmax(0, 1fr); align-items: start; }
   .wallet-benefit-catalog-draft > .button { grid-column: 1; grid-row: auto; width: 100%; min-height: 44px; }
+  .wallet-benefit-issuer-terms { grid-column: 1; }
   .wallet-benefits-workspace .wallet-form :is(input, select, textarea, button) { scroll-margin-bottom: calc(88px + env(safe-area-inset-bottom)); }
   .wallet-benefits-workspace .wallet-form { grid-template-columns: minmax(0, 1fr); }
   .wallet-benefits-workspace .wallet-form :is(input, select, textarea) { font-size: 16px; }

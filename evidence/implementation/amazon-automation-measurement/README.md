@@ -51,7 +51,13 @@ Evidence: current-code output `fixture-results-2026-12-06-partial-order-v6-curre
 
 The independent four-case month-name date challenge also re-runs at **1/1** auto-observed orders with **16/31** fields present, zero fixture false positives/negatives, and one invalid calendar date held unknown. Current-code output: `date-challenge-results-2026-12-06-current-code.json`. The older `date-challenge-results-2026-12-06.json` records **15/31** fields from the earlier parser revision.
 
-## Other requested value-proposition workflows
+## Current isolated cross-module automation status — 2026-12-07
+
+The candidate now prepares unknown benefit drafts after card save, acquires source-bound public issuer terms from allowlisted HTTPS hosts, automatically persists a uniquely mapped posted benefit credit, and records offer-window issuer purchases as bonus activity without asserting eligibility. Amazon payment suggestions independently compare merchant identity and stay owner-reviewed. Conflicting return-date evidence clears stale candidate fields. See evidence/implementation/w1-benefit-credit-matching/README.md for synthetic persistence, oracle, replay and four-profile browser evidence.
+
+The latest v7 Amazon fixture still auto-persists only 4/7 order cases. Its four eligible records contain 84/200 fields across eight item units (42%); all values remain unverified. Two order confirmations and nine known item keep/return decisions remain owner work in the fixture. The expanded 21-case parser set reports zero fixture false matches and deterministic parser replay, but neither metric measures mailbox coverage or household accuracy. No household effort, actual match precision, source freshness, live deadline coverage or financial value is measured. The stable production release was not changed.
+
+## Historical value-proposition workflows (pre-automation snapshot)
 
 | Workflow | Automatic today | Repetitive owner work or unavailable coverage |
 | --- | --- | --- |

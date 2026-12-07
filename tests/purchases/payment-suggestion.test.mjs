@@ -6,19 +6,20 @@ import { suggestExactPurchasePayment } from '../../packages/modules/purchases/pa
 const order = {
   paymentReference: { value: 'Visa •••• 1234', status: 'unverified' },
   orderDate: { value: '2026-11-20', status: 'unverified' },
+  merchant: { value: 'Amazon.com', status: 'unverified' },
   orderTotalMinor: 3000,
   orderCurrency: 'USD',
 };
 const candidate = (overrides = {}) => ({
   ledgerEntryRef: 'posted-purchase-1', lastFour: '1234', amountMinor: 3000,
-  currency: 'USD', date: '2026-11-20', ...overrides,
+  currency: 'USD', date: '2026-11-20', merchantName: 'AMAZON.COM', ...overrides,
 });
 
 test('T-PR-PAYMENT-SUGGESTION-01: exact masked suffix, posted amount, currency and order date prefill one candidate', () => {
   assert.deepEqual(suggestExactPurchasePayment(order, [candidate()]), {
     state: 'unique_exact_match', ledgerEntryRef: 'posted-purchase-1', amountMinor: 3000,
     currency: 'USD', date: '2026-11-20',
-    matchBasis: 'exact_masked_card_suffix_amount_currency_and_order_date',
+    matchBasis: 'exact_merchant_card_suffix_amount_currency_and_order_date',
   });
 });
 
@@ -27,11 +28,12 @@ test('T-PR-PAYMENT-SUGGESTION-02: ties and any missing or conflicting source fac
     state: 'ambiguous', candidateCount: 2,
   });
   for (const mismatch of [
-    { lastFour: '9999' }, { amountMinor: 3001 }, { currency: 'CAD' }, { date: '2026-11-21' }, { date: '2026-02-31' },
+    { merchantName: 'OTHER MERCHANT' }, { lastFour: '9999' }, { amountMinor: 3001 }, { currency: 'CAD' }, { date: '2026-11-21' }, { date: '2026-02-31' },
   ]) assert.equal(suggestExactPurchasePayment(order, [candidate(mismatch)]).state, 'none');
   for (const incomplete of [
     { paymentReference: { value: null, status: 'unknown' } },
     { paymentReference: { value: 'Visa 1111', status: 'unverified' } },
+    { merchant: { value: null, status: 'unknown' } },
     { orderDate: { value: null, status: 'unknown' } },
     { orderDate: { value: '2026-02-31', status: 'unverified' } },
     { orderTotalMinor: null },
@@ -48,7 +50,7 @@ test('T-PR-PAYMENT-SUGGESTION-03: an already allocated Wallet purchase is not su
 test('T-PR-PAYMENT-SUGGESTION-04: independent payment fixtures have exact unique-match coverage without false suggestions', async () => {
   const fixtures = JSON.parse(await readFile(new URL('../fixtures/amazon-payment-match-evaluation-v1.json', import.meta.url), 'utf8'));
   assert.equal(fixtures.dataClass, 'synthetic');
-  assert.equal(fixtures.cases.length, 10);
+  assert.equal(fixtures.cases.length, 12);
   const counts = { expectedUnique: 0, actualUnique: 0, exactUnique: 0, falseSuggestions: 0, ambiguous: 0, none: 0, unavailable: 0 };
   for (const fixture of fixtures.cases) {
     const actual = suggestExactPurchasePayment(fixture.order, fixture.candidates);
@@ -64,5 +66,11 @@ test('T-PR-PAYMENT-SUGGESTION-04: independent payment fixtures have exact unique
     }
     if (actual.state === 'unique_exact_match' && fixture.expected.state !== 'unique_exact_match') counts.falseSuggestions += 1;
   }
-  assert.deepEqual(counts, { expectedUnique: 2, actualUnique: 2, exactUnique: 2, falseSuggestions: 0, ambiguous: 1, none: 5, unavailable: 2 });
+  assert.deepEqual(counts, { expectedUnique: 2, actualUnique: 2, exactUnique: 2, falseSuggestions: 0, ambiguous: 1, none: 6, unavailable: 3 });
+});
+
+test('T-PR-PAYMENT-SUGGESTION-05: merchant identity is checked in the matcher and missing transaction merchant data cannot match', () => {
+  assert.equal(suggestExactPurchasePayment(order, [candidate({ merchantName: 'Amazon Marketplace' })]).state, 'none');
+  assert.equal(suggestExactPurchasePayment(order, [candidate({ merchantName: null })]).state, 'none');
+  assert.equal(suggestExactPurchasePayment({ ...order, merchant: { value: ' Amazon.com ', status: 'confirmed' } }, [candidate()]).state, 'unique_exact_match');
 });

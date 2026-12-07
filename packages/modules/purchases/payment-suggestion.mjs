@@ -16,11 +16,14 @@ export function suggestExactPurchasePayment(order, candidates) {
   const date = order?.orderDate?.status === 'unverified' || order?.orderDate?.status === 'confirmed'
     ? order.orderDate.value
     : null;
+  const merchant = order?.merchant?.status === 'unverified' || order?.merchant?.status === 'confirmed'
+    ? exactMerchantKey(order.merchant.value)
+    : null;
   const amountMinor = order?.orderTotalMinor;
   const currency = order?.orderCurrency;
   if (!parsed || !isDateOnly(date) || !Number.isSafeInteger(amountMinor) || amountMinor <= 0 ||
-      typeof currency !== 'string' || !/^[A-Z]{3}$/.test(currency) || !Array.isArray(candidates)) {
-    return { state: 'unavailable', reason: 'exact_masked_payment_reference_amount_currency_and_order_date_required' };
+      typeof currency !== 'string' || !/^[A-Z]{3}$/.test(currency) || !merchant || !Array.isArray(candidates)) {
+    return { state: 'unavailable', reason: !merchant ? 'exact_merchant_identity_required' : 'exact_masked_payment_reference_amount_currency_and_order_date_required' };
   }
 
   const lastFour = parsed[2];
@@ -28,6 +31,7 @@ export function suggestExactPurchasePayment(order, candidates) {
     ? order.allocations.map((allocation) => allocation?.ledgerEntryRef).filter((ref) => typeof ref === 'string')
     : []);
   const matches = candidates.filter((candidate) => candidate &&
+    exactMerchantKey(candidate.merchantName) === merchant &&
     candidate.lastFour === lastFour && candidate.amountMinor === amountMinor && candidate.currency === currency &&
     isDateOnly(candidate.date) && candidate.date === date && typeof candidate.ledgerEntryRef === 'string' && candidate.ledgerEntryRef.length > 0 &&
     !alreadyAllocated.has(candidate.ledgerEntryRef));
@@ -42,6 +46,12 @@ export function suggestExactPurchasePayment(order, candidates) {
     amountMinor,
     currency,
     date,
-    matchBasis: 'exact_masked_card_suffix_amount_currency_and_order_date',
+    matchBasis: 'exact_merchant_card_suffix_amount_currency_and_order_date',
   };
+}
+
+function exactMerchantKey(value) {
+  if (typeof value !== 'string') return null;
+  const normalized = value.normalize('NFKC').replace(/\s+/g, ' ').trim().toLocaleLowerCase('en-US');
+  return normalized.length > 0 && normalized.length <= 160 ? normalized : null;
 }
