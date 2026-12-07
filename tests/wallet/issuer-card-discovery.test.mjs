@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { discoverIssuerCardAccounts } from '../../packages/modules/wallet/issuer-card-discovery.mjs';
-import { matchCardCatalogAccountName } from '../../packages/modules/wallet/card-catalog.mjs';
+import { CARD_CATALOG_SNAPSHOT, matchCardCatalogAccountName } from '../../packages/modules/wallet/card-catalog.mjs';
 
 const ACCOUNT_A = 'a'.repeat(64);
 const ACCOUNT_B = 'b'.repeat(64);
@@ -51,4 +51,34 @@ test('W1-CARD-DISCOVERY-HISTORY-02: more account groups remain visible as explic
   assert.equal(result.totalAccountCount, 3);
   assert.equal(result.accounts.length, 2);
   assert.equal(result.moreAccounts, true);
+});
+
+test('W1-CARD-DISCOVERY-IDENTITY-01: exact catalog labels never lose issuer identity or resolve to another product', () => {
+  const wrong = [];
+  for (const product of CARD_CATALOG_SNAPSHOT.products) {
+    const result = matchCardCatalogAccountName(product.name);
+    if (result.status === 'candidate' && result.product.id !== product.id) {
+      wrong.push({ input: product.name, expected: product.id, matched: result.product.id });
+    }
+  }
+  assert.deepEqual(wrong, [], 'a card-network name in the account label must not be stripped as a different issuer');
+
+  const macysAmex = matchCardCatalogAccountName("Macy's American Express Card");
+  assert.equal(macysAmex.status, 'candidate');
+  assert.equal(macysAmex.product.id, 'us-citi-macys-american-express');
+  const macysStoreCard = matchCardCatalogAccountName("Macy's Credit Card");
+  assert.equal(macysStoreCard.status, 'candidate');
+  assert.equal(macysStoreCard.product.id, 'us-citi-macys-credit-card');
+
+  const numberedProduct = matchCardCatalogAccountName('Shop Your Way 5321 Visa Credit Card');
+  assert.equal(numberedProduct.status, 'candidate', 'a four-digit product identifier in the middle of the label is not a card mask');
+  assert.equal(numberedProduct.product.id, 'us-shop-your-way-5321-visa');
+  const maskedProduct = matchCardCatalogAccountName('Chase Sapphire Preferred 1234');
+  assert.equal(maskedProduct.status, 'candidate');
+  assert.equal(maskedProduct.product.id, 'us-chase-sapphire-preferred');
+  const shortExactProduct = matchCardCatalogAccountName('Bilt Card');
+  assert.equal(shortExactProduct.status, 'candidate', 'an exact unique catalog product label is sufficient even when its non-issuer core is short');
+  assert.equal(shortExactProduct.product.id, 'us-wells-fargo-bilt');
+  assert.equal(matchCardCatalogAccountName('American Express Business Platinum Card').product?.id, 'us-amex-business-platinum');
+  assert.equal(matchCardCatalogAccountName('Wells Fargo Business Platinum Credit Card').product?.id, 'us-wells-fargo-business-platinum');
 });

@@ -185,6 +185,14 @@ function currencyCode(value) {
   return /^[A-Z]{3}$/.test(normalized) ? normalized : null;
 }
 
+const EMAIL_DATE_SOURCE = String.raw`(?:\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+\d{4})`;
+
+function emailDateFormat(value) {
+  if (/^\d{4}-/.test(value)) return "ISO_DATE";
+  if (/^\d{1,2}\//.test(value)) return "US_MDY";
+  return "ENGLISH_MDY";
+}
+
 function dateOnly(value, format) {
   if (typeof value !== "string") return null;
   let normalized;
@@ -194,6 +202,12 @@ function dateOnly(value, format) {
     const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value.trim());
     if (!match) return null;
     normalized = `${match[3]}-${match[1].padStart(2, "0")}-${match[2].padStart(2, "0")}`;
+  } else if (format === "ENGLISH_MDY") {
+    const match = /^(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{1,2}),?\s+(\d{4})$/i.exec(value.trim());
+    if (!match) return null;
+    const month = match[1].slice(0, 3).toLowerCase();
+    const monthNumber = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 }[month];
+    normalized = `${match[3]}-${String(monthNumber).padStart(2, "0")}-${match[2].padStart(2, "0")}`;
   } else {
     return null;
   }
@@ -658,9 +672,9 @@ function emailClassification(subject, text, attachments) {
 
 function extractEmailFacts(context, subject, body) {
   const orderId = /\b\d{3}-\d{7}-\d{7}\b/.exec(body)?.[0] ?? /\b\d{3}-\d{7}-\d{7}\b/.exec(subject)?.[0] ?? null;
-  const orderDateLine = /\b(?:order\s+date|ordered\s+on)\s*[:：]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})/i.exec(body);
+  const orderDateLine = new RegExp(String.raw`\b(?:order\s+date|ordered\s+on)\s*[:：]?\s*(${EMAIL_DATE_SOURCE})`, "i").exec(body);
   const dateValue = orderDateLine
-    ? dateOnly(orderDateLine[1], /^\d{4}-/.test(orderDateLine[1]) ? "ISO_DATE" : "US_MDY")
+    ? dateOnly(orderDateLine[1], emailDateFormat(orderDateLine[1]))
     : null;
   const totalLine = /\b(?:order\s+)?total\s*[:：]\s*([A-Z]{3})\s+(-?(?:0|[1-9]\d*|[1-9]\d{0,2}(?:,\d{3})+)(?:\.\d+)?)\b/i.exec(body);
   const money = totalLine ? decimalToMinor(totalLine[2], totalLine[1].toUpperCase()) : { value: null, reason: "explicit_currency_total_not_found" };
@@ -673,7 +687,7 @@ function extractEmailFacts(context, subject, body) {
   return { orderIdFact, orderDateFact, totalFact };
 }
 
-const AMAZON_ORDER_ADAPTER_VERSION = "1.2.2";
+const AMAZON_ORDER_ADAPTER_VERSION = "1.2.3";
 const MAX_EMAIL_IDENTIFIER_FIELD_CHARACTERS = 65_536;
 
 function uniqueMatch(text, pattern) {
@@ -927,7 +941,7 @@ function parseAmazonItemRows(context, lines) {
       const matched = oneField(pattern, missingReason, `multiple_item_${field}_fields`);
       if (matched.values.length !== 1) return unknown(field, matched.reason, matched.line);
       const raw = matched.values[0];
-      const parsed = dateOnly(raw, /^\d{4}-/.test(raw) ? "ISO_DATE" : "US_MDY");
+      const parsed = dateOnly(raw, emailDateFormat(raw));
       return parsed ? itemFact(field, parsed, matched.line)
         : unknown(field, `${field}_invalid_or_unsupported`, matched.line);
     };
@@ -959,7 +973,7 @@ function amazonOrderCandidate(context, subject, body, bodyLines) {
   if (!hasAmazonMarker || !hasOrderConfirmation) return null;
 
   const reference = uniqueMatch(body, /\border\s*(?:number|no\.?|id|#)\s*[:#]?\s*(\d{3}-\d{7}-\d{7})\b/gi);
-  const date = uniqueMatch(body, /\b(?:order\s+date|ordered\s+on)\s*[:：]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\b/gi);
+  const date = uniqueMatch(body, new RegExp(String.raw`\b(?:order\s+date|ordered\s+on)\s*[:：]?\s*(${EMAIL_DATE_SOURCE})\b`, "gi"));
   const total = uniqueMatch(body, /\border\s+total\s*[:：]?\s*([A-Z]{3})\s+(-?(?:0|[1-9]\d*|[1-9]\d{0,2}(?:,\d{3})+)(?:\.\d+)?)/gi);
   const itemRows = parseAmazonItemRows(context, bodyLines);
   // Explicit negative purchase language distinguishes a quoted support
@@ -976,7 +990,7 @@ function amazonOrderCandidate(context, subject, body, bodyLines) {
   let dateReason = date.ambiguous ? "multiple_order_dates" : "explicit_order_date_not_found";
   if (date.value) {
     const raw = date.value;
-    orderDateValue = dateOnly(raw, /^\d{4}-/.test(raw) ? "ISO_DATE" : "US_MDY");
+    orderDateValue = dateOnly(raw, emailDateFormat(raw));
     dateReason = orderDateValue ? null : "order_date_invalid";
   }
   const orderDate = orderDateValue
@@ -1010,7 +1024,7 @@ function amazonOrderCandidate(context, subject, body, bodyLines) {
   };
 }
 
-const AMAZON_EVENT_ADAPTER_VERSION = "1.0.2";
+const AMAZON_EVENT_ADAPTER_VERSION = "1.0.3";
 
 /**
  * Extract a deliberately narrow, unverified observation from an authorized
@@ -1090,35 +1104,36 @@ function amazonEventCandidate(context, subject, body, bodyLines) {
         { field, template: "amazon-return-date-v1", observedCount: matches.length });
     }
     const raw = matches[0][1];
-    const parsed = dateOnly(raw, /^\d{4}-/.test(raw) ? "ISO_DATE" : "US_MDY");
+    const parsed = dateOnly(raw, emailDateFormat(raw));
     return parsed
       ? value(field, parsed, extraction, { field, template: "amazon-return-date-v1" })
       : unknown(field, `${field}_invalid`, { field, template: "amazon-return-date-v1" });
   };
   const returnAuthorizedOn = labeledReturnDate("return_authorized_on",
-    /\b(?:return\s+authorization(?:\s+date)?|return\s+authorized\s+on|return\s+approved\s+on)\s*[:：]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\b/gi,
+    new RegExp(String.raw`\b(?:return\s+authorization(?:\s+date)?|return\s+authorized\s+on|return\s+approved\s+on)\s*[:：]?\s*(${EMAIL_DATE_SOURCE})\b`, "gi"),
     "amazon_email_explicit_return_authorization_date");
   const returnCompletionDeadline = labeledReturnDate("return_completion_deadline",
-    /\b(?:return\s+(?:completion\s+)?deadline|return\s+by|deadline\s+to\s+return|return\s+must\s+be\s+completed\s+by|must\s+return\s+by|items?\s+must\s+be\s+returned\s+by)\s*[:：]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\b/gi,
+    new RegExp(String.raw`\b(?:return\s+(?:completion\s+)?deadline|return\s+by|deadline\s+to\s+return|return\s+must\s+be\s+completed\s+by|must\s+return\s+by|items?\s+must\s+be\s+returned\s+by)\s*[:：]?\s*(${EMAIL_DATE_SOURCE})\b`, "gi"),
     "amazon_email_explicit_return_completion_deadline");
 
   const dateLabelsByType = {
-    order_confirmation: /\b(?:order\s+date|ordered\s+on)\s*[:：]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\b/gi,
-    shipment: /\b(?:shipped\s+on|shipment\s+date)\s*[:：]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\b/gi,
-    delivery: /\b(?:delivered\s+on|delivery\s+date)\s*[:：]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\b/gi,
-    delivery_exception: /\b(?:delivery\s+exception(?:\s+date)?|delivery\s+attempt(?:\s+date)?|exception\s+recorded\s+on)\s*[:：]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\b/gi,
-    cancellation: /\b(?:cancell?ed\s+on|cancell?ation\s+date)\s*[:：]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\b/gi,
-    return: /\breturn\s+(?:started|requested|received|shipped)\s+on\s*[:：]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\b/gi,
-    refund: /\b(?:refund\s+(?:issued|processed|date)(?:\s+on)?|processed\s+on)\s*[:：]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\b/gi,
+    order_confirmation: new RegExp(String.raw`\b(?:order\s+date|ordered\s+on)\s*[:：]?\s*(${EMAIL_DATE_SOURCE})\b`, "gi"),
+    shipment: new RegExp(String.raw`\b(?:shipped\s+on|shipment\s+date)\s*[:：]?\s*(${EMAIL_DATE_SOURCE})\b`, "gi"),
+    delivery: new RegExp(String.raw`\b(?:delivered\s+on|delivery\s+date)\s*[:：]?\s*(${EMAIL_DATE_SOURCE})\b`, "gi"),
+    delivery_exception: new RegExp(String.raw`\b(?:delivery\s+exception(?:\s+date)?|delivery\s+attempt(?:\s+date)?|exception\s+recorded\s+on)\s*[:：]?\s*(${EMAIL_DATE_SOURCE})\b`, "gi"),
+    cancellation: new RegExp(String.raw`\b(?:cancell?ed\s+on|cancell?ation\s+date)\s*[:：]?\s*(${EMAIL_DATE_SOURCE})\b`, "gi"),
+    return: new RegExp(String.raw`\breturn\s+(?:started|requested|received|shipped)\s+on\s*[:：]?\s*(${EMAIL_DATE_SOURCE})\b`, "gi"),
+    refund: new RegExp(String.raw`\b(?:refund\s+(?:issued|processed|date)(?:\s+on)?|processed\s+on)\s*[:：]?\s*(${EMAIL_DATE_SOURCE})\b`, "gi"),
   };
-  const eventDateLabel = eventType ? dateLabelsByType[eventType] : /\b(?:shipped\s+on|shipment\s+date|delivered\s+on|delivery\s+date|cancell?ed\s+on|cancell?ation\s+date|return\s+(?:started|requested|received|shipped)\s+on|refund\s+(?:issued|processed|date)|processed\s+on)\s*[:：]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\b/gi;
+  const eventDateLabel = eventType ? dateLabelsByType[eventType]
+    : new RegExp(String.raw`\b(?:shipped\s+on|shipment\s+date|delivered\s+on|delivery\s+date|cancell?ed\s+on|cancell?ation\s+date|return\s+(?:started|requested|received|shipped)\s+on|refund\s+(?:issued|processed|date)|processed\s+on)\s*[:：]?\s*(${EMAIL_DATE_SOURCE})\b`, "gi");
   const dates = [...visibleText.matchAll(eventDateLabel)];
   let eventDate;
   if (dates.length !== 1) {
     eventDate = unknown("event_date", dates.length > 1 ? "multiple_event_dates" : "explicit_event_date_not_found");
   } else {
     const raw = dates[0][1];
-    const parsedDate = dateOnly(raw, /^\d{4}-/.test(raw) ? "ISO_DATE" : "US_MDY");
+    const parsedDate = dateOnly(raw, emailDateFormat(raw));
     eventDate = parsedDate
       ? value("event_date", parsedDate, "amazon_email_explicit_event_date", { field: "event_date", template: "amazon-message-event-v1" })
       : unknown("event_date", "event_date_invalid");
@@ -1328,7 +1343,7 @@ export function normalizeAmazonMailboxCandidate(preview, { sourceId, evidenceId,
   if (!Array.isArray(observations) || observations.length !== 1) throw new ImportError('mailbox_candidate_unavailable');
   const candidate = observations[0]?.amazonOrderCandidate;
   if (!candidate || candidate.kind !== 'amazon_order_confirmation_candidate' || candidate.state !== 'owner_review_required' ||
-      !['1.1.0', '1.2.0', '1.2.1', '1.2.2'].includes(candidate.adapterVersion) || !['unverified', 'unknown'].includes(candidate.sourceTrust) ||
+      !['1.1.0', '1.2.0', '1.2.1', '1.2.2', '1.2.3'].includes(candidate.adapterVersion) || !['unverified', 'unknown'].includes(candidate.sourceTrust) ||
       candidate.coverageStatus !== 'unknown') throw new ImportError('mailbox_candidate_unsupported');
 
   const sourceHash = contentSha256.toLowerCase();

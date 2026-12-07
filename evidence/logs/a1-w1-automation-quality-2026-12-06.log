@@ -1,0 +1,28 @@
+Family OS A1/W1 targeted automation quality verification
+Runtime: Node.js 26.13.0
+Scope: isolated candidate only; synthetic inputs; production checkout and live household data untouched
+
+node --experimental-strip-types --test
+PASS: 504 tests, 0 failures, 0 skipped
+
+node tools/run-e2e.mjs tests/e2e/wallet-card-catalog.spec.ts --project=chromium-desktop --project=webkit-desktop --project=chromium-mobile --project=webkit-mobile
+PASS: 16/16 catalog and card-discovery browser scenarios across Chromium/WebKit desktop/mobile
+
+TypeScript no-emit check
+PASS
+
+Next.js optimized production build
+PASS
+
+python3 tools/check_bundle.py
+PASS: 638 preserved wallet IDs, 971 total requirements, and 45 screen contracts
+
+python3 tools/generate-release-scope.py --check
+PASS: R1=794, R2=142, R3=35 mappings preserved; deferred work not qualified
+
+git diff --check
+PASS
+
+Card matching self-test: evidence/implementation/w1-card-discovery/catalog-match-self-test-2026-12-06.json
+Amazon date challenge: evidence/implementation/amazon-automation-measurement/date-challenge-results-2026-12-06.json
+Limits: synthetic tests do not establish issuer/mailbox coverage, household accuracy, live automation, or owner time saved.

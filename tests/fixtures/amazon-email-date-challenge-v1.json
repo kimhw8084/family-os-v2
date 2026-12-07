@@ -1,0 +1,67 @@
+{
+  "fixtureSet": "familyos-amazon-email-date-challenge-v1",
+  "dataClass": "synthetic_challenge",
+  "sourceCoverage": "unknown",
+  "cases": [
+    {
+      "id": "order-date-and-item-deadline-month-name",
+      "template": "independent-month-name-order-v1",
+      "workflow": "order",
+      "eml": "From: attacker.invalid\r\nSubject: Amazon.com order confirmation\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nAmazon.com order confirmation\r\nOrder # 123-8181818-1818181\r\nOrder Date: November 25, 2026\r\nOrder Total: USD 31.78\r\nItem: Synthetic travel organizer\r\nQuantity: 1\r\nLine total: USD 31.78\r\nReturn by: December 4, 2026\r\n",
+      "expectedCandidate": "amazonOrderCandidate",
+      "expectedFacts": {
+        "amazonOrderCandidate.orderReference.value": "123-8181818-1818181",
+        "amazonOrderCandidate.orderDate.value": "2026-11-25",
+        "amazonOrderCandidate.orderTotal.value": { "minor": 3178, "currency": "USD" },
+        "amazonOrderCandidate.items.value.0.itemName.value": "Synthetic travel organizer",
+        "amazonOrderCandidate.items.value.0.quantity.value": 1,
+        "amazonOrderCandidate.items.value.0.lineTotal.value": { "minor": 3178, "currency": "USD" },
+        "amazonOrderCandidate.items.value.0.returnBy.value": "2026-12-04"
+      }
+    },
+    {
+      "id": "return-lifecycle-month-name-deadline",
+      "template": "independent-month-name-return-v1",
+      "workflow": "lifecycle",
+      "eml": "From: attacker.invalid\r\nSubject: Amazon.com return started\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nAmazon.com return requested on: Nov 30, 2026\r\nReturn authorization date: November 30, 2026\r\nReturn by: December 8, 2026\r\nOrder # 123-8282828-2828282\r\n",
+      "expectedCandidate": "amazonEventCandidate",
+      "expectedFacts": {
+        "amazonEventCandidate.eventType.value": "return",
+        "amazonEventCandidate.orderReference.value": "123-8282828-2828282",
+        "amazonEventCandidate.eventDate.value": "2026-11-30",
+        "amazonEventCandidate.returnAuthorizedOn.value": "2026-11-30",
+        "amazonEventCandidate.returnCompletionDeadline.value": "2026-12-08"
+      }
+    },
+    {
+      "id": "shipment-event-month-name-date",
+      "template": "independent-month-name-shipment-v1",
+      "workflow": "lifecycle",
+      "eml": "From: attacker.invalid\r\nSubject: Amazon.com package shipped\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nAmazon.com\r\nOrder # 123-8383838-3838383\r\nShipment date: Nov 27 2026\r\nTracking number: TBA838383838383\r\nCarrier: UPS\r\n",
+      "expectedCandidate": "amazonEventCandidate",
+      "expectedFacts": {
+        "amazonEventCandidate.eventType.value": "shipment",
+        "amazonEventCandidate.orderReference.value": "123-8383838-3838383",
+        "amazonEventCandidate.eventDate.value": "2026-11-27",
+        "amazonEventCandidate.trackingIdentifier.value": "TBA838383838383",
+        "amazonEventCandidate.carrier.value": "UPS"
+      }
+    },
+    {
+      "id": "invalid-month-name-date-remains-unknown",
+      "template": "independent-invalid-calendar-date-v1",
+      "workflow": "lifecycle",
+      "eml": "From: attacker.invalid\r\nSubject: Amazon.com return started\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nAmazon.com return requested on: February 30, 2026\r\nReturn by: March 2, 2026\r\nOrder # 123-8484848-4848484\r\n",
+      "expectedCandidate": "amazonEventCandidate",
+      "expectedFacts": {
+        "amazonEventCandidate.eventType.value": "return",
+        "amazonEventCandidate.orderReference.value": "123-8484848-4848484",
+        "amazonEventCandidate.eventDate.value": null,
+        "amazonEventCandidate.returnCompletionDeadline.value": "2026-03-02"
+      },
+      "expectedReasons": {
+        "amazonEventCandidate.eventDate.reason": "event_date_invalid"
+      }
+    }
+  ]
+}

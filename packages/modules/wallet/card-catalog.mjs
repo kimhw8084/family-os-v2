@@ -177,16 +177,20 @@ export function matchCardCatalogAccountName(accountName, { limit = 5 } = {}) {
   if (!Number.isInteger(limit) || limit < 1 || limit > 10) throw new RangeError('Card discovery limit must be between 1 and 10');
   const raw = plainText(accountName, 160);
   if (!raw) return Object.freeze({ status: 'unknown', products: Object.freeze([]), reason: 'Account name is unavailable' });
-  const withoutMask = raw.replace(/(?:ending\s+in|ends?\s+in|ending|\*{2,}|•{2,}|x{2,})\s*\d{0,4}$/i, '').replace(/\b\d{4}\b/g, ' ');
-  const accountCore = stripIssuer(withoutMask, ALL_ISSUER_NAMES);
+  const withoutMask = raw.replace(/(?:ending\s+in|ends?\s+in|ending|\*{2,}|•{2,}|x{2,})\s*\d{0,4}$/i, '')
+    .replace(/\b\d{4}\s*$/, ' ');
+  const normalizedInput = normalizeWords(withoutMask);
   const exact = PRODUCTS.filter((product) => {
+    const productIssuers = issuerNames(product);
+    const accountCore = stripIssuer(withoutMask, productIssuers);
     const core = productCore(product);
-    return accountCore === core;
+    const issuerPresent = productIssuers.some((name) => ` ${normalizedInput} `.includes(` ${name} `));
+    const exactProductLabel = normalizedInput === normalizeWords(product.name);
+    return accountCore === core && (accountCore.length >= 5 || issuerPresent || exactProductLabel);
   });
-  if (exact.length === 1 && accountCore.length >= 5) return Object.freeze({ status: 'candidate', match: 'normalized_product_name', product: safeProduct(exact[0]), products: Object.freeze([]) });
+  if (exact.length === 1) return Object.freeze({ status: 'candidate', match: 'normalized_product_name', product: safeProduct(exact[0]), products: Object.freeze([]) });
   if (exact.length > 1) return Object.freeze({ status: 'ambiguous', match: null, product: null, products: Object.freeze(exact.slice(0, limit).map(safeProduct)), reason: 'More than one catalog product shares this account name' });
 
-  const normalizedInput = normalizeWords(withoutMask);
   const issuerMatches = PRODUCTS.filter((product) => issuerNames(product).some((name) => normalizedInput === name || normalizedInput === `${name} credit`));
   const uniqueIssuers = [...new Map(issuerMatches.map((product) => [product.issuerId, product])).values()];
   if (uniqueIssuers.length === 1) return Object.freeze({ status: 'issuer_only', match: null, product: null, issuer: safeProduct(uniqueIssuers[0]), products: Object.freeze([]), reason: 'Issuer is identifiable, but the product variant is not' });

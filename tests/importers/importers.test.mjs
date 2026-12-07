@@ -369,7 +369,7 @@ test("T-PL-AMZ-ITEMS-01 / T-PR011-ITEM-DETAILS-01 PR011, PR002, PR022, PR028: au
   assert.equal(first.observations[0].classification.value, "order", "item-level delivered dates do not relabel an order confirmation as a shipping notice");
   assert.deepEqual(candidate, second.observations[0].amazonOrderCandidate, "same evidence is processed deterministically");
   assert.equal(candidate.kind, "amazon_order_confirmation_candidate");
-  assert.equal(candidate.adapterVersion, "1.2.2");
+  assert.equal(candidate.adapterVersion, "1.2.3");
   assert.equal(candidate.state, "owner_review_required");
   assert.equal(candidate.sourceTrust, "unverified", "From is not trusted, even when it ends in amazon.com");
   assert.equal(candidate.coverageStatus, "unknown");
@@ -610,7 +610,7 @@ test("T-PR027 / T-PR004-AMAZON-EVENTS-01: authorized order, shipment, exception,
     ].join("\r\n")), source }, { authorizedSource: "owner-authorized-gmail-readonly" });
     const event = preview.observations[0].amazonEventCandidate;
     assert.equal(event.kind, "amazon_message_event_candidate", expectedType);
-    assert.equal(event.adapterVersion, "1.0.2", expectedType);
+    assert.equal(event.adapterVersion, "1.0.3", expectedType);
     assert.equal(event.state, "owner_review_required", expectedType);
     assert.equal(event.sourceTrust, "unverified", "sender header never authenticates the message");
     assert.equal(event.coverageStatus, "unknown");

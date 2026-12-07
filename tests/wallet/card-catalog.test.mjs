@@ -64,8 +64,8 @@ test("W1-CATALOG-04: ambiguous, issuer-only, and unsupported source names stay u
   assert.ok(businessPlatinum.products.length > 1);
 
   const gold = matchCardCatalogAccountName("American Express Gold Card");
-  assert.equal(gold.status, "unknown");
-  assert.equal(gold.product, null);
+  assert.equal(gold.status, "candidate");
+  assert.equal(gold.product.id, "us-amex-gold");
 
   const chase = matchCardCatalogAccountName("Chase Credit Card");
   assert.equal(chase.status, "issuer_only");

@@ -6,7 +6,7 @@ import { normalizeAmazonGmailCandidate, parseEml } from '../packages/platform/im
 import { qualifiesForAutomaticAmazonOrderObservation } from '../packages/modules/purchases/repository.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const fixturePath = resolve(root, 'tests/fixtures/amazon-automation-evaluation.json');
+const fixturePath = resolve(root, process.argv[2] ?? 'tests/fixtures/amazon-automation-evaluation.json');
 const fixtureSet = JSON.parse(await readFile(fixturePath, 'utf8'));
 
 function valueAt(value, path) {

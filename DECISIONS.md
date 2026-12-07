@@ -1046,3 +1046,18 @@
 ## 2026-12-06 — Prefill exact refund matches, preserve owner confirmation
 
 Only a unique exact transaction reference plus exact integer-cent expected-net amount and currency can populate the refund allocation draft. This removes repeat entry without claiming that a source match proves the actual refund belongs to the merchant return. Clean private evidence and the unchecked owner-confirmation box remain required before persistence; ambiguous or mismatched cases get no action affordance. No merchant or issuer action can be submitted from this workflow. The exact rationale, owner action count, cross-browser result and screenshots are in `evidence/implementation/a1-refund-exact-reference-prefill-2026-12-06/README.md`.
+
+## ADR-122: Preserve issuer identity in exact card discovery
+
+- Status: accepted for the isolated A1/W1 candidate; not deployed.
+- Decision: normalize each observed account name against each catalog product using only that product issuer's aliases. Remove plain four-digit masking only when terminal; keep embedded product digits. A short product core is eligible only when the full normalized product label is exact, or the issuer is explicit. Retain ambiguity when multiple exact product cores remain.
+- Reason: removing every issuer alias from every account name caused a demonstrated Macy’s American Express to Macy’s generic-card false match and dropped the exact Shop Your Way 5321 label. A full 428-product catalog self-test now has zero wrong matches and keeps unresolved identities explicit.
+- Boundary: pinned-catalog self-tests and synthetic account names do not establish any issuer's actual account-label coverage or held-card inventory. Exact candidates still require owner review and evidence.
+- Evidence: `packages/modules/wallet/card-catalog.mjs`, `tests/wallet/issuer-card-discovery.test.mjs`, and `evidence/implementation/w1-card-discovery/catalog-match-self-test-2026-12-06.json`.
+
+## ADR-123: Parse explicit English month-name dates in authorized-mail observations
+
+- Status: accepted for the isolated A1/W1 candidate; not deployed.
+- Decision: accept exact English month-name dates only behind existing explicit date labels for order, shipment, item delivery/deadline, and return lifecycle facts. Continue strict Gregorian validation and keep facts unverified with original message provenance.
+- Boundary: invalid dates and conflicting labels remain unknown/exceptions. The parser does not calculate a return window, eligibility, delivery date, or drop-off method from an order date.
+- Evidence: parser adapter versions 1.2.3/1.0.3, `tests/platform/amazon-email-date-challenge.test.mjs`, and `evidence/implementation/amazon-automation-measurement/date-challenge-results-2026-12-06.json`.
