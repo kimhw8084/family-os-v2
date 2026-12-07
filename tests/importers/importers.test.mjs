@@ -19,6 +19,7 @@ import {
   inspectReturnLabelPngContent,
   previewImport,
 } from "../../packages/platform/importers/index.mjs";
+import { qualifiesForAutomaticAmazonOrderObservation } from "../../packages/modules/purchases/repository.mjs";
 
 const source = {
   sourceId: "owner-1:synthetic-mailbox",
@@ -370,7 +371,7 @@ test("T-PL-AMZ-ITEMS-01 / T-PR011-ITEM-DETAILS-01 PR011, PR002, PR022, PR028: au
   assert.equal(first.observations[0].classification.value, "order", "item-level delivered dates do not relabel an order confirmation as a shipping notice");
   assert.deepEqual(candidate, second.observations[0].amazonOrderCandidate, "same evidence is processed deterministically");
   assert.equal(candidate.kind, "amazon_order_confirmation_candidate");
-  assert.equal(candidate.adapterVersion, "1.2.4");
+  assert.equal(candidate.adapterVersion, "1.2.5");
   assert.equal(candidate.state, "owner_review_required");
   assert.equal(candidate.sourceTrust, "unverified", "From is not trusted, even when it ends in amazon.com");
   assert.equal(candidate.coverageStatus, "unknown");
@@ -502,6 +503,61 @@ test("T-PL-AMZ-HTML-01: HTML block whitespace preserves labeled Amazon order ite
   assert.equal(normalized.orders[0].items[0].payload.itemName.value, "Synthetic HTML cable");
   assert.equal(normalized.orders[0].items[0].payload.itemName.status, "unverified");
   assert.equal(candidate.coverageStatus, "unknown");
+});
+
+test("A1-AMAZON-TEMPLATE-EXPANSION-01: explicit product-label variants persist while conflicts and estimates stay unresolved", async (t) => {
+  const fixtures = JSON.parse(await readFile(new URL("../fixtures/amazon-email-template-expansion-v1.json", import.meta.url), "utf8"));
+  assert.equal(fixtures.dataClass, "synthetic");
+  assert.equal(fixtures.sourceCoverage, "unknown");
+  assert.equal(fixtures.cases.length, 4);
+  const readPath = (value, path) => path.split(".").reduce((current, key) => current?.[key], value);
+  let automaticCount = 0;
+  let expectedAutomaticCount = 0;
+  let safeConflictRejections = 0;
+  let checkedFacts = 0;
+
+  for (const fixtureCase of fixtures.cases) {
+    const preview = await parseEml({ bytes: bytes(fixtureCase.eml), source }, {
+      authorizedSource: "owner-authorized-gmail-readonly",
+    });
+    assert.equal(fixtureCase.expectedCandidate, "amazonOrderCandidate");
+    const candidate = preview.observations[0]?.amazonOrderCandidate;
+    assert.ok(candidate, `${fixtureCase.id} remains visible as an order candidate`);
+    for (const [path, expected] of Object.entries(fixtureCase.expectedFacts)) {
+      assert.deepEqual(readPath(candidate, path), expected, `${fixtureCase.id}: ${path}`);
+      checkedFacts += 1;
+    }
+
+    const evidenceId = `artifact-a1-${fixtureCase.id}`;
+    const normalized = normalizeAmazonGmailCandidate(preview, {
+      sourceId: source.sourceId,
+      evidenceId,
+      contentSha256: preview.source.contentSha256,
+      capturedAt: source.capturedAt,
+    });
+    const eligible = qualifiesForAutomaticAmazonOrderObservation({
+      automaticSourceKind: "gmail_amazon_order_confirmation_v1",
+      normalizedObservations: normalized.normalizedObservations,
+      orders: normalized.orders,
+      sourceArtifactId: evidenceId,
+      sourceSha256: preview.source.contentSha256,
+    });
+    assert.equal(eligible, fixtureCase.automaticOrderPersistence, `${fixtureCase.id}: automatic review eligibility`);
+    if (eligible) automaticCount += 1;
+    if (fixtureCase.automaticOrderPersistence) expectedAutomaticCount += 1;
+    if (fixtureCase.id === "conflicting-alias-quantity-and-subtotal") assert.equal(eligible, false);
+    if (fixtureCase.id === "estimated-arrival-is-not-item-delivery-or-return-deadline") {
+      assert.equal(candidate.items.value[0].deliveredOn.value, null);
+      assert.equal(candidate.items.value[0].returnBy.value, null);
+    }
+  }
+
+  safeConflictRejections = fixtures.cases.filter((item) => !item.automaticOrderPersistence).length;
+  assert.equal(automaticCount, expectedAutomaticCount);
+  assert.equal(automaticCount, 3);
+  assert.equal(safeConflictRejections, 1);
+  assert.equal(checkedFacts, 32);
+  t.diagnostic(`synthetic alias fixtures: ${automaticCount}/${expectedAutomaticCount} eligible order reviews; ${safeConflictRejections}/1 ambiguous case withheld; ${checkedFacts} source fields/reasons exact; source coverage unknown`);
 });
 
 test("T-PL-AMZ-ITEMS-02 PR002, PR028: spoofed sender, template drift, malformed rows and arrival estimates stay unknown", async () => {

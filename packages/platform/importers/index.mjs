@@ -687,7 +687,7 @@ function extractEmailFacts(context, subject, body) {
   return { orderIdFact, orderDateFact, totalFact };
 }
 
-const AMAZON_ORDER_ADAPTER_VERSION = "1.2.4";
+const AMAZON_ORDER_ADAPTER_VERSION = "1.2.5";
 const MAX_EMAIL_IDENTIFIER_FIELD_CHARACTERS = 65_536;
 
 function uniqueMatch(text, pattern) {
@@ -863,10 +863,10 @@ function emailMessageIdentity(context, message, bodyLines) {
 }
 
 function parseAmazonItemRows(context, lines) {
-  const startPattern = /^item(?:\s+name)?\s*[:：]\s*(.*)$/i;
+  const startPattern = /^(?:item(?:\s+(?:name|title))?|product(?:\s+(?:name|title))?)\s*[:：]\s*(.*)$/i;
   const fieldPatterns = {
-    quantity: /^quantity\s*[:：]\s*(.*)$/i,
-    lineTotal: /^(?:line\s+total|item\s+total)\s*[:：]\s*([A-Z]{3})\s+(.+)$/i,
+    quantity: /^(?:quantity|qty)\s*[:：]\s*(.*)$/i,
+    lineTotal: /^(?:line\s+total|item\s+total|item\s+subtotal)\s*[:：]\s*([A-Z]{3})\s+(.+)$/i,
     asin: /^asin\s*[:：]\s*(.*)$/i,
     deliveredOn: /^(?:delivered\s+on|delivery\s+date)\s*[:：]\s*(.*)$/i,
     returnBy: /^(?:return\s+by|return\s+deadline)\s*[:：]\s*(.*)$/i,
@@ -973,7 +973,7 @@ function amazonOrderCandidate(context, subject, body, bodyLines) {
   if (!hasAmazonMarker || !hasOrderConfirmation) return null;
 
   const reference = uniqueMatch(body, /\border\s*(?:number|no\.?|id|#)\s*[:#]?\s*(\d{3}-\d{7}-\d{7})\b/gi);
-  const date = uniqueMatch(body, new RegExp(String.raw`\b(?:order\s+date|ordered\s+on)\s*[:：]?\s*(${EMAIL_DATE_SOURCE})\b`, "gi"));
+  const date = uniqueMatch(body, new RegExp(String.raw`\b(?:order\s+date|ordered\s+on|order\s+placed\s+on)\s*[:：]?\s*(${EMAIL_DATE_SOURCE})\b`, "gi"));
   const total = uniqueMatch(body, /\border\s+total\s*[:：]?\s*([A-Z]{3})\s+(-?(?:0|[1-9]\d*|[1-9]\d{0,2}(?:,\d{3})+)(?:\.\d+)?)/gi);
   const itemRows = parseAmazonItemRows(context, bodyLines);
   // Explicit negative purchase language distinguishes a quoted support
@@ -1359,7 +1359,7 @@ export function normalizeAmazonMailboxCandidate(preview, { sourceId, evidenceId,
   if (!Array.isArray(observations) || observations.length !== 1) throw new ImportError('mailbox_candidate_unavailable');
   const candidate = observations[0]?.amazonOrderCandidate;
   if (!candidate || candidate.kind !== 'amazon_order_confirmation_candidate' || candidate.state !== 'owner_review_required' ||
-      !['1.1.0', '1.2.0', '1.2.1', '1.2.2', '1.2.3', '1.2.4'].includes(candidate.adapterVersion) || !['unverified', 'unknown'].includes(candidate.sourceTrust) ||
+      !['1.1.0', '1.2.0', '1.2.1', '1.2.2', '1.2.3', '1.2.4', '1.2.5'].includes(candidate.adapterVersion) || !['unverified', 'unknown'].includes(candidate.sourceTrust) ||
       candidate.coverageStatus !== 'unknown') throw new ImportError('mailbox_candidate_unsupported');
 
   const sourceHash = contentSha256.toLowerCase();
