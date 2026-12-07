@@ -116,6 +116,34 @@ test("W-T-R071/R075: refunds require negative values and fees cannot turn unknow
   assert.equal(bonusProgress(contract, [purchase, fee]).confirmedSpend.minor, 60_000);
 });
 
+test("a linked return after the offer window stays unresolved until both purchase and refund terms are owner-confirmed", () => {
+  const contract = validateBonusContractData(CONTRACT_REF, contractInput(), NOW);
+  const purchase = validateBonusActivityData(PURCHASE_REF, activityInput());
+  const lateRefund = validateBonusActivityData(REFUND_REF, activityInput({
+    kind: "refund", amount: "-25.00", date: "2027-01-05", originalActivityRef: PURCHASE_REF,
+    eligibility: "unknown", ownerConfirmedEligibility: false,
+  }));
+  const unresolved = bonusProgress(contract, [purchase, lateRefund]);
+  assert.equal(unresolved.confirmedSpend.minor, 60_000);
+  assert.equal(unresolved.unresolvedActivityMinor, 2_500,
+    "a refund after the spend deadline remains visible when it links to an in-window purchase");
+
+  const confirmedPurchase = validateBonusActivityData(PURCHASE_REF, activityInput());
+  const confirmedRefund = validateBonusActivityData(REFUND_REF, activityInput({
+    kind: "refund", amount: "-25.00", date: "2027-01-05", originalActivityRef: PURCHASE_REF,
+    eligibility: "confirmed_eligible", ownerConfirmedEligibility: true,
+  }));
+  const net = bonusProgress(contract, [confirmedPurchase, confirmedRefund]);
+  assert.equal(net.confirmedSpend.minor, 57_500,
+    "owner-confirmed post-window returns reduce spend against the linked in-window purchase");
+
+  const unknownPurchase = validateBonusActivityData(PURCHASE_REF, activityInput({
+    eligibility: "unknown", ownerConfirmedEligibility: false,
+  }));
+  assert.equal(bonusProgress(contract, [unknownPurchase, confirmedRefund]).confirmedSpend.minor, 0,
+    "a confirmed refund cannot subtract from unrelated spend while the linked purchase remains unresolved");
+});
+
 test("W-T-R070: same internal source identity is idempotent and conflicting records fail closed", () => {
   const contract = validateBonusContractData(CONTRACT_REF, contractInput(), NOW);
   const purchase = validateBonusActivityData(PURCHASE_REF, activityInput());

@@ -19,7 +19,7 @@ type CatalogBenefitHint = {
     state: "source_candidates_unconfirmed" | "no_source_match";
     capturedAt: string;
     lastCheckedAt?: string | null;
-    sources: Array<{ url: string; snapshotRef: string; capturedAt: string; sourceAsOf: string | null }>;
+    sources: Array<{ url: string; snapshotRef: string; capturedAt: string; sourceAsOf: string | null; matchedBenefit?: boolean; freshness?: "fresh" | "stale" }>;
     terms: Record<string, { state: "observed_unconfirmed" | "disputed" | "unknown" | "stale"; value: unknown; candidates: unknown[]; evidence: Array<{ sourceUrl: string; capturedAt: string; quote: string | null; quoteOmitted?: string | null; snapshotRef?: string | null }>; reason: string }>;
     coverage: { status: "partial"; matchedSourceCount: number; checkedSourceCount: number; totalKnownBenefitSources: number; note: string };
   } | null;
@@ -622,13 +622,23 @@ export function WalletBenefits() {
     setBenefitName(hint.title);
     const scheduleField = hint.issuerTerms?.terms.amountSchedule;
     const lastCheckedAt = hint.issuerTerms?.lastCheckedAt ?? hint.issuerTerms?.capturedAt ?? null;
-    const sourceFresh = Boolean(lastCheckedAt && Number.isFinite(Date.parse(lastCheckedAt)) && Date.now() - Date.parse(lastCheckedAt) <= 45 * 86_400_000);
+    const freshnessKnown = hint.issuerTerms?.sources.some((source) => source.freshness === "fresh" || source.freshness === "stale") ?? false;
+    const sourceFresh = freshnessKnown
+      ? hint.issuerTerms?.sources.some((source) => source.matchedBenefit !== false && source.freshness === "fresh") ?? false
+      : Boolean(lastCheckedAt && Number.isFinite(Date.parse(lastCheckedAt)) && Date.now() - Date.parse(lastCheckedAt) <= 45 * 86_400_000);
     const today = new Date().toISOString().slice(0, 10);
     const effectiveFrom = hint.issuerTerms?.terms.effectiveFrom;
     const effectiveTo = hint.issuerTerms?.terms.effectiveTo;
-    const explicitlyEffectiveNow = effectiveFrom?.state === "observed_unconfirmed" && typeof effectiveFrom.value === "string" &&
-      /^\d{4}-\d{2}-\d{2}$/.test(effectiveFrom.value) && effectiveFrom.value <= today &&
-      !(effectiveTo?.state === "observed_unconfirmed" && typeof effectiveTo.value === "string" && effectiveTo.value < today);
+    const isDateOnly = (value: unknown): value is string => {
+      if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+      const timestamp = Date.parse(value + "T00:00:00.000Z");
+      return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === value;
+    };
+    const effectiveDatesUncertain = [effectiveFrom, effectiveTo].some((field) => field?.state === "disputed" || field?.state === "stale");
+    const effectiveToIsCurrent = effectiveTo?.state === "unknown" || effectiveTo?.state === undefined ||
+      (effectiveTo.state === "observed_unconfirmed" && isDateOnly(effectiveTo.value) && effectiveTo.value >= today);
+    const explicitlyEffectiveNow = !effectiveDatesUncertain && effectiveFrom?.state === "observed_unconfirmed" &&
+      isDateOnly(effectiveFrom.value) && effectiveFrom.value <= today && effectiveToIsCurrent;
     const schedules = sourceFresh && scheduleField?.state === "observed_unconfirmed" && Array.isArray(scheduleField.value)
       ? scheduleField.value.filter((item): item is { amountMinor: string; cadence?: string | null; kind?: string; alternative?: boolean } => Boolean(item && typeof item === "object" && typeof (item as { amountMinor?: unknown }).amountMinor === "string" && /^\d{1,12}$/.test((item as { amountMinor: string }).amountMinor)))
       : [];
@@ -694,7 +704,7 @@ export function WalletBenefits() {
           <strong>{catalogReview.title}</strong>
           <details className="wallet-catalog-original-description"><summary>Original public description</summary><p>{catalogReview.description}</p></details>
           {catalogTermSuggestion && <div className="wallet-catalog-term-suggestion">
-            <span>Prefilled from public snapshot · {usd(catalogTermSuggestion.capMinor)} {catalogTermSuggestion.cadence.replaceAll("_", " ")}</span>
+            <span>{editingCatalogDraft ? "Public hint" : "Prefilled from public snapshot"} · {usd(catalogTermSuggestion.capMinor)} {catalogTermSuggestion.cadence.replaceAll("_", " ")}</span>
             <span>Check exact issuer terms before saving. This public hint does not confirm your card’s benefit or eligibility.</span>
           </div>}
           {(catalogReview.officialUrlWithheld || catalogReview.sourceOmissionCount > 0) && <span>{catalogReview.officialUrlWithheld && "Official product URL withheld by the financial-identifier filter. "}{catalogReview.sourceOmissionCount > 0 && `${catalogReview.sourceOmissionCount}/${catalogReview.sourceCount} citations withheld; source coverage partial.`}</span>}
@@ -703,7 +713,7 @@ export function WalletBenefits() {
         </div>}
         <label>Benefit name<input ref={benefitNameInput} name="label" value={benefitName} onChange={(event) => setBenefitName(event.target.value)} maxLength={120} autoComplete="off" required /></label>
         <label>Card account<select name="accountRef" required value={selectedBenefitAccountRef} onChange={(event) => setSelectedBenefitAccountRef(event.target.value)}><option value="" disabled>Select a private card</option>{cards.map((card) => <option key={card.recordRef} value={card.recordRef}>{accountLabel(card)}</option>)}</select></label>
-        <label>Exact allowance in USD (optional)<input name="cap" inputMode="decimal" placeholder="100.00" autoComplete="off" value={benefitCap} onChange={(event) => setBenefitCap(event.target.value)} /></label>
+        <label>Exact allowance in USD (optional)<input name="cap" inputMode="decimal" placeholder="Exact issuer amount" autoComplete="off" value={benefitCap} onChange={(event) => setBenefitCap(event.target.value)} /></label>
         <label>Reset cadence<select name="cadence" value={benefitCadence} onChange={(event) => setBenefitCadence(event.target.value)}><option value="">Unknown</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="semiannual">Semiannual</option><option value="calendar_annual">Calendar annual</option><option value="anniversary">Account anniversary</option></select></label>
         <label>Issuer or account timezone<input name="timezone" placeholder="America/Chicago" autoComplete="off" defaultValue={editingCatalogDraft?.rule.timezone ?? ""} /></label>
         <label>Anniversary anchor (optional)<input name="anniversaryAnchor" type="date" defaultValue={editingCatalogDraft?.rule.anniversaryAnchor ?? ""} /></label>
@@ -774,6 +784,12 @@ export function WalletBenefits() {
             {rule.catalogHint.issuerTerms.state === "source_candidates_unconfirmed"
               ? <>{(() => {
                 const terms = rule.catalogHint!.issuerTerms!.terms;
+                const sources = rule.catalogHint!.issuerTerms!.sources;
+                const staleSourceCount = sources.filter((source) => source.freshness === "stale").length;
+                const freshnessSummary = sources.length === 0 ? "Source freshness unknown."
+                  : staleSourceCount === sources.length ? "All source evidence is stale."
+                    : staleSourceCount > 0 ? `${staleSourceCount} source${staleSourceCount === 1 ? "" : "s"} stale; remaining evidence checked within 45 days.`
+                      : "Source evidence checked within 45 days.";
                 const schedule = terms.amountSchedule;
                 const schedules = schedule?.state === "observed_unconfirmed" && Array.isArray(schedule.value)
                   ? schedule.value.filter((item): item is { amountMinor: string; kind: string; cadence?: string | null; alternative?: boolean } => Boolean(item && typeof item === "object" && typeof (item as { amountMinor?: unknown }).amountMinor === "string" && typeof (item as { kind?: unknown }).kind === "string"))
@@ -783,19 +799,23 @@ export function WalletBenefits() {
                   ? terms.coverageLimits.value.filter((item): item is { amountMinor: string; scope: string } => Boolean(item && typeof item === "object" && typeof (item as { amountMinor?: unknown }).amountMinor === "string" && typeof (item as { scope?: unknown }).scope === "string"))
                   : [];
                 const amountKind = terms.amountKind?.state === "observed_unconfirmed" ? String(terms.amountKind.value).replaceAll("_", " ") : null;
+                const effectiveDate = (field: typeof terms.effectiveFrom) => field?.state === "observed_unconfirmed" && typeof field.value === "string"
+                  ? field.value : field?.state === "disputed" ? "disputed" : field?.state === "stale" ? "stale" : "unknown";
                 return <>
-                <strong>Official text candidates · {rule.catalogHint!.issuerTerms!.coverage.matchedSourceCount} matching source{rule.catalogHint!.issuerTerms!.coverage.matchedSourceCount === 1 ? "" : "s"}</strong>
-                <span>{(() => { const checked = rule.catalogHint!.issuerTerms!.lastCheckedAt ?? rule.catalogHint!.issuerTerms!.capturedAt; return Number.isFinite(Date.parse(checked)) && Date.now() - Date.parse(checked) > 45 * 86_400_000 ? "Snapshot stale · " : "Checked " })()}{(rule.catalogHint.issuerTerms.lastCheckedAt ?? rule.catalogHint.issuerTerms.capturedAt).slice(0, 10)}. Effective date {rule.catalogHint.issuerTerms.terms.effectiveFrom?.state === "observed_unconfirmed" && typeof rule.catalogHint.issuerTerms.terms.effectiveFrom.value === "string" ? rule.catalogHint.issuerTerms.terms.effectiveFrom.value : rule.catalogHint.issuerTerms.terms.effectiveFrom?.state === "disputed" ? "disputed" : "unknown"}; account applicability remains unknown.</span>
+                <strong>Official text candidates · {rule.catalogHint!.issuerTerms!.coverage.matchedSourceCount} captured source{rule.catalogHint!.issuerTerms!.coverage.matchedSourceCount === 1 ? "" : "s"}</strong>
+                <span>{freshnessSummary} Effective dates: from {effectiveDate(terms.effectiveFrom)} · through {effectiveDate(terms.effectiveTo)}. Account applicability remains unknown.</span>
                 <p>{schedules.length ? (schedules.length > 1 && schedules.every((item) => item.alternative) ? "Source-stated alternatives: " : "Source-stated amount schedule: ") + scheduleText + ". "
                   : amountKind === "estimated value" ? "An estimated public value appears in the source; it is not treated as a credit cap. "
                     : amountKind === "insurance limit" ? coverageLimits.length
                       ? "Insurance limits: " + coverageLimits.map((item) => `${usd(Number(item.amountMinor))} ${item.scope}`).join("; ") + ". "
                       : "Insurance coverage limits are kept separate from recurring credit amounts. "
-                      : schedule?.state === "disputed" ? "Source-stated amount schedules conflict. " : "Exact monetary amount schedule unknown. "}
+                      : schedule?.state === "stale" ? "Amount schedule evidence stale; historical candidates are not shown as current. "
+                        : schedule?.state === "disputed" ? "Source-stated amount schedules conflict. " : "Exact monetary amount schedule unknown. "}
                   {schedules.length === 1 && schedules[0].cadence ? "Cadence: " + schedules[0].cadence.replaceAll("_", " ") + ". "
-                    : schedule?.state === "stale" ? "Amount schedule stale. "
+                    : schedule?.state === "stale" ? ""
                       : terms.cadence?.state === "observed_unconfirmed" ? "Cadence candidate: " + String(terms.cadence.value).replaceAll("_", " ") + ". "
-                      : terms.cadence?.state === "disputed" ? "Cadence passages conflict. " : "Cadence unknown. "}
+                        : terms.cadence?.state === "stale" ? "Cadence evidence stale. "
+                          : terms.cadence?.state === "disputed" ? "Cadence passages conflict. " : "Cadence unknown. "}
                   {terms.enrollmentRequirement?.state === "observed_unconfirmed"
                     ? "Enrollment candidate: " + String(terms.enrollmentRequirement.value).replaceAll("_", " ") + "."
                     : terms.enrollmentRequirement?.state === "disputed" ? "Enrollment passages conflict."
@@ -804,7 +824,7 @@ export function WalletBenefits() {
                 <details><summary>Source evidence · {rule.catalogHint.issuerTerms.sources.length} captured page{rule.catalogHint.issuerTerms.sources.length === 1 ? "" : "s"}</summary>
                   {rule.catalogHint.issuerTerms.sources.map((source) => {
                     const href = safeProductUrl(source.url);
-                    return <p key={source.snapshotRef}>{href ? <a href={href} target="_blank" rel="noopener noreferrer">{new URL(href).hostname}</a> : "Issuer source"} · {source.capturedAt.slice(0, 10)} · issue date {source.sourceAsOf ?? "not stated in source metadata"}</p>;
+                    return <p key={source.snapshotRef}>{href ? <a href={href} target="_blank" rel="noopener noreferrer">{new URL(href).hostname}</a> : "Issuer source"} · {source.capturedAt.slice(0, 10)} · {source.freshness === "stale" ? "stale" : source.freshness === "fresh" ? "within freshness window" : "freshness unknown"} · issue date {source.sourceAsOf ?? "not stated in source metadata"}</p>;
                   })}
                   {Object.entries(rule.catalogHint.issuerTerms.terms).flatMap(([field, term]) => term.evidence
                     .filter((item) => item.quote || item.quoteOmitted)

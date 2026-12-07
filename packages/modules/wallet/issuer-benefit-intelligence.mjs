@@ -232,6 +232,12 @@ function explicitDate(value) {
   return null;
 }
 
+function isDateOnly(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const timestamp = Date.parse(value + "T00:00:00.000Z");
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === value;
+}
+
 function amountCandidates(block, inheritedKind = "unknown") {
   const classified = amountKind(block);
   const kind = inheritedKind === "insurance_limit" ? inheritedKind : classified === "unknown" ? inheritedKind : classified;
@@ -344,6 +350,14 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
   const amount = valueField(amountCandidateValues, amountCandidateEvidence);
   const amountScheduleValues = [];
   const amountScheduleEvidence = [];
+  const scheduleParts = amountParts.filter((part) => new Set(["statement_credit", "fee_reimbursement", "closed_loop_cash"]).has(part.inheritedKind) &&
+    /\$\s*\d/.test(part.text));
+  const explicitScheduleCadences = scheduleParts.flatMap((part) => cadenceCandidate(part.text));
+  const sectionCadences = [...new Set(sentences.filter((sentence) =>
+    !/\b(?:renew(?:al)?|expire\w*|expiration|end date|valid through|redeem by|use by)\b/i.test(sentence))
+    .flatMap((sentence) => cadenceCandidate(sentence)))];
+  const oneUnambiguousSectionCadence = explicitScheduleCadences.length === 0 && sectionCadences.length === 1
+    ? sectionCadences[0] : null;
   for (const sentence of sentences) {
     const parts = sentence.split(/\s+(?:plus|and|or)\s+|[,;]/i).map((part) => cleanText(part, 900)).filter(Boolean);
     const sentenceAmounts = [...sentence.matchAll(/(?:up to\s*)?\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)(?![\d,])/gi)];
@@ -356,6 +370,8 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
         const minor = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
         if (minor <= 0n || minor > BigInt(Number.MAX_SAFE_INTEGER)) continue;
         const frequencies = cadenceCandidate(part);
+        const sentenceFrequencies = frequencies.length === 0 ? cadenceCandidate(sentence) : frequencies;
+        const cadence = sentenceFrequencies.length === 1 ? sentenceFrequencies[0] : oneUnambiguousSectionCadence;
         const absoluteIndex = sentence.indexOf(part) + match.index;
         const isAlternative = sentenceAmounts.some((candidate) => {
           if (candidate.index === absoluteIndex) return false;
@@ -364,7 +380,7 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
             : sentence.slice(candidate.index + candidate[0].length, absoluteIndex);
           return /\bor\b/i.test(between);
         });
-        const schedule = { amountMinor: minor.toString(), currency: "USD", kind, cadence: frequencies.length === 1 ? frequencies[0] : null,
+        const schedule = { amountMinor: minor.toString(), currency: "USD", kind, cadence,
           ...(isAlternative ? { alternative: true } : {}) };
         const key = JSON.stringify(schedule);
         if (!amountScheduleValues.some((item) => JSON.stringify(item) === key)) {
@@ -403,7 +419,12 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
     : { state: "observed_unconfirmed", value: coverageLimitValues, candidates: coverageLimitValues,
       evidence: coverageLimitEvidence.map((item, index) => ({ value: coverageLimitValues[index], ...item })),
       reason: "Coverage limit amounts are separate from recurring benefit credits and remain subject to policy exclusions." };
-  const cadence = fieldEvidence(sentences, sourceUrl, contentSha256, capturedAt, cadenceCandidate);
+  // Renewal and expiry language describes lifecycle, not an allowance reset.
+  // Keep it in its dedicated clause fields instead of disputing a monthly or
+  // quarterly schedule with an account-anniversary expiry sentence.
+  const cadenceSentences = sentences.filter((sentence) =>
+    !/\b(?:renew(?:al)?|expire\w*|expiration|end date|valid through|redeem by|use by)\b/i.test(sentence));
+  const cadence = fieldEvidence(cadenceSentences, sourceUrl, contentSha256, capturedAt, cadenceCandidate);
   const enrollment = fieldEvidence(sentences, sourceUrl, contentSha256, capturedAt, (block) => {
     const text = block.toLocaleLowerCase("en-US");
     if (/\b(?:no|without)\s+(?:prior\s+)?(?:registration|enrollment|activation)\s+(?:is\s+)?required\b|\bautomatically\s+enrolled\b/.test(text)) return ["not_required"];
@@ -411,7 +432,7 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
     return [];
   });
   const merchantConstraints = sentenceCandidates(sentences, /\b(?:participating|eligible merchants?|at participating|book(?:ed|ing)? through|made through|using [A-Z].{0,90} card)\b/i);
-  const eligibility = sentenceCandidates(sentences, /\b(?:primary cardmember|eligible cardmember|eligible account|cardmember in good standing|U\.S\.\s*(?:consumer|resident)|business cardmember|authorized user|additional cardmember)\b/i);
+  const eligibility = sentenceCandidates(sentences, /\b(?:primary cardmembers?|eligible cardmembers?|eligible accounts?|cardmembers? in good standing|U\.S\.\s*(?:consumers?|residents?)|business cardmembers?|authorized users?|additional cardmembers?)\b/i);
   const exclusions = sentenceCandidates(sentences, /\b(?:not eligible|does not (?:qualify|include|apply)|excluding|excluded|exclusions?|cannot be combined|cash advances?|balance transfers?)\b/i);
   const renewal = sentenceCandidates(sentences, /\b(?:renew(?:al)?|anniversary|account year|cardmember year|each year|automatically renew)\b/i);
   const expiration = sentenceCandidates(sentences, /\b(?:expires?|expiration|end date|valid through|redeem by|use by)\b/i);
@@ -430,8 +451,11 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
     exclusions: evidenceField(exclusions, sourceUrl, contentSha256, capturedAt),
     renewal: evidenceField(renewal, sourceUrl, contentSha256, capturedAt),
     expiration: evidenceField(expiration, sourceUrl, contentSha256, capturedAt),
-    effectiveFrom: effectiveDateField(blocks, "from", sourceUrl, contentSha256, capturedAt),
-    effectiveTo: effectiveDateField(blocks, "to", sourceUrl, contentSha256, capturedAt),
+    // Resolve each effective date within its sentence. A clause such as
+    // “expires on account anniversary” must not borrow the next date in the
+    // same source paragraph when its own date is unstated.
+    effectiveFrom: effectiveDateField(sentences, "from", sourceUrl, contentSha256, capturedAt),
+    effectiveTo: effectiveDateField(sentences, "to", sourceUrl, contentSha256, capturedAt),
     applicability: { state: "unknown", value: null, candidates: [], evidence: [], reason: "Public product text cannot establish personalized account or household eligibility." },
   };
 }
@@ -478,12 +502,13 @@ export function extractIssuerBenefitIntelligence({
 
 /** Resolve source versions only when their effective dates are explicit and non-overlapping. */
 export function resolveIssuerBenefitField(versions, asOf, { freshnessDays = 45 } = {}) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(asOf)) || !Array.isArray(versions) ||
+  if (!isDateOnly(asOf) || !Array.isArray(versions) ||
       !Number.isInteger(freshnessDays) || freshnessDays < 1 || freshnessDays > 366) {
     return { state: "unknown", value: null, reason: "Invalid terms resolution input." };
   }
-  const relevant = versions.filter((version) => version && version.effectiveFrom && version.effectiveFrom <= asOf &&
-    (!version.effectiveTo || version.effectiveTo >= asOf));
+  const relevant = versions.filter((version) => version && (!version.effectiveFrom || isDateOnly(version.effectiveFrom)) &&
+    (!version.effectiveTo || isDateOnly(version.effectiveTo)) && (version.effectiveFrom || version.effectiveTo) &&
+    (!version.effectiveFrom || version.effectiveFrom <= asOf) && (!version.effectiveTo || version.effectiveTo >= asOf));
   if (relevant.length === 0) return { state: "unknown", value: null, reason: "No explicitly effective source version covers this date." };
   if (relevant.length > 1) return { state: "disputed", value: null, reason: "Multiple explicitly effective source versions overlap." };
   const current = relevant[0];

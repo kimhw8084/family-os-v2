@@ -3,7 +3,7 @@ import { resolvePrincipal } from "../../platform/authz/index.mjs";
 import { calculateBenefitBalance, validateBenefitUse } from "./src/benefit-workflow.ts";
 import { validateBonusActivityData } from "./src/bonus-workflow.ts";
 import { issuerBenefitCreditCandidates, issuerBenefitUseRecordRef } from "./src/issuer-benefit-candidates.ts";
-import { issuerBonusActivityCandidates } from "./src/issuer-bonus-candidates.ts";
+import { issuerBonusActivityCandidates, issuerBonusActivityRecordRef, issuerBonusRefundCandidates } from "./src/issuer-bonus-candidates.ts";
 
 const MAX_OWNER_OBSERVATIONS = 25_000;
 const PAGE_SIZE = 1_000;
@@ -12,14 +12,6 @@ const PRINCIPAL_SETTING_PREFIX = "issuer_benefit_reconcile_";
 
 function digest(value) {
   return createHash("sha256").update(value).digest("hex");
-}
-
-function bonusActivityRecordRef(contractRef, observationRef) {
-  const value = createHash("sha256").update(`familyos:bonus-issuer-observation:v1:${contractRef}:${observationRef}`).digest().subarray(0, 16);
-  value[6] = (value[6] & 0x0f) | 0x50;
-  value[8] = (value[8] & 0x3f) | 0x80;
-  const hex = value.toString("hex");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 function recordsFor(db, walletRepository, principal, type) {
@@ -85,9 +77,10 @@ function activeRecord(record) {
 }
 
 function amountText(minor) {
-  const whole = Math.floor(minor / 100);
-  const fraction = String(minor % 100).padStart(2, "0");
-  return `${whole}.${fraction}`;
+  const magnitude = Math.abs(minor);
+  const whole = Math.floor(magnitude / 100);
+  const fraction = String(magnitude % 100).padStart(2, "0");
+  return `${minor < 0 ? "-" : ""}${whole}.${fraction}`;
 }
 
 function safeLabel(value, fallback = "Issuer transaction") {
@@ -182,6 +175,7 @@ function reconcileOwner(db, walletRepository, transactionService, principal, now
   const contracts = contractRows.filter(activeRecord).map((record) => record.data);
   const allBonusRows = recordsFor(db, walletRepository, principal, "bonus_posting");
   let bonusCreated = 0;
+  let bonusRefundCreated = 0;
   for (const contract of contracts) {
     const card = cards.find((candidate) => candidate.recordRef === contract.accountRef) ?? null;
     const priorForContract = allBonusRows.filter((record) => record.data?.contractRef === contract.recordRef);
@@ -190,7 +184,7 @@ function reconcileOwner(db, walletRepository, transactionService, principal, now
     const candidates = issuerBonusActivityCandidates({ contract, card, observations: history.observations, seenEvidenceRefs: usedRefs });
     for (const candidate of candidates) {
       if (candidate.posting !== "posted") continue;
-      const recordRef = bonusActivityRecordRef(contract.recordRef, candidate.observationRef);
+      const recordRef = issuerBonusActivityRecordRef(contract.recordRef, candidate.observationRef);
       if (allBonusRows.some((record) => record.recordRef === recordRef) || recordIdentityExists(db, principal, recordRef)) continue;
       const sourceLabel = safeLabel(`Automatically tracked · ${candidate.merchant}`);
       const data = validateBonusActivityData(recordRef, {
@@ -213,12 +207,53 @@ function reconcileOwner(db, walletRepository, transactionService, principal, now
       allBonusRows.push({ recordRef, status: "active", data });
       bonusCreated += 1;
     }
+
+    const persistedPurchaseRefs = new Set(allBonusRows
+      .filter((record) => record.data?.contractRef === contract.recordRef && record.data?.kind === "purchase")
+      .map((record) => record.recordRef));
+    const alreadyRefundedActivityRefs = new Set(allBonusRows
+      .filter((record) => record.status === "active" && record.data?.contractRef === contract.recordRef &&
+        (record.data?.kind === "refund" || record.data?.kind === "reversal"))
+      .map((record) => record.data?.originalPurchaseIdentity)
+      .filter((recordRef) => typeof recordRef === "string"));
+    const exactPurchases = candidates.filter((candidate) => candidate.posting === "posted" &&
+      persistedPurchaseRefs.has(issuerBonusActivityRecordRef(contract.recordRef, candidate.observationRef)));
+    const refundCandidates = issuerBonusRefundCandidates({
+      contract, card, observations: history.observations, purchases: exactPurchases, seenEvidenceRefs: usedRefs,
+      alreadyRefundedActivityRefs,
+    });
+    for (const candidate of refundCandidates) {
+      const recordRef = issuerBonusActivityRecordRef(contract.recordRef, candidate.observationRef);
+      if (allBonusRows.some((record) => record.recordRef === recordRef) || recordIdentityExists(db, principal, recordRef)) continue;
+      const sourceLabel = safeLabel(`Automatically matched refund · ${candidate.merchant}`);
+      const data = validateBonusActivityData(recordRef, {
+        contractRef: contract.recordRef,
+        kind: "refund",
+        amount: amountText(candidate.amountMinor),
+        currency: candidate.currency,
+        date: candidate.date,
+        posting: candidate.posting,
+        eligibility: "unknown",
+        sourceLabel,
+        sourceEvidenceRef: candidate.sourceEvidenceRef,
+        ownerConfirmedEligibility: false,
+        originalActivityRef: candidate.originalActivityRef,
+      });
+      walletRepository.createWalletRecord(principal, {
+        recordRef, recordType: "bonus_posting", schemaVersion: 1, status: "active", data,
+        clientActionId: recordRef, now,
+      });
+      allBonusRows.push({ recordRef, status: "active", data });
+      bonusCreated += 1;
+      bonusRefundCreated += 1;
+    }
   }
 
   return {
     scanned: history.observations.length,
     benefitCreated,
     bonusCreated,
+    bonusRefundCreated,
     ambiguousCredits: [...creditsByObservation.values()].filter((entries) => entries.length > 1).length,
     truncated: history.truncated,
   };

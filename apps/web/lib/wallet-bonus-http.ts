@@ -1,9 +1,11 @@
-import { createHash } from "node:crypto";
 import { resolveSessionPrincipal } from "@platform/auth/session.mjs";
 import { ConflictError, NotFoundError, UnauthorizedError } from "@platform/authz/index.mjs";
 import { forecastBonusReturnImpact } from "@purchases/cross-module.ts";
 import { bonusProgress, validateBonusActivityData, validateBonusContractData, type WalletBonusActivity, type WalletBonusContract } from "@wallet/src/bonus-workflow.ts";
-import { issuerBonusActivityCandidates, issuerBonusActivityMatches, issuerBonusObservationId, type IssuerTransactionObservation } from "@wallet/src/issuer-bonus-candidates.ts";
+import {
+  issuerBonusActivityCandidates, issuerBonusActivityMatches, issuerBonusActivityRecordRef, issuerBonusObservationId,
+  issuerBonusRefundCandidates, issuerBonusRefundMatches, type IssuerTransactionObservation,
+} from "@wallet/src/issuer-bonus-candidates.ts";
 import { getRouteSession } from "./auth-http";
 import { listIssuerObservationHistory } from "./issuer-observation-history.mjs";
 import type { getRuntime } from "./runtime.mjs";
@@ -68,14 +70,6 @@ function normalizeEvidenceReference<T extends { sourceEvidenceRef: string | null
   if (!value.sourceEvidenceRef) return value;
   const artifactId = artifactReferenceId(value.sourceEvidenceRef);
   return artifactId ? { ...value, sourceEvidenceRef: artifactId } : value;
-}
-
-function issuerActivityRecordRef(contractRef: string, observationRef: string): string {
-  const digest = createHash("sha256").update(`familyos:bonus-issuer-observation:v1:${contractRef}:${observationRef}`).digest().subarray(0, 16);
-  digest[6] = (digest[6] & 0x0f) | 0x50;
-  digest[8] = (digest[8] & 0x3f) | 0x80;
-  const hex = digest.toString("hex");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 function privateCleanArtifactExists(runtime: Runtime, principal: { householdId: string; userId: string }, reference: string): boolean {
@@ -312,7 +306,7 @@ export async function createBonusRecord(runtime: Runtime, request: Request) {
         const cardRows = listAllPrivateRecords(runtime, principal, "card_account");
         const card = cardRows.find((candidate) => candidate.recordRef === contract.accountRef && candidate.status === "active") ?? null;
         if (!observation || !issuerBonusActivityMatches({ contract, card, observation, activity }) ||
-            input.recordRef !== issuerActivityRecordRef(contract.recordRef, observationRef)) {
+            input.recordRef !== issuerBonusActivityRecordRef(contract.recordRef, observationRef)) {
           return response(422, { error: "issuer_observation_does_not_match_offer" });
         }
       } else if (activity.sourceEvidenceRef && !privateCleanArtifactExists(runtime, principal, activity.sourceEvidenceRef)) {
@@ -375,6 +369,7 @@ export async function updateBonusRefundTreatment(runtime: Runtime, request: Requ
     const sourceLabel = typeof input.sourceLabel === "string" ? input.sourceLabel.trim() || null : null;
     const sourceEvidenceRef = typeof input.sourceEvidenceRef === "string" ? input.sourceEvidenceRef.trim() || null : null;
     const ownerConfirmedEligibility = input.ownerConfirmedEligibility;
+    let issuerObservationValidated = false;
     if (input.eligibility !== "unknown" && ownerConfirmedEligibility !== true) return response(422, { error: "owner_confirmation_required" });
     if (input.eligibility === "unknown" && ownerConfirmedEligibility) return response(422, { error: "owner_confirmation_required" });
 
@@ -394,12 +389,45 @@ export async function updateBonusRefundTreatment(runtime: Runtime, request: Requ
         observation = runtime.plaidTransactionsService.listTransactions(principal, { limit: 1, observationRef }).items[0] as IssuerTransactionObservation | undefined ?? null;
       } catch { return response(422, { error: "issuer_observation_unavailable" }); }
       const candidate = observation && issuerBonusActivityCandidates({ contract, card, observations: [observation] })[0];
-      if (!candidate || input.recordRef !== issuerActivityRecordRef(contract.recordRef, observationRef) ||
+      if (!candidate || input.recordRef !== issuerBonusActivityRecordRef(contract.recordRef, observationRef) ||
           candidate.amountMinor !== current.amountMinor || candidate.currency !== current.currency ||
           candidate.date !== current.date || candidate.posting !== current.posting ||
           sourceEvidenceRef !== candidate.sourceEvidenceRef) {
         return response(422, { error: "issuer_observation_does_not_match_offer" });
       }
+      issuerObservationValidated = true;
+    } else if (current.kind === "refund" && issuerBonusObservationId(current.sourceEvidenceRef)) {
+      const observationRef = issuerBonusObservationId(current.sourceEvidenceRef)!;
+      if (!runtime.plaidTransactionsService || sourceEvidenceRef !== current.sourceEvidenceRef || sourceLabel !== current.sourceLabel) {
+        return response(422, { error: "issuer_refund_observation_unavailable" });
+      }
+      const contractRecord = listAllPrivateRecords(runtime, principal, "bonus_contract")
+        .find((record) => record.recordRef === current.contractRef && record.status === "active");
+      if (!contractRecord) return response(404, { error: "not_found" });
+      const contract = storedContract(contractRecord);
+      const card = listAllPrivateRecords(runtime, principal, "card_account")
+        .find((record) => record.recordRef === contract.accountRef && record.status === "active") ?? null;
+      let history: ReturnType<typeof listIssuerObservationHistory>;
+      try { history = listIssuerObservationHistory(runtime.plaidTransactionsService, principal); }
+      catch { return response(422, { error: "issuer_observation_unavailable" }); }
+      const linkedActivities = listAllPrivateRecords(runtime, principal, "bonus_posting")
+        .filter((record) => record.status === "active" && record.data.contractRef === contract.recordRef && record.data.kind === "purchase");
+      const linkedRefs = new Set(linkedActivities.map((record) => record.recordRef));
+      const alreadyRefundedActivityRefs = new Set(listAllPrivateRecords(runtime, principal, "bonus_posting")
+        .filter((record) => record.status === "active" && record.recordRef !== current.recordRef &&
+          record.data.contractRef === contract.recordRef && (record.data.kind === "refund" || record.data.kind === "reversal"))
+        .map((record) => record.data.originalPurchaseIdentity)
+        .filter((recordRef): recordRef is string => typeof recordRef === "string"));
+      const purchases = issuerBonusActivityCandidates({ contract, card, observations: history.observations as IssuerTransactionObservation[] })
+        .filter((candidate) => linkedRefs.has(issuerBonusActivityRecordRef(contract.recordRef, candidate.observationRef)));
+      const refundObservation = history.observations.find((item) => item.observationRef === observationRef);
+      if (!refundObservation || !issuerBonusRefundMatches({
+        contract, card, observations: history.observations as IssuerTransactionObservation[], purchases,
+        alreadyRefundedActivityRefs,
+        recordRef: input.recordRef,
+        refund: { ...current, sourceEvidenceRef, sourceLabel, originalPurchaseIdentity: current.originalPurchaseIdentity ?? null },
+      })) return response(422, { error: "issuer_refund_observation_does_not_match_purchase" });
+      issuerObservationValidated = true;
     }
 
     const validated = normalizeEvidenceReference(validateBonusActivityData(input.recordRef, {
@@ -415,7 +443,9 @@ export async function updateBonusRefundTreatment(runtime: Runtime, request: Requ
       ownerConfirmedEligibility,
       originalActivityRef: current.originalPurchaseIdentity,
     }));
-    if (sourceEvidenceRef && !isSafeEvidenceReference(sourceEvidenceRef)) return response(422, { error: "source_reference_invalid" });
+    if (sourceEvidenceRef && !isSafeEvidenceReference(sourceEvidenceRef) && !issuerObservationValidated) {
+      return response(422, { error: "source_reference_invalid" });
+    }
     if (sourceEvidenceRef && artifactReferenceId(sourceEvidenceRef) && !privateCleanArtifactExists(runtime, principal, sourceEvidenceRef)) {
       return response(422, { error: "source_evidence_unavailable" });
     }

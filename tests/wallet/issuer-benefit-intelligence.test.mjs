@@ -49,6 +49,61 @@ test("official benefit extraction preserves field evidence, explicit effective d
   assert.ok(candidate.terms.exclusions.evidence[0].quote.includes("third-party app stores"));
 });
 
+test("issuer benefit fixture keeps merchant, eligibility, enrollment, renewal and expiry terms separately sourced", () => {
+  const sourceText = [
+    "Premium Streaming Credit",
+    "Primary cardmembers may receive up to $12 in statement credits per calendar month when they enroll. The credit applies only to purchases made through StreamCo directly. Purchases through third-party app stores are not eligible. Enrollment required.",
+    "The benefit renews each cardmember year. Unused credits expire on account anniversary. Effective on 2026-01-01 and valid through 2026-12-31.",
+  ].join("\n");
+  const result = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl: HOST, issuerId: "chase", productId: "field-coverage-fixture",
+    benefits: [{ id: "streaming", title: "Premium Streaming Credit", description: "Synthetic test passage only" }],
+    capturedAt: NOW,
+  });
+  const terms = result.candidates[0].terms;
+  assert.equal(terms.amountMinor.value, "1200");
+  assert.equal(terms.cadence.value, "monthly", JSON.stringify(terms.cadence));
+  assert.equal(terms.enrollmentRequirement.value, "required");
+  assert.ok(terms.merchantConstraints.value.some((text) => text.includes("made through StreamCo")), JSON.stringify(terms.merchantConstraints));
+  assert.ok(terms.eligibility.value.some((text) => text.includes("Primary cardmembers")), JSON.stringify(terms.eligibility));
+  assert.ok(terms.exclusions.value.some((text) => text.includes("third-party app stores")));
+  assert.ok(terms.renewal.value.some((text) => text.includes("renews each cardmember year")));
+  assert.ok(terms.expiration.value.some((text) => text.includes("expire on account anniversary")));
+  assert.equal(terms.effectiveFrom.value, "2026-01-01");
+  assert.equal(terms.effectiveTo.value, "2026-12-31");
+  assert.equal(terms.applicability.state, "unknown");
+  for (const field of ["amountMinor", "cadence", "enrollmentRequirement", "merchantConstraints", "eligibility", "exclusions", "renewal", "expiration", "effectiveFrom", "effectiveTo"]) {
+    assert.ok(terms[field].evidence.length > 0, `${field} retains passage-level evidence`);
+  }
+});
+
+test("a single issuer cadence in a benefit section binds a separately stated credit amount without guessing across schedules", () => {
+  const sourceText = [
+    "Direct Streaming Credit",
+    "Receive up to $9.50 in statement credits for StreamCo subscriptions paid directly to StreamCo.",
+    "The credit is available each calendar month while the account is open.",
+  ].join("\n");
+  const result = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl: HOST, issuerId: "chase", productId: "separate-cadence-fixture",
+    benefits: [{ id: "direct-streaming", title: "Direct Streaming Credit" }], capturedAt: NOW,
+  });
+  assert.deepEqual(result.candidates[0].terms.amountSchedule.value, [
+    { amountMinor: "950", currency: "USD", kind: "statement_credit", cadence: "monthly" },
+  ]);
+
+  const conflictingText = [
+    "Direct Streaming Credit",
+    "Receive up to $9.50 in statement credits for direct subscriptions, with a separate annual cap of $80.",
+    "The monthly credit is available each calendar month; the annual cap resets every calendar year.",
+  ].join("\n");
+  const conflicting = extractIssuerBenefitIntelligence({
+    sourceText: conflictingText, sourceUrl: HOST, issuerId: "chase", productId: "multi-cadence-fixture",
+    benefits: [{ id: "direct-streaming", title: "Direct Streaming Credit" }], capturedAt: NOW,
+  });
+  assert.ok(conflicting.candidates[0].terms.amountSchedule.value.every((item) => item.cadence === null),
+    "two section cadences are not assigned to individual amounts without a local binding");
+});
+
 test("monetary schedules separate statement credits from estimated values and insurance limits", () => {
   const sourceText = [
     "Airport Lounge Access",
@@ -141,6 +196,10 @@ test("effective-date resolution rejects undated, stale, and overlapping evidence
     provenance: { ...provenance, evidenceRef: id, capturedAt },
   });
   assert.equal(resolveIssuerBenefitField([], "2026-12-07").state, "unknown");
+  assert.equal(resolveIssuerBenefitField([], "2026-02-31").state, "unknown", "impossible as-of dates are never resolved lexically");
+  assert.equal(resolveIssuerBenefitField([version("end-only", null, "2026-12-31", "700")], "2026-12-07").state, "observed_unconfirmed",
+    "an explicit end date limits a source version even when no start date is stated");
+  assert.equal(resolveIssuerBenefitField([version("expired-end-only", null, "2026-06-30", "700")], "2026-12-07").state, "unknown");
   assert.equal(resolveIssuerBenefitField([version("a", "2026-01-01", "2026-06-30", "700")], "2026-12-07").state, "unknown");
   assert.equal(resolveIssuerBenefitField([
     version("a", "2026-01-01", null, "700"),
@@ -269,6 +328,20 @@ test("worker persists issuer snapshots, disputes overlapping source terms, and r
     assert.deepEqual(blocked, { attempted: true, success: false, errorCode: "issuer_source_redirect_blocked" });
     assert.equal(db.prepare("SELECT last_error_code AS error FROM issuer_benefit_source_state WHERE source_url = ?").get(urls[0]).error,
       "issuer_source_redirect_blocked");
+    const staleAttempt = await blockedWorker.runOneTick({ now: "2027-02-01T12:00:00.000Z" });
+    assert.deepEqual(staleAttempt, { attempted: true, success: false, errorCode: "issuer_source_redirect_blocked" });
+    const staleTerms = walletRepository.readWalletRecord(owner, draftRef).data.catalogHint.issuerTerms.terms;
+    assert.equal(staleTerms.eligibility.state, "stale",
+      "a failed refresh reprojects stale issuer clauses into the encrypted benefit record");
+    assert.equal(staleTerms.amountSchedule.state, "stale",
+      "stale status reaches saved monetary terms after an unsuccessful refresh");
+    assert.ok(staleTerms.eligibility.candidates.length > 0,
+      "historical clause evidence remains available as a candidate after freshness expires");
+    const staleVersion = walletRepository.readWalletRecord(owner, draftRef).version;
+    const staleReplay = await blockedWorker.runOneTick({ now: "2027-02-08T12:00:00.000Z" });
+    assert.equal(staleReplay.success, false);
+    assert.equal(walletRepository.readWalletRecord(owner, draftRef).version, staleVersion,
+      "repeated failed refreshes do not append duplicate stale-state wallet revisions");
   } finally {
     db.close();
   }

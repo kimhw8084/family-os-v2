@@ -7,6 +7,7 @@ import { activateControl } from "../helpers/activate-control.ts";
 import { resolvePrincipal } from "../../packages/platform/authz/index.mjs";
 import { openDatabase } from "../../packages/platform/db/index.mjs";
 import { createPayloadCryptoFromEnvironment } from "../../packages/platform/runtime/payload-crypto.mjs";
+import { createWalletRepository } from "../../packages/modules/wallet/persistence.mjs";
 import { createArtifactMetadata, createImportBatch } from "../../packages/platform/sources/index.mjs";
 
 const origin = process.env.FAMILY_OS_ORIGIN || "http://127.0.0.1:3100";
@@ -55,6 +56,48 @@ async function seedCleanEvidence() {
   } finally { db.close(); payloadCrypto.close(); }
 }
 
+async function seedIssuerTerms(benefitRef, freshness, { matchedBenefit = true, disputedEffectiveTo = false } = {}) {
+  const payloadCrypto = createPayloadCryptoFromEnvironment();
+  const databaseKey = payloadCrypto.databaseKey();
+  let db;
+  try { db = openDatabase(join(dataDirectory, "family-os.sqlite3"), { encryptionKey: databaseKey }); }
+  finally { databaseKey.fill(0); }
+  try {
+    const membership = db.prepare("SELECT user_id AS userId, household_id AS householdId FROM household_memberships WHERE role = 'owner' AND status = 'active' ORDER BY created_at LIMIT 1").get();
+    if (!membership) throw new Error("Synthetic owner bootstrap is required");
+    const principal = resolvePrincipal(db, membership);
+    const walletRepository = createWalletRepository(db, {
+      sealJson: payloadCrypto.cryptor.sealJson,
+      openJson: payloadCrypto.cryptor.openJson,
+    });
+    const record = walletRepository.readWalletRecord(principal, benefitRef);
+    const sourceUrl = "https://www.americanexpress.com/us/credit-cards/card/blue-cash-everyday/";
+    const evidence = [{ sourceUrl, capturedAt: "2026-10-01T12:00:00.000Z", quote: "Synthetic statement credit clause.", snapshotRef: randomUUID() }];
+    const valueField = (value, candidates = [value]) => freshness === "fresh"
+      ? { state: "observed_unconfirmed", value, candidates, evidence, reason: "Synthetic official-source candidate; personalized terms remain unverified." }
+      : { state: "stale", value: null, candidates, evidence, reason: "Synthetic source fixture older than the freshness window." };
+    const unknown = { state: "unknown", value: null, candidates: [], evidence: [], reason: "Synthetic source field unavailable." };
+    const issuerTerms = {
+      state: "source_candidates_unconfirmed", capturedAt: "2026-10-01T12:00:00.000Z", sourceAsOf: null,
+      explicitEffectiveDatesOnly: true, applicability: { state: "unknown", value: null },
+      sources: [{ url: sourceUrl, snapshotRef: randomUUID(), capturedAt: "2026-10-01T12:00:00.000Z", sourceAsOf: null, matchedBenefit, freshness }],
+      terms: {
+        amountKind: valueField("statement_credit"), amountMinor: valueField("7000"),
+        amountSchedule: valueField([{ amountMinor: "7000", currency: "USD", kind: "statement_credit", cadence: "monthly" }]),
+        coverageLimits: unknown, currency: valueField("USD"), cadence: valueField("monthly"), enrollmentRequirement: valueField("required"),
+        merchantConstraints: unknown, eligibility: valueField(["Primary cardmembers only."]), exclusions: unknown,
+        renewal: unknown, expiration: unknown, effectiveFrom: valueField("2026-01-01"),
+        effectiveTo: disputedEffectiveTo ? { state: "disputed", value: null, candidates: ["2026-12-31", "2027-12-31"], evidence, reason: "Synthetic conflicting end dates." } : valueField("2027-12-31"),
+      },
+      coverage: { status: "partial", matchedSourceCount: 1, checkedSourceCount: 1, totalKnownBenefitSources: 2, note: "Synthetic fixture; public source coverage is partial." },
+    };
+    walletRepository.updateWalletRecord(principal, benefitRef, {
+      expectedVersion: record.version, clientActionId: randomUUID(),
+      data: { ...record.data, catalogHint: { ...record.data.catalogHint, issuerTerms } }, status: record.status, now: NOW,
+    });
+  } finally { db.close(); payloadCrypto.close(); }
+}
+
 test("W1 benefit catalog batch review creates idempotent unknown drafts and confirms only with private evidence", async ({ page, request, playwright }, testInfo) => {
   test.setTimeout(90_000);
   const product = await productFromPinnedCatalog();
@@ -70,7 +113,7 @@ test("W1 benefit catalog batch review creates idempotent unknown drafts and conf
   await expect(page.getByRole("note")).toContainText("1 of 2 cited source URLs are withheld by the wallet’s sensitive-identifier filter");
   await page.getByLabel("Last four digits (optional)").fill(lastFour);
   await activateControl(page, page.getByRole("button", { name: "Save held card" }), testInfo.project.name);
-  await expect(page.getByRole("status")).toContainText("account eligibility and the accepted welcome offer remain unknown");
+  await expect(page.getByRole("status")).toContainText("9 benefit review drafts prepared; terms and applicability remain unknown");
   const cardsResponse = await request.get("/api/v1/wallet/records?recordType=card_account&limit=200");
   expect(cardsResponse.status()).toBe(200);
   const account = (await cardsResponse.json()).records.find((item) => item.data.lastFour === lastFour);
@@ -101,17 +144,67 @@ test("W1 benefit catalog batch review creates idempotent unknown drafts and conf
   await expect(group).toBeVisible();
   await expect(group).toContainText("9 public benefit descriptions");
   const firstOutline = group.locator("li").filter({ hasText: product.benefits[0].title });
-  await activateControl(page, firstOutline.getByRole("button", { name: /Add name to terms form/ }), testInfo.project.name);
+  await activateControl(page, firstOutline.getByRole("button", { name: /Review exact terms/ }), testInfo.project.name);
   const directForm = page.locator(".wallet-manual-entry").first();
   await expect(directForm).toHaveAttribute("open", "");
-  await expect(directForm.locator(":scope > summary")).toHaveText("Review exact terms for catalog outline");
-  await expect(directForm).toContainText("Prefilled from public snapshot · USD 7.00 monthly");
-  await expect(directForm.getByLabel("Exact allowance in USD (optional)")).toHaveValue("7.00");
-  await expect(directForm.getByLabel("Reset cadence")).toHaveValue("monthly");
+  await expect(directForm.locator(":scope > summary")).toHaveText("Review exact terms for this catalog hint");
+  await expect(directForm).toContainText("Public hint · USD 7.00 monthly");
+  await expect(directForm.getByLabel("Exact allowance in USD (optional)")).toHaveValue("");
+  await expect(directForm.getByLabel("Exact allowance in USD (optional)")).toHaveAttribute("placeholder", "Exact issuer amount");
+  await expect(directForm.getByLabel("Reset cadence")).toHaveValue("");
   await expect(directForm).toContainText("does not confirm your card’s benefit or eligibility");
   await page.screenshot({ path: join("evidence/screens", `wallet-benefit-catalog-suggestion-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
-  const noPersistedTerms = await (await request.get("/api/v1/wallet/benefits?limit=100")).json();
-  expect(noPersistedTerms.benefits).toHaveLength(0);
+  const automaticDrafts = await (await request.get("/api/v1/wallet/benefits?limit=100")).json();
+  const draftsForCard = automaticDrafts.benefits.filter((item) => item.rule.accountId === accountRef && item.rule.catalogHint?.productId === PRODUCT_ID);
+  expect(draftsForCard).toHaveLength(9, "saving the catalog card automatically persists its benefit review drafts");
+  expect(draftsForCard.every((item) => item.rule.status === "unknown" && item.rule.ownerConfirmedTerms === false)).toBe(true);
+  const firstDraft = draftsForCard.find((item) => item.rule.catalogHint?.benefitId === product.benefits[0].id);
+  expect(firstDraft).toBeTruthy();
+  await seedIssuerTerms(firstDraft.rule.id, "stale");
+  const secondDraft = draftsForCard.find((item) => item.rule.catalogHint?.benefitId === product.benefits[1].id);
+  expect(secondDraft).toBeTruthy();
+  await seedIssuerTerms(secondDraft.rule.id, "fresh");
+  const thirdDraft = draftsForCard.find((item) => item.rule.catalogHint?.benefitId === product.benefits[2].id);
+  expect(thirdDraft).toBeTruthy();
+  await seedIssuerTerms(thirdDraft.rule.id, "fresh", { matchedBenefit: false });
+  const fourthDraft = draftsForCard.find((item) => item.rule.catalogHint?.benefitId === product.benefits[3].id);
+  expect(fourthDraft).toBeTruthy();
+  await seedIssuerTerms(fourthDraft.rule.id, "fresh", { disputedEffectiveTo: true });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+  const staleBenefitCard = page.locator(".wallet-card-row").filter({ hasText: firstDraft.rule.label });
+  await staleBenefitCard.scrollIntoViewIfNeeded();
+  const issuerTermsPanel = staleBenefitCard.locator(".wallet-benefit-issuer-terms");
+  await expect(issuerTermsPanel).toContainText("All source evidence is stale.");
+  await expect(issuerTermsPanel).toContainText("Effective dates: from stale · through stale.");
+  await expect(issuerTermsPanel).toContainText("Amount schedule evidence stale; historical candidates are not shown as current.");
+  await page.screenshot({ path: join("evidence/screens", `wallet-benefit-stale-source-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
+  const sourceDisclosure = issuerTermsPanel.locator("details");
+  await activateControl(page, sourceDisclosure.locator("summary"), testInfo.project.name);
+  await expect(issuerTermsPanel.locator("blockquote").first()).toContainText("Synthetic statement credit clause.");
+  const freshBenefitCard = page.locator(".wallet-card-row").filter({ hasText: secondDraft.rule.label });
+  await freshBenefitCard.scrollIntoViewIfNeeded();
+  await expect(freshBenefitCard.locator(".wallet-benefit-issuer-terms")).toContainText("Source evidence checked within 45 days.");
+  await page.screenshot({ path: join("evidence/screens", `wallet-benefit-fresh-source-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
+  await activateControl(page, freshBenefitCard.getByRole("button", { name: "Review exact terms" }), testInfo.project.name);
+  const freshReviewForm = page.locator(".wallet-manual-entry").first();
+  await expect(freshReviewForm.getByLabel("Exact allowance in USD (optional)")).toHaveValue("70.00");
+  await expect(freshReviewForm.getByLabel("Reset cadence")).toHaveValue("monthly");
+  await activateControl(page, freshReviewForm.getByRole("button", { name: "Cancel review" }), testInfo.project.name);
+  const unmatchedFreshBenefitCard = page.locator(".wallet-card-row").filter({ hasText: thirdDraft.rule.label });
+  await activateControl(page, unmatchedFreshBenefitCard.getByRole("button", { name: "Review exact terms" }), testInfo.project.name);
+  const unmatchedFreshReviewForm = page.locator(".wallet-manual-entry").first();
+  await expect(unmatchedFreshReviewForm.getByLabel("Exact allowance in USD (optional)")).toHaveValue("");
+  await expect(unmatchedFreshReviewForm.getByLabel("Reset cadence")).toHaveValue("");
+  await activateControl(page, unmatchedFreshReviewForm.getByRole("button", { name: "Cancel review" }), testInfo.project.name);
+  const disputedDateBenefitCard = page.locator(".wallet-card-row").filter({ hasText: fourthDraft.rule.label });
+  await activateControl(page, disputedDateBenefitCard.getByRole("button", { name: "Review exact terms" }), testInfo.project.name);
+  const disputedDateReviewForm = page.locator(".wallet-manual-entry").first();
+  await expect(disputedDateReviewForm.getByLabel("Exact allowance in USD (optional)")).toHaveValue("");
+  await expect(disputedDateReviewForm.getByLabel("Reset cadence")).toHaveValue("");
+  await activateControl(page, disputedDateReviewForm.getByRole("button", { name: "Cancel review" }), testInfo.project.name);
+  await activateControl(page, outlines.locator("summary"), testInfo.project.name);
+  await expect(group).toBeVisible();
   const accessibility = await new AxeBuilder({ page }).include(".wallet-catalog-outlines").analyze();
   expect(accessibility.violations, JSON.stringify(accessibility.violations)).toEqual([]);
   const prepare = group.getByRole("button", { name: "Prepare missing reviews" });
@@ -119,11 +212,11 @@ test("W1 benefit catalog batch review creates idempotent unknown drafts and conf
   await activateControl(page, prepare, testInfo.project.name);
   const createDraftsResponse = await createDrafts;
   const createDraftsBody = await createDraftsResponse.json();
-  expect(createDraftsResponse.status()).toBe(201);
+  expect(createDraftsResponse.status()).toBe(200);
   expect(createDraftsBody).toMatchObject({
-    createdCount: 9, alreadyPreparedCount: 0, unsupportedCount: 0, totalProductBenefits: 9, applicability: "unknown", terms: "unknown",
+    createdCount: 0, alreadyPreparedCount: 9, unsupportedCount: 0, totalProductBenefits: 9, applicability: "unknown", terms: "unknown",
   });
-  await expect(page.getByRole("status")).toContainText("9 private review drafts prepared");
+  await expect(page.locator(".form-message[role='status']")).toContainText("0 private review drafts prepared; 9 already existed");
   const firstDraftReview = page.locator(".wallet-benefit-catalog-draft")
     .filter({ hasText: product.benefits[0].title })
     .getByRole("button", { name: "Review exact terms" });
@@ -133,8 +226,9 @@ test("W1 benefit catalog batch review creates idempotent unknown drafts and conf
   await expect(form).toHaveAttribute("open", "");
   await expect(form.getByLabel("Benefit name")).toHaveValue(product.benefits[0].title);
   await expect(form.getByLabel("Card account")).toHaveValue(accountRef);
-  await expect(form.getByLabel("Exact allowance in USD (optional)")).toHaveValue("7.00");
-  await expect(form.getByLabel("Reset cadence")).toHaveValue("monthly");
+  await expect(form.getByLabel("Exact allowance in USD (optional)")).toHaveValue("");
+  await expect(form.getByLabel("Exact allowance in USD (optional)")).toHaveAttribute("placeholder", "Exact issuer amount");
+  await expect(form.getByLabel("Reset cadence")).toHaveValue("");
   await expect(form.getByLabel("Private evidence reference")).toHaveValue("");
   await expect(form).toContainText("Private draft remains unknown until you confirm exact terms and evidence.");
   await expect(form).toContainText("1/2 citations withheld; source coverage partial.");

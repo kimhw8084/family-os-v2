@@ -12,11 +12,11 @@ import { fixture } from "../platform/helpers.mjs";
 const NOW = "2026-12-07T12:00:00.000Z";
 const DATE = "2026-12-01";
 
-function makeObservation({ amountMinor, name, accountRef, date = DATE, pending = false, authorized = true, observationRef = randomUUID() }) {
+function makeObservation({ amountMinor, name, merchantName = name, accountRef, date = DATE, pending = false, authorized = true, observationRef = randomUUID() }) {
   return {
     observationRef, issuerAccountRef: accountRef, accountType: "credit", amountMinor,
     minorUnitExponent: 2, currency: "USD", transactionDate: date, pending, state: "active",
-    sourceAuthorized: authorized, sourceLabel: "Mock linked bank", merchantName: name, name,
+    sourceAuthorized: authorized, sourceLabel: "Mock linked bank", merchantName, name,
     observedAt: NOW,
   };
 }
@@ -109,7 +109,7 @@ test("authorized posted credits and offer-window purchases are automatically per
     const first = reconciler.runOneTick({ now: NOW });
     assert.deepEqual(first, {
       attempted: true, success: true, scanned: observations.length,
-      benefitCreated: 2, bonusCreated: 1, ambiguousCredits: 2, truncated: false,
+      benefitCreated: 2, bonusCreated: 1, bonusRefundCreated: 0, ambiguousCredits: 2, truncated: false,
     });
     assert.equal(listCalls, 1);
 
@@ -159,6 +159,69 @@ test("authorized posted credits and offer-window purchases are automatically per
       .get(owner.householdId, owner.userId).count, 2, "replay creates no duplicate private use records");
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM wallet_records WHERE household_id = ? AND owner_id = ? AND record_type = 'bonus_posting'")
       .get(owner.householdId, owner.userId).count, 1, "replay creates no duplicate bonus activities");
+  } finally {
+    close();
+  }
+});
+
+test("an explicitly labeled exact posted issuer refund auto-links to one persisted offer purchase and replays safely", () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "issuer-refund-reconcile-test", resolveKey: () => Buffer.alloc(32, 0x6b) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const cardRef = randomUUID();
+  const accountRef = createHash("sha256").update("synthetic-issuer-refund-account").digest("hex");
+  const purchase = makeObservation({ amountMinor: 12_345, name: "AMAZON.COM PURCHASE", merchantName: "Amazon.com",
+    date: "2026-11-20", accountRef });
+  const refund = makeObservation({ amountMinor: -12_345, name: "AMAZON.COM REFUND", merchantName: " amazon.com ",
+    date: "2027-02-02", accountRef });
+  const card = {
+    id: cardRef, lifecycle: "active", issuerAccountRef: accountRef,
+    product: { status: "confirmed", value: "Synthetic issuer card", provenance: null },
+  };
+  seedRecord(walletRepository, owner, { recordRef: cardRef, recordType: "card_account", data: card });
+  const contractRef = randomUUID();
+  const contract = {
+    recordRef: contractRef, id: contractRef, title: "Confirmed synthetic offer", offerType: "welcome",
+    reward: { kind: "points", value: "50000", currency: null }, currency: "USD", thresholdMinor: 300_000,
+    startsOn: "2026-11-01", endsOn: "2026-11-30", status: "confirmed",
+    provenance: { sourceId: "owner", evidenceRef: "synthetic-offer-evidence", capturedAt: NOW, asOf: DATE, policyVersion: "test-v1" },
+    accountRef: cardRef, sourceLabel: "Owner reviewed synthetic offer", sourceEvidenceRef: "synthetic-offer-evidence",
+    sourceAsOf: DATE, ownerConfirmedTerms: true,
+  };
+  seedRecord(walletRepository, owner, { recordRef: contractRef, recordType: "bonus_contract", data: contract });
+  const service = { listTransactions(requestPrincipal) {
+    assert.equal(requestPrincipal.userId, owner.userId);
+    return { items: [refund, purchase], nextCursor: null };
+  } };
+  const reconciler = createIssuerTransactionReconciler(db, { walletRepository, plaidTransactionsService: service });
+  try {
+    const first = reconciler.runOneTick({ now: NOW });
+    assert.deepEqual(first, {
+      attempted: true, success: true, scanned: 2, benefitCreated: 0,
+      bonusCreated: 2, bonusRefundCreated: 1, ambiguousCredits: 0, truncated: false,
+    });
+    const rows = walletRepository.listWalletRecords(owner, { recordType: "bonus_posting", limit: 10 });
+    const purchaseRecord = rows.find((record) => record.data.kind === "purchase");
+    const refundRecord = rows.find((record) => record.data.kind === "refund");
+    assert.ok(purchaseRecord && refundRecord);
+    assert.equal(refundRecord.data.amountMinor, -12_345);
+    assert.equal(refundRecord.data.originalPurchaseIdentity, purchaseRecord.recordRef);
+    assert.equal(refundRecord.data.sourceEvidenceRef, `familyos://issuer-observation/${refund.observationRef}`);
+    assert.equal(refundRecord.data.eligibility, "unknown");
+    assert.equal(refundRecord.data.ownerConfirmedEligibility, false);
+    const progress = bonusProgress(contract, rows.map((record) => record.data));
+    assert.equal(progress.confirmedSpend.minor, 0);
+    assert.equal(progress.unresolvedActivityMinor, 24_690,
+      "source-matched buy and refund remain unresolved until issuer eligibility is reviewed");
+
+    const beforeVersions = new Map(rows.map((record) => [record.recordRef, record.version]));
+    const replay = reconciler.runOneTick({ now: "2026-12-07T12:01:01.000Z" });
+    assert.equal(replay.bonusCreated, 0);
+    assert.equal(replay.bonusRefundCreated, 0);
+    const after = walletRepository.listWalletRecords(owner, { recordType: "bonus_posting", limit: 10 });
+    assert.equal(after.length, 2);
+    for (const record of after) assert.equal(record.version, beforeVersions.get(record.recordRef));
   } finally {
     close();
   }

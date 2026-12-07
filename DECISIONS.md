@@ -1092,3 +1092,18 @@ Only a unique exact transaction reference plus exact integer-cent expected-net a
 - Reason: before this correction, an expired amount and a new effective amount from one issuer URL remained disputed forever. A SQLite regression now observes two disagreeing overlapping sources, then a non-overlapping $700 source revision; current amount, cadence and effective date resolve to that revision while previous snapshots remain recorded.
 - Boundary: this is parser and repository behavior on synthetic issuer text; it is not real issuer terms coverage or a personalized account assertion.
 - Evidence: packages/modules/wallet/issuer-benefit-worker.mjs and tests/wallet/issuer-benefit-intelligence.test.mjs.
+
+## ADR-127: Freshness belongs to each issuer source and projected revision
+
+- Status: accepted for the isolated A1/W1 candidate; production remains unchanged.
+- Decision: persist freshness per source URL/content snapshot and resolve each public-term field only from fresh evidence whose explicit effective period includes the projection date. A latest unmatched source snapshot still participates in freshness, so an older matching passage cannot be presented as current after the source changes. A failed fetch updates the draft projection to stale. Derive revision idempotency from the projected issuer-term content so a freshness-state change can persist without reusing a consumed source-snapshot action key.
+- Boundary: page capture and public terms never establish account applicability, enrollment, or personalized cardholder terms. Historical candidates remain evidence only and cannot fill current account fields when stale.
+- Review-form prefill additionally requires a fresh source that matched this benefit and non-disputed, non-stale effective-date fields; inconsistent stored projections leave the editable fields blank.
+- Evidence: `packages/modules/wallet/issuer-benefit-worker.mjs`, `tests/wallet/issuer-benefit-intelligence.test.mjs`, and `evidence/implementation/a1-w1-issuer-freshness-refund-reconciliation-2026-12-07.md`.
+
+## ADR-128: Link only exact unique full issuer refunds to bonus purchases
+
+- Status: accepted for the isolated A1/W1 candidate; production remains unchanged.
+- Decision: attach an issuer refund to a persisted bonus purchase only when the authorized active source, card account, normalized merchant, currency, exact full amount, posted state, temporal order, and purchase identity produce one unique match. Partial refunds, repeated matching purchases, competing refunds, missing merchant identity, or previously refunded purchases remain unresolved.
+- Boundary: a source match does not prove issuer bonus treatment. Refund eligibility remains unknown until owner review; the system does not submit merchant or financial actions.
+- Evidence: `packages/modules/wallet/src/issuer-bonus-candidates.ts`, `packages/modules/wallet/issuer-transaction-reconciler.mjs`, persisted database regressions in `tests/wallet/issuer-transaction-reconciler.test.mjs` and `tests/e2e/wallet-bonuses.spec.ts`, and the 2026-12-07 issuer freshness/refund evidence note.

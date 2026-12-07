@@ -204,29 +204,112 @@ function latestSnapshots(db, issuerId, productId) {
     ORDER BY s.source_id, s.captured_at`).all(issuerId, productId);
 }
 
+function mergeClauseField(entries, dated, asOf, allValues, allEvidence) {
+  const bySource = new Map();
+  for (const entry of entries) {
+    const sourceId = entry.snapshot.sourceId;
+    const group = bySource.get(sourceId) ?? [];
+    group.push(entry);
+    bySource.set(sourceId, group);
+  }
+  const values = [];
+  const evidence = [];
+  let disputed = false;
+  let stale = false;
+  for (const [sourceId, sourceEntries] of bySource) {
+    const latestAt = sourceEntries.reduce((latest, entry) =>
+      entry.snapshot.capturedAt > latest ? entry.snapshot.capturedAt : latest, "");
+    const latestEntries = sourceEntries.filter((entry) => entry.snapshot.capturedAt === latestAt);
+    const checkedAt = latestEntries.reduce((latest, entry) => {
+      const candidate = entry.snapshot.lastCheckedAt ?? entry.snapshot.capturedAt;
+      return candidate > latest ? candidate : latest;
+    }, "");
+    const checked = Date.parse(checkedAt);
+    const target = Date.parse(asOf + "T23:59:59.999Z");
+    const ageDays = Math.floor((target - checked) / 86_400_000);
+    const fresh = Number.isFinite(checked) && ageDays >= 0 && ageDays <= 45;
+    const datedVersions = dated.filter((version) => version.provenance.sourceId === sourceId);
+    const latestHasExplicitDates = latestEntries.some((entry) =>
+      typeof entry.candidate.terms.effectiveFrom?.value === "string" || typeof entry.candidate.terms.effectiveTo?.value === "string");
+
+    if (!fresh) {
+      if (sourceEntries.some((entry) => entry.field?.state !== "unknown")) stale = true;
+      continue;
+    }
+    if (latestEntries.every((entry) => entry.field?.state === "unknown")) continue;
+
+    if (latestHasExplicitDates && datedVersions.length > 0) {
+      const resolved = resolveIssuerBenefitField(datedVersions, asOf);
+      if (resolved.state === "disputed") { disputed = true; continue; }
+      if (resolved.state === "stale") { stale = true; continue; }
+      if (resolved.state !== "observed_unconfirmed" && resolved.state !== "confirmed") continue;
+      const active = datedVersions.find((version) => (!version.effectiveFrom || version.effectiveFrom <= asOf) &&
+        (!version.effectiveTo || version.effectiveTo >= asOf));
+      if (!active) continue;
+      const activeEntry = sourceEntries.find((entry) => entry.snapshot.snapshotRef === active.id);
+      for (const value of Array.isArray(resolved.value) ? resolved.value : [resolved.value]) {
+        if (typeof value === "string" && !values.includes(value)) values.push(value);
+      }
+      for (const item of activeEntry?.field?.evidence ?? []) {
+        if (item && typeof item.quote === "string" && !evidence.some((known) => known.sourceUrl === item.sourceUrl && known.quote === item.quote)) evidence.push(item);
+      }
+      continue;
+    }
+
+    for (const entry of latestEntries) {
+      for (const value of Array.isArray(entry.field?.value) ? entry.field.value : []) {
+        if (typeof value === "string" && !values.includes(value)) values.push(value);
+      }
+      for (const item of entry.field?.evidence ?? []) {
+        if (item && typeof item.quote === "string" && !evidence.some((known) => known.sourceUrl === item.sourceUrl && known.quote === item.quote)) evidence.push(item);
+      }
+    }
+  }
+  if (disputed) return { state: "disputed", value: null, candidates: allValues, evidence: allEvidence.slice(0, 10), reason: "Overlapping explicitly effective official clauses conflict." };
+  if (values.length > 0) return { state: "observed_unconfirmed", value: values, candidates: allValues, evidence: evidence.slice(0, 10), reason: "Only current and recently checked official clauses are selected; explicit source date ranges must cover this day. Personal applicability remains unverified." };
+  if (stale) return { state: "stale", value: null, candidates: allValues, evidence: allEvidence.slice(0, 10), reason: "The latest successful official-source check is outside the freshness window; historic clauses remain candidates only." };
+  return { state: "unknown", value: null, candidates: allValues, evidence: allEvidence.slice(0, 10), reason: "No current fresh official-source clause was found." };
+}
+
 function mergeField(entries, fieldName, asOf) {
   const values = [];
   const evidence = [];
   let disputed = false;
   const dated = [];
   let hasUndated = false;
+  const latestBySource = new Map();
+  for (const entry of entries) {
+    const sourceId = entry.snapshot.sourceId;
+    const known = latestBySource.get(sourceId);
+    if (!known || known.capturedAt < entry.snapshot.capturedAt) latestBySource.set(sourceId, {
+      capturedAt: entry.snapshot.capturedAt, entries: [entry],
+    });
+    else if (known.capturedAt === entry.snapshot.capturedAt) known.entries.push(entry);
+  }
+  const usableSources = new Set([...latestBySource].filter(([, latest]) =>
+    latest.entries.some((entry) => entry.field?.state !== "unknown"))
+    .map(([sourceId]) => sourceId));
   for (const entry of entries) {
     const field = entry.field;
     if (!field || field.state === "unknown") continue;
     if (field.state === "disputed") disputed = true;
+    const isCurrentSource = usableSources.has(entry.snapshot.sourceId);
     const effectiveFrom = entry.candidate.terms.effectiveFrom?.state === "observed_unconfirmed"
       ? entry.candidate.terms.effectiveFrom.value : null;
     const effectiveTo = entry.candidate.terms.effectiveTo?.state === "observed_unconfirmed"
       ? entry.candidate.terms.effectiveTo.value : null;
-    if (typeof effectiveFrom === "string") {
+    if (isCurrentSource && (typeof effectiveFrom === "string" || typeof effectiveTo === "string")) {
       const lastCheckedAt = entry.snapshot.lastCheckedAt ?? entry.snapshot.capturedAt;
-      const version = { id: entry.snapshot.snapshotRef, effectiveFrom, effectiveTo: typeof effectiveTo === "string" ? effectiveTo : null, status: "confirmed", value: field.value, field, capturedAt: lastCheckedAt, provenance: { sourceId: entry.snapshot.sourceId, evidenceRef: entry.snapshot.snapshotRef, capturedAt: lastCheckedAt, asOf: lastCheckedAt.slice(0, 10), policyVersion: "issuer-benefit-intelligence@1" } };
+      const version = { id: entry.snapshot.snapshotRef, effectiveFrom: typeof effectiveFrom === "string" ? effectiveFrom : null,
+        effectiveTo: typeof effectiveTo === "string" ? effectiveTo : null, status: "confirmed", value: field.value, field,
+        capturedAt: lastCheckedAt, provenance: { sourceId: entry.snapshot.sourceId, evidenceRef: entry.snapshot.snapshotRef,
+          capturedAt: lastCheckedAt, asOf: lastCheckedAt.slice(0, 10), policyVersion: "issuer-benefit-intelligence@1" } };
       const duplicateIndex = dated.findIndex((candidate) => candidate.provenance.sourceId === version.provenance.sourceId &&
         candidate.effectiveFrom === version.effectiveFrom && candidate.effectiveTo === version.effectiveTo &&
         JSON.stringify(candidate.value) === JSON.stringify(version.value));
       if (duplicateIndex < 0) dated.push(version);
       else if (dated[duplicateIndex].capturedAt < version.capturedAt) dated[duplicateIndex] = version;
-    } else hasUndated = true;
+    } else if (isCurrentSource) hasUndated = true;
     for (const candidate of Array.isArray(field.candidates) ? field.candidates : []) {
       const expanded = CLAUSE_FIELDS.has(fieldName) && Array.isArray(candidate) ? candidate : [candidate];
       for (const value of expanded) if (typeof value === "string" && !values.includes(value)) values.push(value);
@@ -237,9 +320,8 @@ function mergeField(entries, fieldName, asOf) {
     }
   }
   if (CLAUSE_FIELDS.has(fieldName)) {
-    return values.length
-      ? { state: disputed ? "disputed" : "observed_unconfirmed", value: disputed ? null : values, candidates: values, evidence: evidence.slice(0, 10), reason: "Official-source clauses are a review aid, not confirmed personalized terms." }
-      : { state: "unknown", value: null, candidates: [], evidence: [], reason: "No exact official-source clause was found." };
+    const currentEntries = entries.filter((entry) => usableSources.has(entry.snapshot.sourceId));
+    return mergeClauseField(currentEntries, dated, asOf, values, evidence);
   }
   if (fieldName === "amountSchedule" || fieldName === "coverageLimits") {
     const allCandidates = entries.flatMap((entry) => {
@@ -325,6 +407,10 @@ function mergeField(entries, fieldName, asOf) {
     if (effectiveValues.length === 1) return { state: "observed_unconfirmed", value: effectiveValues[0], candidates: effectiveValues, evidence: evidence.slice(0, 10), reason: "Explicitly effective source candidate only; account-specific terms are unverified." };
     return { state: "unknown", value: null, candidates: values, evidence: evidence.slice(0, 10), reason: "No explicitly effective source version covers this date." };
   }
+  if (!hasUndated && dated.length === 0 && values.length > 0) {
+    return { state: "unknown", value: null, candidates: values, evidence: evidence.slice(0, 10),
+      reason: "Source passages remain historical candidates, but no current effective term covers this date." };
+  }
   return values.length === 0
     ? { state: "unknown", value: null, candidates: [], evidence: [], reason: "No exact official-source value was found." }
     : disputed || values.length > 1
@@ -338,16 +424,21 @@ function mergedBenefitTerms(db, product, benefitId, now) {
     lastCheckedAt: row.lastContentSha256 === row.contentSha256 ? row.sourceLastCheckedAt : row.capturedAt,
     sourceAsOf: row.sourceAsOf, terms: JSON.parse(row.termsJson),
   }));
-  const matching = snapshots.flatMap((snapshot) => {
+  const termEntries = snapshots.map((snapshot) => {
     const candidate = snapshot.terms.candidates.find((item) => item.benefitId === benefitId);
-    return candidate && candidate.matchedPassageCount > 0 ? [{ snapshot, candidate }] : [];
+    return { snapshot, candidate: candidate ?? {
+      benefitId, matchedPassageCount: 0, terms: Object.fromEntries(TERM_FIELDS.map((field) => [field, {
+        state: "unknown", value: null, candidates: [], evidence: [], reason: "No current matched passage exists in this source snapshot.",
+      }])),
+    } };
   });
+  const matching = termEntries.filter(({ candidate }) => candidate.matchedPassageCount > 0);
   const sourcesById = new Map();
   for (const snapshot of snapshots) {
     if (!sourcesById.has(snapshot.sourceId) || sourcesById.get(snapshot.sourceId).lastCheckedAt < snapshot.lastCheckedAt) sourcesById.set(snapshot.sourceId, snapshot);
   }
   const terms = Object.fromEntries(TERM_FIELDS.map((field) => [field,
-    mergeField(matching.map(({ snapshot, candidate }) => ({ snapshot, candidate, field: candidate.terms[field] })), field, now.slice(0, 10))]));
+    mergeField(termEntries.map(({ snapshot, candidate }) => ({ snapshot, candidate, field: candidate.terms[field] })), field, now.slice(0, 10))]));
   for (const field of Object.values(terms)) {
     field.evidence = field.evidence.map((item) => {
       const snapshot = snapshots.find((candidate) => candidate.sourceUrl === item.sourceUrl &&
@@ -359,10 +450,15 @@ function mergedBenefitTerms(db, product, benefitId, now) {
   const latestSources = [...sourcesById.values()].sort((left, right) => left.sourceId.localeCompare(right.sourceId));
   const latestCapturedAt = latestSources.reduce((latest, item) => item.capturedAt > latest ? item.capturedAt : latest, "");
   const latestCheckedAt = latestSources.reduce((latest, item) => item.lastCheckedAt > latest ? item.lastCheckedAt : latest, "");
-  const matchedSourceIds = new Set(matching.map(({ snapshot }) => snapshot.sourceId));
+  const latestMatches = latestSources.filter((snapshot) => {
+    const candidate = snapshot.terms.candidates.find((item) => item.benefitId === benefitId);
+    return candidate?.matchedPassageCount > 0;
+  });
+  const matchedSourceIds = new Set(latestMatches.map((snapshot) => snapshot.sourceId));
+  const age = (checkedAt) => Math.floor((Date.parse(now) - Date.parse(checkedAt)) / 86_400_000);
   return {
     version: "issuer-benefit-intelligence@1",
-    state: matching.length ? "source_candidates_unconfirmed" : "no_source_match",
+    state: latestMatches.length ? "source_candidates_unconfirmed" : "no_source_match",
     capturedAt: latestCapturedAt || now,
     lastCheckedAt: latestCheckedAt || latestCapturedAt || now,
     sourceAsOf: null,
@@ -371,10 +467,11 @@ function mergedBenefitTerms(db, product, benefitId, now) {
     sources: latestSources.map((snapshot) => ({
       url: snapshot.sourceUrl, snapshotRef: snapshot.snapshotRef, capturedAt: snapshot.capturedAt,
       sourceAsOf: snapshot.sourceAsOf, matchedBenefit: matchedSourceIds.has(snapshot.sourceId),
+      freshness: age(snapshot.lastCheckedAt) >= 0 && age(snapshot.lastCheckedAt) <= 45 ? "fresh" : "stale",
     })),
     terms,
     coverage: {
-      status: "partial", matchedSourceCount: new Set(matching.map(({ snapshot }) => snapshot.sourceId)).size, checkedSourceCount: sourcesById.size,
+      status: "partial", matchedSourceCount: latestMatches.length, checkedSourceCount: sourcesById.size,
       totalKnownBenefitSources: issuerBenefitSourceCandidates(product).length,
       note: "Source acquisition is allowlisted and partial. Catalog and issuer pages do not prove account coverage.",
     },
@@ -398,7 +495,8 @@ function propagateToBenefitDrafts(db, walletRepository, principal, product, card
     const { lastCheckedAt: _lastCheckedAt, ...storedIssuerTerms } = issuerTerms;
     if (JSON.stringify(hint.issuerTerms ?? null) === JSON.stringify(storedIssuerTerms)) continue;
     const nextData = { ...data, catalogHint: { ...hint, issuerTerms: storedIssuerTerms } };
-    const actionId = uuidV5(WORKER_NAMESPACE, row.recordRef + "\u0000" + issuerTerms.sources.map((item) => item.snapshotRef).join(","));
+    const revisionHash = sha256(JSON.stringify(storedIssuerTerms));
+    const actionId = uuidV5(WORKER_NAMESPACE, row.recordRef + "\u0000" + revisionHash);
     try {
       walletRepository.updateWalletRecord(principal, row.recordRef, {
         expectedVersion: benefit.version, clientActionId: actionId, data: nextData, status: benefit.status, now,
@@ -460,6 +558,10 @@ export function createIssuerBenefitIntelligenceWorker(db, { walletRepository, fe
         updateSourceState(db, source, {
           now, nextAttemptAt: plusMilliseconds(now, FAILURE_RETRY_MS), success: false, errorCode: code,
         });
+        try { propagateToBenefitDrafts(db, walletRepository, due.principal, due.product, due.card.recordRef, now); }
+        catch {
+          return { attempted: true, success: false, errorCode: code, projectionErrorCode: "issuer_term_projection_failed" };
+        }
         return { attempted: true, success: false, errorCode: code };
       }
     },

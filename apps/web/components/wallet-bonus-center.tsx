@@ -322,6 +322,8 @@ export function WalletBonusCenter() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error === "source_evidence_unavailable" ? "The cited private file is missing, not cleanly scanned, or not accessible to this owner." :
         result.error === "version_conflict" ? "This refund changed in another session. Refresh before reviewing it." :
+          result.error === "issuer_refund_observation_unavailable" ? "The linked refund observation is no longer authorized. Reconnect and refresh before reviewing it." :
+            result.error === "issuer_refund_observation_does_not_match_purchase" ? "The linked refund or original purchase changed. Refresh before reviewing this match." :
           result.error === "issuer_observation_unavailable" ? "The issuer source is no longer authorized. Reconnect and refresh before confirming eligibility." :
             result.error === "issuer_observation_does_not_match_offer" ? "The issuer observation changed or no longer matches this card and offer. Refresh before deciding." :
           result.error === "owner_confirmation_required" ? "Confirm the issuer-specific source before setting a known treatment." :
@@ -447,7 +449,7 @@ export function WalletBonusCenter() {
             </div>}
             <div className="muted-small">Source terms period: {contract.startsOn ?? "unknown"} through {contract.endsOn ?? "unknown"} · account-relative completion deadline unknown.</div>
             <div className="muted-small">Terms source: {contract.sourceLabel ?? "not provided"} · {contract.sourceEvidenceRef ?? "no evidence reference"} · as of {contract.sourceAsOf ?? "unknown"} · source coverage unknown</div>
-            <div className="muted-small">{activities.length} activity record{activities.length === 1 ? "" : "s"}. Refunds reduce confirmed eligible spend only when the owner records them with evidence.</div>
+            <div className="muted-small">{activities.length} activity record{activities.length === 1 ? "" : "s"}. Exact issuer refunds can link automatically; owner review is still required before treatment changes confirmed spend.</div>
             {activities.filter((activity) => activity.kind === "purchase" && activity.eligibility === "unknown" &&
               activity.sourceEvidenceRef?.startsWith("familyos://issuer-observation/")).map((activity) => <details className="refund-treatment" key={`issuer-purchase-${activity.recordRef}`}>
               <summary>Review issuer match · {formatUsdMinor(activity.amountMinor)} · {activity.date ?? "date unknown"}</summary>
@@ -484,19 +486,28 @@ export function WalletBonusCenter() {
                 </button>
               </div>}
             </details>}
-            {activities.filter((activity) => activity.kind === "refund").map((activity) => <details className="refund-treatment" key={activity.recordRef}>
+            {activities.filter((activity) => activity.kind === "refund").map((activity) => {
+              const linkedIssuerRefund = activity.sourceEvidenceRef?.startsWith("familyos://issuer-observation/") ?? false;
+              return <details className="refund-treatment" key={activity.recordRef}>
               <summary>Review refund treatment · {formatUsdMinor(activity.amountMinor)} · {activity.eligibility.replaceAll("_", " ")}</summary>
-              <p className="muted-small">A known issuer treatment changes confirmed spend only after the owner cites and reviews evidence. This is an owner assertion; Family OS does not independently decide issuer eligibility.</p>
+              <p className="muted-small">A known treatment changes confirmed spend only after owner review. This is your issuer-specific assertion; Family OS does not decide eligibility.</p>
               <form className="wallet-form" onSubmit={(event) => void updateActivityTreatment(activity, event)}>
                 <label>Issuer treatment<select name="eligibility" defaultValue={activity.eligibility}>
                   <option value="unknown">Unknown</option><option value="confirmed_eligible">Confirmed eligible by owner</option><option value="confirmed_ineligible">Confirmed ineligible by owner</option>
                 </select></label>
-                <label>Issuer source label<input name="sourceLabel" defaultValue={activity.sourceLabel ?? ""} maxLength={120} autoComplete="off" /></label>
-                <label>Source URL or clean private artifact reference<input name="sourceEvidenceRef" defaultValue={activity.sourceEvidenceRef ?? ""} maxLength={400} autoComplete="off" placeholder="Required for confirmed treatment" /></label>
+                {linkedIssuerRefund ? <>
+                  <div className="bonus-issuer-source bonus-issuer-source-linked"><span>Linked issuer source</span><strong>{activity.sourceLabel ?? "Authorized issuer observation"}</strong><small>Matched automatically; source details stay attached.</small></div>
+                  <input name="sourceLabel" type="hidden" value={activity.sourceLabel ?? ""} readOnly />
+                  <input name="sourceEvidenceRef" type="hidden" value={activity.sourceEvidenceRef ?? ""} readOnly />
+                </> : <>
+                  <label>Issuer source label<input name="sourceLabel" defaultValue={activity.sourceLabel ?? ""} maxLength={120} autoComplete="off" /></label>
+                  <label>Source URL or clean private artifact reference<input name="sourceEvidenceRef" defaultValue={activity.sourceEvidenceRef ?? ""} maxLength={400} autoComplete="off" placeholder="Required for confirmed treatment" /></label>
+                </>}
                 <label className="bonus-confirmation"><input name="ownerConfirmedEligibility" type="checkbox" defaultChecked={activity.ownerConfirmedEligibility} /> I reviewed this issuer source for this refund</label>
                 <button className="button" type="submit" disabled={saving}>{saving ? "Saving review…" : "Save refund review"}</button>
               </form>
-            </details>)}
+            </details>;
+            })}
           </article>;
         })}</div>}
       <div className="status-line"><span className="status-mark" aria-hidden="true" /><span>Source coverage: <strong>unknown</strong>. Owner-entered terms and activity do not prove issuer eligibility, complete transaction history, or bonus approval.</span></div>

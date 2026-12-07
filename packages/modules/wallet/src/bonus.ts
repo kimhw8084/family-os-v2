@@ -92,12 +92,28 @@ export function computeBonusProgress(input: {
       if (entry.kind !== "fee" && entry.kind !== "cash_advance" && entry.posting !== "reversed" && entry.eligibility !== "confirmed_ineligible") unresolved = addMinorUnits(unresolved, Math.abs(entry.amountMinor));
       continue;
     }
-    if (compareDates(entry.date, contract.startsOn) < 0 || compareDates(entry.date, contract.endsOn) > 0) continue;
+    const withinWindow = compareDates(entry.date, contract.startsOn) >= 0 && compareDates(entry.date, contract.endsOn) <= 0;
+    const originalPurchase = (entry.kind === "refund" || entry.kind === "reversal") && entry.originalPurchaseIdentity
+      ? bySource.get(entry.originalPurchaseIdentity) : null;
+    const linkedRefundToWindowPurchase = entry.kind === "refund" && originalPurchase?.kind === "purchase" &&
+      originalPurchase.currency === contract.currency && originalPurchase.date !== null && isDateOnly(originalPurchase.date) &&
+      originalPurchase.date >= contract.startsOn && originalPurchase.date <= contract.endsOn &&
+      compareDates(entry.date, originalPurchase.date) >= 0;
+    const reducesInWindowPurchase = linkedRefundToWindowPurchase && compareDates(entry.date, contract.endsOn) > 0 &&
+      originalPurchase?.posting === "posted" && originalPurchase.eligibility === "confirmed_eligible" &&
+      originalPurchase.date !== null && isDateOnly(originalPurchase.date) &&
+      compareDates(originalPurchase.date, contract.startsOn) >= 0 && compareDates(originalPurchase.date, contract.endsOn) <= 0 &&
+      compareDates(entry.date, originalPurchase.date) >= 0;
+    if (!withinWindow && !linkedRefundToWindowPurchase) continue;
     if (entry.kind === "fee" || entry.kind === "cash_advance" || entry.posting === "reversed" || entry.eligibility === "confirmed_ineligible") continue;
     if (entry.eligibility === "unknown") {
       unresolved = addMinorUnits(unresolved, Math.abs(entry.amountMinor));
       continue;
     }
+    // A post-window refund is relevant because it points to a qualifying
+    // purchase, but it changes confirmed spend only after both sides have
+    // owner-confirmed eligible treatment.
+    if (!withinWindow && !reducesInWindowPurchase) continue;
     if (entry.posting === "pending") pending = addMinorUnits(pending, entry.amountMinor);
     else confirmed = addMinorUnits(confirmed, entry.amountMinor);
   }

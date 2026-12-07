@@ -3,18 +3,18 @@ import { expect, test } from "@playwright/test";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { registerEntity, resolvePrincipal } from "../../packages/platform/authz/index.mjs";
+import { openDatabase } from "../../packages/platform/db/index.mjs";
+import { createPayloadCryptoFromEnvironment } from "../../packages/platform/runtime/payload-crypto.mjs";
+import { createArtifactMetadata, createImportBatch } from "../../packages/platform/sources/index.mjs";
+import { createWalletRepository } from "../../packages/modules/wallet/persistence.mjs";
+import { validateBonusActivityData, validateBonusContractData } from "../../packages/modules/wallet/src/bonus-workflow.ts";
+import { issuerBonusActivityCandidates, issuerBonusActivityRecordRef, issuerBonusRefundCandidates } from "../../packages/modules/wallet/src/issuer-bonus-candidates.ts";
 
 const origin = process.env.FAMILY_OS_ORIGIN || "http://127.0.0.1:3100";
 const testDirectory = process.env.FAMILY_OS_E2E_DATA_DIR!;
-const importNativeEsm = new Function("specifier", "return import(specifier)") as (specifier: string) => Promise<Record<string, any>>;
 test.describe.configure({ mode: "serial" });
 test.use({ serviceWorkers: "block" });
-
-
-function importWorkspaceModule(relativePath: string) {
-  return importNativeEsm(pathToFileURL(resolve(process.cwd(), relativePath)).href);
-}
 
 function bonusContract(recordRef: string, title: string, minimumSpend = "1000.00") {
   return {
@@ -62,16 +62,6 @@ function bonusActivity(recordRef: string, contractRef: string, overrides: Record
 }
 
 async function makeCleanOwnerArtifact(label: string) {
-  const [authz, dbModule, payloadCryptoModule, sources] = await Promise.all([
-    importWorkspaceModule("packages/platform/authz/index.mjs"),
-    importWorkspaceModule("packages/platform/db/index.mjs"),
-    importWorkspaceModule("packages/platform/runtime/payload-crypto.mjs"),
-    importWorkspaceModule("packages/platform/sources/index.mjs"),
-  ]);
-  const { resolvePrincipal } = authz;
-  const { openDatabase } = dbModule;
-  const { createPayloadCryptoFromEnvironment } = payloadCryptoModule;
-  const { createArtifactMetadata, createImportBatch } = sources;
   const payloadCrypto = createPayloadCryptoFromEnvironment();
   const databaseKey = payloadCrypto.databaseKey();
   let db;
@@ -98,6 +88,140 @@ async function makeCleanOwnerArtifact(label: string) {
       .run(randomUUID(), artifact.artifactId, principal.householdId, principal.userId, contentSha256, now);
     db.prepare("UPDATE source_artifacts SET malware_scan_status = 'clean' WHERE artifact_id = ?").run(artifact.artifactId);
     return artifact.artifactId as string;
+  } finally { db.close(); payloadCrypto.close(); }
+}
+
+async function seedPersistedLateIssuerRefund() {
+  const payloadCrypto = createPayloadCryptoFromEnvironment();
+  const databaseKey = payloadCrypto.databaseKey();
+  let db: any;
+  try { db = openDatabase(join(testDirectory, "family-os.sqlite3"), { encryptionKey: databaseKey }); }
+  finally { databaseKey.fill(0); }
+  try {
+    const membership = db.prepare("SELECT user_id AS userId, household_id AS householdId FROM household_memberships WHERE role = 'owner' AND status = 'active' ORDER BY created_at LIMIT 1").get();
+    if (!membership) throw new Error("Synthetic owner bootstrap is required");
+    const principal = resolvePrincipal(db, membership);
+    const now = new Date().toISOString();
+    const accountName = "Synthetic Bank Rewards Card";
+    const providerAccountId = "synthetic-provider-card-account";
+    const connectorId = randomUUID();
+    const sourceAccountId = randomUUID();
+    const sessionRef = randomUUID();
+    const consentId = randomUUID();
+    const disclosureId = randomUUID();
+    const slotNo = Array.from({ length: 10 }, (_, index) => index + 1)
+      .find((slot) => !new Set(db.prepare("SELECT slot_no AS slotNo FROM plaid_trial_item_slots").all().map((row: any) => row.slotNo)).has(slot));
+    if (!slotNo) throw new Error("synthetic_plaid_trial_slots_exhausted");
+    const issuerAccountRef = createHash("sha256").update(`${sourceAccountId}\u0000${providerAccountId}`).digest("hex");
+
+    db.prepare(`INSERT INTO plaid_link_sessions
+      (session_ref, household_id, owner_id, encrypted_link_token_json, state, expires_at, created_at, updated_at)
+      VALUES (?, ?, ?, ?, 'pending', ?, ?, ?)`).run(sessionRef, principal.householdId, principal.userId,
+      JSON.stringify({ syntheticFixture: true }), new Date(Date.parse(now) + 3_600_000).toISOString(), now, now);
+    db.prepare(`INSERT INTO plaid_trial_item_slots (slot_no, session_ref, state, household_id, owner_id, created_at, updated_at)
+      VALUES (?, ?, 'reserved', ?, ?, ?, ?)`).run(slotNo, sessionRef, principal.householdId, principal.userId, now, now);
+    db.prepare(`INSERT INTO plaid_disclosure_consents
+      (disclosure_consent_id, session_ref, household_id, owner_id, disclosure_version, trial_status_owner_verified,
+       no_upgrade_owner_confirmed, accepted_at) VALUES (?, ?, ?, ?, 'plaid-transactions-trial-v1', 1, 1, ?)`).run(
+      disclosureId, sessionRef, principal.householdId, principal.userId, now);
+    registerEntity(db, principal, { entityRef: connectorId, moduleId: "platform", entityType: "source_connector", now });
+    const scope = JSON.stringify({ provider: "plaid-transactions", authorizationKind: "owner_oauth", capabilities: ["issuer.transaction.read"] });
+    db.prepare(`INSERT INTO consents (consent_id, household_id, user_id, consent_type, resource_ref, scope_json, granted_at, created_at)
+      VALUES (?, ?, ?, 'source_connector', ?, ?, ?, ?)`).run(consentId, principal.householdId, principal.userId, connectorId, scope, now, now);
+    db.prepare(`INSERT INTO source_connectors (connector_id, entity_ref, provider, authorization_kind, capabilities_json,
+      credential_key_ref, permitted_use_ref, cost_minor, status, created_at, updated_at)
+      VALUES (?, ?, 'plaid-transactions', 'owner_oauth', ?, NULL, 'plaid_transactions_trial', 0, 'consented', ?, ?)`).run(
+      connectorId, connectorId, JSON.stringify(["issuer.transaction.read"]), now, now);
+    registerEntity(db, principal, { entityRef: sourceAccountId, moduleId: "platform", entityType: "source_account", now });
+    db.prepare(`INSERT INTO source_accounts (source_account_id, entity_ref, connector_id, source_identity, display_hint, enabled, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, 1, ?, ?)`).run(sourceAccountId, sourceAccountId, connectorId, `synthetic-source-${randomUUID()}`, "Plaid · Synthetic Issuer", now, now);
+    db.prepare(`INSERT INTO plaid_connector_credentials (connector_id, source_account_id, session_ref, household_id, owner_id,
+      encrypted_token_bundle_json, status, trial_slot_no, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, 'connected', ?, ?, ?)`).run(
+      connectorId, sourceAccountId, sessionRef, principal.householdId, principal.userId, JSON.stringify({ syntheticFixture: true }), slotNo, now, now);
+    db.prepare("UPDATE plaid_trial_item_slots SET state = 'consumed', updated_at = ? WHERE slot_no = ?").run(now, slotNo);
+    db.prepare("UPDATE plaid_link_sessions SET state = 'completed', encrypted_link_token_json = NULL, updated_at = ? WHERE session_ref = ?").run(now, sessionRef);
+
+    const observations = [
+      { observationRef: randomUUID(), amountMinor: 12_345, date: "2026-02-10", name: "AMAZON.COM PURCHASE", merchant: "Amazon.com" },
+      { observationRef: randomUUID(), amountMinor: -12_345, date: "2026-03-01", name: "AMAZON.COM REFUND", merchant: " amazon.com " },
+    ].map((row) => ({ ...row, merchantName: row.merchant, transactionDate: row.date, issuerAccountRef, accountType: "credit", minorUnitExponent: 2, currency: "USD",
+      pending: false, state: "active", sourceAuthorized: true, sourceLabel: "Plaid · Synthetic Issuer", observedAt: now }));
+    for (const [index, row] of observations.entries()) {
+      const decimal = `${row.amountMinor < 0 ? "-" : ""}${Math.floor(Math.abs(row.amountMinor) / 100)}.${String(Math.abs(row.amountMinor) % 100).padStart(2, "0")}`;
+      db.prepare(`INSERT INTO plaid_transaction_observations (
+        observation_ref, source_account_id, household_id, owner_id, provider_transaction_id, provider_account_id,
+        account_name, account_mask, account_type, account_subtype, amount_minor, amount_source_decimal, minor_unit_exponent,
+        currency, transaction_name, merchant_name, transaction_date, authorized_date, pending, pending_transaction_id,
+        state, observed_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'credit', 'credit card', ?, ?, 2, 'USD', ?, ?, ?, ?, 0, NULL, 'active', ?)`).run(
+        row.observationRef, sourceAccountId, principal.householdId, principal.userId, `synthetic-bonus-${index}-${randomUUID()}`,
+        providerAccountId, accountName, "••42", row.amountMinor, decimal, row.name, row.merchant, row.date, row.date, now);
+    }
+
+    const walletRepository = createWalletRepository(db, payloadCrypto.cryptor);
+    const cardRef = randomUUID();
+    const contractRef = randomUUID();
+    const card = { id: cardRef, lifecycle: "active", issuerAccountRef,
+      issuer: { status: "confirmed", value: "Synthetic Bank", provenance: null },
+      product: { status: "confirmed", value: "Synthetic Rewards Card", provenance: null } };
+    const contract = validateBonusContractData(contractRef, {
+      title: `Synthetic post-window refund ${now.slice(0, 10)}`, offerType: "welcome",
+      rewardKind: "points", rewardValue: "50000", currency: "USD", minimumSpend: "3000.00",
+      startsOn: "2026-02-01", endsOn: "2026-02-28", accountRef: cardRef,
+      sourceLabel: "Synthetic owner-reviewed issuer offer", sourceEvidenceRef: "https://issuer.example/synthetic-offer",
+      sourceAsOf: "2026-02-01", ownerConfirmedTerms: true,
+    }, now);
+    walletRepository.createWalletRecord(principal, { recordRef: cardRef, recordType: "card_account", schemaVersion: 1,
+      status: "active", data: card, clientActionId: randomUUID(), now });
+    walletRepository.createWalletRecord(principal, { recordRef: contractRef, recordType: "bonus_contract", schemaVersion: 1,
+      status: "active", data: contract as unknown as Record<string, unknown>, clientActionId: randomUUID(), now });
+    const cardLookup = { recordRef: cardRef, status: "active", data: card };
+    const [purchase] = issuerBonusActivityCandidates({ contract, card: cardLookup, observations });
+    const refundCandidates = purchase ? issuerBonusRefundCandidates({ contract, card: cardLookup, observations, purchases: [purchase] }) : [];
+    const [refund] = refundCandidates;
+    if (!purchase || !refund) throw new Error("synthetic_bonus_source_match_failed");
+    const purchaseRef = issuerBonusActivityRecordRef(contractRef, purchase.observationRef);
+    const refundRef = issuerBonusActivityRecordRef(contractRef, refund.observationRef);
+    for (const [recordRef, data] of [
+      [purchaseRef, validateBonusActivityData(purchaseRef, { contractRef, kind: "purchase", amount: "123.45", currency: "USD",
+        date: purchase.date, posting: "posted", eligibility: "confirmed_eligible", sourceLabel: purchase.sourceLabel,
+        sourceEvidenceRef: purchase.sourceEvidenceRef, ownerConfirmedEligibility: true, originalActivityRef: null })],
+      [refundRef, validateBonusActivityData(refundRef, { contractRef, kind: "refund", amount: "-123.45", currency: "USD",
+        date: refund.date, posting: "posted", eligibility: "unknown", sourceLabel: refund.sourceLabel,
+        sourceEvidenceRef: refund.sourceEvidenceRef, ownerConfirmedEligibility: false, originalActivityRef: refund.originalActivityRef })],
+    ] as const) {
+      walletRepository.createWalletRecord(principal, { recordRef, recordType: "bonus_posting", schemaVersion: 1,
+        status: "active", data: data as unknown as Record<string, unknown>, clientActionId: randomUUID(), now });
+    }
+    return { contractRef, purchaseRef, refundRef, purchaseObservationRef: purchase.observationRef,
+      refundObservationRef: refund.observationRef, purchaseEvidenceRef: purchase.sourceEvidenceRef,
+      refundEvidenceRef: refund.sourceEvidenceRef, sourceAccountId, providerAccountId };
+  } finally { db.close(); payloadCrypto.close(); }
+}
+
+async function appendConflictingLateIssuerRefund(sourceAccountId: string, providerAccountId: string) {
+  const payloadCrypto = createPayloadCryptoFromEnvironment();
+  const databaseKey = payloadCrypto.databaseKey();
+  let db: any;
+  try { db = openDatabase(join(testDirectory, "family-os.sqlite3"), { encryptionKey: databaseKey }); }
+  finally { databaseKey.fill(0); }
+  try {
+    const membership = db.prepare("SELECT user_id AS userId, household_id AS householdId FROM household_memberships WHERE role = 'owner' AND status = 'active' ORDER BY created_at LIMIT 1").get();
+    if (!membership) throw new Error("Synthetic owner bootstrap is required");
+    const principal = resolvePrincipal(db, membership);
+    const observationRef = randomUUID();
+    const now = new Date().toISOString();
+    db.prepare(`INSERT INTO plaid_transaction_observations (
+      observation_ref, source_account_id, household_id, owner_id, provider_transaction_id, provider_account_id,
+      account_name, account_mask, account_type, account_subtype, amount_minor, amount_source_decimal, minor_unit_exponent,
+      currency, transaction_name, merchant_name, transaction_date, authorized_date, pending, pending_transaction_id,
+      state, observed_at
+    ) VALUES (?, ?, ?, ?, ?, ?, 'Synthetic Bank Rewards Card', '••42', 'credit', 'credit card', -12345, '-123.45', 2,
+      'USD', 'AMAZON.COM REFUND', ' Amazon.com ', '2026-03-02', '2026-03-02', 0, NULL, 'active', ?)`).run(
+      observationRef, sourceAccountId, principal.householdId, principal.userId, `synthetic-conflicting-refund-${randomUUID()}`,
+      providerAccountId, now);
+    return observationRef;
   } finally { db.close(); payloadCrypto.close(); }
 }
 
@@ -515,6 +639,134 @@ test("W1 issuer automation: posted offer-window spend is pre-recorded and only e
     await expect(page.getByRole("status")).toContainText("only owner-confirmed activity affects the offer total");
     await expect(offer).toContainText("Confirmed eligible spend");
   } finally { await page.unrouteAll({ behavior: "ignoreErrors" }); }
+});
+
+test("W1 issuer automation: exact posted refund is pre-linked and only issuer treatment needs owner review", async ({ page }, testInfo) => {
+  const contractRef = randomUUID();
+  const cardRef = randomUUID();
+  const purchaseRef = randomUUID();
+  const refundRef = randomUUID();
+  const refundObservationRef = randomUUID();
+  const title = `Synthetic automatically linked refund ${testInfo.project.name}`;
+  const purchaseEvidence = `familyos://issuer-observation/${randomUUID()}`;
+  const refundEvidence = `familyos://issuer-observation/${refundObservationRef}`;
+  const contract = {
+    recordRef: contractRef, title, offerType: "welcome", reward: { kind: "cash", value: "75000", currency: "USD" },
+    accountRef: cardRef, currency: "USD", thresholdMinor: 100_000, startsOn: "2026-01-01", endsOn: "2026-12-31",
+    status: "confirmed", provenance: { evidenceRef: "https://issuer.example/synthetic-offer", asOf: "2026-01-01" },
+    sourceLabel: "Synthetic issuer terms", sourceEvidenceRef: "https://issuer.example/synthetic-offer", sourceAsOf: "2026-01-01", ownerConfirmedTerms: true,
+  };
+  const purchaseActivity = {
+    recordRef: purchaseRef, version: 1, contractRef, kind: "purchase", date: "2026-11-20", amountMinor: 7_500,
+    currency: "USD", posting: "posted", eligibility: "confirmed_eligible", originalPurchaseIdentity: null,
+    sourceLabel: "Automatically tracked · Amazon.com", sourceEvidenceRef: purchaseEvidence, ownerConfirmedEligibility: true,
+  };
+  let refundActivity = {
+    recordRef: refundRef, version: 1, contractRef, kind: "refund", date: "2026-12-02", amountMinor: -7_500,
+    currency: "USD", posting: "posted", eligibility: "unknown", originalPurchaseIdentity: purchaseRef,
+    sourceLabel: "Automatically matched refund · Amazon.com", sourceEvidenceRef: refundEvidence, ownerConfirmedEligibility: false,
+  };
+  let updateInput: Record<string, any> | null = null;
+  const writes: string[] = [];
+  await page.route("**/api/v1/wallet/bonus-progress", async (route) => {
+    const method = route.request().method();
+    if (method === "PUT") {
+      updateInput = route.request().postDataJSON();
+      writes.push(method);
+      refundActivity = { ...refundActivity, version: 2, eligibility: updateInput.eligibility, ownerConfirmedEligibility: updateInput.ownerConfirmedEligibility };
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: { recordRef: refundRef, version: 2 } }) });
+      return;
+    }
+    if (method === "POST") {
+      writes.push(method);
+      await route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "unexpected_new_record" }) });
+      return;
+    }
+    const reviewed = refundActivity.eligibility === "confirmed_eligible";
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+      offers: [{ contract, progress: { status: "active", confirmedSpend: { minor: reviewed ? 0 : 7_500, currency: "USD" },
+        pendingSpend: { minor: 0, currency: "USD" }, unresolvedActivityMinor: reviewed ? 0 : 7_500,
+        threshold: { minor: 100_000, currency: "USD" }, remainingConfirmed: { minor: 100_000, currency: "USD" },
+        explanation: "Only owner-reviewed issuer refund treatment changes confirmed bonus spend" },
+        activities: [purchaseActivity, refundActivity], returnForecast: null, issuerActivityCandidates: [] }],
+      sourceCoverage: "unknown", liveSource: "stored_history_scanned",
+      issuerCoverage: { state: "stored_history_scanned", checkedCount: 2, authorizedCount: 2, moreAvailable: false },
+    }) });
+  });
+  await page.route("**/api/v1/wallet/records?recordType=card_account", async (route) => route.fulfill({ status: 200,
+    contentType: "application/json", body: JSON.stringify({ records: [{ recordRef: cardRef, recordType: "card_account", status: "active", version: 1,
+      data: { issuer: { value: "Synthetic Bank" }, product: { value: "Synthetic Rewards Card" } } }], nextCursor: null }) }));
+  try {
+    await page.goto("/wallet/bonuses");
+    const offer = page.locator(".bonus-offer").filter({ hasText: title });
+    await expect(offer).toContainText("USD 75.00");
+    await expect(offer).toContainText("Unresolved activityUSD 75.00");
+    const review = offer.locator("details.refund-treatment");
+    await expect(review.locator("summary")).toContainText("Review refund treatment");
+    await review.locator("summary").click();
+    await expect(review).toContainText("A known treatment changes confirmed spend only after owner review");
+    const form = review.locator("form.wallet-form");
+    await expect(form.getByText("Linked issuer source")).toBeVisible();
+    await expect(form.getByText("Matched automatically; source details stay attached.")).toBeVisible();
+    await expect(form.locator('label').filter({ hasText: "Issuer source label" })).toHaveCount(0);
+    await expect(form.locator('label').filter({ hasText: "Source URL or clean private artifact reference" })).toHaveCount(0);
+    await expect(form.locator('[name="sourceEvidenceRef"]')).toHaveAttribute("type", "hidden");
+    await form.locator('[name="eligibility"]').selectOption("confirmed_eligible");
+    await form.locator('[name="ownerConfirmedEligibility"]').check();
+    await page.screenshot({ path: `evidence/screens/wallet-bonus-auto-refund-review-${testInfo.project.name}.png` });
+    await form.getByRole("button", { name: "Save refund review" }).click();
+    await expect.poll(() => updateInput).not.toBeNull();
+    expect(updateInput).toMatchObject({ recordRef: refundRef, expectedVersion: 1, eligibility: "confirmed_eligible",
+      ownerConfirmedEligibility: true, sourceEvidenceRef: refundEvidence, sourceLabel: refundActivity.sourceLabel });
+    expect(writes).toEqual(["PUT"], "the owner reviews the automatically linked record instead of re-entering its refund amount or purchase link");
+    await expect(page.getByRole("status")).toContainText("Refund treatment saved as an owner assertion");
+    await page.reload();
+    await expect(offer).toContainText("Confirmed eligible spend");
+    await expect(offer).toContainText("USD 0.00");
+  } finally { await page.unrouteAll({ behavior: "ignoreErrors" }); }
+});
+
+test("W1 issuer refund route: real encrypted records accept authorized internal evidence, reduce post-window spend, and reject new conflicts", async ({ request }, testInfo) => {
+  const source = await seedPersistedLateIssuerRefund();
+  const before = await request.get("/api/v1/wallet/bonus-progress");
+  expect(before.status()).toBe(200);
+  const initialOffer = (await before.json()).offers.find((offer: { contract: { recordRef: string } }) => offer.contract.recordRef === source.contractRef);
+  expect(initialOffer.progress).toMatchObject({
+    confirmedSpend: { minor: 12_345, currency: "USD" },
+    unresolvedActivityMinor: 12_345,
+  });
+  expect(initialOffer.activities.find((item: { recordRef: string }) => item.recordRef === source.refundRef)).toMatchObject({
+    kind: "refund", date: "2026-03-01", eligibility: "unknown", sourceEvidenceRef: source.refundEvidenceRef,
+    originalPurchaseIdentity: source.purchaseRef,
+  });
+  const initialRefund = initialOffer.activities.find((item: { recordRef: string }) => item.recordRef === source.refundRef);
+  expect(initialRefund.version).toBeGreaterThanOrEqual(1);
+
+  const body = { recordRef: source.refundRef, expectedVersion: initialRefund.version, clientActionId: randomUUID(), eligibility: "confirmed_eligible",
+    sourceLabel: "Plaid observation · Plaid · Synthetic Issuer", sourceEvidenceRef: source.refundEvidenceRef,
+    ownerConfirmedEligibility: true };
+  const save = await request.put("/api/v1/wallet/bonus-progress", { headers: { origin }, data: body });
+  expect(save.status(), await save.text()).toBe(200);
+  const after = await request.get("/api/v1/wallet/bonus-progress");
+  expect(after.status()).toBe(200);
+  const reviewedOffer = (await after.json()).offers.find((offer: { contract: { recordRef: string } }) => offer.contract.recordRef === source.contractRef);
+  expect(reviewedOffer.progress).toMatchObject({ confirmedSpend: { minor: 0, currency: "USD" }, unresolvedActivityMinor: 0 });
+  expect(reviewedOffer.activities.find((item: { recordRef: string }) => item.recordRef === source.refundRef)).toMatchObject({
+    version: initialRefund.version + 1, eligibility: "confirmed_eligible", ownerConfirmedEligibility: true,
+  });
+
+  await appendConflictingLateIssuerRefund(source.sourceAccountId, source.providerAccountId);
+  const staleReview = await request.put("/api/v1/wallet/bonus-progress", {
+    headers: { origin }, data: { ...body, expectedVersion: 2, clientActionId: randomUUID(), eligibility: "confirmed_ineligible" },
+  });
+  expect(staleReview.status()).toBe(422);
+  expect(await staleReview.json()).toEqual({ error: "issuer_refund_observation_does_not_match_purchase" });
+  const preserved = await request.get("/api/v1/wallet/bonus-progress");
+  const preservedOffer = (await preserved.json()).offers.find((offer: { contract: { recordRef: string } }) => offer.contract.recordRef === source.contractRef);
+  expect(preservedOffer.activities.find((item: { recordRef: string }) => item.recordRef === source.refundRef)).toMatchObject({
+    version: initialRefund.version + 1, eligibility: "confirmed_eligible",
+  });
+  expect(testInfo.project.name).toMatch(/^(chromium|webkit)-(desktop|mobile)$/);
 });
 
 test("bonus load failure stays distinct from an empty feed and marks retained data stale", async ({ browser }, testInfo) => {
