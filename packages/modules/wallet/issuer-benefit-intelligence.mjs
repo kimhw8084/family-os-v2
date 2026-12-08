@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@9";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@13";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -56,10 +56,12 @@ const ISSUER_HOSTS = Object.freeze({
   wescom: ["wescom.org"],
 });
 const KNOWN_REFERRAL_HOSTS = new Set(["cards.barclaycardus.com", "www.wyndhamrewardscreditcard.com"]);
-// Product-scoped issuer or co-brand pages linked from the corresponding
-// official product page. Community URLs cannot extend source acquisition.
+// Product-scoped official issuer terms pages pinned by the application.
+// Community URLs cannot extend source acquisition.
 const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
   "us-chase-sapphire-reserve": Object.freeze([
+    "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+    "https://www.chase.com/sapphire-cards/personal/reserve",
     "https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf",
   ]),
   "us-citi-strata-premier": Object.freeze([
@@ -174,6 +176,45 @@ function normalizedSourceCandidate(value) {
   return url;
 }
 
+const GENERIC_PRODUCT_IDENTITY_WORDS = new Set([
+  "us", "the", "from", "and", "with", "for", "card", "credit", "bank", "banking", "visa", "mastercard",
+  "amex", "american", "express", "rewards",
+]);
+const PRODUCT_VARIANT_MARKERS = new Set(["business", "corporate", "secured", "student", "world", "elite", "signature", "x", "ventureone"]);
+
+function issuerProductIdentityTokens(product) {
+  if (!product || typeof product.name !== "string") return [];
+  const issuerWords = new Set(cleanText(product.issuer, 120).toLocaleLowerCase("en-US").split(/[^a-z0-9]+/).filter(Boolean));
+  const identityWords = [...cleanText(product.name, 240).toLocaleLowerCase("en-US")
+    .replace(/[®™©]/g, "").split(/[^a-z0-9]+/)
+    .filter((word) => (word.length >= 3 || word === "x") && !GENERIC_PRODUCT_IDENTITY_WORDS.has(word) && !issuerWords.has(word))];
+  return [...new Set(identityWords)];
+}
+
+/** Require card-specific identity in issuer-discovered paths before terms can be acquired or merged. */
+export function isIssuerBenefitSourceProductRelevant(product, value) {
+  const url = typeof value === "string" ? normalizedSourceCandidate(value) : null;
+  if (!product || !url || !isIssuerBenefitSourceUrl(url.toString(), product.issuerId)) return false;
+  const explicit = [...(ISSUER_TERM_SOURCE_OVERRIDES[product.id] ?? []), product.officialUrl]
+    .map((candidate) => normalizedSourceCandidate(candidate)?.toString()).filter(Boolean);
+  if (explicit.includes(url.toString())) return true;
+  const identity = issuerProductIdentityTokens(product);
+  if (identity.length === 0) return false;
+  let path;
+  try { path = decodeURIComponent(`${url.hostname}${url.pathname}`).toLocaleLowerCase("en-US"); } catch { return false; }
+  const words = path.split(/[^a-z0-9]+/).filter(Boolean);
+  const compactPath = words.join("");
+  const productVariants = new Set(identity.filter((token) => PRODUCT_VARIANT_MARKERS.has(token)));
+  if ([...PRODUCT_VARIANT_MARKERS].some((variant) => words.includes(variant) && !productVariants.has(variant))) return false;
+  if (!productVariants.has("x") && identity.some((token) => token !== "x" && compactPath.includes(`${token}x`))) return false;
+  return identity.every((token, index) => {
+    if (words.includes(token) || (token.length >= 4 && compactPath.includes(token))) return true;
+    if (token === "x" && index > 0) return compactPath.includes(`${identity[index - 1]}x`);
+    if (identity[index + 1] === "x") return compactPath.includes(`${token}x`);
+    return false;
+  });
+}
+
 export function issuerBenefitSourceCandidates(product, { limit = 5 } = {}) {
   if (!product || typeof product.issuerId !== "string" || !Array.isArray(product.sources)) return [];
   if (!Number.isInteger(limit) || limit < 1 || limit > 10) throw new RangeError("issuer_source_limit_invalid");
@@ -181,9 +222,17 @@ export function issuerBenefitSourceCandidates(product, { limit = 5 } = {}) {
   const seen = new Set();
   const result = [];
   const curated = ISSUER_TERM_SOURCE_OVERRIDES[product.id] ?? [];
-  for (const candidate of [...curated, product.officialUrl, ...product.sources]) {
+  const hasProductIdentity = issuerProductIdentityTokens(product).length > 0;
+  const orderedCandidates = [
+    ...curated.map((url) => ({ url, explicit: true })),
+    { url: product.officialUrl, explicit: true },
+    ...product.sources.map((url) => ({ url, explicit: false })),
+  ];
+  for (const item of orderedCandidates) {
+    const candidate = item.url;
     const url = typeof candidate === "string" ? normalizedSourceCandidate(candidate) : null;
     if (!url || !allowed.some((host) => url.hostname === host || url.hostname.endsWith("." + host))) continue;
+    if (!item.explicit && hasProductIdentity && !isIssuerBenefitSourceProductRelevant(product, url.toString())) continue;
     const normalized = url.toString();
     if (seen.has(normalized)) continue;
     seen.add(normalized);
@@ -194,9 +243,10 @@ export function issuerBenefitSourceCandidates(product, { limit = 5 } = {}) {
 }
 
 /** Discover only benefit/offer terms explicitly linked from an allowlisted issuer page. */
-export function issuerBenefitLinkedTermCandidates(html, baseUrl, issuerId, { limit = MAX_DISCOVERED_ISSUER_TERM_SOURCES } = {}) {
+export function issuerBenefitLinkedTermCandidates(html, baseUrl, issuerId, { limit = MAX_DISCOVERED_ISSUER_TERM_SOURCES, product = null } = {}) {
   const base = typeof baseUrl === "string" ? normalizedSourceCandidate(baseUrl) : null;
   if (!base || !isIssuerBenefitSourceUrl(base.toString(), issuerId) ||
+      (product !== null && (product.issuerId !== issuerId || !isIssuerBenefitSourceProductRelevant(product, base.toString()))) ||
       typeof html !== "string" || html.length > MAX_SOURCE_CHARS * 4 ||
       !Number.isInteger(limit) || limit < 1 || limit > MAX_DISCOVERED_ISSUER_TERM_SOURCES) return [];
   const safeHtml = html.replace(/<!--([\s\S]*?)-->/g, " ")
@@ -226,6 +276,7 @@ export function issuerBenefitLinkedTermCandidates(html, baseUrl, issuerId, { lim
     try { decodedPath = decodeURIComponent(candidate.pathname); } catch { continue; }
     if (/(?:^|\D)(?:\d[ /-]?){8,34}(?:$|\D)/.test(decodedPath)) continue;
     const url = candidate.toString();
+    if (product && !isIssuerBenefitSourceProductRelevant(product, url)) continue;
     if (seen.has(url)) continue;
     seen.add(url);
     results.push({ url, label: label || "Official benefit terms" });
@@ -289,25 +340,44 @@ function benefitEvidenceBlocks(lines, benefit, productId, allBenefits = [benefit
   };
   const titleMatches = (row) => titleMatchesFor(row, benefit);
   const isProductBenefitLabel = (row) => allBenefits.some((candidate) => titleMatchesFor(row, candidate));
-  const startsWithBenefitLabel = (row) => {
+  const benefitLabelPrefixLength = (row, candidateBenefit) => {
     const normalizedRow = normalizeTitle(row.text);
-    if (normalizedRow.startsWith(normalizeTitle(title))) return true;
-    return (CURATED_BENEFIT_HEADING_ALIASES[productId]?.[benefit?.id] ?? [])
-      .some((pattern) => pattern.test(row.text.slice(0, 180)));
+    const normalizedCandidate = normalizeTitle(candidateBenefit?.title ?? "");
+    if (normalizedCandidate && normalizedRow.startsWith(normalizedCandidate)) {
+      const tokenCount = normalizedCandidate.split(" ").length;
+      const tokens = [...row.text.matchAll(/[\p{L}\p{N}]+/gu)];
+      if (tokens[tokenCount - 1]) return tokens[tokenCount - 1].index + tokens[tokenCount - 1][0].length;
+    }
+    for (const pattern of CURATED_BENEFIT_HEADING_ALIASES[productId]?.[candidateBenefit?.id] ?? []) {
+      const match = pattern.exec(row.text.slice(0, 180));
+      const suffix = match?.index === 0 ? row.text.slice(match[0].length) : "";
+      if (match?.index === 0 && (!suffix.trim() || /^\s*[:–—-]/.test(suffix))) return match[0].length;
+    }
+    return 0;
   };
-  const inlineBenefitBody = (row) => {
-    const colon = row.text.indexOf(":");
-    if (colon <= 0 || colon >= 180 || !row.text.slice(colon + 1).trim()) return "";
-    const label = { ...row, text: row.text.slice(0, colon) };
-    return titleMatchesFor(label, benefit) ? cleanText(row.text.slice(colon + 1), 1800) : "";
+  const benefitAliasPrefixLength = (row, candidateBenefit) => {
+    for (const pattern of CURATED_BENEFIT_HEADING_ALIASES[productId]?.[candidateBenefit?.id] ?? []) {
+      const match = pattern.exec(row.text.slice(0, 180));
+      if (match?.index === 0) return match[0].length;
+    }
+    return 0;
   };
-  const removeTitleLead = (value) => {
-    const colon = value.indexOf(":");
-    return colon >= 0 && colon < 180 ? value.slice(colon + 1).trim() : value;
+  const startsWithBenefitLabel = (row) => benefitLabelPrefixLength(row, benefit) > 0 || benefitAliasPrefixLength(row, benefit) > 0;
+  const startsWithCatalogBenefitLabel = (row) => allBenefits.some((candidate) => benefitLabelPrefixLength(row, candidate) > 0);
+  const inlineBenefitBody = (row, candidateBenefit = benefit) => {
+    const labelEnd = benefitLabelPrefixLength(row, candidateBenefit);
+    if (!labelEnd || labelEnd >= 180) return "";
+    return cleanText(row.text.slice(labelEnd).replace(/^\s*(?:[:.·–—-]\s*)+/, ""), 1800);
+  };
+  const removeTitleLead = (value, candidateBenefit = benefit) => {
+    const row = { text: value };
+    const labelEnd = benefitLabelPrefixLength(row, candidateBenefit) || benefitAliasPrefixLength(row, candidateBenefit);
+    return labelEnd > 0 && labelEnd < 180
+      ? value.slice(labelEnd).replace(/^\s*(?:[:.·–—-]\s*)+/, "").trim() : value;
   };
   const headings = rows.map((row, index) => heading(row) ||
-    (!row.markedHeading && row.text.length <= 180 && startsWithBenefitLabel(row) && isProductBenefitLabel(row) &&
-      (!/[.!?]$/.test(row.text) || Boolean(inlineBenefitBody(row))))
+    (!row.markedHeading && row.text.length <= 180 && startsWithCatalogBenefitLabel(row) && isProductBenefitLabel(row) &&
+      allBenefits.some((candidate) => normalizeTitle(row.text) === normalizeTitle(candidate.title) || Boolean(inlineBenefitBody(row, candidate))))
     ? index : -1).filter((index) => index >= 0);
   const blocks = [];
   for (const index of headings) {
@@ -617,13 +687,6 @@ function amountScope(sentence, match, matches, index) {
   const next = matches[index + 1];
   const before = sentence.slice(Math.max(previous ? previous.index + previous[0].length : 0, match.index - 120), match.index);
   const after = sentence.slice(match.index + match[0].length, Math.min(next?.index ?? sentence.length, match.index + match[0].length + 180));
-  const accumulation = /\b(?:total\s+)?maximum\s+(?:annual\s+)?(?:accumulation|cap|limit)\b/i.exec(before);
-  if (accumulation) return cleanText(accumulation[0], 120).toLocaleLowerCase("en-US");
-  const maximum = /\b(?:total\s+)?maximum\s+(?:of\b|amount\b|value\b)?/i.exec(before);
-  if (maximum && /\b(?:annually|annual|calendar\s+year|per\s+year|each\s+year)\b/i.test(after)) return "total maximum accumulation";
-  if (maximum) return cleanText(maximum[0], 120).toLocaleLowerCase("en-US").trim();
-  const depending = /\bdepending on\s+([^.;]{1,140})/i.exec(after);
-  if (depending) return cleanText(depending[1], 120).toLocaleLowerCase("en-US");
   const scopeSeparators = [...before.matchAll(/[,;]|\b(?:plus|and|or)\b(?!\s+(?:more|less|fewer|greater|higher|lower)\b)/gi)];
   const lastScopeSeparator = scopeSeparators.at(-1);
   const beforeScope = before.slice(lastScopeSeparator ? lastScopeSeparator.index + lastScopeSeparator[0].length : Math.max(0, before.length - 100)).slice(-100);
@@ -633,6 +696,13 @@ function amountScope(sentence, match, matches, index) {
   const perPattern = /\bper\s+(((?:(?:prepaid|eligible|qualifying|covered|Fios|hotel)\s+){0,3})(?:transaction|purchase|booking|stay|reservation|trip|room|person|cardmember|account(?:\s+or\s+line)?(?!\s+anniversary)|service|line))\b/i;
   const per = perPattern.exec(after) ?? perPattern.exec(beforeScope);
   if (per) return `per ${cleanText(per[1], 100)}`;
+  const accumulation = /\b(?:total\s+)?maximum\s+(?:annual\s+)?(?:accumulation|cap|limit)\b/i.exec(before);
+  if (accumulation) return cleanText(accumulation[0], 120).toLocaleLowerCase("en-US");
+  const maximum = /\b(?:total\s+)?maximum\s+(?:of\b|amount\b|value\b)?/i.exec(before);
+  if (maximum && /\b(?:annually|annual|calendar\s+year|per\s+year|each\s+year)\b/i.test(after)) return "total maximum accumulation";
+  if (maximum) return cleanText(maximum[0], 120).toLocaleLowerCase("en-US").trim();
+  const depending = /\bdepending on\s+([^.;]{1,140})/i.exec(after);
+  if (depending) return cleanText(depending[1], 120).toLocaleLowerCase("en-US");
   return null;
 }
 
@@ -783,7 +853,14 @@ function amountClause(sentence, matches, index) {
 
 function amountKindForMatch(sentence, matches, index, benefit) {
   const clause = amountClause(sentence, matches, index);
-  const localKinds = explicitAmountKinds(clause);
+  let localKinds = explicitAmountKinds(clause);
+  const statementCreditReimbursement = localKinds.includes("statement_credit") && localKinds.includes("fee_reimbursement") &&
+    /\bstatement credits?\b[\s\S]{0,120}\bas (?:a )?reimbursement\b/i.test(clause);
+  if (statementCreditReimbursement) localKinds = localKinds.filter((kind) => kind !== "fee_reimbursement");
+  const insuranceLimitContext = benefit?.category === "insurance" && /\$\s*\d/.test(sentence) &&
+    /\b(?:coverage|covered (?:traveler|person|trip|loss|expense|reason)|theft|collision damage|medical (?:services|expenses?)|emergency evacuation|baggage delay|lost luggage|per (?:trip|occurrence|claim|incident)|prepaid non-refundable travel expenses?)\b/i.test(sentence);
+  if (insuranceLimitContext && !localKinds.some((kind) => ["estimated_value", "reward_units", "statement_credit"].includes(kind)) &&
+      localKinds.every((kind) => kind === "fee_reimbursement" || kind === "insurance_limit")) return "insurance_limit";
   if (localKinds.length === 1) return localKinds[0];
   if (localKinds.length > 1) return "unknown";
   const sentenceKinds = explicitAmountKinds(sentence);
@@ -891,11 +968,14 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
     let localCadences = afterAmountCadences.length === 1 ? afterAmountCadences
       : cadenceCandidate(sentence.slice(amountLocalStart, localEnd));
     const scope = amountScope(sentence, match, sentenceAmounts, matchIndex);
+    const unitScopedMaximum = Boolean(scope && /^(?:each|per)\b/i.test(scope) && afterAmountCadences.length === 0 && previous && !lastSeparator);
+    if (unitScopedMaximum) localCadences = [];
     if (scope && /\bmaximum\b/.test(scope)) {
       const capCadences = cadenceCandidate(sentence.slice(match.index + match[0].length, localEnd));
       if (capCadences.length === 1) localCadences = capCadences;
     }
-    const assignedCadences = localCadences.length === 1 ? localCadences
+    const assignedCadences = unitScopedMaximum ? [null]
+      : localCadences.length === 1 ? localCadences
       : localCadences.length > 1 && /\band again\b/i.test(sentence.slice(amountLocalStart, localEnd))
         ? localCadences : [localCadences.length > 1 ? null : oneUnambiguousSectionCadence];
     const isAlternative = sentenceAmounts.some((candidate) => {
@@ -942,17 +1022,34 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
   const amount = componentField(amountCandidatesField, amountSchedule.value, "amountMinor");
   const coverageLimitValues = [];
   const coverageLimitEvidence = [];
+  const deductibleValues = [];
+  const deductibleEvidence = [];
   for (const sentence of benefitSpecificSentences) {
     const sentenceAmounts = [...sentence.matchAll(/(?:up to\s*)?\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)(?![\d,])/gi)];
     for (const [matchIndex, match] of sentenceAmounts.entries()) {
+      const clause = amountClause(sentence, sentenceAmounts, matchIndex);
+      if (/\b(?:deductible|deductibles|copay|co-payment)\b/i.test(clause)) {
+        const [whole, fraction = ""] = match[1].replaceAll(",", "").split(".");
+        const minor = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
+        if (minor > 0n && minor <= BigInt(Number.MAX_SAFE_INTEGER)) {
+          const explicitScope = /\b(?:per|each)\s+(?:covered\s+)?(?:claim|trip|event|person|traveler|occurrence|incident)\b/i.exec(clause)?.[0];
+          const scope = explicitScope ? cleanText(explicitScope, 120) : "source scope not stated";
+          const value = { amountMinor: minor.toString(), currency: "USD", scope };
+          if (!deductibleValues.some((item) => JSON.stringify(item) === JSON.stringify(value))) {
+            deductibleValues.push(value);
+            deductibleEvidence.push(evidenceRef(sourceUrl, contentSha256, capturedAt, clause));
+          }
+        }
+        continue;
+      }
       if (amountKindForMatch(sentence, sentenceAmounts, matchIndex, benefit) !== "insurance_limit") continue;
       const [whole, fraction = ""] = match[1].replaceAll(",", "").split(".");
       const minor = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
       if (minor <= 0n || minor > BigInt(Number.MAX_SAFE_INTEGER)) continue;
-      const following = sentence.slice(match.index + match[0].length).split("$")[0].match(/^\s*(?:per|a|an|each|\/)[^,.;)]{0,100}/i)?.[0] ?? "";
+      const following = sentence.slice(match.index + match[0].length).split("$")[0].match(/^\s*(?:per|a|an|each|for|\/)[^,;)]{0,100}/i)?.[0] ?? "";
       const tail = following.match(/\bfor up to \d+ days?\b/i)?.[0] ?? "";
-      const unit = following.match(/^\s*(?:per\s+(?:covered\s+)?[\w-]+|(?:a|an|each)\s+[\w-]+|\/\s*[\w-]+)/i)?.[0] ?? "";
-      const scope = cleanText(`${unit}${unit && tail ? " " : ""}${tail}`, 120).replace(/\s+(?:and|or)\s*$/i, "");
+      const unit = following.match(/^\s*(?:per\s+(?:covered\s+)?[\w-]+|(?:a|an|each)\s+[\w-]+|for\s+[^,;)]{1,100}|\/\s*[\w-]+)/i)?.[0] ?? "";
+      const scope = cleanText(`${unit}${unit && tail ? " " : ""}${tail}`, 120).replace(/\.$/, "").replace(/\s+(?:and|or)\s*$/i, "");
       const limit = { amountMinor: minor.toString(), currency: "USD", scope: scope || "source scope not stated" };
       if (!coverageLimitValues.some((item) => JSON.stringify(item) === JSON.stringify(limit))) {
         coverageLimitValues.push(limit);
@@ -965,6 +1062,11 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
     : { state: "observed_unconfirmed", value: coverageLimitValues, candidates: coverageLimitValues,
       evidence: coverageLimitEvidence.map((item, index) => ({ value: coverageLimitValues[index], ...item })),
       reason: "Coverage limit amounts are separate from recurring benefit credits and remain subject to policy exclusions." };
+  const deductibles = deductibleValues.length === 0
+    ? { state: "unknown", value: null, candidates: [], evidence: [], reason: "No exact monetary deductible was found." }
+    : { state: "observed_unconfirmed", value: deductibleValues, candidates: deductibleValues,
+      evidence: deductibleEvidence.map((item, index) => ({ value: deductibleValues[index], ...item })),
+      reason: "Source-stated policy deductibles are preserved separately from coverage limits; personalized eligibility remains unverified." };
   // Renewal and expiry language describes lifecycle, not an allowance reset.
   // Keep it in its dedicated clause fields instead of disputing a monthly or
   // quarterly schedule with an account-anniversary expiry sentence.
@@ -993,6 +1095,7 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
     rewardRate,
     amountMinor: amount,
     coverageLimits,
+    deductibles,
     currency: amount.state === "unknown"
       ? { state: "unknown", value: null, candidates: [], evidence: [], reason: "No currency is inferred from an issuer text amount." }
       : { state: "observed_unconfirmed", value: "USD", candidates: ["USD"], evidence: amount.evidence, reason: "Dollar symbol in source text; account posting currency remains unverified." },

@@ -457,6 +457,97 @@ test('W-PERSIST-006: authenticated context binds purpose, household, owner, reco
   } finally { close(); }
 });
 
+test('W-PERSIST-010: source-bound issuer benefit money persists while generic identifiers and payment cards stay blocked', () => {
+  const { db, principal, close } = fixture();
+  try {
+    const owner = principal();
+    const { repo } = repository(db);
+    const snapshotRef = '11111111-1111-4111-8111-111111111111';
+    const field = (value) => ({ state: 'observed_unconfirmed', value, candidates: [value], evidence: [{ snapshotRef }] });
+    const schedule = { amountMinor: '10000000', currency: 'USD', kind: 'statement_credit', cadence: 'annual_unspecified' };
+    const paymentCardSchedule = { ...schedule, amountMinor: '4111111111111111' };
+    const coverage = { amountMinor: '750000000', currency: 'USD', scope: 'per covered event' };
+    const deductible = { amountMinor: '10000000', currency: 'USD', scope: 'source scope not stated' };
+    const productId = 'product-synthetic-benefit-terms';
+    const benefitId = 'synthetic-benefit';
+    const sourceId = 'a'.repeat(64);
+    db.prepare(`INSERT INTO issuer_benefit_source_state
+      (source_id, issuer_id, product_id, source_url, next_attempt_at, updated_at)
+      VALUES (?, 'issuer-synthetic-001', ?, 'https://issuer.example/benefits', ?, ?)`)
+      .run(sourceId, productId, NOW, NOW);
+    db.prepare(`INSERT INTO issuer_benefit_term_snapshots
+      (snapshot_id, source_id, issuer_id, product_id, source_url, content_sha256, captured_at,
+       source_as_of, parser_version, structured_terms_json)
+      VALUES (?, ?, 'issuer-synthetic-001', ?, 'https://issuer.example/benefits', ?, ?, NULL,
+        'issuer-benefit-intelligence@11', ?)`)
+      .run(snapshotRef, sourceId, productId, 'b'.repeat(64), NOW, JSON.stringify({ candidates: [{ benefitId, terms: {
+        amountMinor: field('10000000'),
+        amountSchedule: {
+          state: 'observed_unconfirmed', value: [schedule, paymentCardSchedule], candidates: [schedule, paymentCardSchedule],
+          evidence: [{ snapshotRef, value: schedule }, { snapshotRef, value: paymentCardSchedule }],
+        },
+        coverageLimits: {
+          state: 'observed_unconfirmed', value: [coverage], candidates: [coverage], evidence: [{ snapshotRef, value: coverage }],
+        },
+        deductibles: {
+          state: 'observed_unconfirmed', value: [deductible], candidates: [deductible], evidence: [{ snapshotRef, value: deductible }],
+        },
+      } }] }));
+    const issuerTerms = {
+      sources: [{ snapshotRef, matchedBenefit: true, freshness: 'fresh' }],
+      terms: {
+        currency: field('USD'),
+        amountMinor: field('10000000'),
+        amountSchedule: { state: 'observed_unconfirmed', value: [schedule], candidates: [schedule], evidence: [{ snapshotRef, value: schedule }] },
+        coverageLimits: { state: 'observed_unconfirmed', value: [coverage], candidates: [coverage], evidence: [{ snapshotRef, value: coverage }] },
+        deductibles: { state: 'observed_unconfirmed', value: [deductible], candidates: [deductible], evidence: [{ snapshotRef, value: deductible }] },
+      },
+    };
+    const created = repo.createWalletRecord(owner, createInput({
+      recordRef: 'wallet-benefit-money-001',
+      recordType: 'benefit',
+      clientActionId: 'wallet-benefit-money-01',
+      data: { catalogHint: { productId, benefitId, issuerTerms } },
+    }));
+    const persisted = repo.readWalletRecord(owner, created.recordRef).data.catalogHint.issuerTerms.terms;
+    assert.equal(persisted.amountMinor.value, '10000000');
+    assert.equal(persisted.amountSchedule.value[0].amountMinor, '10000000');
+    assert.equal(persisted.coverageLimits.value[0].amountMinor, '750000000');
+    assert.equal(persisted.deductibles.value[0].amountMinor, '10000000');
+    assert.throws(() => repo.createWalletRecord(owner, createInput({
+      recordRef: 'wallet-generic-large-money',
+      clientActionId: 'wallet-generic-money-1',
+      data: { amountMinor: '10000000', currency: 'USD', kind: 'statement_credit' },
+    })), /Full account identifiers are forbidden/);
+    const fabricatedSnapshotRef = '22222222-2222-4222-8222-222222222222';
+    const fabricatedTerms = structuredClone(issuerTerms);
+    fabricatedTerms.sources[0].snapshotRef = fabricatedSnapshotRef;
+    for (const term of Object.values(fabricatedTerms.terms)) {
+      if (Array.isArray(term?.evidence)) for (const evidence of term.evidence) evidence.snapshotRef = fabricatedSnapshotRef;
+    }
+    assert.throws(() => repo.createWalletRecord(owner, createInput({
+      recordRef: 'wallet-benefit-fabricated-snapshot',
+      recordType: 'benefit',
+      clientActionId: 'wallet-benefit-fake-01',
+      data: { catalogHint: { productId, benefitId, issuerTerms: fabricatedTerms } },
+    })), /Full account identifiers are forbidden/,
+    'a caller cannot bypass the account-identifier guard by fabricating source-reference metadata');
+
+    assert.throws(() => repo.createWalletRecord(owner, createInput({
+      recordRef: 'wallet-benefit-pan-guard',
+      recordType: 'benefit',
+      clientActionId: 'wallet-benefit-pan-01',
+      data: { catalogHint: { productId, benefitId, issuerTerms: {
+        ...issuerTerms,
+        terms: { ...issuerTerms.terms, amountSchedule: {
+          state: 'observed_unconfirmed', value: [paymentCardSchedule], candidates: [paymentCardSchedule],
+          evidence: [{ snapshotRef, value: paymentCardSchedule }],
+        } },
+      } } },
+    })), /Payment card numbers are forbidden/);
+  } finally { close(); }
+});
+
 test('W-PERSIST-007: migration constraints accept only the platform encrypted envelope and records are retained', () => {
   const { db, principal, close } = fixture();
   try {

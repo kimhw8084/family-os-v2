@@ -7,12 +7,12 @@ import { catalogBenefitDraftCommands } from "./src/catalog-benefit-drafts.ts";
 import { ISSUER_BENEFIT_INTELLIGENCE_VERSION, resolveIssuerBenefitField } from "./issuer-benefit-intelligence.mjs";
 import { issuerBenefitReviewObligation } from "./issuer-benefit-review.mjs";
 import { extractIssuerBenefitIntelligence, htmlToIssuerText, isIssuerBenefitSourceUrl, issuerBenefitLinkedTermCandidates,
-  issuerBenefitSourceCandidates, MAX_DISCOVERED_ISSUER_TERM_SOURCES } from "./issuer-benefit-intelligence.mjs";
+  isIssuerBenefitSourceProductRelevant, issuerBenefitSourceCandidates, MAX_DISCOVERED_ISSUER_TERM_SOURCES } from "./issuer-benefit-intelligence.mjs";
 
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
 const SUCCESS_REFRESH_MS = 7 * 24 * 60 * 60 * 1000;
 const FAILURE_RETRY_MS = 6 * 60 * 60 * 1000;
-const TERM_FIELDS = ["amountKind", "amountMinor", "amountSchedule", "rewardRate", "coverageLimits", "currency", "cadence", "enrollmentRequirement", "merchantConstraints", "eligibility", "exclusions", "rewardExclusions", "renewal", "expiration", "reversalConditions", "effectiveFrom", "effectiveTo"];
+const TERM_FIELDS = ["amountKind", "amountMinor", "amountSchedule", "rewardRate", "coverageLimits", "deductibles", "currency", "cadence", "enrollmentRequirement", "merchantConstraints", "eligibility", "exclusions", "rewardExclusions", "renewal", "expiration", "reversalConditions", "effectiveFrom", "effectiveTo"];
 const CLAUSE_FIELDS = new Set(["merchantConstraints", "eligibility", "exclusions", "rewardExclusions", "renewal", "expiration", "reversalConditions"]);
 const WORKER_NAMESPACE = "f2b1d570-9b56-5e91-80ef-50eb6473c812";
 
@@ -81,7 +81,7 @@ function redirectUrl(response, currentUrl, issuerId) {
   return target;
 }
 
-async function fetchPublicDocument(fetchImpl, initialUrl, issuerId) {
+async function fetchPublicDocument(fetchImpl, initialUrl, issuerId, product) {
   let url = initialUrl;
   let response;
   for (let hop = 0; hop <= 3; hop += 1) {
@@ -108,7 +108,7 @@ async function fetchPublicDocument(fetchImpl, initialUrl, issuerId) {
   if (!["text/html", "application/xhtml+xml", "text/plain"].includes(contentType)) throw new Error("issuer_source_type_unsupported");
   const raw = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
   return { bytes, mediaType: contentType, text: htmlToIssuerText(raw), finalUrl: url,
-    linkedTermCandidates: issuerBenefitLinkedTermCandidates(raw, url, issuerId) };
+    linkedTermCandidates: issuerBenefitLinkedTermCandidates(raw, url, issuerId, { product }) };
 }
 
 function sourceRows(db) {
@@ -184,7 +184,8 @@ function getDueSource(db, walletRepository, now) {
     const catalogUrls = issuerBenefitSourceCandidates(product);
     const discoveredRows = db.prepare(`SELECT source_url AS url, discovered_from_url AS discoveredFromUrl
       FROM issuer_benefit_source_state WHERE issuer_id = ? AND product_id = ? AND discovered_from_url IS NOT NULL
-      ORDER BY source_url LIMIT ?`).all(product.issuerId, product.id, MAX_DISCOVERED_ISSUER_TERM_SOURCES);
+      ORDER BY source_url LIMIT ?`).all(product.issuerId, product.id, MAX_DISCOVERED_ISSUER_TERM_SOURCES)
+      .filter((source) => isIssuerBenefitSourceProductRelevant(product, source.url));
     const candidates = [...discoveredRows.map((source) => ({ ...source, catalogSource: catalogUrls.includes(source.url) })),
       ...catalogUrls.map((url) => ({ url, discoveredFromUrl: null, catalogSource: true }))];
     const seen = new Set();
@@ -220,13 +221,15 @@ function updateSourceState(db, source, { now, nextAttemptAt, success, contentSha
 }
 
 function latestSnapshots(db, issuerId, productId) {
+  const product = getCardCatalogProductById(productId);
   return db.prepare(`SELECT s.snapshot_id AS snapshotRef, s.source_id AS sourceId, s.source_url AS sourceUrl, s.content_sha256 AS contentSha256,
       s.captured_at AS capturedAt, st.last_success_at AS sourceLastCheckedAt, st.last_content_sha256 AS lastContentSha256,
       st.discovered_from_url AS discoveredFromUrl,
       s.source_as_of AS sourceAsOf, s.structured_terms_json AS termsJson
     FROM issuer_benefit_term_snapshots s JOIN issuer_benefit_source_state st ON st.source_id = s.source_id
     WHERE s.issuer_id = ? AND s.product_id = ?
-    ORDER BY s.source_id, s.captured_at`).all(issuerId, productId);
+    ORDER BY s.source_id, s.captured_at`).all(issuerId, productId)
+    .filter((row) => product && isIssuerBenefitSourceProductRelevant(product, row.sourceUrl));
 }
 
 function editionFreshness(sourceAsOf, asOf) {
@@ -385,7 +388,7 @@ function mergeField(entries, fieldName, asOf) {
       staleEditionSources.has(entry.snapshot.sourceId));
     return mergeClauseField(currentEntries, dated, asOf, values, evidence);
   }
-  if (fieldName === "amountSchedule" || fieldName === "rewardRate" || fieldName === "coverageLimits") {
+  if (fieldName === "amountSchedule" || fieldName === "rewardRate" || fieldName === "coverageLimits" || fieldName === "deductibles") {
     const allCandidates = entries.flatMap((entry) => {
       const from = entry.candidate.terms.effectiveFrom?.state === "observed_unconfirmed"
         ? entry.candidate.terms.effectiveFrom.value : null;
@@ -531,8 +534,12 @@ function mergedBenefitTerms(db, product, benefitId, now) {
   });
   const matchedSourceIds = new Set(latestMatches.map((snapshot) => snapshot.sourceId));
   const catalogSourceUrls = issuerBenefitSourceCandidates(product);
-  const discoveredSourceUrls = db.prepare(`SELECT source_url AS url FROM issuer_benefit_source_state
-    WHERE issuer_id = ? AND product_id = ? AND discovered_from_url IS NOT NULL`).all(product.issuerId, product.id).map((row) => row.url);
+  const sourceRows = db.prepare(`SELECT source_url AS url, discovered_from_url AS discoveredFromUrl FROM issuer_benefit_source_state
+    WHERE issuer_id = ? AND product_id = ?`).all(product.issuerId, product.id);
+  const discoveredSourceUrls = sourceRows.filter((row) => row.discoveredFromUrl &&
+    isIssuerBenefitSourceProductRelevant(product, row.url)).map((row) => row.url);
+  const excludedUnrelatedSourceCount = sourceRows.filter((row) =>
+    !isIssuerBenefitSourceProductRelevant(product, row.url)).length;
   const age = (checkedAt) => Math.floor((Date.parse(now) - Date.parse(checkedAt)) / 86_400_000);
   return {
     version: ISSUER_BENEFIT_INTELLIGENCE_VERSION,
@@ -557,6 +564,7 @@ function mergedBenefitTerms(db, product, benefitId, now) {
     coverage: {
       status: "partial", matchedSourceCount: latestMatches.length, checkedSourceCount: sourcesById.size,
       totalKnownBenefitSources: new Set([...catalogSourceUrls, ...discoveredSourceUrls]).size,
+      excludedUnrelatedSourceCount,
       note: "Source acquisition is allowlisted and partial. Catalog and issuer pages do not prove account coverage.",
     },
   };
@@ -628,7 +636,10 @@ export function createIssuerBenefitIntelligenceWorker(db, { walletRepository, fe
       const source = { sourceId: due.sourceId, issuerId: due.product.issuerId, productId: due.product.id, url: due.url,
         discoveredFromUrl: due.discoveredFromUrl };
       try {
-        const document = await fetchPublicDocument(fetchImpl, due.url, due.product.issuerId);
+        const document = await fetchPublicDocument(fetchImpl, due.url, due.product.issuerId, due.product);
+        if (!isIssuerBenefitSourceProductRelevant(due.product, document.finalUrl)) {
+          throw new Error("issuer_source_product_mismatch");
+        }
         const contentSha256 = sha256(document.bytes);
         const intelligence = extractIssuerBenefitIntelligence({
           sourceText: document.text, sourceUrl: document.finalUrl, issuerId: due.product.issuerId,
@@ -655,8 +666,8 @@ export function createIssuerBenefitIntelligenceWorker(db, { walletRepository, fe
           WHERE issuer_benefit_term_snapshots.parser_version <> excluded.parser_version`)
             .run(snapshotId, source.sourceId, source.issuerId, source.productId, document.finalUrl, contentSha256,
             now, intelligence.source.sourceAsOf, intelligence.version, structuredTermsJson);
-          if (due.catalogSource && !due.discoveredFromUrl && Array.isArray(document.linkedTermCandidates) &&
-              document.linkedTermCandidates.length > 0) {
+          const linkedTermCandidates = due.catalogSource && !due.discoveredFromUrl ? document.linkedTermCandidates ?? [] : [];
+          if (linkedTermCandidates.length > 0) {
             let knownCount = db.prepare(`SELECT COUNT(*) AS count FROM issuer_benefit_source_state
               WHERE issuer_id = ? AND product_id = ? AND discovered_from_url IS NOT NULL`)
               .get(source.issuerId, source.productId).count;
@@ -664,7 +675,7 @@ export function createIssuerBenefitIntelligenceWorker(db, { walletRepository, fe
               (source_id, issuer_id, product_id, source_url, discovered_from_url, last_attempt_at, last_success_at,
                 next_attempt_at, last_content_sha256, last_error_code, updated_at)
               VALUES (?, ?, ?, ?, ?, NULL, NULL, ?, NULL, NULL, ?)`);
-            for (const linked of document.linkedTermCandidates) {
+            for (const linked of linkedTermCandidates) {
               if (knownCount >= MAX_DISCOVERED_ISSUER_TERM_SOURCES) break;
               const linkedSourceId = safeSourceId(source.issuerId, source.productId, linked.url);
               const inserted = insertDiscovered.run(linkedSourceId, source.issuerId, source.productId,

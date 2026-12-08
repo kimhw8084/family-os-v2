@@ -1179,3 +1179,28 @@ Only a unique exact transaction reference plus exact integer-cent expected-net a
 - Migration: advance the parser to `issuer-benefit-intelligence@9`. On the next candidate worker pass, retained snapshots parsed as v8 are reprocessed from the same source bytes, without creating a new source revision; existing freshness, effective-date, encryption, and source-provenance rules still apply.
 - Reason: a reproduced mixed clause mislabeled a statement credit as a merchant credit, while a nearby estimated value could erase or inherit the real credit schedule. This could mislead later owner review and benefit reconciliation.
 - Evidence: `packages/modules/wallet/issuer-benefit-intelligence.mjs`, `tests/wallet/issuer-benefit-intelligence.test.mjs`, and `evidence/implementation/a1-w1-issuer-benefit-mixed-amount-binding-2026-12-07.md`.
+
+## ADR-138: Persist issuer money only when the exact source snapshot supports it
+
+- Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.
+- Decision: allow long minor-unit strings through the wallet identifier guard only under the structured issuer-term money fields when the value appears in a persisted parser snapshot for the same catalog product and benefit, and the wallet evidence references that exact snapshot. The normal long-identifier guard remains active elsewhere and the payment-card Luhn check still runs after the source-candidate check.
+- Reason: the general eight-digit guard rejected a legitimate `$100,000` insurance limit represented as `10,000,000` minor USD. That prevented the source worker from updating one of eighteen prepared benefit records. Broadly relaxing the guard would allow account-like values to bypass storage protection.
+- Verification: tests cover accepted source-backed schedule/coverage amounts, rejection of unbacked large values and fabricated snapshot references, and continued rejection of Luhn-valid card data. A fresh public source run projected all 18/18 synthetic benefit drafts while keeping all personal applicability unknown.
+- Evidence: `packages/modules/wallet/persistence.mjs`, `tests/wallet/persistence.test.mjs`, and `evidence/implementation/a1-w1-issuer-benefit-v11-live-persistence-2026-12-07.md`.
+
+## ADR-139: Keep per-transaction maxima separate from annual allowance cadence
+
+- Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.
+- Decision: bind an explicit `per transaction` or `each purchase` ceiling to its own scope. When a per-unit maximum follows another amount without a clear separator and does not state a cadence after its amount, do not inherit the preceding annual cadence. Preserve the ceiling as a separate candidate with unknown cadence rather than counting it as a second annual allowance.
+- Migration: advance parser semantics to `issuer-benefit-intelligence@11`; reprocess v10 content snapshots in place without creating a new source revision.
+- Reason: the live Chase product page states `$500 annually with a maximum of $250 per transaction`. Parser v10 attached annual cadence to both figures and dropped the transaction scope, which could overstate benefit allowance and mislead utilization matching.
+- Evidence: `packages/modules/wallet/issuer-benefit-intelligence.mjs`, `tests/wallet/issuer-benefit-intelligence.test.mjs`, `tests/wallet/issuer-benefit-review-persistence.test.mjs`, and `evidence/implementation/a1-w1-issuer-benefit-v11-live-persistence-2026-12-07.md`.
+
+## ADR-140: Require product identity before merging issuer benefit sources
+
+- Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.
+- Decision: issuer-host allowlisting is necessary but not sufficient to bind terms to a product. Catalog links, issuer-discovered terms URLs, and final redirect URLs must contain the product's identifying name tokens, with explicit sibling-variant checks for business/corporate/secured/student/tier/X slugs, unless the exact source URL is curated for that product. Persisted snapshots that fail the same product test are excluded from benefit projections and counted as unrelated source rows. Do not infer source applicability from issuer domain alone.
+- Reason: a fresh Sapphire Reserve run followed issuer-host links to Sapphire Preferred and generic cardmember pages. Those pages generated Reserve-title matches and could mix sibling-card values into Reserve candidates. The candidate now rejects the known Preferred URL and prevents a previously stored sibling-card snapshot from affecting a Reserve wallet record.
+- Tradeoff: source acquisition coverage is now 225 of 247 benefit products, leaving 22 without a product-specific candidate. Nine links accepted by the earlier host-only gate were excluded: six lacked enough product identity, and three omitted a sibling-variant qualifier. The stricter source boundary is intentionally allowed to reduce coverage until explicit product-specific sources are curated.
+- Verification: cross-product persistence regression; product-source candidates across the full benefit catalog; five-issuer worker run; parser conflicts/freshness/replay tests; Chromium/WebKit desktop/mobile benefits and return/payment browser tests. No issuer terms become owner-confirmed through acquisition.
+- Evidence: `packages/modules/wallet/issuer-benefit-intelligence.mjs`, `packages/modules/wallet/issuer-benefit-worker.mjs`, `tests/wallet/issuer-benefit-intelligence.test.mjs`, and `evidence/implementation/a1-w1-issuer-benefit-product-scope-2026-12-07.md`.

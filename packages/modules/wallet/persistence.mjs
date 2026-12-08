@@ -114,7 +114,73 @@ function containsLongNumericIdentifier(value) {
   return (withoutIsoDates.match(/(?:\d[ -]?){8,34}/g) ?? []).some((candidate) => candidate.replace(/\D/g, '').length >= 8);
 }
 
-function assertNoSensitiveValue(value, key = '', state = { bytes: 0, seen: new WeakSet() }, depth = 0) {
+function isCurrencyCode(value) {
+  return typeof value === 'string' && /^[A-Z]{3}$/.test(value);
+}
+
+function issuerMoneyMinor(value, key, path, root, parent, sourcedMoney) {
+  if (typeof value !== 'string' || !/^(?:0|[1-9]\d{0,15})$/.test(value) || BigInt(value) > BigInt(Number.MAX_SAFE_INTEGER)) return false;
+  const termsIndex = path.lastIndexOf('terms');
+  if (termsIndex < 2 || path[termsIndex - 1] !== 'issuerTerms' || path[termsIndex - 2] !== 'catalogHint') return false;
+  const issuerTerms = root?.catalogHint?.issuerTerms;
+  const terms = issuerTerms?.terms;
+  const evidenceRefs = (fieldName) => new Set((Array.isArray(terms?.[fieldName]?.evidence) ? terms[fieldName].evidence : [])
+    .map((item) => item?.snapshotRef).filter((snapshotRef) => OPAQUE_UUID.test(snapshotRef ?? '')));
+
+  const remainder = path.slice(termsIndex + 1).filter(Boolean);
+  const fieldName = ['amountSchedule', 'coverageLimits', 'deductibles'].find((field) => remainder.includes(field));
+  if (fieldName && key === 'amountMinor' && isCurrencyCode(parent?.currency)) {
+    return [...evidenceRefs(fieldName)].some((snapshotRef) => sourcedMoney.get(`${fieldName}:${snapshotRef}`)?.has(value));
+  }
+
+  if (remainder[0] === 'amountMinor' && ['value', 'candidates'].includes(remainder[1])) {
+    const currency = terms.currency?.value;
+    return isCurrencyCode(currency) && [...evidenceRefs('amountMinor')]
+      .some((snapshotRef) => sourcedMoney.get(`amountMinor:${snapshotRef}`)?.has(value));
+  }
+  return false;
+}
+
+function issuerSourcedMoney(db, data) {
+  const hint = data?.catalogHint;
+  const issuerTerms = hint?.issuerTerms;
+  const benefitId = hint?.benefitId;
+  const productId = hint?.productId;
+  if (typeof benefitId !== 'string' || typeof productId !== 'string' || !Array.isArray(issuerTerms?.sources)) return new Map();
+  const sourced = new Map();
+  for (const source of issuerTerms.sources) {
+    const snapshotRef = source?.snapshotRef;
+    if (!OPAQUE_UUID.test(snapshotRef ?? '')) continue;
+    // A wallet payload cannot self-assert that a number is source evidence.
+    // Confirm the immutable snapshot exists for this exact catalog product,
+    // then allow only amounts in its matching benefit candidate.
+    const row = db?.prepare(`SELECT structured_terms_json FROM issuer_benefit_term_snapshots
+      WHERE snapshot_id = ? AND product_id = ?`).get(snapshotRef, productId);
+    if (!row) continue;
+    let snapshot;
+    try { snapshot = JSON.parse(row.structured_terms_json); } catch { continue; }
+    const candidate = Array.isArray(snapshot?.candidates)
+      ? snapshot.candidates.find((item) => item?.benefitId === benefitId) : null;
+    if (!candidate?.terms || typeof candidate.terms !== 'object') continue;
+    for (const fieldName of ['amountMinor', 'amountSchedule', 'coverageLimits', 'deductibles']) {
+      const field = candidate.terms[fieldName];
+      const values = field && typeof field === 'object'
+        ? (Array.isArray(field.candidates) ? field.candidates : field.value)
+        : field;
+      const components = Array.isArray(values) ? values : [values];
+      const amounts = components.map((item) => typeof item === 'string' ? item : item?.amountMinor)
+        .filter((item) => typeof item === 'string' && /^(?:0|[1-9]\d{0,15})$/.test(item) && BigInt(item) <= BigInt(Number.MAX_SAFE_INTEGER));
+      if (amounts.length === 0) continue;
+      const key = `${fieldName}:${snapshotRef}`;
+      const valuesForSource = sourced.get(key) ?? new Set();
+      for (const amount of amounts) valuesForSource.add(amount);
+      sourced.set(key, valuesForSource);
+    }
+  }
+  return sourced;
+}
+
+function assertNoSensitiveValue(value, key = '', state = { bytes: 0, seen: new WeakSet() }, depth = 0, path = [], root = value, parent = null, sourcedMoney = new Map()) {
   if (depth > MAX_RECORD_DEPTH) throw new RangeError('Wallet record nesting is too deep');
   if (hasSensitiveKey(key)) throw new TypeError('Sensitive wallet fields are forbidden');
   const internalAccountReference = isInternalAccountReferenceKey(key);
@@ -143,7 +209,9 @@ function assertNoSensitiveValue(value, key = '', state = { bytes: 0, seen: new W
       if (state.bytes > MAX_RECORD_BYTES) throw new RangeError('Wallet record exceeds the storage limit');
       return;
     }
-    if (containsLongNumericIdentifier(value)) throw new TypeError('Full account identifiers are forbidden');
+    if (containsLongNumericIdentifier(value) && !issuerMoneyMinor(value, key, path, root, parent, sourcedMoney)) {
+      throw new TypeError('Full account identifiers are forbidden');
+    }
     const cardCandidates = value.match(/(?:\d[ -]?){12,19}/g) ?? [];
     if (cardCandidates.some((candidate) => {
       const digits = candidate.replace(/\D/g, '');
@@ -171,7 +239,7 @@ function assertNoSensitiveValue(value, key = '', state = { bytes: 0, seen: new W
     if (value.length > MAX_COLLECTION_ITEMS) throw new RangeError('Wallet collection is too large');
     if (state.seen.has(value)) throw new TypeError('Wallet records must not contain cycles');
     state.seen.add(value);
-    for (const child of value) assertNoSensitiveValue(child, '', state, depth + 1);
+    for (const child of value) assertNoSensitiveValue(child, '', state, depth + 1, [...path, ''], root, value, sourcedMoney);
     state.seen.delete(value);
     return;
   }
@@ -187,7 +255,7 @@ function assertNoSensitiveValue(value, key = '', state = { bytes: 0, seen: new W
   if (entries.length > MAX_COLLECTION_ITEMS) throw new RangeError('Wallet object is too large');
   for (const [childKey, descriptor] of entries) {
     if (!descriptor.enumerable || !Object.hasOwn(descriptor, 'value')) throw new TypeError('Wallet records must contain plain JSON values');
-    assertNoSensitiveValue(descriptor.value, childKey, state, depth + 1);
+    assertNoSensitiveValue(descriptor.value, childKey, state, depth + 1, [...path, childKey], root, value, sourcedMoney);
   }
   state.seen.delete(value);
 }
@@ -197,7 +265,8 @@ function validateRecord({ recordType, schemaVersion = RECORD_SCHEMA_VERSION, sta
   if (schemaVersion !== RECORD_SCHEMA_VERSION) throw new TypeError('Unsupported wallet record schema version');
   if (!RECORD_STATUSES.has(status)) throw new TypeError('Unsupported wallet record status');
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new TypeError('Wallet record data must be an object');
-  assertNoSensitiveValue(data);
+  const sourcedMoney = issuerSourcedMoney(binding?.db, data);
+  assertNoSensitiveValue(data, '', { bytes: 0, seen: new WeakSet() }, 0, [], data, null, sourcedMoney);
   let serialized;
   try { serialized = JSON.stringify(data); } catch { throw new TypeError('Wallet record data must be JSON serializable'); }
   if (typeof serialized !== 'string' || Buffer.byteLength(serialized, 'utf8') > MAX_RECORD_BYTES) {
@@ -295,7 +364,7 @@ function restoreReplayVersion(db, result, expectedEventType, recordRef) {
   return { ...result, version };
 }
 
-function decryptRow(openJson, row) {
+function decryptRow(openJson, row, db) {
   let envelope;
   try { envelope = validateEnvelope(JSON.parse(row.encrypted_payload_json)); }
   catch { throw new WalletRecordIntegrityError('wallet_record_envelope_invalid'); }
@@ -305,6 +374,7 @@ function decryptRow(openJson, row) {
       householdId: row.household_id,
       ownerId: row.owner_id,
       recordRef: row.record_ref,
+      db,
     });
     return validated.data;
   } catch {
@@ -410,7 +480,7 @@ export function createWalletRepository(db, { sealJson, openJson } = {}) {
     if (!CLIENT_ACTION_ID.test(clientActionId)) throw new TypeError('Invalid client action ID');
     const now = input.now ?? new Date().toISOString();
     if (!validInstant(now)) throw new TypeError('Invalid command timestamp');
-    const record = validateRecord(input, { householdId: principal.householdId, ownerId: principal.userId, recordRef });
+    const record = validateRecord(input, { householdId: principal.householdId, ownerId: principal.userId, recordRef, db });
     return createOrReplay(db, principal, { ...record, recordRef, clientActionId, now }, sealJson);
   }
 
@@ -429,7 +499,7 @@ export function createWalletRepository(db, { sealJson, openJson } = {}) {
       ownerId: scoped.entity.owner_id,
       recordRef,
     });
-    const data = decryptRow(openJson, row);
+    const data = decryptRow(openJson, row, db);
     return {
       access: 'full',
       recordRef,
@@ -512,7 +582,7 @@ export function createWalletRepository(db, { sealJson, openJson } = {}) {
       schemaVersion: current.schema_version,
       status: input.status ?? current.status,
       data: input.data,
-    }, { householdId: entity.entity.household_id, ownerId: entity.entity.owner_id, recordRef });
+    }, { householdId: entity.entity.household_id, ownerId: entity.entity.owner_id, recordRef, db });
     const result = applyVersionedCommand(db, principal, {
       entityRef: recordRef,
       expectedVersion: input.expectedVersion,
@@ -535,7 +605,7 @@ export function createWalletRepository(db, { sealJson, openJson } = {}) {
         recordRef,
       });
       if (row.record_type !== record.recordType || row.schema_version !== record.schemaVersion) throw new WalletRecordIntegrityError();
-      decryptRow(openJson, row);
+      decryptRow(openJson, row, tx);
       const envelope = validateEnvelope(safeCryptoCall(() => sealJson(record.data, rowContext(row)), 'wallet_record_encryption_failed'));
       const nextRevision = row.revision + 1;
       tx.prepare(`

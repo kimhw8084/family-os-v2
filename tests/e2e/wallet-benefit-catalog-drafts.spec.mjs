@@ -65,7 +65,8 @@ async function seedCleanEvidence() {
   } finally { db.close(); payloadCrypto.close(); }
 }
 
-async function seedIssuerTerms(benefitRef, freshness, { matchedBenefit = true, disputedEffectiveTo = false, staleEdition = false } = {}) {
+async function seedIssuerTerms(benefitRef, freshness, { matchedBenefit = true, disputedEffectiveTo = false, staleEdition = false,
+  deductibleAmountMinor = null } = {}) {
   const payloadCrypto = createPayloadCryptoFromEnvironment();
   const databaseKey = payloadCrypto.databaseKey();
   let db;
@@ -98,7 +99,12 @@ async function seedIssuerTerms(benefitRef, freshness, { matchedBenefit = true, d
         amountKind: valueField("statement_credit"), amountMinor: valueField("7000"),
         amountSchedule: valueField([{ amountMinor: "7000", currency: "USD", kind: "statement_credit", cadence: "monthly", scope: "each enrolled account" }]),
         rewardRate: valueField([{ basis: "units_per_spend", unit: "Synthetic Points", rewardUnits: "2", spendMinor: "100", spendCurrency: "USD", cadence: "monthly", scope: "synthetic eligible purchases" }]),
-        coverageLimits: unknown, currency: valueField("USD"), cadence: valueField("monthly"), enrollmentRequirement: valueField("required"),
+        coverageLimits: unknown,
+        deductibles: deductibleAmountMinor === null ? unknown : {
+          ...valueField([{ amountMinor: String(deductibleAmountMinor), currency: "USD", scope: "source scope not stated" }]),
+          evidence: [{ ...evidence[0], quote: "Synthetic policy deductible clause; policy scope is unstated." }],
+        },
+        currency: valueField("USD"), cadence: valueField("monthly"), enrollmentRequirement: valueField("required"),
         merchantConstraints: unknown, eligibility: valueField(["Primary cardmembers only."]), exclusions: unknown,
         rewardExclusions: freshness === "fresh"
           ? { ...valueField(["Synthetic qualifying purchases do not earn points."]),
@@ -264,7 +270,7 @@ test("W1 benefit catalog batch review creates idempotent unknown drafts and conf
   await seedIssuerTerms(firstDraft.rule.id, "stale");
   const secondDraft = draftsForCard.find((item) => item.rule.catalogHint?.benefitId === product.benefits[1].id);
   expect(secondDraft).toBeTruthy();
-  await seedIssuerTerms(secondDraft.rule.id, "fresh");
+  await seedIssuerTerms(secondDraft.rule.id, "fresh", { deductibleAmountMinor: "5000" });
   const thirdDraft = draftsForCard.find((item) => item.rule.catalogHint?.benefitId === product.benefits[2].id);
   expect(thirdDraft).toBeTruthy();
   await seedIssuerTerms(thirdDraft.rule.id, "fresh", { matchedBenefit: false });
@@ -294,13 +300,19 @@ test("W1 benefit catalog batch review creates idempotent unknown drafts and conf
   await freshBenefitCard.scrollIntoViewIfNeeded();
   await expect(freshBenefitCard.locator(".wallet-benefit-issuer-terms")).toContainText("Source fetches checked within 45 days. 1 issuer edition date is not stated.");
   await expect(freshBenefitCard.locator(".wallet-benefit-issuer-terms")).toContainText("Source-stated amount schedule: USD 70.00 statement credit · monthly · each enrolled account.");
+  await expect(freshBenefitCard.locator(".wallet-benefit-issuer-terms")).toContainText(
+    "Policy deductible candidates · unconfirmed: USD 50.00 · source scope not stated");
   await expect(freshBenefitCard.locator(".wallet-benefit-issuer-terms")).toContainText("Reversal terms · public source candidate: Synthetic statement-credit reversal clause.");
   await expect(freshBenefitCard.locator(".wallet-benefit-issuer-terms")).toContainText("Source-stated reward rate: 2 Synthetic Points per USD 1.00 spend · monthly.");
   await page.screenshot({ path: join("evidence/screens", `wallet-benefit-fresh-source-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
+  const deductibleAccessibility = await new AxeBuilder({ page }).include(".wallet-benefit-issuer-terms").analyze();
+  expect(deductibleAccessibility.violations, JSON.stringify(deductibleAccessibility.violations)).toEqual([]);
+  await page.screenshot({ path: join("evidence/screens", `wallet-benefit-deductible-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
   const freshSourceDisclosure = freshBenefitCard.locator(".wallet-benefit-issuer-terms details");
   await activateControl(page, freshSourceDisclosure.locator("summary"), testInfo.project.name);
   await expect(freshSourceDisclosure).toContainText("reward exclusions");
   await expect(freshSourceDisclosure).toContainText("Synthetic qualifying purchases do not earn points.");
+  await expect(freshSourceDisclosure).toContainText("Synthetic policy deductible clause; policy scope is unstated.");
   await page.screenshot({ path: join("evidence/screens", `wallet-benefit-reward-exclusions-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
   await activateControl(page, freshBenefitCard.getByRole("button", { name: "Review exact terms" }), testInfo.project.name);
   const freshReviewForm = page.locator(".wallet-manual-entry").first();

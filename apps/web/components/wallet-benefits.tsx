@@ -948,6 +948,13 @@ export function WalletBenefits() {
                 const coverageLimits = termState(terms.coverageLimits) === "observed_unconfirmed" && Array.isArray(terms.coverageLimits.value)
                   ? terms.coverageLimits.value.filter((item): item is { amountMinor: string; scope: string } => Boolean(item && typeof item === "object" && typeof (item as { amountMinor?: unknown }).amountMinor === "string" && typeof (item as { scope?: unknown }).scope === "string"))
                   : [];
+                const deductibleField = terms.deductibles;
+                const deductibleState = termState(deductibleField);
+                const deductibleValues = deductibleState === "observed_unconfirmed" && Array.isArray(deductibleField?.value)
+                  ? deductibleField.value.filter((item): item is { amountMinor: string; scope: string } => Boolean(item && typeof item === "object" && typeof (item as { amountMinor?: unknown }).amountMinor === "string" && typeof (item as { scope?: unknown }).scope === "string"))
+                  : deductibleState === "disputed" || deductibleState === "stale"
+                    ? (deductibleField?.candidates ?? []).filter((item): item is { amountMinor: string; scope: string } => Boolean(item && typeof item === "object" && typeof (item as { amountMinor?: unknown }).amountMinor === "string" && typeof (item as { scope?: unknown }).scope === "string"))
+                    : [];
                 const amountKind = termState(terms.amountKind) === "observed_unconfirmed" ? String(terms.amountKind.value).replaceAll("_", " ") : null;
                 const effectiveDate = (field: typeof terms.effectiveFrom) => {
                   const state = termState(field);
@@ -982,6 +989,7 @@ export function WalletBenefits() {
                       : termState(terms.enrollmentRequirement) === "stale" ? "Enrollment evidence stale."
                         : "Enrollment requirement unknown."}
                   {rewardRates.length > 0 && ` ${rewardRateLabel}${rewardRateText}.`}</p>
+                {deductibleValues.length > 0 && <p className="muted-small"><strong>{deductibleState === "stale" ? "Historical policy deductibles · stale: " : deductibleState === "disputed" ? "Conflicting policy deductible candidates: " : "Policy deductible candidates · unconfirmed: "}</strong>{deductibleValues.map((item) => `${usd(Number(item.amountMinor))} · ${item.scope}`).join("; ")}</p>}
                 {conflictSchedules.length > 0 && <div className="wallet-benefit-schedule-conflict" aria-label="Current competing source schedules">
                   <ul>{conflictSchedules.map((item, index) => {
                     const source = item.snapshotRef ? sourceBySnapshot.get(item.snapshotRef) : undefined;

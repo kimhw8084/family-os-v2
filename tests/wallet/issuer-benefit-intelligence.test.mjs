@@ -11,6 +11,7 @@ import {
   ISSUER_BENEFIT_INTELLIGENCE_VERSION,
   extractIssuerBenefitIntelligence,
   htmlToIssuerText,
+  isIssuerBenefitSourceProductRelevant,
   isIssuerBenefitSourceUrl,
   issuerBenefitLinkedTermCandidates,
   issuerBenefitSourceCandidates,
@@ -120,6 +121,24 @@ test("effective-dated benefit schedules separate a per-booking credit from its a
     { amountMinor: "25000", currency: "USD", kind: "statement_credit", cadence: null, scope: "each prepaid booking" },
     { amountMinor: "50000", currency: "USD", kind: "statement_credit", cadence: "annual_unspecified" },
   ], "a nearby booking scope does not leak to an annual aggregate amount");
+});
+
+test("annual credit caps do not leak their cadence to a per-transaction maximum", () => {
+  const product = getCardCatalogProductById("us-chase-sapphire-reserve");
+  const benefit = product.benefits.find((item) => item.id === "edit-hotel-credit");
+  const result = extractIssuerBenefitIntelligence({
+    sourceText: [
+      benefit.title,
+      "Enjoy up to $500 in automatic statement credits annually with a maximum of $250 per transaction.",
+    ].join("\n"),
+    sourceUrl: "https://www.chase.com/sapphire-cards/personal/reserve", issuerId: "chase",
+    productId: product.id, benefits: [benefit], capturedAt: NOW,
+  });
+  assert.deepEqual(result.candidates[0].terms.amountSchedule.value, [
+    { amountMinor: "50000", currency: "USD", kind: "statement_credit", cadence: "annual_unspecified" },
+    { amountMinor: "25000", currency: "USD", kind: "statement_credit", cadence: null, scope: "per transaction" },
+  ], "the per-transaction ceiling is not represented as a second annual benefit allowance");
+  assert.ok(result.candidates[0].terms.amountSchedule.evidence[1].quote.includes("maximum of $250 per transaction"));
 });
 
 test("issuer benefit fixture keeps merchant, eligibility, enrollment, renewal and expiry terms separately sourced", () => {
@@ -372,6 +391,68 @@ test("monetary schedules separate statement credits from estimated values and in
   assert.equal(result.candidates[2].terms.amountSchedule.state, "observed_unconfirmed");
 });
 
+test("issuer benefit language keeps a fee-credit cadence and classifies insurance reimbursements as coverage limits", () => {
+  const product = getCardCatalogProductById("us-chase-sapphire-reserve");
+  const benefits = ["global-entry-tsa", "primary-rental-cdw"]
+    .map((id) => product.benefits.find((benefit) => benefit.id === id));
+  const sourceText = [
+    "Global Entry, TSA PreCheck® or NEXUS fee credit",
+    "Receive one statement credit of up to $120 every four years as reimbursement for the application fee charged to your card.",
+    "Auto Rental Coverage",
+    "Decline the rental company’s collision insurance and charge the entire rental cost to your card. Coverage is primary and provides reimbursement up to $75,000 for theft and collision damage for most rental vehicles in the U.S. and abroad.",
+  ].join("\n");
+  const result = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl: "https://www.chase.com/sapphire-cards/personal/reserve", issuerId: "chase",
+    productId: product.id, benefits, capturedAt: NOW,
+  });
+  const credit = result.candidates.find((candidate) => candidate.benefitId === "global-entry-tsa").terms;
+  assert.deepEqual(credit.amountSchedule.value, [
+    { amountMinor: "12000", currency: "USD", kind: "statement_credit", cadence: "every_4_years" },
+  ], "reimbursement wording describes the statement credit instead of creating a competing amount kind");
+  assert.equal(credit.amountKind.value, "statement_credit");
+  assert.ok(credit.amountSchedule.evidence[0].quote.includes("every four years as reimbursement"));
+
+  const insurance = result.candidates.find((candidate) => candidate.benefitId === "primary-rental-cdw").terms;
+  assert.equal(insurance.amountSchedule.state, "unknown", "an insurance limit cannot become a spendable benefit allowance");
+  assert.equal(insurance.amountKind.value, "insurance_limit");
+  assert.deepEqual(insurance.coverageLimits.value, [
+    { amountMinor: "7500000", currency: "USD", scope: "for theft and collision damage for most rental vehicles in the U.S. and abroad" },
+  ]);
+  assert.ok(insurance.coverageLimits.evidence[0].quote.includes("$75,000 for theft and collision damage"));
+});
+
+test("punctuated benefit labels bound neighboring insurance terms and retain deductibles separately", () => {
+  const product = getCardCatalogProductById("us-chase-sapphire-reserve");
+  const benefitIds = ["primary-rental-cdw", "lost-luggage", "trip-cancellation", "emergency-medical-dental"];
+  const benefits = benefitIds.map((id) => product.benefits.find((benefit) => benefit.id === id));
+  const sourceText = [
+    "Primary Auto Rental Collision Damage Waiver.",
+    "Coverage provides reimbursement up to $75,000 for theft and collision damage.",
+    "Lost Luggage Reimbursement.",
+    "Reimbursement is limited to $2,000 per bag and $10,000 for all covered travelers per trip.",
+    "Trip Cancellation and Interruption Insurance.",
+    "You can be reimbursed up to $10,000 per covered traveler and $20,000 per trip.",
+    "Emergency Medical and Dental.",
+    "You can be reimbursed up to $2,500 for medical expenses, subject to a $50 deductible.",
+  ].join("\n");
+  const result = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl: HOST, issuerId: "chase", productId: product.id, benefits, capturedAt: NOW,
+  });
+  const byId = new Map(result.candidates.map((candidate) => [candidate.benefitId, candidate.terms]));
+  assert.deepEqual(byId.get("primary-rental-cdw").coverageLimits.value, [
+    { amountMinor: "7500000", currency: "USD", scope: "for theft and collision damage" },
+  ], "following benefit sections cannot leak coverage limits into rental protection");
+  assert.deepEqual(byId.get("lost-luggage").coverageLimits.value.map(({ amountMinor }) => amountMinor), ["200000", "1000000"]);
+  assert.deepEqual(byId.get("trip-cancellation").coverageLimits.value.map(({ amountMinor }) => amountMinor), ["1000000", "2000000"]);
+  assert.deepEqual(byId.get("emergency-medical-dental").coverageLimits.value, [
+    { amountMinor: "250000", currency: "USD", scope: "for medical expenses" },
+  ], "a deductible is not misreported as an insured limit");
+  assert.deepEqual(byId.get("emergency-medical-dental").deductibles.value, [
+    { amountMinor: "5000", currency: "USD", scope: "source scope not stated" },
+  ]);
+  assert.ok(byId.get("emergency-medical-dental").deductibles.evidence[0].quote.includes("$50 deductible"));
+});
+
 test("mixed monetary clauses bind each amount to its own benefit type", () => {
   const mixedTypes = extractIssuerBenefitIntelligence({
     sourceText: [
@@ -594,9 +675,30 @@ test("issuer-disclosed co-brand pages expand source acquisition only for their m
     assert.equal(isIssuerBenefitSourceUrl(source, "chase"), false);
   }
   const reserve = issuerBenefitSourceCandidates(getCardCatalogProductById("us-chase-sapphire-reserve"));
-  assert.equal(reserve[0], "https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf",
-    "the issuer's dated Guide to Benefits is acquired before product marketing copy");
+  assert.deepEqual(reserve.slice(0, 3), [
+    "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+    "https://www.chase.com/sapphire-cards/personal/reserve",
+    "https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf",
+  ], "the detailed official card terms page is acquired before marketing copy and the dated guide");
   assert.equal(isIssuerBenefitSourceUrl(reserve[0], "chase"), true);
+  assert.equal(isIssuerBenefitSourceUrl(reserve[1], "chase"), true);
+  assert.equal(reserve[2], "https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf",
+    "the issuer's dated Guide to Benefits remains available as an independent source");
+  const reserveProduct = getCardCatalogProductById("us-chase-sapphire-reserve");
+  assert.equal(isIssuerBenefitSourceProductRelevant(reserveProduct,
+    "https://www.chase.com/sapphire-cards/personal/preferred"), false,
+  "issuer domain membership alone cannot make Preferred terms applicable to Sapphire Reserve");
+  assert.equal(isIssuerBenefitSourceProductRelevant(reserveProduct,
+    "https://www.chase.com/personal/credit-cards/cardmember-agreement"), false,
+  "generic cardmember pages remain outside product term reconciliation");
+  assert.deepEqual(issuerBenefitLinkedTermCandidates(`<a href="/sapphire-cards/personal/preferred">Benefits Guide</a>
+    <a href="/sapphire-cards/personal/reserve/benefits-guide">Reserve benefits guide</a>
+    <a href="/personal/credit-cards/cardmember-agreement">Cardmember Agreement</a>
+    <a href="https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf">Guide to Benefits</a>`,
+  reserve[0], "chase", { product: reserveProduct }), [
+    { url: "https://creditcards.chase.com/sapphire-cards/personal/reserve/benefits-guide", label: "Reserve benefits guide" },
+    { url: "https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf", label: "Guide to Benefits" },
+  ], "only product-specific pages and explicitly curated issuer sources enter the automatic source chain");
   const citi = issuerBenefitSourceCandidates(getCardCatalogProductById("us-citi-strata-premier"));
   assert.equal(citi[0], "https://www.citi.com/credit-cards/credit-card-rewards/citi-strata-premier-benefits",
     "the issuer benefits page is acquired before the stale legacy product path in the community snapshot");
@@ -627,6 +729,29 @@ test("known issuer referral parameters are removed while unknown queries and roo
   }), []);
   const business = issuerBenefitSourceCandidates(getCardCatalogProductById("us-barclays-wyndham-rewards-earner-business"));
   assert.ok(business.some((value) => new URL(value).pathname === "/earner-business" && new URL(value).search === ""));
+
+});
+
+test("issuer source relevance distinguishes product variants and compact X family slugs", () => {
+  const amexPersonal = getCardCatalogProductById("us-amex-platinum");
+  const amexBusiness = getCardCatalogProductById("us-amex-business-platinum");
+  const businessPlatinumUrl = "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-business-platinum-credit-card-amex/";
+  assert.equal(isIssuerBenefitSourceProductRelevant(amexPersonal, amexPersonal.officialUrl), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(amexBusiness, businessPlatinumUrl), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(amexPersonal, businessPlatinumUrl), false,
+    "Business Platinum evidence cannot seed personal Platinum terms");
+
+  const venture = getCardCatalogProductById("us-capital-one-venture");
+  const ventureX = getCardCatalogProductById("us-capital-one-venture-x");
+  assert.equal(isIssuerBenefitSourceProductRelevant(venture, venture.officialUrl), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(ventureX, ventureX.officialUrl), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(venture, ventureX.officialUrl), false,
+    "Venture X evidence cannot seed Venture terms");
+  assert.equal(isIssuerBenefitSourceProductRelevant(ventureX, venture.officialUrl), false,
+    "the X suffix remains required when a URL uses separate slug tokens");
+  assert.equal(isIssuerBenefitSourceProductRelevant(venture,
+    "https://www.capitalone.com/credit-cards/ventureone/"), false,
+  "a longer VentureOne slug does not satisfy the Venture identity token");
 });
 
 test("pinned benefit-catalog source coverage remains explicit and measurable", () => {
@@ -634,8 +759,70 @@ test("pinned benefit-catalog source coverage remains explicit and measurable", (
   const products = catalog.products.map((raw) => getCardCatalogProductById(raw.id)).filter((product) => product?.benefits.length);
   const candidates = products.filter((product) => issuerBenefitSourceCandidates(product).length > 0);
   assert.equal(products.length, 247);
-  assert.equal(candidates.length, 234);
-  assert.equal(products.length - candidates.length, 13, "13 benefit products have no currently allowlisted official-source candidate");
+  assert.equal(candidates.length, 225);
+  assert.equal(products.length - candidates.length, 22,
+    "22 benefit products have no currently allowlisted product-specific source candidate");
+});
+
+test("persisted cross-card issuer snapshots are excluded and counted instead of contaminating benefit terms", async () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "issuer-product-scope-test", resolveKey: () => Buffer.alloc(32, 0x4c) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const product = getCardCatalogProductById("us-chase-sapphire-reserve");
+  const benefit = product.benefits.find((item) => item.id === "global-entry-tsa");
+  const preferredUrl = "https://www.chase.com/sapphire-cards/personal/preferred";
+  const [reserveUrl] = issuerBenefitSourceCandidates(product);
+  const cardRef = randomUUID();
+  const benefitRef = catalogBenefitDraftCommands({ accountRef: cardRef, productId: product.id, now: NOW })
+    .drafts.find((draft) => draft.data.catalogHint.benefitId === benefit.id).recordRef;
+  const legacySourceId = createHash("sha256").update("legacy-preferred-for-reserve-test").digest("hex");
+  const wrongBody = `${benefit.title}\nReceive a $999 statement credit each calendar year for eligible accounts. Effective on 2026-01-01 and valid through 2026-12-31.`;
+  const wrongHash = createHash("sha256").update(wrongBody).digest("hex");
+  try {
+    walletRepository.createWalletRecord(owner, {
+      recordRef: cardRef, recordType: "card_account", schemaVersion: 1, status: "active",
+      data: { id: cardRef, lifecycle: "active", catalogProductId: product.id,
+        catalogSnapshotVersion: getCardCatalogMetadata().version }, clientActionId: randomUUID(), now: NOW,
+    });
+    assert.equal((await createIssuerBenefitIntelligenceWorker(db, { walletRepository,
+      fetchImpl: async () => new Response("unexpected", { status: 500 }) }).runOneTick({ now: NOW })).kind,
+    "catalog_benefit_preparation");
+    db.prepare(`INSERT INTO issuer_benefit_source_state
+      (source_id, issuer_id, product_id, source_url, last_attempt_at, last_success_at, next_attempt_at,
+        last_content_sha256, last_error_code, updated_at, discovered_from_url)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`)
+      .run(legacySourceId, product.issuerId, product.id, preferredUrl, NOW, NOW, "2026-12-14T12:00:00.000Z",
+        wrongHash, NOW, reserveUrl);
+    const legacyTerms = extractIssuerBenefitIntelligence({ sourceText: wrongBody, sourceUrl: preferredUrl,
+      issuerId: product.issuerId, productId: product.id, benefits: product.benefits,
+      capturedAt: NOW, contentSha256: wrongHash, discoveredFromUrl: reserveUrl });
+    db.prepare(`INSERT INTO issuer_benefit_term_snapshots
+      (snapshot_id, source_id, issuer_id, product_id, source_url, content_sha256, captured_at,
+        source_as_of, parser_version, structured_terms_json)
+      VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`)
+      .run(randomUUID(), legacySourceId, product.issuerId, product.id, preferredUrl, wrongHash, NOW,
+        ISSUER_BENEFIT_INTELLIGENCE_VERSION, JSON.stringify(legacyTerms));
+
+    const worker = createIssuerBenefitIntelligenceWorker(db, { walletRepository,
+      fetchImpl: async (url) => {
+        assert.equal(String(url), reserveUrl);
+        return new Response(`<html><body><h2>${benefit.title}</h2><p>Receive up to $120 as a statement credit once every four years. Effective on 2026-01-01 and valid through 2029-12-31.</p></body></html>`,
+          { status: 200, headers: { "content-type": "text/html" } });
+      } });
+    const acquired = await worker.runOneTick({ now: NOW });
+    assert.equal(acquired.success, true);
+    const projected = walletRepository.readWalletRecord(owner, benefitRef).data.catalogHint.issuerTerms;
+    const schedules = projected.terms.amountSchedule.candidates;
+    assert.ok(schedules.some((item) => item.amountMinor === "12000" && item.sourceUrl === reserveUrl));
+    assert.equal(schedules.some((item) => item.amountMinor === "99900"), false,
+      "a legacy snapshot from a sibling card is not merged even if its text matches this benefit title");
+    assert.equal(projected.sources.some((source) => source.url === preferredUrl), false);
+    assert.equal(projected.coverage.excludedUnrelatedSourceCount, 1,
+      "the excluded source remains visible as a source-scope limitation");
+  } finally {
+    close();
+  }
 });
 
 test("worker discovers, persists, and attributes issuer-linked benefit terms without following untrusted links", async () => {
@@ -646,8 +833,8 @@ test("worker discovers, persists, and attributes issuer-linked benefit terms wit
   const product = getCardCatalogProductById("us-alliant-visa-signature-cashback");
   const benefit = product.benefits[0];
   const [rootUrl] = issuerBenefitSourceCandidates(product);
-  const emptyUrl = new URL("/card-benefits/a-empty", rootUrl).toString();
-  const termsUrl = new URL("/card-benefits/guide", rootUrl).toString();
+  const emptyUrl = new URL("/credit-cards/visa-signature-cashback/card-benefits/a-empty", rootUrl).toString();
+  const termsUrl = new URL("/credit-cards/visa-signature-cashback/card-benefits/guide", rootUrl).toString();
   const cardRef = randomUUID();
   const benefitRef = randomUUID();
   const requested = [];
@@ -669,8 +856,8 @@ test("worker discovers, persists, and attributes issuer-linked benefit terms wit
       fetchImpl: async (url) => {
         requested.push(String(url));
         if (String(url) === rootUrl) return new Response(`<html><body>
-          <a href="/card-benefits/a-empty">Benefit Terms</a>
-          <a href="/card-benefits/guide">Guide to Benefits</a>
+          <a href="/credit-cards/visa-signature-cashback/card-benefits/a-empty">Benefit Terms</a>
+          <a href="/credit-cards/visa-signature-cashback/card-benefits/guide">Guide to Benefits</a>
           <a href="https://attacker.invalid/benefit-terms">Benefit Terms</a>
         </body></html>`, { status: 200, headers: { "content-type": "text/html" } });
         if (String(url) === emptyUrl) return new Response("<html><body><script>client-only content</script></body></html>",
@@ -1027,7 +1214,7 @@ test("worker persists issuer snapshots, disputes overlapping source terms, and r
     const staleParserRow = db.prepare(`SELECT source_id AS sourceId, content_sha256 AS contentSha256
       FROM issuer_benefit_term_snapshots ORDER BY source_id LIMIT 1`).get();
     assert.ok(staleParserRow, "the previously captured source row exists for parser-upgrade qualification");
-    db.prepare(`UPDATE issuer_benefit_term_snapshots SET parser_version = 'issuer-benefit-intelligence@8',
+    db.prepare(`UPDATE issuer_benefit_term_snapshots SET parser_version = 'issuer-benefit-intelligence@11',
       structured_terms_json = '{}' WHERE source_id = ? AND content_sha256 = ?`)
       .run(staleParserRow.sourceId, staleParserRow.contentSha256);
     const refreshes = [];
