@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { resolvePrincipal } from "../../platform/authz/index.mjs";
+import { createActionInTransaction } from "../../platform/actions/index.mjs";
 import { calculateBenefitBalance, validateBenefitUse } from "./src/benefit-workflow.ts";
 import { validateBonusActivityData } from "./src/bonus-workflow.ts";
 import { issuerBenefitCreditCandidates, issuerBenefitUseRecordRef } from "./src/issuer-benefit-candidates.ts";
@@ -26,11 +27,6 @@ function recordsFor(db, walletRepository, principal, type) {
       return record ? [record] : [];
     } catch { return []; }
   });
-}
-
-function recordIdentityExists(db, principal, recordRef) {
-  return Boolean(db.prepare(`SELECT 1 FROM wallet_records
-    WHERE household_id = ? AND owner_id = ? AND record_ref = ?`).get(principal.householdId, principal.userId, recordRef));
 }
 
 function activePrivateOwnerRows(db) {
@@ -108,18 +104,241 @@ function markOwnerRun(db, key, now) {
     ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value, updated_at = excluded.updated_at`).run(key, now, now);
 }
 
+function stableJson(value) {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+  if (value && typeof value === "object") return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`).join(",")}}`;
+  return JSON.stringify(value);
+}
+
+function observationFingerprint(observation) {
+  return digest(stableJson({
+    observationRef: observation.observationRef,
+    issuerAccountRef: observation.issuerAccountRef,
+    accountType: observation.accountType,
+    amountMinor: observation.amountMinor,
+    minorUnitExponent: observation.minorUnitExponent,
+    currency: observation.currency,
+    transactionDate: observation.transactionDate,
+    pending: observation.pending,
+    state: observation.state,
+    sourceAuthorized: observation.sourceAuthorized,
+    merchantName: observation.merchantName ?? null,
+    name: observation.name ?? null,
+  }));
+}
+
+function walletFingerprint(record) {
+  return digest(stableJson({ status: record.status, data: record.data }));
+}
+
+function sourceProjectionRows(db, principal) {
+  return db.prepare(`SELECT record_ref AS recordRef, observation_ref AS observationRef,
+      record_type AS recordType, source_fingerprint_sha256 AS sourceFingerprint,
+      record_fingerprint_sha256 AS recordFingerprint, state
+    FROM issuer_transaction_reconcile_projections WHERE household_id = ? AND owner_id = ?`)
+    .all(principal.householdId, principal.userId);
+}
+
+function saveSourceProjection(db, principal, {
+  recordRef, observationRef, recordType, sourceFingerprint, recordFingerprint, state, now,
+}) {
+  db.prepare(`INSERT INTO issuer_transaction_reconcile_projections
+      (household_id, owner_id, record_ref, observation_ref, record_type, source_fingerprint_sha256,
+       record_fingerprint_sha256, state, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(household_id, owner_id, record_ref) DO UPDATE SET
+      observation_ref = excluded.observation_ref, record_type = excluded.record_type,
+      source_fingerprint_sha256 = excluded.source_fingerprint_sha256,
+      record_fingerprint_sha256 = excluded.record_fingerprint_sha256,
+      state = excluded.state, updated_at = excluded.updated_at`)
+    .run(principal.householdId, principal.userId, recordRef, observationRef, recordType,
+      sourceFingerprint, recordFingerprint, state, now);
+}
+
+function makeProjectionUpdateId(recordRef, sourceFingerprint, status, expectedVersion) {
+  const bytes = createHash("sha256")
+    .update(`issuer-transaction-projection:v2:${recordRef}:${expectedVersion}:${sourceFingerprint}:${status}`)
+    .digest().subarray(0, 16);
+  bytes[6] = (bytes[6] & 0x0f) | 0x50;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = bytes.toString("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+function ensureProjectionReviewAction(db, principal, recordRef, sourceFingerprint, now) {
+  const obligationKey = `issuer-transaction-review:${digest(`${recordRef}\0${sourceFingerprint}`).slice(0, 32)}`;
+  const existing = db.prepare("SELECT action_id FROM actions WHERE obligation_key = ? AND subject_ref = ?").get(obligationKey, recordRef);
+  if (existing) return false;
+  const create = db.transaction(() => {
+    const raced = db.prepare("SELECT action_id FROM actions WHERE obligation_key = ? AND subject_ref = ?").get(obligationKey, recordRef);
+    if (raced) return false;
+    createActionInTransaction(db, principal, {
+      subjectRef: recordRef,
+      obligationKey,
+      kind: "wallet.issuer_transaction_review",
+      label: "Review changed bank match",
+      priority: 2,
+      now,
+    });
+    return true;
+  });
+  return create.immediate();
+}
+
+function readProjectionRecord(walletRepository, principal, recordRef) {
+  try { return walletRepository.readWalletRecord(principal, recordRef, { access: "full" }); }
+  catch { return null; }
+}
+
+function observationIdFromEvidenceRef(value) {
+  return typeof value === "string" ? /^familyos:\/\/issuer-observation\/([0-9a-f-]{36})$/i.exec(value)?.[1]?.toLowerCase() ?? null : null;
+}
+
+function replaceRecord(rows, record) {
+  const index = rows.findIndex((row) => row.recordRef === record.recordRef);
+  const normalized = { ...record, data: record.data };
+  if (index < 0) rows.push(normalized);
+  else rows[index] = normalized;
+}
+
+function persistAutomaticProjection(db, walletRepository, principal, {
+  recordRef, recordType, observationRef, sourceFingerprint, data, status = "active", existingProjection, now,
+}) {
+  let record = readProjectionRecord(walletRepository, principal, recordRef);
+  if (!record) {
+    if (!data) return { kind: "none" };
+    walletRepository.createWalletRecord(principal, {
+      recordRef, recordType, schemaVersion: 1, status, data, clientActionId: recordRef, now,
+    });
+    record = readProjectionRecord(walletRepository, principal, recordRef);
+    if (!record || record.recordType !== recordType) throw new Error("issuer_projection_create_failed");
+    saveSourceProjection(db, principal, {
+      recordRef, observationRef, recordType, sourceFingerprint,
+      recordFingerprint: walletFingerprint(record), state: "managed", now,
+    });
+    return { kind: "created", record };
+  }
+  if (record.recordType !== recordType) throw new Error("issuer_projection_record_type_conflict");
+
+  const currentFingerprint = walletFingerprint(record);
+  if (!existingProjection) {
+    if (data && record.status === status && stableJson(record.data) === stableJson(data)) {
+      saveSourceProjection(db, principal, {
+        recordRef, observationRef, recordType, sourceFingerprint,
+        recordFingerprint: currentFingerprint, state: "managed", now,
+      });
+      return { kind: "unchanged", record };
+    }
+    saveSourceProjection(db, principal, {
+      recordRef, observationRef, recordType, sourceFingerprint,
+      recordFingerprint: currentFingerprint, state: "review_required", now,
+    });
+    return { kind: "conflict", record, actionCreated: ensureProjectionReviewAction(db, principal, recordRef, sourceFingerprint, now) };
+  }
+
+  // A worker can commit the wallet revision and stop before persisting its
+  // projection fingerprint. If the current value is exactly the candidate we
+  // just derived from the source, repair that checkpoint instead of mistaking
+  // the worker's own partial commit for an owner edit.
+  if (existingProjection.state !== "owner_modified" && data && record.status === status &&
+      stableJson(record.data) === stableJson(data)) {
+    saveSourceProjection(db, principal, {
+      recordRef, observationRef, recordType, sourceFingerprint,
+      recordFingerprint: currentFingerprint, state: "managed", now,
+    });
+    return { kind: "unchanged", record };
+  }
+
+  // Archival keeps the last encrypted payload. When only the status changed,
+  // the worker may have committed that archive before its projection checkpoint.
+  if (existingProjection.state !== "owner_modified" && !data && record.status === "archived" &&
+      walletFingerprint({ status: "active", data: record.data }) === existingProjection.recordFingerprint) {
+    saveSourceProjection(db, principal, {
+      recordRef, observationRef, recordType, sourceFingerprint,
+      recordFingerprint: currentFingerprint, state: "review_required", now,
+    });
+    return { kind: "unchanged", record,
+      actionCreated: ensureProjectionReviewAction(db, principal, recordRef, sourceFingerprint, now) };
+  }
+
+  if (existingProjection.state === "owner_modified" || currentFingerprint !== existingProjection.recordFingerprint) {
+    saveSourceProjection(db, principal, {
+      recordRef, observationRef, recordType, sourceFingerprint,
+      recordFingerprint: currentFingerprint, state: "owner_modified", now,
+    });
+    return { kind: "conflict", record,
+      actionCreated: existingProjection.state === "owner_modified" ? false : ensureProjectionReviewAction(db, principal, recordRef, sourceFingerprint, now) };
+  }
+
+  if (data && existingProjection.state === "managed" && existingProjection.sourceFingerprint === sourceFingerprint &&
+      record.status === status && currentFingerprint === existingProjection.recordFingerprint) {
+    return { kind: "unchanged", record };
+  }
+
+  if (data && record.status === status && stableJson(record.data) === stableJson(data)) {
+    saveSourceProjection(db, principal, {
+      recordRef, observationRef, recordType, sourceFingerprint,
+      recordFingerprint: currentFingerprint, state: "managed", now,
+    });
+    return { kind: "unchanged", record };
+  }
+
+  if (!data && record.status === "archived") {
+    saveSourceProjection(db, principal, {
+      recordRef, observationRef, recordType, sourceFingerprint,
+      recordFingerprint: currentFingerprint, state: "review_required", now,
+    });
+    return { kind: "unchanged", record,
+      actionCreated: ensureProjectionReviewAction(db, principal, recordRef, sourceFingerprint, now) };
+  }
+
+  const nextStatus = data ? status : "archived";
+  walletRepository.updateWalletRecord(principal, recordRef, {
+    expectedVersion: record.version,
+    clientActionId: makeProjectionUpdateId(recordRef, sourceFingerprint, nextStatus, record.version),
+    data: data ?? record.data,
+    status: nextStatus,
+    now,
+  });
+  record = readProjectionRecord(walletRepository, principal, recordRef);
+  if (!record || record.recordType !== recordType) throw new Error("issuer_projection_update_failed");
+  const kind = data ? "updated" : "archived";
+  saveSourceProjection(db, principal, {
+    recordRef, observationRef, recordType, sourceFingerprint,
+    recordFingerprint: walletFingerprint(record), state: data ? "managed" : "review_required", now,
+  });
+  return { kind, record,
+    actionCreated: data ? false : ensureProjectionReviewAction(db, principal, recordRef, sourceFingerprint, now) };
+}
+
 function reconcileOwner(db, walletRepository, transactionService, principal, now) {
   const cardRows = recordsFor(db, walletRepository, principal, "card_account").filter(activeRecord);
   const cards = cardRows.filter((card) => /^[a-f0-9]{64}$/.test(card.data?.issuerAccountRef ?? ""));
-  if (cards.length === 0) return { scanned: 0, benefitCreated: 0, bonusCreated: 0, ambiguousCredits: 0, truncated: false };
+  const counts = { benefitCreated: 0, benefitUpdated: 0, benefitArchived: 0, bonusCreated: 0, bonusUpdated: 0,
+    bonusArchived: 0, bonusRefundCreated: 0, sourceConflicts: 0, reviewActionsCreated: 0 };
+  if (cards.length === 0) return { scanned: 0, ...counts, ambiguousCredits: 0, truncated: false };
   const history = loadHistory(transactionService, principal);
-  if (!history.observations.length) return { scanned: 0, benefitCreated: 0, bonusCreated: 0, ambiguousCredits: 0, truncated: history.truncated };
+  if (!history.observations.length) return { scanned: 0, ...counts, ambiguousCredits: 0, truncated: history.truncated };
+  const observationsByRef = new Map(history.observations.map((observation) => [observation.observationRef, observation]));
+  const fingerprintsByRef = new Map(history.observations.map((observation) => [observation.observationRef, observationFingerprint(observation)]));
+  const projections = sourceProjectionRows(db, principal);
+  const projectionsByRef = new Map(projections.map((projection) => [projection.recordRef, projection]));
+  const managedProjectionRefs = new Set(projections.filter((projection) => projection.state !== "owner_modified")
+    .map((projection) => projection.recordRef));
 
   const benefitRows = recordsFor(db, walletRepository, principal, "benefit");
   const rules = benefitRows.filter(activeRecord).map((record) => record.data);
   const allUseRows = recordsFor(db, walletRepository, principal, "benefit_use");
-  const activeUses = allUseRows.filter(activeRecord).map((record) => record.data);
-  const seenEvidenceRefs = new Set(allUseRows.map((record) => record.data?.sourceEvidenceRef)
+  const legacyAutoUseRows = allUseRows.filter((record) => !projectionsByRef.has(record.recordRef) &&
+    typeof record.data?.sourceLabel === "string" && record.data.sourceLabel.startsWith("Automatically reconciled ·") &&
+    observationIdFromEvidenceRef(record.data.sourceEvidenceRef));
+  const autoUseRows = [...new Map([...projections.filter((projection) => projection.recordType === "benefit_use"),
+    ...legacyAutoUseRows.map((record) => ({ recordRef: record.recordRef, observationRef: observationIdFromEvidenceRef(record.data.sourceEvidenceRef),
+      recordType: "benefit_use", state: "managed" }))].map((projection) => [projection.recordRef, projection])).values()];
+  const activeUses = allUseRows.filter((record) => activeRecord(record) && !managedProjectionRefs.has(record.recordRef) &&
+    !legacyAutoUseRows.some((automatic) => automatic.recordRef === record.recordRef)).map((record) => record.data);
+  const seenEvidenceRefs = new Set(allUseRows.filter((record) => !managedProjectionRefs.has(record.recordRef) &&
+    !legacyAutoUseRows.some((automatic) => automatic.recordRef === record.recordRef)).map((record) => record.data?.sourceEvidenceRef)
     .filter((reference) => typeof reference === "string"));
   const creditCandidates = rules.flatMap((rule) => {
     const card = cards.find((candidate) => candidate.recordRef === rule.accountId) ?? null;
@@ -134,7 +353,7 @@ function reconcileOwner(db, walletRepository, transactionService, principal, now
   const uniqueCredits = [...creditsByObservation.values()].filter((entries) => entries.length === 1)
     .map((entries) => entries[0]).filter((candidate) => candidate.posting === "posted")
     .sort((left, right) => left.date.localeCompare(right.date) || left.observationRef.localeCompare(right.observationRef));
-  let benefitCreated = 0;
+  const handledUseRefs = new Set();
   for (const candidate of uniqueCredits) {
     const rule = rules.find((entry) => entry.id === candidate.benefitRef);
     if (!rule || !Number.isSafeInteger(rule.capMinor) || rule.capMinor < candidate.amountMinor) continue;
@@ -146,7 +365,9 @@ function reconcileOwner(db, walletRepository, transactionService, principal, now
         balance.expectedRemainingAfterPending === null || balance.expectedRemainingAfterPending.minor < candidate.amountMinor ||
         (balance.unresolvedUsage?.minor ?? 0) > 0) continue;
     const recordRef = issuerBenefitUseRecordRef(candidate.benefitRef, candidate.observationRef);
-    if (allUseRows.some((record) => record.recordRef === recordRef) || recordIdentityExists(db, principal, recordRef)) continue;
+    const observation = observationsByRef.get(candidate.observationRef);
+    const sourceFingerprint = fingerprintsByRef.get(candidate.observationRef);
+    if (!observation || !sourceFingerprint) continue;
     const sourceLabel = safeLabel(`Automatically reconciled · ${candidate.descriptor}`);
     const data = validateBenefitUse(recordRef, {
       benefitRef: candidate.benefitRef,
@@ -163,29 +384,72 @@ function reconcileOwner(db, walletRepository, transactionService, principal, now
       // worker does not infer personalized eligibility from the transaction.
       ownerConfirmedUse: true,
     }, rule, { now, evidenceAvailable: true, existingUses: activeUses });
-    walletRepository.createWalletRecord(principal, {
-      recordRef, recordType: "benefit_use", schemaVersion: 1, status: "active", data,
-      clientActionId: recordRef, now,
+    const projected = persistAutomaticProjection(db, walletRepository, principal, {
+      recordRef, recordType: "benefit_use", observationRef: candidate.observationRef, sourceFingerprint,
+      data, existingProjection: projectionsByRef.get(recordRef), now,
     });
-    activeUses.push(data);
-    benefitCreated += 1;
+    handledUseRefs.add(recordRef);
+    if (projected.kind === "created") counts.benefitCreated += 1;
+    if (projected.kind === "updated") counts.benefitUpdated += 1;
+    if (projected.kind === "archived") counts.benefitArchived += 1;
+    if (projected.kind === "conflict") counts.sourceConflicts += 1;
+    if (projected.actionCreated) counts.reviewActionsCreated += 1;
+    if (projected.kind !== "conflict" && projected.record?.status === "active") activeUses.push(projected.record.data);
+    if (projected.record) replaceRecord(allUseRows, projected.record);
+  }
+
+  const autoUseProjectionRows = [...new Map([...projections.filter((projection) => projection.recordType === "benefit_use"), ...autoUseRows]
+    .map((projection) => [projection.recordRef, projection])).values()];
+  for (const projection of autoUseProjectionRows) {
+    if (handledUseRefs.has(projection.recordRef) || !observationsByRef.has(projection.observationRef)) continue;
+    const sourceFingerprint = fingerprintsByRef.get(projection.observationRef);
+    if (!sourceFingerprint) continue;
+    const current = readProjectionRecord(walletRepository, principal, projection.recordRef);
+    if (!current) continue;
+    if (projection.state === "owner_modified") {
+      if (projection.sourceFingerprint !== sourceFingerprint) {
+        saveSourceProjection(db, principal, { ...projection, sourceFingerprint,
+          recordFingerprint: walletFingerprint(current), state: "owner_modified", now });
+        counts.sourceConflicts += 1;
+        if (ensureProjectionReviewAction(db, principal, projection.recordRef, sourceFingerprint, now)) counts.reviewActionsCreated += 1;
+      }
+      continue;
+    }
+    const result = persistAutomaticProjection(db, walletRepository, principal, {
+      recordRef: projection.recordRef, recordType: "benefit_use", observationRef: projection.observationRef,
+      sourceFingerprint, data: null, existingProjection: projectionsByRef.get(projection.recordRef) ?? null, now,
+    });
+    if (result.kind === "archived") counts.benefitArchived += 1;
+    if (result.kind === "conflict") counts.sourceConflicts += 1;
+    if (result.actionCreated) counts.reviewActionsCreated += 1;
+    if (result.record) replaceRecord(allUseRows, result.record);
   }
 
   const contractRows = recordsFor(db, walletRepository, principal, "bonus_contract");
   const contracts = contractRows.filter(activeRecord).map((record) => record.data);
   const allBonusRows = recordsFor(db, walletRepository, principal, "bonus_posting");
-  let bonusCreated = 0;
-  let bonusRefundCreated = 0;
+  const legacyAutoBonusRows = allBonusRows.filter((record) => !projectionsByRef.has(record.recordRef) &&
+    typeof record.data?.sourceLabel === "string" && /^(?:Automatically tracked|Automatically matched refund) ·/.test(record.data.sourceLabel) &&
+    observationIdFromEvidenceRef(record.data.sourceEvidenceRef));
+  const autoBonusRows = [...new Map([...projections.filter((projection) => projection.recordType === "bonus_posting"),
+    ...legacyAutoBonusRows.map((record) => ({ recordRef: record.recordRef, observationRef: observationIdFromEvidenceRef(record.data.sourceEvidenceRef),
+      recordType: "bonus_posting", state: "managed" }))].map((projection) => [projection.recordRef, projection])).values()];
+  const autoBonusRefs = new Set(autoBonusRows.map((projection) => projection.recordRef));
+  const handledBonusRefs = new Set();
+  const exactPostedBonusRefs = new Set();
   for (const contract of contracts) {
     const card = cards.find((candidate) => candidate.recordRef === contract.accountRef) ?? null;
     const priorForContract = allBonusRows.filter((record) => record.data?.contractRef === contract.recordRef);
-    const usedRefs = new Set(priorForContract.map((record) => record.data?.sourceEvidenceRef)
+    const usedRefs = new Set(priorForContract.filter((record) => !managedProjectionRefs.has(record.recordRef) &&
+      !legacyAutoBonusRows.some((automatic) => automatic.recordRef === record.recordRef)).map((record) => record.data?.sourceEvidenceRef)
       .filter((reference) => typeof reference === "string"));
     const candidates = issuerBonusActivityCandidates({ contract, card, observations: history.observations, seenEvidenceRefs: usedRefs });
     for (const candidate of candidates) {
-      if (candidate.posting !== "posted") continue;
       const recordRef = issuerBonusActivityRecordRef(contract.recordRef, candidate.observationRef);
-      if (allBonusRows.some((record) => record.recordRef === recordRef) || recordIdentityExists(db, principal, recordRef)) continue;
+      if (candidate.posting !== "posted" && !autoBonusRefs.has(recordRef)) continue;
+      const observation = observationsByRef.get(candidate.observationRef);
+      const sourceFingerprint = fingerprintsByRef.get(candidate.observationRef);
+      if (!observation || !sourceFingerprint) continue;
       const sourceLabel = safeLabel(`Automatically tracked · ${candidate.merchant}`);
       const data = validateBonusActivityData(recordRef, {
         contractRef: contract.recordRef,
@@ -200,31 +464,36 @@ function reconcileOwner(db, walletRepository, transactionService, principal, now
         ownerConfirmedEligibility: false,
         originalActivityRef: null,
       });
-      walletRepository.createWalletRecord(principal, {
-        recordRef, recordType: "bonus_posting", schemaVersion: 1, status: "active", data,
-        clientActionId: recordRef, now,
+      const projected = persistAutomaticProjection(db, walletRepository, principal, {
+        recordRef, recordType: "bonus_posting", observationRef: candidate.observationRef, sourceFingerprint,
+        data, existingProjection: projectionsByRef.get(recordRef), now,
       });
-      allBonusRows.push({ recordRef, status: "active", data });
-      bonusCreated += 1;
+      handledBonusRefs.add(recordRef);
+      if (projected.kind === "created") counts.bonusCreated += 1;
+      if (projected.kind === "updated") counts.bonusUpdated += 1;
+      if (projected.kind === "archived") counts.bonusArchived += 1;
+      if (projected.kind === "conflict") counts.sourceConflicts += 1;
+      if (projected.actionCreated) counts.reviewActionsCreated += 1;
+      if (projected.record) replaceRecord(allBonusRows, projected.record);
+      if (projected.kind !== "conflict" && projected.record?.status === "active" && candidate.posting === "posted") exactPostedBonusRefs.add(recordRef);
     }
 
-    const persistedPurchaseRefs = new Set(allBonusRows
-      .filter((record) => record.data?.contractRef === contract.recordRef && record.data?.kind === "purchase")
-      .map((record) => record.recordRef));
     const alreadyRefundedActivityRefs = new Set(allBonusRows
-      .filter((record) => record.status === "active" && record.data?.contractRef === contract.recordRef &&
+      .filter((record) => !autoBonusRefs.has(record.recordRef) && record.status === "active" && record.data?.contractRef === contract.recordRef &&
         (record.data?.kind === "refund" || record.data?.kind === "reversal"))
       .map((record) => record.data?.originalPurchaseIdentity)
       .filter((recordRef) => typeof recordRef === "string"));
     const exactPurchases = candidates.filter((candidate) => candidate.posting === "posted" &&
-      persistedPurchaseRefs.has(issuerBonusActivityRecordRef(contract.recordRef, candidate.observationRef)));
+      exactPostedBonusRefs.has(issuerBonusActivityRecordRef(contract.recordRef, candidate.observationRef)));
     const refundCandidates = issuerBonusRefundCandidates({
       contract, card, observations: history.observations, purchases: exactPurchases, seenEvidenceRefs: usedRefs,
       alreadyRefundedActivityRefs,
     });
     for (const candidate of refundCandidates) {
       const recordRef = issuerBonusActivityRecordRef(contract.recordRef, candidate.observationRef);
-      if (allBonusRows.some((record) => record.recordRef === recordRef) || recordIdentityExists(db, principal, recordRef)) continue;
+      const observation = observationsByRef.get(candidate.observationRef);
+      const sourceFingerprint = fingerprintsByRef.get(candidate.observationRef);
+      if (!observation || !sourceFingerprint) continue;
       const sourceLabel = safeLabel(`Automatically matched refund · ${candidate.merchant}`);
       const data = validateBonusActivityData(recordRef, {
         contractRef: contract.recordRef,
@@ -239,21 +508,50 @@ function reconcileOwner(db, walletRepository, transactionService, principal, now
         ownerConfirmedEligibility: false,
         originalActivityRef: candidate.originalActivityRef,
       });
-      walletRepository.createWalletRecord(principal, {
-        recordRef, recordType: "bonus_posting", schemaVersion: 1, status: "active", data,
-        clientActionId: recordRef, now,
+      const projected = persistAutomaticProjection(db, walletRepository, principal, {
+        recordRef, recordType: "bonus_posting", observationRef: candidate.observationRef, sourceFingerprint,
+        data, existingProjection: projectionsByRef.get(recordRef), now,
       });
-      allBonusRows.push({ recordRef, status: "active", data });
-      bonusCreated += 1;
-      bonusRefundCreated += 1;
+      handledBonusRefs.add(recordRef);
+      if (projected.kind === "created") { counts.bonusCreated += 1; counts.bonusRefundCreated += 1; }
+      if (projected.kind === "updated") counts.bonusUpdated += 1;
+      if (projected.kind === "archived") counts.bonusArchived += 1;
+      if (projected.kind === "conflict") counts.sourceConflicts += 1;
+      if (projected.actionCreated) counts.reviewActionsCreated += 1;
+      if (projected.record) replaceRecord(allBonusRows, projected.record);
     }
+  }
+
+  const autoBonusProjectionRows = [...new Map([...projections.filter((projection) => projection.recordType === "bonus_posting"), ...autoBonusRows]
+    .map((projection) => [projection.recordRef, projection])).values()];
+  for (const projection of autoBonusProjectionRows) {
+    if (handledBonusRefs.has(projection.recordRef) || !observationsByRef.has(projection.observationRef)) continue;
+    const sourceFingerprint = fingerprintsByRef.get(projection.observationRef);
+    if (!sourceFingerprint) continue;
+    const current = readProjectionRecord(walletRepository, principal, projection.recordRef);
+    if (!current) continue;
+    if (projection.state === "owner_modified") {
+      if (projection.sourceFingerprint !== sourceFingerprint) {
+        saveSourceProjection(db, principal, { ...projection, sourceFingerprint,
+          recordFingerprint: walletFingerprint(current), state: "owner_modified", now });
+        counts.sourceConflicts += 1;
+        if (ensureProjectionReviewAction(db, principal, projection.recordRef, sourceFingerprint, now)) counts.reviewActionsCreated += 1;
+      }
+      continue;
+    }
+    const result = persistAutomaticProjection(db, walletRepository, principal, {
+      recordRef: projection.recordRef, recordType: "bonus_posting", observationRef: projection.observationRef,
+      sourceFingerprint, data: null, existingProjection: projectionsByRef.get(projection.recordRef) ?? null, now,
+    });
+    if (result.kind === "archived") counts.bonusArchived += 1;
+    if (result.kind === "conflict") counts.sourceConflicts += 1;
+    if (result.actionCreated) counts.reviewActionsCreated += 1;
+    if (result.record) replaceRecord(allBonusRows, result.record);
   }
 
   return {
     scanned: history.observations.length,
-    benefitCreated,
-    bonusCreated,
-    bonusRefundCreated,
+    ...counts,
     ambiguousCredits: [...creditsByObservation.values()].filter((entries) => entries.length > 1).length,
     truncated: history.truncated,
   };

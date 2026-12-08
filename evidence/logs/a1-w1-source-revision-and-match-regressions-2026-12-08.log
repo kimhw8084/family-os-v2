@@ -1,0 +1,24 @@
+✔ T-PR-PAYMENT-SUGGESTION-01: exact masked suffix, posted amount, currency and order date prefill one candidate (1.424292ms)
+✔ T-PR-PAYMENT-SUGGESTION-02: ties and any missing or conflicting source fact never select a candidate (0.630791ms)
+✔ T-PR-PAYMENT-SUGGESTION-03: an already allocated Wallet purchase is not suggested a second time (0.104292ms)
+✔ T-PR-PAYMENT-SUGGESTION-04: independent payment fixtures have exact unique-match coverage without false suggestions (1.774583ms)
+✔ T-PR-PAYMENT-SUGGESTION-05: merchant identity is checked in the matcher and missing transaction merchant data cannot match (0.105166ms)
+✔ a new conflicting source fact clears candidate-derived date and evidence before save (7.5865ms)
+✔ a user-edited date survives new source conflict while stale candidate evidence and review are cleared (0.132917ms)
+✔ an explicitly selected order-matched email date survives its draft but clears if new dates conflict (0.185041ms)
+✔ a refreshed unique candidate updates candidate-derived fields and selects the freshest corroborating evidence (0.119958ms)
+✔ W1 bonus candidate requires exact active linked card, current consent, exact USD facts, and confirmed offer dates (1.699083ms)
+✔ W1 bonus suggestions disappear on mismatched card, unconfirmed offer, invalid interval, or prior reconciliation (0.236334ms)
+✔ W1 source review assertion is explicit and exact minor-unit progress remains deterministic (0.368458ms)
+✔ W1 issuer posting rejects changed values, wrong card, stale authorization, and unknown eligibility (0.145166ms)
+✔ W1 exact posted refunds auto-link only with explicit refund wording and one same-merchant full purchase (7.529ms)
+✔ authorized posted credits and offer-window purchases are automatically persisted once, with ambiguous attribution held (123.531333ms)
+✔ an explicitly labeled exact posted issuer refund auto-links to one persisted offer purchase and replays safely (86.278583ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 294.291917

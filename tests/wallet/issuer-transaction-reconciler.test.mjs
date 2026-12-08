@@ -6,6 +6,7 @@ import { createPayloadCryptor } from "../../packages/platform/crypto/index.mjs";
 import { calculateBenefitBalance } from "../../packages/modules/wallet/src/benefit-workflow.ts";
 import { bonusProgress } from "../../packages/modules/wallet/src/bonus-workflow.ts";
 import { issuerBenefitUseRecordRef } from "../../packages/modules/wallet/src/issuer-benefit-candidates.ts";
+import { issuerBonusActivityRecordRef } from "../../packages/modules/wallet/src/issuer-bonus-candidates.ts";
 import { createIssuerTransactionReconciler } from "../../packages/modules/wallet/issuer-transaction-reconciler.mjs";
 import { fixture } from "../platform/helpers.mjs";
 
@@ -109,7 +110,8 @@ test("authorized posted credits and offer-window purchases are automatically per
     const first = reconciler.runOneTick({ now: NOW });
     assert.deepEqual(first, {
       attempted: true, success: true, scanned: observations.length,
-      benefitCreated: 2, bonusCreated: 1, bonusRefundCreated: 0, ambiguousCredits: 2, truncated: false,
+      benefitCreated: 2, benefitUpdated: 0, benefitArchived: 0, bonusCreated: 1, bonusUpdated: 0,
+      bonusArchived: 0, bonusRefundCreated: 0, sourceConflicts: 0, reviewActionsCreated: 0, ambiguousCredits: 2, truncated: false,
     });
     assert.equal(listCalls, 1);
 
@@ -159,6 +161,21 @@ test("authorized posted credits and offer-window purchases are automatically per
       .get(owner.householdId, owner.userId).count, 2, "replay creates no duplicate private use records");
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM wallet_records WHERE household_id = ? AND owner_id = ? AND record_type = 'bonus_posting'")
       .get(owner.householdId, owner.userId).count, 1, "replay creates no duplicate bonus activities");
+
+    credit.amountMinor = -1_700;
+    const correctedCredit = reconciler.runOneTick({ now: "2026-12-07T12:02:02.000Z" });
+    assert.equal(correctedCredit.benefitUpdated, 1);
+    const correctedUse = walletRepository.readWalletRecord(owner, benefitUseRef);
+    assert.equal(correctedUse.data.amountMinor, 1_700);
+    assert.equal(correctedUse.version, beforeUse + 1);
+    assert.equal(calculateBenefitBalance(streamingRule, [correctedUse.data], NOW).confirmedUsed.minor, 1_700);
+
+    credit.sourceAuthorized = false;
+    const revokedSource = reconciler.runOneTick({ now: "2026-12-07T12:03:03.000Z" });
+    assert.equal(revokedSource.benefitArchived, 1);
+    assert.equal(walletRepository.readWalletRecord(owner, benefitUseRef).status, "archived");
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM actions WHERE kind = 'wallet.issuer_transaction_review' AND subject_ref = ?")
+      .get(benefitUseRef).count, 1, "loss of current source authorization withdraws the projection and is surfaced once");
   } finally {
     close();
   }
@@ -190,16 +207,18 @@ test("an explicitly labeled exact posted issuer refund auto-links to one persist
     sourceAsOf: DATE, ownerConfirmedTerms: true,
   };
   seedRecord(walletRepository, owner, { recordRef: contractRef, recordType: "bonus_contract", data: contract });
+  const observations = [refund, purchase];
   const service = { listTransactions(requestPrincipal) {
     assert.equal(requestPrincipal.userId, owner.userId);
-    return { items: [refund, purchase], nextCursor: null };
+    return { items: observations, nextCursor: null };
   } };
   const reconciler = createIssuerTransactionReconciler(db, { walletRepository, plaidTransactionsService: service });
   try {
     const first = reconciler.runOneTick({ now: NOW });
     assert.deepEqual(first, {
       attempted: true, success: true, scanned: 2, benefitCreated: 0,
-      bonusCreated: 2, bonusRefundCreated: 1, ambiguousCredits: 0, truncated: false,
+      benefitUpdated: 0, benefitArchived: 0, bonusCreated: 2, bonusUpdated: 0, bonusArchived: 0,
+      bonusRefundCreated: 1, sourceConflicts: 0, reviewActionsCreated: 0, ambiguousCredits: 0, truncated: false,
     });
     const rows = walletRepository.listWalletRecords(owner, { recordType: "bonus_posting", limit: 10 });
     const purchaseRecord = rows.find((record) => record.data.kind === "purchase");
@@ -222,6 +241,74 @@ test("an explicitly labeled exact posted issuer refund auto-links to one persist
     const after = walletRepository.listWalletRecords(owner, { recordType: "bonus_posting", limit: 10 });
     assert.equal(after.length, 2);
     for (const record of after) assert.equal(record.version, beforeVersions.get(record.recordRef));
+
+    purchase.pending = true;
+    const pendingUpdate = reconciler.runOneTick({ now: "2026-12-07T12:02:02.000Z" });
+    assert.equal(pendingUpdate.bonusUpdated, 1);
+    assert.equal(pendingUpdate.bonusArchived, 1, "a pending purchase stops supporting its prior refund match");
+    let revisedPurchase = walletRepository.readWalletRecord(owner, purchaseRecord.recordRef);
+    assert.equal(revisedPurchase.data.posting, "pending", "a pending correction no longer presents as posted spend");
+    assert.equal(walletRepository.readWalletRecord(owner, refundRecord.recordRef).status, "archived");
+
+    purchase.pending = false;
+    purchase.amountMinor = 15_000;
+    const correctedPurchase = reconciler.runOneTick({ now: "2026-12-07T12:03:03.000Z" });
+    assert.equal(correctedPurchase.bonusUpdated, 1);
+    assert.equal(correctedPurchase.bonusArchived, 0);
+    revisedPurchase = walletRepository.readWalletRecord(owner, purchaseRecord.recordRef);
+    let revisedRefund = walletRepository.readWalletRecord(owner, refundRecord.recordRef);
+    assert.equal(revisedPurchase.data.amountMinor, 15_000);
+    assert.equal(revisedRefund.status, "archived", "the prior refund remains withdrawn after the corrected purchase amount no longer matches");
+
+    purchase.amountMinor = 16_000;
+    assert.equal(reconciler.runOneTick({ now: "2026-12-07T12:04:04.000Z" }).bonusUpdated, 1);
+    purchase.amountMinor = 15_000;
+    const revertedPurchase = reconciler.runOneTick({ now: "2026-12-07T12:05:05.000Z" });
+    assert.equal(revertedPurchase.bonusUpdated, 1, "a source correction can safely return to a previously observed value");
+    revisedPurchase = walletRepository.readWalletRecord(owner, purchaseRecord.recordRef);
+    assert.equal(revisedPurchase.data.amountMinor, 15_000, "old command receipts cannot suppress a valid source reversion");
+
+    // Simulate a worker stop after its wallet command committed but before it
+    // saved the projection fingerprint. The next tick recognizes and repairs
+    // that exact derived value rather than mislabeling it an owner edit.
+    purchase.amountMinor = 16_000;
+    revisedPurchase = walletRepository.readWalletRecord(owner, purchaseRecord.recordRef);
+    walletRepository.updateWalletRecord(owner, revisedPurchase.recordRef, {
+      expectedVersion: revisedPurchase.version, clientActionId: randomUUID(),
+      data: { ...revisedPurchase.data, amountMinor: 16_000 }, status: revisedPurchase.status,
+      now: "2026-12-07T12:05:30.000Z",
+    });
+    const recoveredCheckpoint = reconciler.runOneTick({ now: "2026-12-07T12:06:06.000Z" });
+    assert.equal(recoveredCheckpoint.bonusUpdated, 0);
+    assert.equal(recoveredCheckpoint.sourceConflicts, 0, "an interrupted worker checkpoint is replay-safe");
+    revisedPurchase = walletRepository.readWalletRecord(owner, purchaseRecord.recordRef);
+    assert.equal(revisedPurchase.data.amountMinor, 16_000);
+
+    walletRepository.updateWalletRecord(owner, revisedPurchase.recordRef, {
+      expectedVersion: revisedPurchase.version, clientActionId: randomUUID(),
+      data: { ...revisedPurchase.data, amountMinor: 14_000 }, status: revisedPurchase.status,
+      now: "2026-12-07T12:06:30.000Z",
+    });
+    purchase.amountMinor = 17_000;
+    const ownerChanged = reconciler.runOneTick({ now: "2026-12-07T12:07:07.000Z" });
+    revisedPurchase = walletRepository.readWalletRecord(owner, purchaseRecord.recordRef);
+    assert.equal(revisedPurchase.data.amountMinor, 14_000, "owner-modified projections are never overwritten by the worker");
+    assert.equal(ownerChanged.sourceConflicts, 1);
+    assert.equal(ownerChanged.reviewActionsCreated, 1);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM actions WHERE kind = 'wallet.issuer_transaction_review' AND subject_ref = ?")
+      .get(purchaseRecord.recordRef).count, 1);
+
+    const additionalPurchase = makeObservation({ amountMinor: 20_000, name: "MARKET PURCHASE", merchantName: "Market",
+      date: "2026-11-22", accountRef, observationRef: randomUUID() });
+    observations.push(additionalPurchase);
+    assert.equal(reconciler.runOneTick({ now: "2026-12-07T12:08:08.000Z" }).bonusCreated, 1);
+    additionalPurchase.state = "removed";
+    const withdrawn = reconciler.runOneTick({ now: "2026-12-07T12:09:09.000Z" });
+    const additionalRecordRef = issuerBonusActivityRecordRef(contractRef, additionalPurchase.observationRef);
+    assert.equal(withdrawn.bonusArchived, 1);
+    assert.equal(walletRepository.readWalletRecord(owner, additionalRecordRef).status, "archived");
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM actions WHERE kind = 'wallet.issuer_transaction_review' AND subject_ref = ?")
+      .get(additionalRecordRef).count, 1, "a provider-removed bonus purchase receives one owner review action");
   } finally {
     close();
   }
