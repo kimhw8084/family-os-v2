@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@5";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@6";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -62,6 +62,9 @@ const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
   "us-chase-sapphire-reserve": Object.freeze([
     "https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf",
   ]),
+  "us-citi-strata-premier": Object.freeze([
+    "https://www.citi.com/credit-cards/credit-card-rewards/citi-strata-premier-benefits",
+  ]),
   "us-synchrony-cathay-pacific": Object.freeze([
     "https://credit.syf.com/essimages/cs/groups/ess_webasset/dualcard/@cathay/en/html/ess011383.html",
   ]),
@@ -96,6 +99,9 @@ const CURATED_BENEFIT_HEADING_ALIASES = Object.freeze({
   "us-capital-one-venture-x": Object.freeze({
     "priority-pass": [/\bpriority pass.{0,8}lounges?\b/i],
     "capital-one-lounges": [/\bcapital one lounges?\b/i],
+  }),
+  "us-citi-strata-premier": Object.freeze({
+    "hotel-credit": [/^\s*annual hotel credit\b/i],
   }),
   "us-synchrony-cathay-pacific": Object.freeze({
     "business-class-lounge-redemption": [/\bcathay business class lounge access redemption\b/i],
@@ -275,12 +281,19 @@ function benefitEvidenceBlocks(lines, benefit, productId, allBenefits = [benefit
     return (CURATED_BENEFIT_HEADING_ALIASES[productId]?.[benefit?.id] ?? [])
       .some((pattern) => pattern.test(row.text.slice(0, 180)));
   };
+  const inlineBenefitBody = (row) => {
+    const colon = row.text.indexOf(":");
+    if (colon <= 0 || colon >= 180 || !row.text.slice(colon + 1).trim()) return "";
+    const label = { ...row, text: row.text.slice(0, colon) };
+    return titleMatchesFor(label, benefit) ? cleanText(row.text.slice(colon + 1), 1800) : "";
+  };
   const removeTitleLead = (value) => {
     const colon = value.indexOf(":");
     return colon >= 0 && colon < 180 ? value.slice(colon + 1).trim() : value;
   };
   const headings = rows.map((row, index) => heading(row) ||
-    (!row.markedHeading && row.text.length <= 180 && !/[.!?]$/.test(row.text) && isProductBenefitLabel(row))
+    (!row.markedHeading && row.text.length <= 180 && startsWithBenefitLabel(row) && isProductBenefitLabel(row) &&
+      (!/[.!?]$/.test(row.text) || Boolean(inlineBenefitBody(row))))
     ? index : -1).filter((index) => index >= 0);
   const blocks = [];
   for (const index of headings) {
@@ -293,7 +306,9 @@ function benefitEvidenceBlocks(lines, benefit, productId, allBenefits = [benefit
     const sectionEnd = childHeading ?? nextHeading;
     const titleOnlyRow = !row.markedHeading && normalizeTitle(row.text) === normalizeTitle(title);
     const titleHeading = !row.markedHeading && headings.includes(index) && titleMatches(row);
-    const section = rows.slice(index + (row.markedHeading || titleOnlyRow || titleHeading ? 1 : 0), Math.min(sectionEnd, index + 25))
+    const inlineBody = titleHeading ? inlineBenefitBody(row) : "";
+    const section = [...(inlineBody ? [{ ...row, text: inlineBody }] : []),
+      ...rows.slice(index + (row.markedHeading || titleOnlyRow || titleHeading ? 1 : 0), Math.min(sectionEnd, index + 25))]
       .filter((item) => !item.markedHeading)
       .flatMap((item) => item.text.length > 180 && isProductBenefitLabel(item)
         ? startsWithBenefitLabel(item) ? [removeTitleLead(item.text)]
@@ -432,6 +447,50 @@ function valueField(candidates, evidenceByCandidate, { normalize = (value) => va
       : { state: "disputed", value: null, candidates: values, evidence: support, reason: "Conflicting values appear in the matched source passages; owner review is required." };
 }
 
+function componentField(field, schedules, component) {
+  if (!Array.isArray(schedules) || schedules.length < 2 || !Array.isArray(field.candidates)) return field;
+  const hasUnscheduledComponent = component === "cadence" && field.state === "observed_unconfirmed" &&
+    field.candidates.length === 1 && schedules.some((schedule) => schedule.cadence === null) &&
+    schedules.some((schedule) => typeof schedule.cadence === "string");
+  if (!hasUnscheduledComponent && (field.state !== "disputed" || field.candidates.length < 2)) return field;
+  if (hasUnscheduledComponent) return {
+    ...field,
+    state: "unknown",
+    value: null,
+    reason: "Only some separate amount components state a cadence; the cadence for the full benefit is unknown.",
+  };
+  const byComponent = new Map();
+  const grouped = new Map();
+  for (const schedule of schedules) {
+    const value = component === "amountMinor" ? schedule.amountMinor : schedule.cadence;
+    if (value === null || value === undefined) continue;
+    byComponent.set(value, true);
+    const key = JSON.stringify([schedule.kind, schedule.cadence ?? null, schedule.scope ?? null]);
+    const values = grouped.get(key) ?? new Set();
+    values.add(schedule.amountMinor);
+    grouped.set(key, values);
+  }
+  const hasCompetingValuesWithinOneComponent = [...grouped.values()].some((values) => values.size > 1);
+  const candidatesAreFullyScheduled = field.candidates.every((candidate) => byComponent.has(candidate));
+  if (!candidatesAreFullyScheduled || hasCompetingValuesWithinOneComponent || grouped.size < 2) return field;
+  return {
+    ...field,
+    state: "unknown",
+    value: null,
+    reason: `The source states multiple separate ${component === "amountMinor" ? "amounts" : "periods"}; see the individually scoped amount schedule.`,
+  };
+}
+
+function componentKindField(field) {
+  if (field.state !== "disputed" || !Array.isArray(field.candidates) || field.candidates.length < 2) return field;
+  return {
+    ...field,
+    state: "unknown",
+    value: null,
+    reason: "The matched benefit includes more than one source-stated value type; inspect each structured amount component separately.",
+  };
+}
+
 function explicitDate(value) {
   const text = String(value ?? "");
   const iso = /\b(20\d{2})-(\d{2})-(\d{2})\b/.exec(text);
@@ -470,11 +529,19 @@ function isDateOnly(value) {
   return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === value;
 }
 
+function isPurchaseThresholdAmount(block, match) {
+  const before = block.slice(Math.max(0, match.index - 120), match.index);
+  const after = block.slice(match.index + match[0].length, match.index + match[0].length + 60);
+  return /\b(?:stay|booking|reservation|purchase|transaction|order|spend|spending)\s+(?:(?:of|for)\s+)?(?:at\s+least\s+)?$/i.test(before) &&
+    /^\s*(?:or\s+more|and\s+up|or\s+greater|at\s+least|minimum)\b/i.test(after);
+}
+
 function amountCandidates(block, inheritedKind = "unknown") {
   const classified = amountKind(block);
   const kind = inheritedKind === "insurance_limit" ? inheritedKind : classified === "unknown" ? inheritedKind : classified;
-  if (!new Set(["statement_credit", "fee_reimbursement", "closed_loop_cash", "service_discount"]).has(kind)) return [];
+  if (!new Set(["statement_credit", "fee_reimbursement", "closed_loop_cash", "merchant_credit", "service_discount"]).has(kind)) return [];
   return [...block.matchAll(/(?:up to\s*)?\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)(?![\d,])/gi)].flatMap((match) => {
+    if (isPurchaseThresholdAmount(block, match)) return [];
     const [whole, fraction = ""] = match[1].replaceAll(",", "").split(".");
     const minor = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
     return minor > 0n && minor <= BigInt(Number.MAX_SAFE_INTEGER) ? [minor.toString()] : [];
@@ -487,7 +554,8 @@ function amountKind(block) {
   if (/\b(?:estimated|annual|yearly|retail) value\b|\bvalue (?:of|with|up to)\b|\bin value\b|\bvalued at\b|\bworth\s+\$/.test(text)) return "estimated_value";
   if (/\b(?:miles?|points?|reward units?)\b/.test(text) && !/\b(?:statement|fee) credit\b/.test(text)) return "reward_units";
   if (/\buber cash\b|\b(?:cash|wallet) balance\b/.test(text)) return "closed_loop_cash";
-  if (/\b(?:statement credits?|fee credits?|application fee credits?|credits? applied|receive\w*[^.]{0,100}\bcredits?)\b/.test(text)) return "statement_credit";
+  if (/\bproperty credits?\b|\bcredit\s+towards?\s+eligible charges?\b|\bcredit\s+toward\s+eligible charges?\b/i.test(text)) return "merchant_credit";
+  if (/\b(?:statement credits?|fee credits?|application fee credits?|credits? applied to (?:your )?(?:card|account))\b/.test(text)) return "statement_credit";
   if (/\b(?:reimburse\w*|reimbursement)\b/.test(text)) return "fee_reimbursement";
   if ((/\$\s*\d[\d,.]*\s*(?:\/\s*(?:month|mo)\b|off\b)|\b(?:monthly )?bill discount\b/.test(text)) && /\b(?:off|discount)\b/.test(text)) return "service_discount";
   return "unknown";
@@ -501,7 +569,8 @@ function cadenceCandidate(block) {
   if (/\b(?:per|each|every)\s+(?:calendar\s+)?month|monthly\b|\/\s*(?:month|mo)\b/.test(text)) matches.push("monthly");
   if (/\b(?:per|each|every)\s+quarter|quarterly\b/.test(text)) matches.push("quarterly");
   if (/\b(?:per|each|every)\s+six months|semi[- ]annual(?:ly)?\b/.test(text)) matches.push("semiannual");
-  if (/\b(?:per|each|every)\s+(?:calendar\s+)?year|\bannually\b/.test(text)) matches.push("calendar_annual");
+  if (/\b(?:per|each|every)\s+calendar\s+year|\bcalendar\s+yearly\b/.test(text)) matches.push("calendar_annual");
+  if (/\b(?:per|each|every)\s+year|(?<!semi-)(?<!semi )\bannually\b|\byearly\b|\bonce\s+(?:per|a)\s+year\b/.test(text)) matches.push("annual_unspecified");
   if (/\b(?:per|each)\s+(?:cardmember|account)\s+anniversary\s+year|\bevery\s+account\s+anniversary\s+year\b|\baccount\s+anniversary\b/.test(text)) matches.push("anniversary");
   const years = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
   for (const match of text.matchAll(/\bevery\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\s+years?\b/g)) {
@@ -591,7 +660,8 @@ function rewardRateCandidates(sentences) {
           spendCurrency: "USD",
           cadence: /\b(?:each|every)\s+monthly\s+billing cycle\b|\bper month\b|\bmonthly\b/i.test(sentence) ? "monthly"
             : cadences.length === 1 ? cadences[0] : null,
-          ...(cap ? { capUnits: cap[1].replaceAll(",", ""), capCadence: cap[2].toLocaleLowerCase("en-US").includes("year") ? "calendar_annual" : cap[2].toLocaleLowerCase("en-US") } : {}),
+          ...(cap ? { capUnits: cap[1].replaceAll(",", ""), capCadence: cap[2].toLocaleLowerCase("en-US").includes("calendar") ? "calendar_annual"
+            : cap[2].toLocaleLowerCase("en-US") === "year" ? "annual_unspecified" : cap[2].toLocaleLowerCase("en-US") } : {}),
           scope: cleanText(sentence, 500),
         });
       }
@@ -689,23 +759,23 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
   // individual benefit schedule.
   const benefitSpecificSentences = sentences.filter((sentence) =>
     distinctBenefitLabelsMentioned(sentence, allBenefits, productId) < 2);
-  const amountParts = benefitSpecificSentences.flatMap((sentence) => sentence.split(/\s+(?:plus|and|or)\s+|[,;]/i)
+  const amountParts = benefitSpecificSentences.flatMap((sentence) => sentence.split(/\s+(?:plus|and|or(?!\s+(?:more|less|fewer|greater|higher|lower)\b))\s+|[,;]/i)
     .map((part) => cleanText(part, 900)).filter(Boolean)
     .map((part) => ({ text: part, inheritedKind: contextualAmountKind(sentence, benefit) })));
-  const amountKinds = fieldEvidence(benefitSpecificSentences, sourceUrl, contentSha256, capturedAt, (block) => {
+  const amountKinds = componentKindField(fieldEvidence(benefitSpecificSentences, sourceUrl, contentSha256, capturedAt, (block) => {
     const kind = contextualAmountKind(block, benefit);
     return kind === "unknown" || kind === "reward_units" ? [] : [kind];
-  });
+  }));
   const amountCandidateValues = [];
   const amountCandidateEvidence = [];
   for (const part of amountParts) for (const value of amountCandidates(part.text, part.inheritedKind)) {
     amountCandidateValues.push(value);
     amountCandidateEvidence.push([evidenceRef(sourceUrl, contentSha256, capturedAt, part.text)]);
   }
-  const amount = valueField(amountCandidateValues, amountCandidateEvidence);
+  const amountCandidatesField = valueField(amountCandidateValues, amountCandidateEvidence);
   const amountScheduleValues = [];
   const amountScheduleEvidence = [];
-  const scheduleParts = amountParts.filter((part) => new Set(["statement_credit", "fee_reimbursement", "closed_loop_cash", "service_discount"]).has(part.inheritedKind) &&
+  const scheduleParts = amountParts.filter((part) => new Set(["statement_credit", "fee_reimbursement", "closed_loop_cash", "merchant_credit", "service_discount"]).has(part.inheritedKind) &&
     /\$\s*\d/.test(part.text));
   const explicitScheduleCadences = scheduleParts.flatMap((part) => cadenceCandidate(part.text));
   const distinctScheduleAmounts = new Set(scheduleParts.flatMap((part) =>
@@ -723,8 +793,9 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
     if (!hasExplicitScheduleCue(sentence)) continue;
     const sentenceAmounts = [...sentence.matchAll(/(?:up to\s*)?\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)(?![\d,])/gi)];
     for (const [matchIndex, match] of sentenceAmounts.entries()) {
+      if (isPurchaseThresholdAmount(sentence, match)) continue;
       const kind = contextualAmountKind(sentence, benefit);
-      if (!new Set(["statement_credit", "fee_reimbursement", "closed_loop_cash", "service_discount"]).has(kind)) continue;
+      if (!new Set(["statement_credit", "fee_reimbursement", "closed_loop_cash", "merchant_credit", "service_discount"]).has(kind)) continue;
       const [whole, fraction = ""] = match[1].replaceAll(",", "").split(".");
       const minor = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
       if (minor <= 0n || minor > BigInt(Number.MAX_SAFE_INTEGER)) continue;
@@ -736,7 +807,9 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
       const separators = [...cadencePrefix.matchAll(/\b(?:plus|and|or)\b(?!\s+(?:more|less|fewer|greater|higher|lower)\b)/gi)];
       const lastSeparator = separators.at(-1);
       const amountLocalStart = lastSeparator ? localStart + lastSeparator.index + lastSeparator[0].length : localStart;
-      let localCadences = cadenceCandidate(sentence.slice(amountLocalStart, localEnd));
+      const afterAmountCadences = cadenceCandidate(sentence.slice(match.index + match[0].length, localEnd));
+      let localCadences = afterAmountCadences.length === 1 ? afterAmountCadences
+        : cadenceCandidate(sentence.slice(amountLocalStart, localEnd));
       const scope = amountScope(sentence, match, sentenceAmounts, matchIndex);
       if (scope && /\bmaximum\b/.test(scope)) {
         const capCadences = cadenceCandidate(sentence.slice(match.index + match[0].length, localEnd));
@@ -759,15 +832,21 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
         const schedule = { amountMinor: minor.toString(), currency: "USD", kind, cadence,
           ...(scope ? { scope: cleanText(scope, 140) } : {}),
           ...(isAlternative ? { alternative: true } : {}) };
+        const sameAnnualPeriod = (left, right) => left === right ||
+          new Set([left, right]).size === 2 && new Set([left, right]).has("annual_unspecified") && new Set([left, right]).has("calendar_annual");
         const existingIndex = amountScheduleValues.findIndex((item) => item.amountMinor === schedule.amountMinor &&
-          item.kind === schedule.kind && item.cadence === schedule.cadence && Boolean(item.alternative) === Boolean(schedule.alternative) &&
+          item.kind === schedule.kind && sameAnnualPeriod(item.cadence, schedule.cadence) && Boolean(item.alternative) === Boolean(schedule.alternative) &&
           (!item.scope || !schedule.scope || item.scope === schedule.scope));
         if (existingIndex < 0) {
           amountScheduleValues.push(schedule);
           amountScheduleEvidence.push([support]);
         } else {
           const existing = amountScheduleValues[existingIndex];
-          if (!existing.scope && schedule.scope) amountScheduleValues[existingIndex] = schedule;
+          const resolvedCadence = existing.cadence === "annual_unspecified" && schedule.cadence === "calendar_annual"
+            ? "calendar_annual" : existing.cadence;
+          const resolvedScope = existing.scope ?? schedule.scope;
+          amountScheduleValues[existingIndex] = { ...existing, cadence: resolvedCadence,
+            ...(resolvedScope ? { scope: resolvedScope } : {}) };
           if (!amountScheduleEvidence[existingIndex].some((item) => item.sourceUrl === support.sourceUrl && item.quote === support.quote)) {
             amountScheduleEvidence[existingIndex].push(support);
           }
@@ -780,6 +859,7 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
     : { state: "observed_unconfirmed", value: amountScheduleValues, candidates: amountScheduleValues,
       evidence: amountScheduleValues.flatMap((schedule, index) => amountScheduleEvidence[index].map((item) => ({ value: schedule, ...item }))),
       reason: "Separate source-stated monetary components are retained as a candidate schedule; account applicability remains unverified." };
+  const amount = componentField(amountCandidatesField, amountSchedule.value, "amountMinor");
   const coverageLimitValues = [];
   const coverageLimitEvidence = [];
   for (const sentence of benefitSpecificSentences) {
@@ -809,7 +889,7 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
   // quarterly schedule with an account-anniversary expiry sentence.
   const cadenceSentences = sentences.filter((sentence) =>
     !/\b(?:renew(?:al)?|expire\w*|expiration|end date|valid through|redeem by|use by)\b/i.test(sentence));
-  const cadence = fieldEvidence(cadenceSentences.filter((sentence) => benefitSpecificSentences.includes(sentence)), sourceUrl, contentSha256, capturedAt, cadenceCandidate);
+  const cadence = componentField(fieldEvidence(cadenceSentences.filter((sentence) => benefitSpecificSentences.includes(sentence)), sourceUrl, contentSha256, capturedAt, cadenceCandidate), amountSchedule.value, "cadence");
   const enrollment = fieldEvidence(sentences, sourceUrl, contentSha256, capturedAt, (block) => {
     const text = block.toLocaleLowerCase("en-US");
     if (/\b(?:no|without)\s+(?:prior\s+)?(?:registration|enrollment|activation)\s+(?:is\s+)?required\b|\bautomatically\s+enrolled\b/.test(text)) return ["not_required"];

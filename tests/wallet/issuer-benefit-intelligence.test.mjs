@@ -6,6 +6,7 @@ import { createWalletRepository } from "../../packages/modules/wallet/persistenc
 import { createPayloadCryptor } from "../../packages/platform/crypto/index.mjs";
 import { getCardCatalogMetadata, getCardCatalogProductById } from "../../packages/modules/wallet/card-catalog.mjs";
 import { createIssuerBenefitIntelligenceWorker } from "../../packages/modules/wallet/issuer-benefit-worker.mjs";
+import { catalogBenefitDraftCommands } from "../../packages/modules/wallet/src/catalog-benefit-drafts.ts";
 import {
   ISSUER_BENEFIT_INTELLIGENCE_VERSION,
   extractIssuerBenefitIntelligence,
@@ -117,7 +118,7 @@ test("effective-dated benefit schedules separate a per-booking credit from its a
   }).candidates[0].terms.amountSchedule.value;
   assert.deepEqual(summary, [
     { amountMinor: "25000", currency: "USD", kind: "statement_credit", cadence: null, scope: "each prepaid booking" },
-    { amountMinor: "50000", currency: "USD", kind: "statement_credit", cadence: "calendar_annual" },
+    { amountMinor: "50000", currency: "USD", kind: "statement_credit", cadence: "annual_unspecified" },
   ], "a nearby booking scope does not leak to an annual aggregate amount");
 });
 
@@ -216,6 +217,104 @@ test("a single issuer cadence in a benefit section binds a separately stated cre
   ]);
 });
 
+test("legitimate multi-option and multi-period schedules are not mislabeled as conflicting scalar terms", () => {
+  const uber = extractIssuerBenefitIntelligence({
+    sourceText: [
+      "Uber Cash",
+      "Add your card to your Uber account to receive $15 in Uber Cash each month, plus $20 in December.",
+    ].join("\n"),
+    sourceUrl: "https://www.americanexpress.com/us/credit-cards/card/platinum/", issuerId: "amex",
+    productId: "us-amex-platinum", benefits: [{ id: "uber-cash", title: "Uber Cash" }], capturedAt: NOW,
+  }).candidates[0].terms;
+  assert.equal(uber.amountSchedule.state, "observed_unconfirmed");
+  assert.deepEqual(uber.amountSchedule.value.map(({ amountMinor, cadence }) => ({ amountMinor, cadence })), [
+    { amountMinor: "1500", cadence: "monthly" },
+    { amountMinor: "2000", cadence: "calendar_month_12" },
+  ]);
+  assert.equal(uber.amountMinor.state, "unknown", "the source gives two separate values, not conflicting values for one scalar amount");
+  assert.deepEqual(uber.amountMinor.candidates, ["1500", "2000"]);
+  assert.equal(uber.cadence.state, "unknown", "the two explicit periods remain visible on their separate schedules");
+  assert.deepEqual(uber.cadence.candidates, ["monthly", "calendar_month_12"]);
+
+  const options = extractIssuerBenefitIntelligence({
+    sourceText: [
+      "Global Entry or TSA PreCheck fee credit",
+      "Receive a $120 statement credit every 4 years after applying for Global Entry, or an $85 statement credit for a five-year TSA PreCheck membership.",
+    ].join("\n"),
+    sourceUrl: "https://www.americanexpress.com/us/credit-cards/card/platinum/", issuerId: "amex",
+    productId: "us-amex-platinum", benefits: [{ id: "global-entry-tsa", title: "Global Entry or TSA PreCheck fee credit" }], capturedAt: NOW,
+  }).candidates[0].terms;
+  assert.equal(options.amountSchedule.state, "observed_unconfirmed");
+  assert.equal(options.amountMinor.state, "unknown", "alternative application-fee options are not a source conflict");
+  assert.deepEqual(options.amountMinor.candidates, ["12000", "8500"]);
+  assert.equal(options.cadence.state, "unknown", "one option's four-year term cannot stand in for another option with no stated period");
+  assert.deepEqual(options.amountSchedule.value.map(({ amountMinor, cadence }) => ({ amountMinor, cadence })), [
+    { amountMinor: "12000", cadence: "every_4_years" },
+    { amountMinor: "8500", cadence: null },
+  ]);
+
+  const genuineConflict = extractIssuerBenefitIntelligence({
+    sourceText: [
+      "Streaming Credit",
+      "Receive up to $7 in statement credits each month for eligible streaming subscriptions.",
+      "Receive up to $9 in statement credits each month for eligible streaming subscriptions.",
+    ].join("\n"), sourceUrl: HOST, issuerId: "chase", productId: "single-schedule-conflict",
+    benefits: [{ id: "streaming", title: "Streaming Credit" }], capturedAt: NOW,
+  }).candidates[0].terms;
+  assert.equal(genuineConflict.amountMinor.state, "disputed", "same-scope, same-cadence different values remain an actionable conflict");
+});
+
+test("inline issuer benefit labels preserve the clause and exclude booking minimums from benefit amounts", () => {
+  const product = getCardCatalogProductById("us-citi-strata-premier");
+  const benefit = product.benefits.find((item) => item.id === "hotel-credit");
+  const result = extractIssuerBenefitIntelligence({
+    sourceText: htmlToIssuerText("<p>Annual hotel credit: Once per year, receive $100 off a hotel stay of $500 or more when booked through Citi Travel.</p>"),
+    sourceUrl: "https://www.citi.com/credit-cards/credit-card-rewards/citi-strata-premier-benefits",
+    issuerId: "citi", productId: product.id, benefits: [benefit], capturedAt: NOW,
+  }).candidates[0];
+
+  assert.equal(result.matchedPassageCount, 1, "the exact product-scoped alias anchors the inline benefit clause");
+  assert.equal(result.terms.amountMinor.state, "observed_unconfirmed");
+  assert.deepEqual(result.terms.amountMinor.candidates, ["10000"], "the $500 booking threshold is not treated as card value");
+  assert.deepEqual(result.terms.amountSchedule.value, [
+    { amountMinor: "10000", currency: "USD", kind: "service_discount", cadence: "annual_unspecified" },
+  ]);
+  assert.ok(result.terms.merchantConstraints.value.some((clause) => clause.includes("Citi Travel")));
+});
+
+test("merchant-restricted credits stay distinct from statement credits and generic credit wording stays unknown", () => {
+  const merchant = extractIssuerBenefitIntelligence({
+    sourceText: [
+      "Hotel Collection Property Credit",
+      "Receive a $100 credit towards eligible charges at participating hotels for each booking.",
+    ].join("\n"), sourceUrl: "https://www.americanexpress.com/us/credit-cards/card/platinum/",
+    issuerId: "amex", productId: "merchant-credit-fixture",
+    benefits: [{ id: "hotel-property-credit", title: "Hotel Collection Property Credit" }], capturedAt: NOW,
+  }).candidates[0].terms;
+  assert.equal(merchant.amountKind.value, "merchant_credit");
+  assert.equal(merchant.amountSchedule.value[0].kind, "merchant_credit");
+  assert.equal(merchant.amountMinor.value, "10000");
+
+  const generic = extractIssuerBenefitIntelligence({
+    sourceText: ["Premium Hotel Benefit", "Receive a $100 credit each time you book."].join("\n"),
+    sourceUrl: "https://www.americanexpress.com/us/credit-cards/card/platinum/",
+    issuerId: "amex", productId: "unclassified-credit-fixture",
+    benefits: [{ id: "hotel-benefit", title: "Premium Hotel Benefit" }], capturedAt: NOW,
+  }).candidates[0].terms;
+  assert.equal(generic.amountMinor.state, "unknown", "an unspecified credit is not invented as a statement credit");
+  assert.equal(generic.amountSchedule.state, "unknown");
+});
+
+test("semiannual language does not create a duplicate annual cadence", () => {
+  const terms = extractIssuerBenefitIntelligence({
+    sourceText: ["Travel Credit", "Receive up to $300 in statement credits semi-annually for eligible travel purchases."].join("\n"),
+    sourceUrl: HOST, issuerId: "chase", productId: "semiannual-cadence-fixture",
+    benefits: [{ id: "travel", title: "Travel Credit" }], capturedAt: NOW,
+  }).candidates[0].terms;
+  assert.deepEqual(terms.amountSchedule.value.map((item) => item.cadence), ["semiannual"]);
+  assert.deepEqual(terms.cadence.candidates, ["semiannual"]);
+});
+
 test("monetary schedules separate statement credits from estimated values and insurance limits", () => {
   const sourceText = [
     "Airport Lounge Access",
@@ -246,7 +345,8 @@ test("monetary schedules separate statement credits from estimated values and in
     { amountMinor: "1500", currency: "USD", kind: "closed_loop_cash", cadence: "monthly" },
     { amountMinor: "2000", currency: "USD", kind: "closed_loop_cash", cadence: "calendar_month_12" },
   ]);
-  assert.equal(result.candidates[2].terms.amountMinor.state, "disputed", "a compound schedule is not reduced to one misleading allowance amount");
+  assert.equal(result.candidates[2].terms.amountMinor.state, "unknown", "a compound schedule is not reduced to one misleading allowance amount");
+  assert.equal(result.candidates[2].terms.amountSchedule.state, "observed_unconfirmed");
 });
 
 test("issuer term parsing preserves service discount scope and reward-rate units without inventing effective dates", () => {
@@ -273,7 +373,8 @@ test("issuer term parsing preserves service discount scope and reward-rate units
     { amountMinor: "1000", cadence: "monthly", kind: "service_discount", scope: "each eligible Fios service" },
     { amountMinor: "2000", cadence: "monthly", kind: "service_discount", scope: "the combination of services you select" },
   ]);
-  assert.equal(autoPay.amountMinor.state, "disputed", "separate line/service caps are not collapsed into one allowance amount");
+  assert.equal(autoPay.amountMinor.state, "unknown", "separate line/service caps are not collapsed into one allowance amount");
+  assert.equal(autoPay.amountSchedule.state, "observed_unconfirmed");
   assert.equal(autoPay.enrollmentRequirement.value, "required");
   assert.ok(autoPay.eligibility.value.some((item) => item.includes("New enrollees")));
   assert.ok(autoPay.merchantConstraints.value.some((item) => item.includes("eligible account or line")));
@@ -443,6 +544,10 @@ test("issuer-disclosed co-brand pages expand source acquisition only for their m
   assert.equal(reserve[0], "https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf",
     "the issuer's dated Guide to Benefits is acquired before product marketing copy");
   assert.equal(isIssuerBenefitSourceUrl(reserve[0], "chase"), true);
+  const citi = issuerBenefitSourceCandidates(getCardCatalogProductById("us-citi-strata-premier"));
+  assert.equal(citi[0], "https://www.citi.com/credit-cards/credit-card-rewards/citi-strata-premier-benefits",
+    "the issuer benefits page is acquired before the stale legacy product path in the community snapshot");
+  assert.equal(isIssuerBenefitSourceUrl(citi[0], "citi"), true);
   assert.equal(isIssuerBenefitSourceUrl(reserve[0], "capital-one"), false);
 });
 
@@ -563,6 +668,90 @@ test("worker discovers, persists, and attributes issuer-linked benefit terms wit
       "unchanged root and terms content refresh freshness without duplicate immutable snapshots");
   } finally {
     close();
+  }
+});
+
+test("issuer-specific source fixtures persist scoped benefit schedules across Amex, Citi, and Capital One", async () => {
+  const scenarios = [
+    {
+      productId: "us-amex-platinum", benefitId: "uber-cash",
+      passage: "Receive $15 in Uber Cash each month, plus a separate $20 in December. Effective on 2026-01-01 and valid through 2026-12-31.",
+      schedules: [
+        { amountMinor: "1500", currency: "USD", kind: "closed_loop_cash", cadence: "monthly" },
+        { amountMinor: "2000", currency: "USD", kind: "closed_loop_cash", cadence: "calendar_month_12" },
+      ],
+    },
+    {
+      productId: "us-citi-strata-premier", benefitId: "hotel-credit",
+      passage: "Receive a $100 statement credit once each calendar year for hotel bookings through Citi Travel. Effective on 2026-01-01 and valid through 2026-12-31.",
+      schedules: [{ amountMinor: "10000", currency: "USD", kind: "statement_credit", cadence: "calendar_annual" }],
+    },
+    {
+      productId: "us-capital-one-venture-x", benefitId: "annual-travel-credit",
+      passage: "Receive up to $300 in statement credits each calendar year for eligible bookings through Capital One Travel. Effective on 2026-01-01 and valid through 2026-12-31.",
+      schedules: [{ amountMinor: "30000", currency: "USD", kind: "statement_credit", cadence: "calendar_annual" }],
+    },
+  ];
+
+  for (const scenario of scenarios) {
+    const { db, principal, close } = fixture();
+    const owner = principal();
+    const cryptor = createPayloadCryptor({ activeKeyId: "issuer-source-chain-test", resolveKey: () => Buffer.alloc(32, 0x4d) });
+    const walletRepository = createWalletRepository(db, cryptor);
+    const product = getCardCatalogProductById(scenario.productId);
+    assert.ok(product);
+    const benefit = product.benefits.find((item) => item.id === scenario.benefitId);
+    assert.ok(benefit, `${scenario.productId} catalog benefit is pinned`);
+    const [sourceUrl] = issuerBenefitSourceCandidates(product);
+    assert.ok(sourceUrl);
+    const cardRef = randomUUID();
+    const draft = catalogBenefitDraftCommands({ accountRef: cardRef, productId: product.id, now: NOW }).drafts
+      .find((item) => item.data.catalogHint.benefitId === benefit.id);
+    assert.ok(draft, `${scenario.productId} receives an unknown-terms catalog draft`);
+    const requested = [];
+    try {
+      walletRepository.createWalletRecord(owner, {
+        recordRef: cardRef, recordType: "card_account", schemaVersion: 1, status: "active",
+        data: { id: cardRef, lifecycle: "active", catalogProductId: product.id,
+          catalogSnapshotVersion: getCardCatalogMetadata().version }, clientActionId: randomUUID(), now: NOW,
+      });
+      walletRepository.createWalletRecord(owner, {
+        recordRef: draft.recordRef, recordType: "benefit", schemaVersion: 1, status: "active",
+        data: draft.data, clientActionId: draft.clientActionId, now: NOW,
+      });
+      const worker = createIssuerBenefitIntelligenceWorker(db, {
+        walletRepository,
+        fetchImpl: async (url) => {
+          requested.push(String(url));
+          assert.equal(String(url), sourceUrl);
+          return new Response(`<html><body><h2>${benefit.title}</h2><p>${scenario.passage}</p></body></html>`, {
+            status: 200, headers: { "content-type": "text/html" },
+          });
+        },
+      });
+      const prepared = await worker.runOneTick({ now: NOW });
+      assert.equal(prepared.kind, "catalog_benefit_preparation");
+      assert.equal(prepared.success, true);
+      const acquired = await worker.runOneTick({ now: NOW });
+      assert.equal(acquired.success, true, `${scenario.productId} official source candidate persists`);
+      assert.deepEqual(requested, [sourceUrl]);
+
+      const snapshot = db.prepare(`SELECT snapshot_id AS snapshotRef, structured_terms_json AS termsJson
+        FROM issuer_benefit_term_snapshots WHERE source_url = ?`).get(sourceUrl);
+      assert.ok(snapshot, `${scenario.productId} has a persisted source snapshot`);
+      const extracted = JSON.parse(snapshot.termsJson).candidates.find((item) => item.benefitId === benefit.id);
+      assert.ok(extracted?.matchedPassageCount > 0);
+      assert.deepEqual(extracted.terms.amountSchedule.value, scenario.schedules,
+        `${scenario.productId} schedule is exact and independently asserted`);
+      const persisted = walletRepository.readWalletRecord(owner, draft.recordRef);
+      assert.ok(persisted.version > 1, `${scenario.productId} worker persisted the encrypted benefit projection`);
+      assert.equal(persisted.data.catalogHint.issuerTerms.terms.amountSchedule.state, "observed_unconfirmed");
+      assert.deepEqual(persisted.data.catalogHint.issuerTerms.terms.amountSchedule.value, scenario.schedules);
+      assert.equal(persisted.data.catalogHint.issuerTerms.applicability.state, "unknown");
+      assert.equal(persisted.data.catalogHint.issuerTerms.terms.amountSchedule.evidence[0].snapshotRef, snapshot.snapshotRef);
+    } finally {
+      close();
+    }
   }
 });
 
