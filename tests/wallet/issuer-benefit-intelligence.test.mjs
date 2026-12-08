@@ -221,7 +221,7 @@ test("legitimate multi-option and multi-period schedules are not mislabeled as c
   const uber = extractIssuerBenefitIntelligence({
     sourceText: [
       "Uber Cash",
-      "Add your card to your Uber account to receive $15 in Uber Cash each month, plus $20 in December.",
+      "Add your Card to your Uber account and pay for rides or orders in the U.S. with an Amex Card to get $15 in Uber Cash monthly, plus a $20 bonus in December.",
     ].join("\n"),
     sourceUrl: "https://www.americanexpress.com/us/credit-cards/card/platinum/", issuerId: "amex",
     productId: "us-amex-platinum", benefits: [{ id: "uber-cash", title: "Uber Cash" }], capturedAt: NOW,
@@ -231,6 +231,8 @@ test("legitimate multi-option and multi-period schedules are not mislabeled as c
     { amountMinor: "1500", cadence: "monthly" },
     { amountMinor: "2000", cadence: "calendar_month_12" },
   ]);
+  assert.equal(uber.amountSchedule.value.some((schedule) => schedule.alternative), false,
+    "merchant options such as rides or orders do not make benefit amounts alternative choices");
   assert.equal(uber.amountMinor.state, "unknown", "the source gives two separate values, not conflicting values for one scalar amount");
   assert.deepEqual(uber.amountMinor.candidates, ["1500", "2000"]);
   assert.equal(uber.cadence.state, "unknown", "the two explicit periods remain visible on their separate schedules");
@@ -252,6 +254,8 @@ test("legitimate multi-option and multi-period schedules are not mislabeled as c
     { amountMinor: "12000", cadence: "every_4_years" },
     { amountMinor: "8500", cadence: null },
   ]);
+  assert.equal(options.amountSchedule.value.every((schedule) => schedule.alternative), true,
+    "the explicit or between dollar options remains a real alternative marker");
 
   const genuineConflict = extractIssuerBenefitIntelligence({
     sourceText: [
@@ -280,6 +284,25 @@ test("inline issuer benefit labels preserve the clause and exclude booking minim
     { amountMinor: "10000", currency: "USD", kind: "service_discount", cadence: "annual_unspecified" },
   ]);
   assert.ok(result.terms.merchantConstraints.value.some((clause) => clause.includes("Citi Travel")));
+});
+
+test("Amex source wording maps the Uber One credit to its exact catalog benefit without inventing account terms", () => {
+  const product = getCardCatalogProductById("us-amex-platinum");
+  const benefit = product.benefits.find((item) => item.id === "uber-one");
+  const candidate = extractIssuerBenefitIntelligence({
+    sourceText: htmlToIssuerText("<h3>Up to $120 Uber One Credit</h3><p>Statement credits per calendar year after purchase of an auto-renewing Uber One membership. Terms Apply. ‡</p>"),
+    sourceUrl: "https://www.americanexpress.com/us/credit-cards/card/platinum/",
+    issuerId: "amex", productId: product.id, benefits: [benefit], capturedAt: NOW,
+  }).candidates[0];
+
+  assert.equal(candidate.matchedPassageCount, 1);
+  assert.equal(candidate.terms.amountSchedule.state, "observed_unconfirmed");
+  assert.deepEqual(candidate.terms.amountSchedule.value, [
+    { amountMinor: "12000", currency: "USD", kind: "statement_credit", cadence: "calendar_annual" },
+  ]);
+  assert.equal(candidate.terms.effectiveFrom.state, "unknown");
+  assert.equal(candidate.terms.effectiveTo.state, "unknown");
+  assert.equal(candidate.terms.applicability.state, "unknown");
 });
 
 test("merchant-restricted credits stay distinct from statement credits and generic credit wording stays unknown", () => {
@@ -966,7 +989,7 @@ test("worker persists issuer snapshots, disputes overlapping source terms, and r
     const staleParserRow = db.prepare(`SELECT source_id AS sourceId, content_sha256 AS contentSha256
       FROM issuer_benefit_term_snapshots ORDER BY source_id LIMIT 1`).get();
     assert.ok(staleParserRow, "the previously captured source row exists for parser-upgrade qualification");
-    db.prepare(`UPDATE issuer_benefit_term_snapshots SET parser_version = 'issuer-benefit-intelligence@legacy',
+    db.prepare(`UPDATE issuer_benefit_term_snapshots SET parser_version = 'issuer-benefit-intelligence@6',
       structured_terms_json = '{}' WHERE source_id = ? AND content_sha256 = ?`)
       .run(staleParserRow.sourceId, staleParserRow.contentSha256);
     const refreshes = [];

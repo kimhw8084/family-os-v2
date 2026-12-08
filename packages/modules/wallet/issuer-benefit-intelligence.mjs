@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@6";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@7";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -95,6 +95,7 @@ const CURATED_BENEFIT_HEADING_ALIASES = Object.freeze({
   "us-amex-platinum": Object.freeze({
     "hotel-fine-hotels": [/\bfine hotels \+ resorts\b/i, /\bhotel collection\b/i],
     "global-entry-tsa": [/\bfee credit for global entry or tsa precheck\b/i],
+    "uber-one": [/\buber one credit\b/i],
   }),
   "us-capital-one-venture-x": Object.freeze({
     "priority-pass": [/\bpriority pass.{0,8}lounges?\b/i],
@@ -260,7 +261,8 @@ function benefitEvidenceBlocks(lines, benefit, productId, allBenefits = [benefit
     text: cleanText(raw.replace(/^\uE000[1-6]/, ""), 1800),
   }));
   const hasSemanticHeadings = rows.some((row) => row.markedHeading);
-  const heading = (row) => row.markedHeading || (row.text.length <= 180 && !/[.!?]$/.test(row.text) &&
+  const sentenceText = (value) => value.replace(/(?:\s*[†‡*]+)+\s*$/u, "").trim();
+  const heading = (row) => row.markedHeading || (row.text.length <= 180 && !/[.!?]$/.test(sentenceText(row.text)) &&
     words(row.text).length <= 20 && (!hasSemanticHeadings ||
       /\$\s*\d|\b(?:credits?|value|membership|status|benefits?|insurance|reimbursement|cash|subscriptions?|promos?|discounts?)\b/i.test(row.text)));
   const normalizeTitle = (value) => cleanText(value, 500).toLocaleLowerCase("en-US").replace(/[®™©]/g, "")
@@ -307,8 +309,22 @@ function benefitEvidenceBlocks(lines, benefit, productId, allBenefits = [benefit
     const titleOnlyRow = !row.markedHeading && normalizeTitle(row.text) === normalizeTitle(title);
     const titleHeading = !row.markedHeading && headings.includes(index) && titleMatches(row);
     const inlineBody = titleHeading ? inlineBenefitBody(row) : "";
-    const section = [...(inlineBody ? [{ ...row, text: inlineBody }] : []),
-      ...rows.slice(index + (row.markedHeading || titleOnlyRow || titleHeading ? 1 : 0), Math.min(sectionEnd, index + 25))]
+    const bodyRows = rows.slice(index + (row.markedHeading || titleOnlyRow || titleHeading ? 1 : 0), Math.min(sectionEnd, index + 25));
+    const firstBodyIndex = bodyRows.findIndex((item) => !item.markedHeading);
+    const firstBody = firstBodyIndex >= 0 ? bodyRows[firstBodyIndex] : null;
+    const supportedAmountKinds = new Set(["statement_credit", "fee_reimbursement", "closed_loop_cash", "merchant_credit", "service_discount"]);
+    const amountHeadingValues = firstBody && row.markedHeading && titleMatches(row)
+      ? amountCandidates(row.text, contextualAmountKind(firstBody.text, benefit)) : [];
+    const bodyAmountValues = new Set(bodyRows.flatMap((item) => supportedAmountKinds.has(contextualAmountKind(item.text, benefit))
+      ? amountCandidates(item.text, contextualAmountKind(item.text, benefit)) : []));
+    const headingAmountAlreadyInBody = amountHeadingValues.some((value) => bodyAmountValues.has(value));
+    const amountHeadingAppliesToBody = amountHeadingValues.length > 0 && !headingAmountAlreadyInBody && firstBody &&
+      supportedAmountKinds.has(contextualAmountKind(firstBody.text, benefit));
+    const amountAndContext = amountHeadingAppliesToBody
+      ? [{ ...firstBody, text: `${row.text} ${firstBody.text}`, markedHeading: false }] : [];
+    const retainedBodyRows = amountHeadingAppliesToBody
+      ? bodyRows.filter((_item, bodyIndex) => bodyIndex !== firstBodyIndex) : bodyRows;
+    const section = [...(inlineBody ? [{ ...row, text: inlineBody }] : []), ...amountAndContext, ...retainedBodyRows]
       .filter((item) => !item.markedHeading)
       .flatMap((item) => item.text.length > 180 && isProductBenefitLabel(item)
         ? startsWithBenefitLabel(item) ? [removeTitleLead(item.text)]
@@ -823,7 +839,8 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
         const between = candidate.index > match.index
           ? sentence.slice(match.index + match[0].length, candidate.index)
           : sentence.slice(candidate.index + candidate[0].length, match.index);
-        return /\bor\b(?!\s+(?:more|less|fewer|greater|higher|lower)\b)/i.test(between);
+        return /\bor\b(?!\s+(?:more|less|fewer|greater|higher|lower)\b)/i.test(between) &&
+          /\bor(?:\s+(?:an?|the))?\s*$/i.test(between);
       });
       const start = Math.max(0, match.index - 100);
       const end = Math.min(sentence.length, match.index + match[0].length + 180);
