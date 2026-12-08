@@ -1,6 +1,14 @@
 # Family OS v2 progress
 
-Last updated: 2026-12-07 (America/Chicago)
+Last updated: 2026-12-08 (America/Chicago)
+
+## 2026-12-08 — Official OnePay terms acquisition and persisted extraction
+
+The isolated A1/W1 candidate now uses OnePay's canonical official www terms URL; the previous apex URL returned a 301 that the same-host redirect guard correctly refused. No redirect policy was weakened. A demonstrated parser boundary defect on the combined OnePay Rewards Terms page missed the card's actual reward section and could blend following Deposit Account terms. Parser v14 now isolates the explicit CashRewards section, its shared all-OnePay Walmart exclusions, and its next-section boundary; evidence sentence splitting preserves legal e.g. clauses. A public-source cross-check finds exactly four CashRewards earning-rate clauses (1.5% base; 3% Walmart; 5% Walmart+; 3% fallback) and retains the Walmart+ link/settlement condition plus the refund-adjustment sentence. The source says “Effective as of August 20, 2026”; this is source-edition provenance, not the household account's effective date. At capture on December 8 the edition exceeded the 45-day freshness threshold, so persisted candidates are stale and no personal applicability or current rate is asserted.
+
+The six-product encrypted-SQLite source-worker run persisted 40/40 synthetic benefit drafts and matched at least one public passage to 36/40 catalog outlines; 16/18 source fetch attempts succeeded, with two Chase-source failures. These are acquisition and heading-match counts, not independently measured source-match precision or complete term coverage. All 40 personalized applicability values remain unknown. For the synthetic run, routine benefit-record creation required zero manual record-creation actions and zero qualification-owner interactions; actual household interaction count and time saved were not measured. No household source or financial data was used.
+
+The complete Node 26.13 suite passes 570/570, zero skips. Strict TypeScript, optimized build, tools/check_bundle.py (638 wallet IDs and 971 total requirement mappings), R1/R2/R3 scope integrity (794/142/35), and git diff --check pass. Issuer source acquisition/extraction, encrypted persistence, conflicts/freshness and issuer transaction/refund replay cases are in the full suite. This changed no screen. Stable production and all R0 gates remain unchanged; source authorization, real backup/restore, actual Amazon/card reconciliation, physical-device notifications and household coverage are still unqualified. R1–R3 remain deferred. Evidence: evidence/implementation/a1-w1-onepay-source-acquisition-and-lifecycle-2026-12-08.md and evidence/logs/a1-w1-six-issuer-source-run-v4-2026-12-08.json.
 
 ## 2026-12-07 — Persisted Amazon fixture lifecycle qualification
 

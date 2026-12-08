@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@13";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@14";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -9,7 +9,7 @@ const ISSUER_HOSTS = Object.freeze({
   chase: ["chase.com", "chasecdn.com", "chasebenefits.com"],
   barclays: ["barclaycardus.com", "wyndhamrewardscreditcard.com", "boh.com"],
   "us-bank": ["usbank.com", "skypassvisa.com", "aaa.com"],
-  synchrony: ["synchrony.com", "synchronybankterms.com", "syf.com", "carecredit.com", "verizon.com", "ss7.vzw.com", "cathaypacific.com"],
+  synchrony: ["synchrony.com", "synchronybankterms.com", "syf.com", "carecredit.com", "verizon.com", "ss7.vzw.com", "cathaypacific.com", "onepay.com"],
   "capital-one": ["capitalone.com"],
   "bank-of-america": ["bankofamerica.com"],
   citi: ["citi.com", "citibank.com", "aa.com"],
@@ -74,6 +74,10 @@ const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
     "https://www.verizon.com/support/verizon-visa-card-rewards-legal/",
     "https://www.verizon.com/support/verizon-visa-card-faqs/",
   ]),
+  "us-synchrony-walmart-onepay-cashrewards": Object.freeze([
+    "https://www.onepay.com/legal/onepay-rewards-terms",
+    "https://apply.syf.com/cs/groups/public/documents/et_tcdoc/e079073.pdf",
+  ]),
   "us-barclays-hawaiian-airlines-world-elite": Object.freeze([
     "https://www.boh.com/personal/credit-card/benefits",
   ]),
@@ -116,17 +120,38 @@ const CURATED_BENEFIT_HEADING_ALIASES = Object.freeze({
     "auto-pay-savings": [/\bnew enrollees? to verizon'?s auto pay for (?:wireless|fios) bills\b/i, /\bauto pay and paper[- ]free billing is required for verizon bill discount\b/i],
     "device-financing": [/\bdevice financing offer for verizon visa card\b/i, /\binterest[- ]free financing with 36 equal monthly payments\b/i],
   }),
+  "us-synchrony-walmart-onepay-cashrewards": Object.freeze({
+    // OnePay's official program terms have one unmarked, product-specific
+    // paragraph introducing the card's earning section. Use its exact opener
+    // as a section boundary so neighboring deposit-account terms stay out.
+    "cashrewards-program": [/^a cashrewards card earns onepay points on purchases/i],
+  }),
   "us-first-ana-card-usa-plus": Object.freeze({
     "extra-flight-bonus-miles": [/\badditional flight bonus miles\b/i, /\b25% flight bonus miles\b/i],
     "first-purchase-bonus": [/\bearn 5,000 bonus miles after your first purchase\b/i],
     "ana-partner-discounts": [/\bdiscount benefits at ana partner hotels and group retail stores\b/i],
   }),
 });
+const CURATED_PRODUCT_SECTION_BOUNDARIES = Object.freeze({
+  "us-synchrony-walmart-onepay-cashrewards": Object.freeze([/^deposit account$/i]),
+});
+const CURATED_PRODUCT_SHARED_TERMS = Object.freeze({
+  // This official clause explicitly applies to every OnePay Product, so it is
+  // valid for the CashRewards card while remaining isolated from other issuers.
+  "us-synchrony-walmart-onepay-cashrewards": Object.freeze([/^for all onepay products\s*in\s+["“]?limited-use/i]),
+});
 
 function cleanText(value, maximum = 2000) {
   if (typeof value !== "string") return "";
   return value.normalize("NFKC").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, " ")
     .replace(/\s+/g, " ").trim().slice(0, maximum);
+}
+
+function splitSourceSentences(value) {
+  const protectedDot = "\uE001";
+  return value.replace(/\b(?:e\.g|i\.e|u\.s|u\.k)\./gi, (abbreviation) => abbreviation.replaceAll(".", protectedDot))
+    .split(/(?<=[.!?])\s+(?=[A-Z0-9$])/)
+    .map((sentence) => sentence.replaceAll(protectedDot, "."));
 }
 
 function validHttpsUrl(value) {
@@ -363,9 +388,11 @@ function benefitEvidenceBlocks(lines, benefit, productId, allBenefits = [benefit
     return 0;
   };
   const startsWithBenefitLabel = (row) => benefitLabelPrefixLength(row, benefit) > 0 || benefitAliasPrefixLength(row, benefit) > 0;
-  const startsWithCatalogBenefitLabel = (row) => allBenefits.some((candidate) => benefitLabelPrefixLength(row, candidate) > 0);
+  const startsWithCatalogBenefitLabel = (row) => allBenefits.some((candidate) =>
+    benefitLabelPrefixLength(row, candidate) > 0 || benefitAliasPrefixLength(row, candidate) > 0);
   const inlineBenefitBody = (row, candidateBenefit = benefit) => {
-    const labelEnd = benefitLabelPrefixLength(row, candidateBenefit);
+    if (benefitAliasPrefixLength(row, candidateBenefit) > 0) return row.text;
+    const labelEnd = benefitLabelPrefixLength(row, candidateBenefit) || benefitAliasPrefixLength(row, candidateBenefit);
     if (!labelEnd || labelEnd >= 180) return "";
     return cleanText(row.text.slice(labelEnd).replace(/^\s*(?:[:.·–—-]\s*)+/, ""), 1800);
   };
@@ -375,7 +402,9 @@ function benefitEvidenceBlocks(lines, benefit, productId, allBenefits = [benefit
     return labelEnd > 0 && labelEnd < 180
       ? value.slice(labelEnd).replace(/^\s*(?:[:.·–—-]\s*)+/, "").trim() : value;
   };
-  const headings = rows.map((row, index) => heading(row) ||
+  const isCuratedProductSectionBoundary = (row) =>
+    (CURATED_PRODUCT_SECTION_BOUNDARIES[productId] ?? []).some((pattern) => pattern.test(row.text));
+  const headings = rows.map((row, index) => heading(row) || isCuratedProductSectionBoundary(row) ||
     (!row.markedHeading && row.text.length <= 180 && startsWithCatalogBenefitLabel(row) && isProductBenefitLabel(row) &&
       allBenefits.some((candidate) => normalizeTitle(row.text) === normalizeTitle(candidate.title) || Boolean(inlineBenefitBody(row, candidate))))
     ? index : -1).filter((index) => index >= 0);
@@ -410,7 +439,7 @@ function benefitEvidenceBlocks(lines, benefit, productId, allBenefits = [benefit
       .filter((item) => !item.markedHeading)
       .flatMap((item) => item.text.length > 180 && isProductBenefitLabel(item)
         ? startsWithBenefitLabel(item) ? [removeTitleLead(item.text)]
-          : item.text.split(/(?<=[.!?])\s+(?=[A-Z0-9$])/).map((sentence) => cleanText(sentence, 500))
+          : splitSourceSentences(item.text).map((sentence) => cleanText(sentence, 500))
           .filter((sentence) => titleMatchesFor({ ...item, text: sentence }, benefit))
         : [item.text])
       .filter(Boolean);
@@ -430,12 +459,17 @@ function benefitEvidenceBlocks(lines, benefit, productId, allBenefits = [benefit
     if (termBody && !blocks.includes(termBody)) blocks.push(termBody);
     if (blocks.length >= 40) break;
   }
+  for (const row of rows) {
+    if ((CURATED_PRODUCT_SHARED_TERMS[productId] ?? []).some((pattern) => pattern.test(row.text)) && !blocks.includes(row.text)) {
+      blocks.push(row.text);
+    }
+  }
   // A benefit title in prose is its own evidence boundary even when the page also
   // has unrelated semantic headings. Keep only the exact-title sentence.
   if (blocks.length === 0) {
     for (const row of rows) {
       if (row.text.length <= 180 || !titleMatches(row)) continue;
-      const matchingSentences = row.text.split(/(?<=[.!?])\s+(?=[A-Z0-9$])/)
+      const matchingSentences = splitSourceSentences(row.text)
         .map((sentence) => cleanText(sentence, 500))
         .filter((sentence) => sentence.length <= 500 && titleMatches({ ...row, text: sentence }));
       for (const sentence of matchingSentences) {
@@ -473,7 +507,7 @@ function issuerSourceLines(sourceText, mediaType, productId, benefits) {
   const flushParagraph = () => {
     if (paragraph.length === 0) return;
     const text = cleanText(paragraph.join(" "), 1800);
-    lines.push(...text.split(/(?<=[.!?])\s+(?=[A-Z0-9$])/).map((sentence) => cleanText(sentence, 1800)).filter(Boolean));
+    lines.push(...splitSourceSentences(text).map((sentence) => cleanText(sentence, 1800)).filter(Boolean));
     paragraph = [];
     paragraphLength = 0;
   };
@@ -519,6 +553,16 @@ function sourceAsOfField(sourceText, sourceUrl, contentSha256, capturedAt) {
     if (!date) continue;
     const quote = cleanText(sourceText.slice(marker.index, marker.index + marker[0].length + 48), 500);
     return { value: date, evidence: [evidenceRef(sourceUrl, contentSha256, capturedAt, quote)] };
+  }
+  // Some public program terms publish their edition date directly below the
+  // terms title rather than in a benefit-guide heading. Keep it as source
+  // edition provenance only; it does not set a benefit's effective dates.
+  const termsEdition = /(?:^|\n)[^\n]{0,120}\bterms\b\s*\n\s*effective\s+as\s+of\s+([^\n.!?]{1,60})/i.exec(sourceText.slice(0, 12_000));
+  const editionDate = termsEdition ? explicitDate(termsEdition[1]) : null;
+  if (editionDate && termsEdition) {
+    const start = Math.max(0, termsEdition.index ?? 0);
+    const quote = cleanText(sourceText.slice(start, start + termsEdition[0].length), 500);
+    return { value: editionDate, evidence: [evidenceRef(sourceUrl, contentSha256, capturedAt, quote)] };
   }
   return { value: null, evidence: [] };
 }
@@ -741,7 +785,7 @@ function rewardRateCandidates(sentences) {
   const values = [];
   const unitRate = /\b(\d{1,6}(?:,\d{3})*(?:\.\d{1,4})?)\s*x?\s+(Asia Miles|Status Points|Verizon Dollars|points?|miles?)\s+(?:for\s+)?(?:every|each|per)\s+(?:US\$|\$|USD\s*)(\d{1,6}(?:,\d{3})*(?:\.\d{1,2})?)(?:\s*(?:U\.?S\.?\s*)?(?:dollars?|USD))?\b/i;
   const dollarRate = /\b(\d{1,6}(?:,\d{3})*(?:\.\d{1,4})?)\s*x?\s+(Asia Miles|Status Points|Verizon Dollars|points?|miles?)\s+(?:for\s+)?(?:every|each|per)\s+(?:U\.?S\.?\s+)?(?:dollar|USD)\b/i;
-  const percentRate = /\b(\d{1,3}(?:\.\d{1,2})?)%\s+(?:in\s+)?(Verizon Dollars|cash back|cashback)\s+(?:for|on)\b/i;
+  const percentRate = /\b(\d{1,3}(?:\.\d{1,2})?)%\s+(?:in\s+)?(Verizon Dollars|cash back|cashback)\s+(?:for|on|at|with)\b/i;
   for (const sentence of sentences) {
     const match = unitRate.exec(sentence) ?? dollarRate.exec(sentence);
     if (match) {
@@ -765,13 +809,14 @@ function rewardRateCandidates(sentences) {
       }
     }
     const percent = percentRate.exec(sentence);
-    if (percent) {
+    const ratePrerequisite = /^\s*to\s+(?:receive|earn)\b[^.;]{0,120}\byou\s+must\b/i.test(sentence);
+    if (percent && !ratePrerequisite) {
       const percentBps = minorUnitsFromDecimal(percent[1]);
       if (percentBps) {
         const cadences = cadenceCandidate(sentence);
         values.push({
           basis: "percent_of_purchase",
-          unit: cleanText(percent[2], 40),
+          unit: cleanText(percent[2], 40).toLocaleLowerCase("en-US"),
           percentBps,
           cadence: cadences.length === 1 ? cadences[0] : null,
           scope: cleanText(sentence, 500),
@@ -899,7 +944,7 @@ function distinctBenefitLabelsMentioned(sentence, benefits, productId) {
 }
 
 function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, benefit, productId, allBenefits = [benefit]) {
-  const sentences = blocks.flatMap((block) => block.split(/(?<=[.!?])\s+(?=[A-Z0-9$])/).map((part) => cleanText(part, 1800)).filter(Boolean));
+  const sentences = blocks.flatMap((block) => splitSourceSentences(block).map((part) => cleanText(part, 1800)).filter(Boolean));
   // A paragraph may list terms for multiple benefits (for example, reward
   // earning exclusions for both a travel credit and a hotel credit). Keep the
   // clause as evidence, but do not use its repeated amounts to synthesize an
@@ -1081,10 +1126,13 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
   });
   const merchantConstraints = sentenceCandidates(sentences, /\b(?:participating|eligible merchants?|(?:select|participating)\s+restaurants?|at participating|book(?:ed|ing)? through|made through|using [A-Z].{0,90} card|account or line|eligible (?:Fios )?service|device purchases?.{0,80}active (?:phone )?lines?|(?:qualifying )?(?:purchases?|bookings?)\s+(?:made|booked|paid)?\s*(?:directly\s+)?(?:with|through|via|at|from)\s+[^,.;]{1,120}|purchases?\s+must\s+be\s+identifiable[^.;]{0,160})\b/i);
   const reversalPattern = /\b(?:revers(?:e|es|ed|al|als|ing)|claw\s*back|forfeit\w*|take\w*\s+back)\b/i;
-  const reversalConditions = sentenceCandidates(sentences, reversalPattern);
-  const eligibility = sentenceCandidates(sentences, /\b(?:primary cardmembers?|eligible cardmembers?|eligible accounts?|cardmembers? in good standing|account must be open|not in default|U\.S\.\s*(?:consumers?|residents?)|business cardmembers?|authorized users?|additional cardmembers?|new enrollees?|Verizon (?:Wireless )?Account (?:Owners?|Managers?)|eligible purchases?|qualifying purchases? are|prepaid Pay Now|\d+ nights? or more|minimum (?:stay|night)s?)\b/i)
+  const reversalConditions = [...new Set([
+    ...sentenceCandidates(sentences, reversalPattern),
+    ...sentenceCandidates(sentences, /\b(?:minus|less|net of|adjusted for|reduced by)\b[^.;]{0,140}\b(?:returns?|refunds?|cancellations?|reversals?|adjustments?)\b/i),
+  ])];
+  const eligibility = sentenceCandidates(sentences, /\b(?:primary cardmembers?|eligible cardmembers?|eligible accounts?|cardmembers? in good standing|account must be open|not in default|U\.S\.\s*(?:consumers?|residents?)|business cardmembers?|authorized users?|additional cardmembers?|new enrollees?|Verizon (?:Wireless )?Account (?:Owners?|Managers?)|eligible purchases?|qualifying purchases? are|prepaid Pay Now|\d+ nights? or more|minimum (?:stay|night)s?|you must be\b.{0,100}\b(?:member|linked|enrolled)|membership\s+must\s+be\s+linked)\b/i)
     .filter((sentence) => !reversalPattern.test(sentence));
-  const exclusions = sentenceCandidates(sentences, /\b(?:not eligible|(?:do|does) not (?:qualify|include|apply)|excluding|excluded|exclusions?|cannot be combined|cash advances?|balance transfers?)\b/i);
+  const exclusions = sentenceCandidates(sentences, /\b(?:not eligible|(?:do|does) not (?:qualify|include|apply|count)|not\s+treated\s+as|not\s+considered|excluding|excluded|exclusions?|cannot be combined|cash advances?|balance transfers?)\b/i);
   const rewardExclusions = sentenceCandidates(sentences, /\b(?:will not earn|won't earn|does not earn|doesn't earn|do not earn|don't earn|not earn)\b[^.;]{0,160}\b(?:points?|miles?|cash back|rewards?|units?)\b/i);
   const renewal = sentenceCandidates(sentences, /\b(?:renew(?:al)?|anniversary|account year|cardmember year|each year|automatically renew)\b/i);
   const expiration = sentenceCandidates(sentences, /\b(?:expires?|expiration|end date|valid through|redeem by|use by|(?:available|eligible|active|offer|membership|benefit|status|subscription|promo) through|(?:through|until)\s+(?:\d{1,2}\/\d{1,2}\/20\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+20\d{2}))\b/i);

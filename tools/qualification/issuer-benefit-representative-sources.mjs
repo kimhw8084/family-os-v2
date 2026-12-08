@@ -12,6 +12,7 @@ const PRODUCT_IDS = [
   "us-citi-strata-premier",
   "us-capital-one-venture-x",
   "us-synchrony-verizon-visa",
+  "us-synchrony-walmart-onepay-cashrewards",
 ];
 const capturedAt = new Date().toISOString();
 const fieldNames = ["amountKind", "amountMinor", "amountSchedule", "rewardRate", "coverageLimits", "deductibles",
@@ -81,6 +82,25 @@ async function qualifyProduct(productId) {
         unknownWithoutCandidates: fieldRows.filter((value) => value.state === "unknown" && value.candidateCount === 0).length,
       }];
     }));
+    const structuredFieldSamples = benefits.map((record) => {
+      const terms = record.data.catalogHint.issuerTerms?.terms ?? {};
+      const fields = Object.fromEntries(fieldNames.flatMap((fieldName) => {
+        const field = terms[fieldName];
+        if (!Array.isArray(field?.candidates) || field.candidates.length === 0) return [];
+        return [[fieldName, {
+          state: field.state,
+          value: field.value,
+          candidates: field.candidates,
+          evidence: (field.evidence ?? []).slice(0, 3).map(({ sourceUrl, capturedAt, quote, quoteOmitted }) =>
+            ({ sourceUrl, capturedAt, quote, quoteOmitted })),
+        }]];
+      }));
+      return Object.keys(fields).length ? {
+        benefitId: record.data.catalogHint.benefitId,
+        benefitTitle: record.data.catalogHint.title,
+        fields,
+      } : null;
+    }).filter(Boolean);
     return {
       productId: product.id,
       issuer: product.issuer,
@@ -97,6 +117,7 @@ async function qualifyProduct(productId) {
       sources,
       sourceStates,
       structuredFields,
+      structuredFieldSamples,
       ownerEffort: {
         automaticBenefitDrafts: benefits.length,
         manualRecordCreationActions: 0,

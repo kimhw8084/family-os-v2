@@ -19,6 +19,7 @@ const ISSUER_ALIASES = Object.freeze({
   'wells-fargo': ['wells fargo'],
 });
 const CHASE_RESERVE_BENEFIT_GUIDE_URL = 'https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf';
+const ONEPAY_REWARDS_TERMS_URL = 'https://www.onepay.com/legal/onepay-rewards-terms';
 const ISSUER_BENEFIT_ADDITIONS = Object.freeze({
   'us-chase-sapphire-reserve': Object.freeze([
     ['emergency-evacuation', 'Emergency Evacuation and Transportation', 'insurance', 'Emergency evacuation and transportation benefit; personal coverage terms remain unconfirmed.'],
@@ -33,6 +34,11 @@ const ISSUER_BENEFIT_ADDITIONS = Object.freeze({
   ].map(([id, title, category, description]) => Object.freeze({
     id, title, category, description, source: 'issuer', sourceUrl: CHASE_RESERVE_BENEFIT_GUIDE_URL,
   }))),
+  'us-synchrony-walmart-onepay-cashrewards': Object.freeze([Object.freeze({
+    id: 'cashrewards-program', title: 'CashRewards Card', category: 'rewards',
+    description: 'OnePay Points earning rates and program terms; personalized account offers and eligibility remain unverified.',
+    source: 'issuer', sourceUrl: ONEPAY_REWARDS_TERMS_URL,
+  })]),
 });
 
 function plainText(value, maxLength = 240) {
@@ -163,7 +169,7 @@ function safeProduct(product) {
       category: plainText(benefit.category, 40),
       description: plainText(benefit.description, 500),
       source: ['issuer', 'co-brand', 'network', 'community'].includes(benefit.source) ? benefit.source : 'community',
-      sourceUrl: benefit.sourceUrl === CHASE_RESERVE_BENEFIT_GUIDE_URL ? benefit.sourceUrl : null,
+      sourceUrl: [CHASE_RESERVE_BENEFIT_GUIDE_URL, ONEPAY_REWARDS_TERMS_URL].includes(benefit.sourceUrl) ? benefit.sourceUrl : null,
     })).filter((benefit) => benefit.id && benefit.title),
     officialUrl,
     officialUrlWithheld: officialUrl === null,

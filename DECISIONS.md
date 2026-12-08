@@ -1,5 +1,13 @@
 # Decisions
 
+## ADR-023: OnePay issuer terms use canonical, product-scoped sources
+
+- Status: accepted for the isolated A1/W1 candidate; not deployed to production.
+- Pin the issuer-disclosed canonical https://www.onepay.com/legal/onepay-rewards-terms URL and the associated Synchrony product PDF only to the exact OnePay CashRewards catalog product. Do not loosen same-host redirect checks to accommodate the apex URL's redirect.
+- Parse the unmarked “A CashRewards Card earns OnePay Points…” section as the card earning boundary, stop at the next explicit “Deposit Account” section, and include only the separate clause whose source text explicitly applies to all OnePay Products. Preserve distinct Walmart+ and fallback rate clauses. Keep edition dates as source provenance, not personalized account effective dates.
+- The verified August 20, 2026 edition is stale under the 45-day source policy at the December 8 capture and supplies no account-specific effective period; extracted terms remain stale/unconfirmed with applicability unknown.
+- Evidence: evidence/implementation/a1-w1-onepay-source-acquisition-and-lifecycle-2026-12-08.md, tests/wallet/issuer-benefit-intelligence.test.mjs, and evidence/logs/a1-w1-six-issuer-source-run-v4-2026-12-08.json.
+
 ## ADR-021: OAuth session cookies use Lax for the provider return
 
 - Status: accepted for R0 after a real-browser reproduction of the cross-site callback failure.
