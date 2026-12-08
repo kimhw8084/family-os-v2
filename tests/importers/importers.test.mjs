@@ -1186,6 +1186,38 @@ test("T-PL092-AMZ-RETENTION-01: credential/payment fields, full PAN, and uninspe
   ].join("\r\n"));
   assert.deepEqual(await inspectEmailArtifactRetention(fullPan), { retainable: false, detailCode: "email_full_payment_card_number" });
 
+  const luhnValidOrderReference = bytes([
+    "From: order-update@amazon.com", "Authentication-Results: mx.google.com; dkim=pass header.d=amazon.com; dmarc=pass header.from=amazon.com",
+    "Subject: Amazon.com order confirmation", "Content-Type: text/plain; charset=utf-8", "",
+    "Amazon.com order confirmation", "Order # 123-8989898-9898989", "Item: Synthetic charger",
+  ].join("\r\n"));
+  assert.deepEqual(await inspectEmailArtifactRetention(luhnValidOrderReference), { retainable: true, detailCode: null },
+    "a Gmail-authenticated Amazon 3-7-7 order reference is not rejected just because its digits pass Luhn");
+
+  const unauthenticatedLuhnValidOrderReference = bytes([
+    "From: attacker.invalid", "Subject: Amazon.com order confirmation", "Content-Type: text/plain; charset=utf-8", "",
+    "Amazon.com order confirmation", "Order # 123-8989898-9898989", "Item: Synthetic charger",
+  ].join("\r\n"));
+  assert.deepEqual(await inspectEmailArtifactRetention(unauthenticatedLuhnValidOrderReference),
+    { retainable: false, detailCode: "email_full_payment_card_number" },
+    "an unauthenticated message cannot bypass the full-PAN guard by labeling a Luhn-valid sequence as an order reference");
+
+  const orderReferenceWithPan = bytes([
+    "From: order-update@amazon.com", "Subject: Amazon.com order confirmation", "Content-Type: text/plain; charset=utf-8", "",
+    "Amazon.com order confirmation", "Order # 123-8989898-9898989", "Card 4111111111111111",
+  ].join("\r\n"));
+  assert.deepEqual(await inspectEmailArtifactRetention(orderReferenceWithPan), { retainable: false, detailCode: "email_full_payment_card_number" },
+    "exempting the exact order-reference span does not exempt a separate PAN in the same message");
+
+  const ambiguousAmazonOrderReferences = bytes([
+    "From: order-update@amazon.com", "Authentication-Results: mx.google.com; dkim=pass header.d=amazon.com; dmarc=pass header.from=amazon.com",
+    "Subject: Amazon.com order confirmation", "Content-Type: text/plain; charset=utf-8", "",
+    "Amazon.com order confirmation", "Order # 123-8989898-9898989", "Related order # 123-6767676-7676767",
+  ].join("\r\n"));
+  assert.deepEqual(await inspectEmailArtifactRetention(ambiguousAmazonOrderReferences),
+    { retainable: false, detailCode: "email_full_payment_card_number" },
+    "multiple distinct order references keep the Luhn guard enabled for the entire message");
+
   const attachment = bytes([
     "From: order-update@amazon.com", "Subject: Amazon.com order confirmation", "MIME-Version: 1.0",
     'Content-Type: multipart/mixed; boundary="family-boundary"', "", "--family-boundary",

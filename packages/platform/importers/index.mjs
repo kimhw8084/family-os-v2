@@ -430,11 +430,34 @@ function luhnValid(value) {
   return value.length >= 13 && value.length <= 19 && sum % 10 === 0;
 }
 
-function sensitiveEmailContent(text) {
+function authenticatedAmazonOrderHeader(text) {
+  const rawHeaders = text.split(/\r?\n\r?\n/, 1)[0] ?? "";
+  const headers = rawHeaders.replace(/\r?\n[ \t]+/g, " ");
+  const fromHeaders = [...headers.matchAll(/^from:\s*(.*)$/gim)];
+  const authHeaders = [...headers.matchAll(/^authentication-results:\s*(.*)$/gim)];
+  if (fromHeaders.length !== 1 || authHeaders.length !== 1) return false;
+  const senderAddresses = [...fromHeaders[0][1].matchAll(/(?:^|[<\s,])([A-Z0-9._%+-]+@(?:[A-Z0-9-]+\.)*amazon\.com)(?=[>\s,]|$)/gi)];
+  if (senderAddresses.length !== 1) return false;
+  const auth = authHeaders[0][1];
+  const googleAuthResults = /^mx\.google\.com\s*;/i.test(auth);
+  const amazonDkimPass = /\bdkim=pass\b[^;]*\bheader\.d\s*=\s*amazon\.com\b/i.test(auth);
+  const amazonDmarcPass = /\bdmarc=pass\b[^;]*\bheader\.from\s*=\s*amazon\.com\b/i.test(auth);
+  return googleAuthResults && (amazonDkimPass || amazonDmarcPass);
+}
+
+function sensitiveEmailContent(text, sourceHeaders = '') {
   if (/\b(?:password|passcode|passphrase|credential|secret|one[\s-]?time(?:\s+(?:password|code))?|otp|verification\s+code|authentication\s+code|login\s+code|security\s+code|cvv|cvc|card\s+security\s+code|pin)\b/i.test(text)) {
     return 'email_sensitive_credential_or_payment_field';
   }
-  for (const match of text.matchAll(/(?<!\d)(?:\d[ -]?){13,19}(?!\d)/g)) {
+  const orderReferencePattern = /\border(?:[ \t]+(?:number|id))?[ \t]*(?:#|number)?[ \t]*:?[ \t]*([0-9]{3}-[0-9]{7}-[0-9]{7})\b/gi;
+  const orderReferences = [...text.matchAll(orderReferencePattern)].map((match) => match[1]);
+  const canExcludeOrderReference = authenticatedAmazonOrderHeader(sourceHeaders) &&
+    /\bamazon(?:\.com)?\b/i.test(text) && new Set(orderReferences).size === 1;
+  const panScanText = canExcludeOrderReference
+    ? text.replace(/\border(?:[ \t]+(?:number|id))?[ \t]*(?:#|number)?[ \t]*:?[ \t]*([0-9]{3}-[0-9]{7}-[0-9]{7})\b/gi,
+      (match, orderReference) => match.replace(orderReference, ' '.repeat(orderReference.length)))
+    : text;
+  for (const match of panScanText.matchAll(/(?<!\d)(?:\d[ -]?){13,19}(?!\d)/g)) {
     const digits = match[0].replace(/\D/g, '');
     if (luhnValid(digits)) return 'email_full_payment_card_number';
   }
@@ -452,13 +475,14 @@ export async function inspectEmailArtifactRetention(bytes) {
     return { retainable: false, detailCode: 'email_attachments_not_inspected_for_private_values' };
   }
   const rawText = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('utf8');
+  const rawHeaders = rawText.split(/\r?\n\r?\n/, 1)[0] ?? '';
   const body = [
     typeof message.subject === 'string' ? message.subject : '',
     typeof message.text === 'string' ? message.text : '',
     typeof message.html === 'string' ? message.html : '',
     rawText,
   ].join('\n').slice(0, IMPORT_LIMITS.maxBytes * 2);
-  const detailCode = sensitiveEmailContent(body);
+  const detailCode = sensitiveEmailContent(body, rawHeaders);
   return detailCode
     ? { retainable: false, detailCode }
     : { retainable: true, detailCode: null };
@@ -483,13 +507,15 @@ export async function inspectReturnEvidenceAttachment(bytes, candidate) {
   try { message = await PostalMime.parse(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength)); }
   catch { throw new ImportError('eml_parse_failed'); }
   const attachments = Array.isArray(message.attachments) ? message.attachments : [];
+  const rawText = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('utf8');
+  const rawHeaders = rawText.split(/\r?\n\r?\n/, 1)[0] ?? '';
   const body = [
     typeof message.subject === 'string' ? message.subject : '',
     typeof message.text === 'string' ? message.text : '',
     typeof message.html === 'string' ? htmlToText(message.html) : '',
-    Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('utf8').split(/\r?\n\r?\n/, 1)[0],
+    rawHeaders,
   ].join('\n').slice(0, IMPORT_LIMITS.maxBytes * 2);
-  const sensitiveCode = sensitiveEmailContent(body);
+  const sensitiveCode = sensitiveEmailContent(body, rawHeaders);
   if (sensitiveCode) {
     for (const attachment of attachments) attachment?.content?.fill?.(0);
     return { retainable: false, detailCode: sensitiveCode };

@@ -30,7 +30,7 @@
       "template": "labeled-html-order-aliases-v1",
       "workflow": "order",
       "expectedCandidate": "amazonOrderCandidate",
-      "eml": "From: attacker.invalid\r\nSubject: Amazon.com order confirmation\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<html><body><p>Amazon.com order confirmation</p><p>Order # 123-6767676-7676767</p><p>Order placed on: December 1, 2026</p><p>Order Total: USD 18.50</p><table><tr><td>Product title: Synthetic HDMI adapter</td></tr><tr><td>Quantity: 1</td></tr><tr><td>Item total: USD 18.50</td></tr></table></body></html>",
+      "eml": "From: order-update@amazon.com\r\nAuthentication-Results: mx.google.com; dkim=pass header.d=amazon.com; dmarc=pass header.from=amazon.com\r\nSubject: Amazon.com order confirmation\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<html><body><p>Amazon.com order confirmation</p><p>Order # 123-6767676-7676767</p><p>Order placed on: December 1, 2026</p><p>Order Total: USD 18.50</p><table><tr><td>Product title: Synthetic HDMI adapter</td></tr><tr><td>Quantity: 1</td></tr><tr><td>Item total: USD 18.50</td></tr></table></body></html>",
       "expectedFacts": {
         "amazonOrderCandidate.orderReference.value": "123-6767676-7676767",
         "amazonOrderCandidate.orderDate.value": "2026-12-01",
@@ -62,7 +62,7 @@
       "template": "unsupported-estimated-deadline-labels-v1",
       "workflow": "order",
       "expectedCandidate": "amazonOrderCandidate",
-      "eml": "From: attacker.invalid\r\nSubject: Amazon.com order confirmation\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nAmazon.com order confirmation\r\nOrder # 123-8989898-9898989\r\nProduct title: Synthetic travel charger\r\nQuantity: 1\r\nArriving by: 2026-12-04\r\nDelivery estimate: 2026-12-05\r\nReturn window: 30 days\r\n",
+      "eml": "From: order-update@amazon.com\r\nAuthentication-Results: mx.google.com; dkim=pass header.d=amazon.com; dmarc=pass header.from=amazon.com\r\nSubject: Amazon.com order confirmation\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nAmazon.com order confirmation\r\nOrder # 123-8989898-9898989\r\nProduct title: Synthetic travel charger\r\nQuantity: 1\r\nArriving by: 2026-12-04\r\nDelivery estimate: 2026-12-05\r\nReturn window: 30 days\r\n",
       "expectedFacts": {
         "amazonOrderCandidate.orderReference.value": "123-8989898-9898989",
         "amazonOrderCandidate.orderDate.value": null,

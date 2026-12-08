@@ -17,7 +17,7 @@ import { createHousehold } from '../../packages/platform/household/index.mjs';
 import { createEncryptedArtifactStore } from '../../packages/platform/artifacts/index.mjs';
 import { registerConnector, createSourceAccount, createImportBatch } from '../../packages/platform/sources/index.mjs';
 import { createPurchaseRepository } from '../../packages/modules/purchases/repository.mjs';
-import { normalizeAmazonGmailCandidate } from '../../packages/platform/importers/index.mjs';
+import { normalizeAmazonGmailCandidate, parseEml } from '../../packages/platform/importers/index.mjs';
 import { inspectReturnLabelPdfIsolated } from '../../packages/platform/importers/process.mjs';
 import { fixture, NOW } from './helpers.mjs';
 import { makeZipArchive } from '../helpers/zip-archive.mjs';
@@ -1015,6 +1015,131 @@ test('T-PL038-GMAIL-AUTO-01 PR002, PR022, PR028: explicit automation consent cre
     assert.equal(scanCount, 1);
     assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_import_reviews WHERE import_batch_id = ?').get(message.import_batch_id).count, 1);
     await assert.rejects(() => purchaseRepository.getImportReview(principal('user_member_001'), automatic.review_ref), NotFoundError);
+  } finally {
+    closeCrypto();
+    close();
+    removeTempDirectory(root);
+  }
+});
+
+test('A1-GMAIL-LIFECYCLE-FIXTURE-DB-01: representative synthetic orders and lifecycle emails persist once through the authorized worker path', async (t) => {
+  const fixtureSets = [
+    JSON.parse(readFileSync(new URL('../fixtures/amazon-automation-evaluation.json', import.meta.url), 'utf8')),
+    JSON.parse(readFileSync(new URL('../fixtures/amazon-email-template-expansion-v1.json', import.meta.url), 'utf8')),
+  ];
+  const cases = fixtureSets.flatMap((set) => set.cases.map((fixtureCase) => ({ fixtureSet: set.fixtureSet, ...fixtureCase })));
+  assert.equal(cases.length, 26);
+  const candidatePreviews = await Promise.all(cases.map((fixtureCase) => parseEml({
+    bytes: Buffer.from(fixtureCase.eml, 'utf8'),
+    source: { sourceId: 'synthetic-owner:fixture-mailbox', evidenceId: `synthetic-fixture-${fixtureCase.id}`, capturedAt: NOW },
+  }, { authorizedSource: 'owner-authorized-gmail-readonly' })));
+  const expectedEventCount = candidatePreviews.filter(({ observations = [] }) =>
+    observations[0]?.amazonEventCandidate || observations[0]?.returnReceiptCandidate).length;
+  const expectedArtifactCount = candidatePreviews.filter(({ observations = [] }) =>
+    observations[0]?.amazonOrderCandidate || observations[0]?.amazonEventCandidate || observations[0]?.returnReceiptCandidate).length;
+  assert.equal(expectedEventCount, 21, 'the fixture oracle identifies 21 order/lifecycle event candidates for persistence');
+  assert.equal(expectedArtifactCount, 21, 'the fixture oracle identifies 21 source messages eligible for evidence retention');
+  const messages = cases.map((fixtureCase, index) => `synthetic-amazon-${index}-${fixtureCase.id}`);
+  const rawById = Object.fromEntries(cases.map((fixtureCase, index) => [messages[index], Buffer.from(fixtureCase.eml, 'utf8')]));
+  const nextPageToken = 'synthetic-amazon-fixture-page-0001';
+  const gmailClient = {
+    async getProfile() {
+      return { emailAddress: 'synthetic-owner@example.test', historyId: 'synthetic-history-0001', messagesTotal: null, threadsTotal: null };
+    },
+    async listMessages(_token, request) {
+      const page = request.pageToken === nextPageToken ? messages.slice(20) : messages.slice(0, 20);
+      return {
+        messages: page.map((id) => ({ id, threadId: `thread-${id}` })),
+        nextPageToken: request.pageToken === nextPageToken ? null : nextPageToken,
+        resultSizeEstimate: cases.length,
+      };
+    },
+    async getRawMessage(_token, id) {
+      const bytes = Buffer.from(rawById[id]);
+      return { bytes, sizeBytes: bytes.byteLength, messageId: id };
+    },
+  };
+
+  const { db, principal, close } = fixture();
+  const { cryptor, close: closeCrypto } = createTestCryptor();
+  const root = privateTempDirectory();
+  const artifactStore = createEncryptedArtifactStore(db, { directory: join(root, 'artifacts'), cryptor });
+  const purchaseRepository = createPurchaseRepository(db, cryptor);
+  let scanCount = 0;
+  const { service } = buildService(db, cryptor, {
+    gmailClient,
+    artifactStore,
+    purchaseRepository,
+    scanArtifact: async () => {
+      scanCount += 1;
+      return { engineId: 'test-av', engineVersion: '1.0', signatureVersion: 'synthetic-1', verdict: 'clean', detailCode: 'no_detection' };
+    },
+  });
+  try {
+    const owner = principal();
+    const { result } = await connect(service, owner, {
+      automaticPurchaseReviews: true,
+      automaticEventObservations: true,
+      now: NOW,
+    });
+    const first = await service.pollOneConnectedAccount({ now: NOW, maxMessages: 20 });
+    assert.equal(first.state, 'completed');
+    assert.equal(first.processed, 20, 'the worker respects its bounded twenty-message poll limit');
+    const second = await service.pollOneConnectedAccount({ now: new Date(Date.parse(NOW) + 1_000).toISOString(), maxMessages: 20 });
+    assert.equal(second.processed, cases.length - first.processed, 'the next poll drains the retained backfill page');
+
+    const importCount = db.prepare('SELECT COUNT(*) AS count FROM gmail_message_imports WHERE source_account_id = ?')
+      .get(result.sourceAccountId).count;
+    const orderAutomation = db.prepare(`SELECT COUNT(*) AS caseCount, SUM(a.automatically_observed_order_count) AS observedOrderCount
+      FROM gmail_automatic_purchase_reviews a JOIN gmail_message_imports m ON m.import_batch_id = a.import_batch_id
+      WHERE m.source_account_id = ?`).get(result.sourceAccountId);
+    const eventAutomation = db.prepare(`SELECT COUNT(*) AS caseCount,
+      SUM(CASE WHEN e.state = 'captured_unverified' THEN 1 ELSE 0 END) AS capturedCount,
+      SUM(CASE WHEN e.correlation_state = 'matched' THEN 1 ELSE 0 END) AS matchedCount
+      FROM gmail_automatic_event_observations e JOIN gmail_message_imports m ON m.import_batch_id = e.import_batch_id
+      WHERE m.source_account_id = ?`).get(result.sourceAccountId);
+    const artifactCount = db.prepare('SELECT COUNT(*) AS count FROM source_artifacts WHERE source_account_id = ?')
+      .get(result.sourceAccountId).count;
+
+    assert.equal(importCount, cases.length, 'each source message remains represented in the private import ledger');
+    assert.equal(orderAutomation.caseCount, 11, 'all recognized order candidates receive a persisted automated review result');
+    assert.equal(orderAutomation.observedOrderCount, 8,
+      'only the eight exact, unambiguous orders pass automatic observation eligibility');
+    assert.equal(eventAutomation.caseCount, expectedEventCount,
+      'every independently parsed order/lifecycle event candidate receives a persisted observation');
+    assert.equal(eventAutomation.capturedCount, expectedEventCount,
+      'every text-only event candidate passes the synthetic scanner boundary');
+    assert.equal(eventAutomation.matchedCount, 0,
+      'these isolated fixtures contain no exact order records for their lifecycle references, so no cross-order match is invented');
+    assert.equal(artifactCount, expectedArtifactCount, 'only recognized order and lifecycle evidence receives a private artifact');
+    assert.equal(scanCount, artifactCount);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_return_intents WHERE household_id = ?').get(owner.householdId).count, 0,
+      'evidence ingestion does not make a return or merchant commitment');
+
+    const replayFirst = await service.pollOneConnectedAccount({ now: new Date(Date.parse(NOW) + 2_000).toISOString(), maxMessages: 20 });
+    const replaySecond = await service.pollOneConnectedAccount({ now: new Date(Date.parse(NOW) + 3_000).toISOString(), maxMessages: 20 });
+    assert.equal(replayFirst.duplicates + replaySecond.duplicates, cases.length,
+      'same provider messages replay without creating duplicate observations');
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM gmail_message_imports WHERE source_account_id = ?')
+      .get(result.sourceAccountId).count, importCount);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM gmail_automatic_event_observations').get().count, eventAutomation.caseCount);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM source_artifacts WHERE source_account_id = ?')
+      .get(result.sourceAccountId).count, artifactCount);
+    assert.equal(scanCount, artifactCount, 'replay reuses already scanned evidence instead of rescanning or duplicating it');
+    t.diagnostic(JSON.stringify({
+      dataClass: 'synthetic',
+      sourceCoverage: 'unknown',
+      fixtureMessages: cases.length,
+      persistedOrderReviewCandidates: orderAutomation.caseCount,
+      automaticallyObservedOrders: orderAutomation.observedOrderCount,
+      persistedEventCandidates: eventAutomation.caseCount,
+      capturedEvents: eventAutomation.capturedCount,
+      crossMessageMatches: eventAutomation.matchedCount,
+      privateArtifacts: artifactCount,
+      cleanScanCount: scanCount,
+      replayDeduplicatedMessages: replayFirst.duplicates + replaySecond.duplicates,
+      returnIntentsCreated: 0,
+    }));
   } finally {
     closeCrypto();
     close();

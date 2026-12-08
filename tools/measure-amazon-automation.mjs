@@ -6,8 +6,22 @@ import { normalizeAmazonGmailCandidate, parseEml } from '../packages/platform/im
 import { qualifiesForAutomaticAmazonOrderObservation } from '../packages/modules/purchases/repository.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const fixturePath = resolve(root, process.argv[2] ?? 'tests/fixtures/amazon-automation-evaluation.json');
-const fixtureSet = JSON.parse(await readFile(fixturePath, 'utf8'));
+const fixturePaths = process.argv.length > 2
+  ? process.argv.slice(2).map((path) => resolve(root, path))
+  : [
+      resolve(root, 'tests/fixtures/amazon-automation-evaluation.json'),
+      resolve(root, 'tests/fixtures/amazon-email-template-expansion-v1.json'),
+    ];
+const fixtureSets = await Promise.all(fixturePaths.map(async (path) => JSON.parse(await readFile(path, 'utf8'))));
+for (const fixtureSet of fixtureSets) {
+  if (fixtureSet.dataClass !== 'synthetic' || fixtureSet.sourceCoverage !== 'unknown' || !Array.isArray(fixtureSet.cases)) {
+    throw new TypeError('amazon_measurement_requires_synthetic_fixtures_with_unknown_source_coverage');
+  }
+}
+const examples = fixtureSets.flatMap((fixtureSet) => fixtureSet.cases.map((example) => ({
+  ...example,
+  fixtureSet: fixtureSet.fixtureSet,
+})));
 
 function valueAt(value, path) {
   return path.split('.').reduce((current, key) => current === null || current === undefined ? undefined : current[key], value);
@@ -169,6 +183,7 @@ async function evaluateCase(example) {
     ? !normalization.automaticObservationEligible
     : example.workflow === 'lifecycle' ? eventException : detectedCandidate !== null;
   return {
+    fixtureSet: example.fixtureSet,
     id: example.id,
     template: example.template,
     workflow: example.workflow,
@@ -186,9 +201,13 @@ async function evaluateCase(example) {
     fieldCompleteness: percent(correctFacts, explicitFactCount),
     normalizableAsReview: normalization.eligible,
     autoPersistEligible: normalization.automaticObservationEligible,
+    declaredAutoPersistEligibility: typeof example.automaticOrderPersistence === 'boolean'
+      ? example.automaticOrderPersistence : null,
+    declaredEligibilityMatches: typeof example.automaticOrderPersistence === 'boolean'
+      ? example.automaticOrderPersistence === normalization.automaticObservationEligible : null,
     autoPersistBlockReason: normalization.reason ?? (normalization.eligible && !normalization.automaticObservationEligible
       ? 'incomplete_or_conflicting_critical_facts' : null),
-    minimumOwnerOrderConfirmations: ownerConfirmations,
+    estimatedOwnerOrderConfirmations: ownerConfirmations,
     knownItemDispositionDecisions: itemDispositionDecisions,
     recordFieldPopulation: normalization.recordFieldPopulation,
     exceptionRequired: caseException,
@@ -198,7 +217,7 @@ async function evaluateCase(example) {
 }
 
 const results = [];
-for (const example of fixtureSet.cases) results.push(await evaluateCase(example));
+for (const example of examples) results.push(await evaluateCase(example));
 
 const templateRows = [...new Set(results.map((row) => row.template))].map((template) => {
   const rows = results.filter((row) => row.template === template);
@@ -240,8 +259,8 @@ const templateRows = [...new Set(results.map((row) => row.template))].map((templ
       staleValueFields: populationTotals.staleValueFieldCount,
       disputedFields: populationTotals.disputedFieldCount,
     } : null,
-    automaticRecordPopulation: {
-      orderCount: automaticRows.length,
+    automaticRecordPopulationEligibility: {
+      eligibleOrderCount: automaticRows.length,
       itemUnitCount: automaticPopulation.itemUnits,
       fieldValueRate: percent(automaticPopulation.valuePresentFieldCount, automaticPopulation.fieldCount),
       populatedFields: automaticPopulation.valuePresentFieldCount,
@@ -249,7 +268,7 @@ const templateRows = [...new Set(results.map((row) => row.template))].map((templ
     },
     exceptionRate: percent(rows.filter((row) => row.exceptionRequired).length, rows.length),
     orderExceptionRate: percent(rows.filter((row) => row.exceptionRequired && row.workflow === 'order').length, rows.filter((row) => row.workflow === 'order').length),
-    ownerOrderConfirmations: rows.reduce((sum, row) => sum + row.minimumOwnerOrderConfirmations, 0),
+    estimatedOwnerOrderConfirmations: rows.reduce((sum, row) => sum + row.estimatedOwnerOrderConfirmations, 0),
     knownItemDispositionDecisions: rows.reduce((sum, row) => sum + row.knownItemDispositionDecisions, 0),
     expectedReasonAccuracy: percent(rows.reduce((sum, row) => sum + row.matchedExpectedReasons, 0), rows.reduce((sum, row) => sum + row.expectedReasonCount, 0)),
   };
@@ -257,7 +276,7 @@ const templateRows = [...new Set(results.map((row) => row.template))].map((templ
 
 const orderRows = results.filter((row) => row.workflow === 'order');
 const normalizedOrderRows = results.filter((row) => row.recordFieldPopulation);
-const autoPersistedRows = normalizedOrderRows.filter((row) => row.autoPersistEligible);
+const autoEligibleRows = normalizedOrderRows.filter((row) => row.autoPersistEligible);
 const expectedFactCount = results.reduce((sum, row) => sum + row.explicitFactCount, 0);
 const correctFactCount = results.reduce((sum, row) => sum + row.extractedCorrectFacts, 0);
 const wrongFactCount = results.reduce((sum, row) => sum + row.incorrectFacts, 0);
@@ -266,11 +285,9 @@ const matchedExpectedReasonCount = results.reduce((sum, row) => sum + row.matche
 const trueCandidateCount = results.filter((row) => row.expectedCandidate !== null && row.candidateCorrect && row.detectedCandidate !== null).length;
 const predictedCandidateCount = results.filter((row) => row.detectedCandidate !== null).length;
 const report = {
-  fixtureSet: fixtureSet.fixtureSet,
-  dataClass: fixtureSet.dataClass,
-  sourceCoverage: fixtureSet.sourceCoverage,
+  fixtureSets: fixtureSets.map(({ fixtureSet, dataClass, sourceCoverage }) => ({ fixtureSet, dataClass, sourceCoverage })),
   evaluatedAt: 'deterministic-fixture-time:2026-12-01T12:00:00.000Z',
-  scope: 'Parser and normalization measurement only. This does not exercise mailbox authorization, malware scanning, SQLite commit, live provider coverage, or household correctness.',
+  scope: 'Parser and normalization measurement only. Eligibility is not persistence. This does not exercise mailbox authorization, malware scanning, SQLite commit, live provider coverage, or household correctness.',
   overall: {
     caseCount: results.length,
     orderCaseCount: orderRows.length,
@@ -285,8 +302,8 @@ const report = {
     autoPersistEligibleOrders: orderRows.filter((row) => row.autoPersistEligible).length,
     autoPersistEligibilityRate: percent(orderRows.filter((row) => row.autoPersistEligible).length, orderRows.length),
     normalizedOrderCount: normalizedOrderRows.length,
-    automaticallyPersistedOrderCount: autoPersistedRows.length,
-    automaticallyPersistedItemUnitCount: autoPersistedRows.reduce((sum, row) => sum + row.recordFieldPopulation.itemUnits, 0),
+    autoPersistEligibleOrderCount: autoEligibleRows.length,
+    autoPersistEligibleItemUnitCount: autoEligibleRows.reduce((sum, row) => sum + row.recordFieldPopulation.itemUnits, 0),
     normalizedRecordFieldPopulation: (() => {
       const total = normalizedOrderRows.reduce((sum, row) => {
         sum.fieldCount += row.recordFieldPopulation.total.fieldCount;
@@ -299,8 +316,8 @@ const report = {
       }, { fieldCount: 0, valuePresentFieldCount: 0, unverifiedValueFieldCount: 0, unknownFieldCount: 0, staleValueFieldCount: 0, itemUnits: 0 });
       return { ...total, valuePopulationRate: percent(total.valuePresentFieldCount, total.fieldCount) };
     })(),
-    automaticallyPersistedRecordFieldPopulation: (() => {
-      const total = autoPersistedRows.reduce((sum, row) => {
+    autoPersistEligibleRecordFieldPopulation: (() => {
+      const total = autoEligibleRows.reduce((sum, row) => {
         sum.fieldCount += row.recordFieldPopulation.total.fieldCount;
         sum.valuePresentFieldCount += row.recordFieldPopulation.total.valuePresentFieldCount;
         sum.unverifiedValueFieldCount += row.recordFieldPopulation.total.unverifiedValueFieldCount;
@@ -315,7 +332,7 @@ const report = {
     orderExceptionRate: percent(orderRows.filter((row) => row.exceptionRequired).length, orderRows.length),
     caseExceptionCount: results.filter((row) => row.exceptionRequired).length,
     caseExceptionRate: percent(results.filter((row) => row.exceptionRequired).length, results.length),
-    minimumOwnerOrderConfirmations: results.reduce((sum, row) => sum + row.minimumOwnerOrderConfirmations, 0),
+    estimatedOwnerOrderConfirmations: results.reduce((sum, row) => sum + row.estimatedOwnerOrderConfirmations, 0),
     knownItemDispositionDecisions: results.reduce((sum, row) => sum + row.knownItemDispositionDecisions, 0),
     parserDeterministicReplayRate: percent(results.filter((row) => row.deterministicReplay).length, results.length),
     persistedDuplicateRate: null,
@@ -326,10 +343,11 @@ const report = {
   interpretation: [
     'Synthetic fixtures measure supported label patterns only; they are not a sample of the owner’s mailbox and do not establish Amazon account coverage.',
     'Automatic-observation eligibility uses the exact purchase repository policy: exact sourced order identity, named item units, quantity/ordinal completeness, and current evidence provenance. Order date and monetary tuples may remain explicitly unknown; when line prices are present, unit arithmetic must reconcile and priced lines must use one currency. Stale, disputed, partial-monetary, or conflicting facts remain exceptions.',
-    'Eligible observations remove the separate order-confirmation click but stay unverified and pending review. No canonical payment, refund, eligibility, return method, or merchant action is created; the owner still chooses each item outcome.',
+    'Eligible observations meet the repository policy inputs for the automatic order path; this parser-only report does not claim a SQLite commit. A separate 26-message Gmail worker fixture test verifies pending-review and event persistence plus replay deduplication, still using synthetic data. No canonical payment, refund, eligibility, return method, or merchant action is created; the owner still chooses each item outcome.',
     'Record-field population counts nonempty values in the declared 12 order fields and 19 item fields for each normalized item unit. It measures value presence, not truth, applicability, source coverage, or owner effort; all sourced values remain unverified.',
     'Lifecycle facts are parser observations only. No return, refund, eligibility, drop-off, wallet, or merchant state is confirmed by these fixtures.',
   ],
+  databasePersistenceEvidence: 'tests/platform/gmail-oauth.test.mjs runs all 26 synthetic messages through the Gmail worker with a synthetic provider client and SQLite/artifact path: 11 order-review candidates, 8 auto-observed orders, 21 captured event candidates, and 26/26 replay deduplication. This remains synthetic, not live mailbox coverage.',
 };
 
 process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
