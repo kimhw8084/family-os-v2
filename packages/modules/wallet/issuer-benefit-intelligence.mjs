@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@8";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@9";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -627,10 +627,10 @@ function amountScope(sentence, match, matches, index) {
   const scopeSeparators = [...before.matchAll(/[,;]|\b(?:plus|and|or)\b(?!\s+(?:more|less|fewer|greater|higher|lower)\b)/gi)];
   const lastScopeSeparator = scopeSeparators.at(-1);
   const beforeScope = before.slice(lastScopeSeparator ? lastScopeSeparator.index + lastScopeSeparator[0].length : Math.max(0, before.length - 100)).slice(-100);
-  const eachPattern = /\b(?:for\s+)?each\s+(((?:(?:prepaid|eligible|qualifying|covered|Fios)\s+){0,2})(?:transaction|purchase|booking|stay|reservation|trip|room|person|cardmember|account(?:\s+or\s+line)?(?!\s+anniversary)|service|line))\b/i;
+  const eachPattern = /\b(?:for\s+)?each\s+(((?:(?:prepaid|eligible|qualifying|covered|Fios|hotel)\s+){0,3})(?:transaction|purchase|booking|stay|reservation|trip|room|person|cardmember|account(?:\s+or\s+line)?(?!\s+anniversary)|service|line))\b/i;
   const each = eachPattern.exec(after) ?? eachPattern.exec(beforeScope);
   if (each) return `each ${cleanText(each[1], 100)}`;
-  const perPattern = /\bper\s+(((?:(?:prepaid|eligible|qualifying|covered|Fios)\s+){0,2})(?:transaction|purchase|booking|stay|reservation|trip|room|person|cardmember|account(?:\s+or\s+line)?(?!\s+anniversary)|service|line))\b/i;
+  const perPattern = /\bper\s+(((?:(?:prepaid|eligible|qualifying|covered|Fios|hotel)\s+){0,3})(?:transaction|purchase|booking|stay|reservation|trip|room|person|cardmember|account(?:\s+or\s+line)?(?!\s+anniversary)|service|line))\b/i;
   const per = perPattern.exec(after) ?? perPattern.exec(beforeScope);
   if (per) return `per ${cleanText(per[1], 100)}`;
   return null;
@@ -751,6 +751,48 @@ function contextualAmountKind(text, benefit) {
   return explicit;
 }
 
+function explicitAmountKinds(text) {
+  const value = String(text ?? "").toLocaleLowerCase("en-US");
+  const kinds = [];
+  if (/\b(?:insurance|coverage limit|maximum coverage|covered loss|per (?:trip|occurrence|claim)|reimbursement limit)\b/.test(value)) kinds.push("insurance_limit");
+  if (/\b(?:estimated|annual|yearly|retail) value\b|\bvalue (?:of|with|up to)\b|\bin value\b|\bvalued at\b|\bworth\s+\$/.test(value)) kinds.push("estimated_value");
+  if (/\buber cash\b|\b(?:cash|wallet) balance\b/.test(value)) kinds.push("closed_loop_cash");
+  if (/\bproperty credits?\b|\bcredit\s+towards?\s+eligible charges?\b|\bcredit\s+toward\s+eligible charges?\b/i.test(value)) kinds.push("merchant_credit");
+  if (/\b(?:statement credits?|fee credits?|application fee credits?|credits? applied to (?:your )?(?:card|account))\b/.test(value)) kinds.push("statement_credit");
+  if (/\b(?:reimburse\w*|reimbursement)\b/.test(value)) kinds.push("fee_reimbursement");
+  if ((/\$\s*\d[\d,.]*\s*(?:\/\s*(?:month|mo)\b|off\b)|\b(?:monthly )?bill discount\b/.test(value)) && /\b(?:off|discount)\b/.test(value)) kinds.push("service_discount");
+  const hasCreditKind = kinds.some((kind) => ["statement_credit", "fee_reimbursement", "merchant_credit", "service_discount", "closed_loop_cash"].includes(kind));
+  if (!hasCreditKind && /\b(?:miles?|points?|reward units?)\b/.test(value)) kinds.push("reward_units");
+  return [...new Set(kinds)];
+}
+
+function amountClause(sentence, matches, index) {
+  const match = matches[index];
+  let start = matches[index - 1] ? matches[index - 1].index + matches[index - 1][0].length : 0;
+  let end = matches[index + 1]?.index ?? sentence.length;
+  const separator = /[,;]|\b(?:plus|and|or)\b(?!\s+(?:more|less|fewer|greater|higher|lower)\b)/gi;
+  const before = sentence.slice(start, match.index);
+  const priorSeparators = [...before.matchAll(separator)];
+  if (priorSeparators.length) start += priorSeparators.at(-1).index + priorSeparators.at(-1)[0].length;
+  const afterStart = match.index + match[0].length;
+  const after = sentence.slice(afterStart, end);
+  const nextSeparator = separator.exec(after);
+  if (nextSeparator) end = afterStart + nextSeparator.index;
+  return cleanText(sentence.slice(start, end), 900);
+}
+
+function amountKindForMatch(sentence, matches, index, benefit) {
+  const clause = amountClause(sentence, matches, index);
+  const localKinds = explicitAmountKinds(clause);
+  if (localKinds.length === 1) return localKinds[0];
+  if (localKinds.length > 1) return "unknown";
+  const sentenceKinds = explicitAmountKinds(sentence);
+  if (sentenceKinds.length === 1) return sentenceKinds[0];
+  if (benefit?.category === "insurance" && /\$\s*\d/.test(clause) &&
+      !sentenceKinds.some((kind) => ["estimated_value", "reward_units"].includes(kind))) return "insurance_limit";
+  return "unknown";
+}
+
 function benefitLabelMentioned(sentence, candidate, productId) {
   const title = cleanText(candidate?.title, 200);
   const normalizedSentence = sentence.toLocaleLowerCase("en-US").replace(/[®™©]/g, "")
@@ -787,28 +829,46 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
   // individual benefit schedule.
   const benefitSpecificSentences = sentences.filter((sentence) =>
     distinctBenefitLabelsMentioned(sentence, allBenefits, productId) < 2);
-  const amountParts = benefitSpecificSentences.flatMap((sentence) => sentence.split(/\s+(?:plus|and|or(?!\s+(?:more|less|fewer|greater|higher|lower)\b))\s+|[,;]/i)
-    .map((part) => cleanText(part, 900)).filter(Boolean)
-    .map((part) => ({ text: part, inheritedKind: contextualAmountKind(sentence, benefit) })));
-  const amountKinds = componentKindField(fieldEvidence(benefitSpecificSentences, sourceUrl, contentSha256, capturedAt, (block) => {
-    const kind = contextualAmountKind(block, benefit);
-    return kind === "unknown" || kind === "reward_units" ? [] : [kind];
-  }));
+  const amountKindValues = [];
+  const amountKindEvidence = [];
   const amountCandidateValues = [];
   const amountCandidateEvidence = [];
-  for (const part of amountParts) for (const value of amountCandidates(part.text, part.inheritedKind)) {
-    amountCandidateValues.push(value);
-    amountCandidateEvidence.push([evidenceRef(sourceUrl, contentSha256, capturedAt, part.text)]);
+  for (const sentence of benefitSpecificSentences) {
+    const matches = [...sentence.matchAll(/(?:up to\s*)?\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)(?![\d,])/gi)];
+    for (const [index, match] of matches.entries()) {
+      const clause = amountClause(sentence, matches, index);
+      const kind = amountKindForMatch(sentence, matches, index, benefit);
+      if (kind === "unknown") continue;
+      amountKindValues.push(kind);
+      amountKindEvidence.push([evidenceRef(sourceUrl, contentSha256, capturedAt, clause)]);
+      for (const value of amountCandidates(clause, kind)) {
+        amountCandidateValues.push(value);
+        amountCandidateEvidence.push([evidenceRef(sourceUrl, contentSha256, capturedAt, clause)]);
+      }
+    }
   }
+  const amountKinds = componentKindField(valueField(amountKindValues, amountKindEvidence));
   const amountCandidatesField = valueField(amountCandidateValues, amountCandidateEvidence);
   const amountScheduleValues = [];
   const amountScheduleEvidence = [];
-  const scheduleParts = amountParts.filter((part) => new Set(["statement_credit", "fee_reimbursement", "closed_loop_cash", "merchant_credit", "service_discount"]).has(part.inheritedKind) &&
-    /\$\s*\d/.test(part.text));
-  const explicitScheduleCadences = scheduleParts.flatMap((part) => cadenceCandidate(part.text));
-  const distinctScheduleAmounts = new Set(scheduleParts.flatMap((part) =>
-    [...part.text.matchAll(/(?:up to\s*)?\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)(?![\d,])/gi)]
-      .map((match) => minorUnitsFromDecimal(match[1])).filter(Boolean)));
+  const supportedScheduleKinds = new Set(["statement_credit", "fee_reimbursement", "closed_loop_cash", "merchant_credit", "service_discount"]);
+  const scheduleParts = [];
+  for (const sentence of benefitSpecificSentences) {
+    const sentenceAmounts = [...sentence.matchAll(/(?:up to\s*)?\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)(?![\d,])/gi)];
+    const sentenceKinds = explicitAmountKinds(sentence);
+    for (const [matchIndex, match] of sentenceAmounts.entries()) {
+      if (isPurchaseThresholdAmount(sentence, match)) continue;
+      const clause = amountClause(sentence, sentenceAmounts, matchIndex);
+      const kind = amountKindForMatch(sentence, sentenceAmounts, matchIndex, benefit);
+      if (!supportedScheduleKinds.has(kind) ||
+          (!hasExplicitScheduleCue(clause) && !(sentenceKinds.length === 1 && hasExplicitScheduleCue(sentence)))) continue;
+      const minor = minorUnitsFromDecimal(match[1]);
+      if (!minor) continue;
+      scheduleParts.push({ sentence, sentenceAmounts, match, matchIndex, clause, kind, minor });
+    }
+  }
+  const explicitScheduleCadences = scheduleParts.flatMap((part) => cadenceCandidate(part.clause));
+  const distinctScheduleAmounts = new Set(scheduleParts.map((part) => part.minor));
   const sectionCadences = [...new Set(benefitSpecificSentences.filter((sentence) =>
     !/\b(?:renew(?:al)?|expire\w*|expiration|end date|valid through|redeem by|use by)\b/i.test(sentence))
     .flatMap((sentence) => cadenceCandidate(sentence)))];
@@ -817,68 +877,59 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
     ? uniqueExplicitScheduleCadences.length === 1 ? uniqueExplicitScheduleCadences[0]
       : uniqueExplicitScheduleCadences.length === 0 && sectionCadences.length === 1 ? sectionCadences[0] : null
     : null;
-  for (const sentence of benefitSpecificSentences) {
-    if (!hasExplicitScheduleCue(sentence)) continue;
-    const sentenceAmounts = [...sentence.matchAll(/(?:up to\s*)?\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)(?![\d,])/gi)];
-    for (const [matchIndex, match] of sentenceAmounts.entries()) {
-      if (isPurchaseThresholdAmount(sentence, match)) continue;
-      const kind = contextualAmountKind(sentence, benefit);
-      if (!new Set(["statement_credit", "fee_reimbursement", "closed_loop_cash", "merchant_credit", "service_discount"]).has(kind)) continue;
-      const [whole, fraction = ""] = match[1].replaceAll(",", "").split(".");
-      const minor = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
-      if (minor <= 0n || minor > BigInt(Number.MAX_SAFE_INTEGER)) continue;
-      const previous = sentenceAmounts[matchIndex - 1];
-      const next = sentenceAmounts[matchIndex + 1];
-      const localStart = Math.max(previous ? previous.index + previous[0].length : 0, match.index - 120);
-      const localEnd = Math.min(next?.index ?? sentence.length, match.index + match[0].length + 180);
-      const cadencePrefix = sentence.slice(localStart, match.index);
-      const separators = [...cadencePrefix.matchAll(/\b(?:plus|and|or)\b(?!\s+(?:more|less|fewer|greater|higher|lower)\b)/gi)];
-      const lastSeparator = separators.at(-1);
-      const amountLocalStart = lastSeparator ? localStart + lastSeparator.index + lastSeparator[0].length : localStart;
-      const afterAmountCadences = cadenceCandidate(sentence.slice(match.index + match[0].length, localEnd));
-      let localCadences = afterAmountCadences.length === 1 ? afterAmountCadences
-        : cadenceCandidate(sentence.slice(amountLocalStart, localEnd));
-      const scope = amountScope(sentence, match, sentenceAmounts, matchIndex);
-      if (scope && /\bmaximum\b/.test(scope)) {
-        const capCadences = cadenceCandidate(sentence.slice(match.index + match[0].length, localEnd));
-        if (capCadences.length === 1) localCadences = capCadences;
-      }
-      const assignedCadences = localCadences.length === 1 ? localCadences
-        : localCadences.length > 1 && /\band again\b/i.test(sentence.slice(amountLocalStart, localEnd))
-          ? localCadences : [localCadences.length > 1 ? null : oneUnambiguousSectionCadence];
-      const isAlternative = sentenceAmounts.some((candidate) => {
-        if (candidate.index === match.index) return false;
-        const between = candidate.index > match.index
-          ? sentence.slice(match.index + match[0].length, candidate.index)
-          : sentence.slice(candidate.index + candidate[0].length, match.index);
-        return /\bor\b(?!\s+(?:more|less|fewer|greater|higher|lower)\b)/i.test(between) &&
-          /\bor(?:\s+(?:an?|the))?\s*$/i.test(between);
-      });
-      const start = Math.max(0, match.index - 100);
-      const end = Math.min(sentence.length, match.index + match[0].length + 180);
-      const support = evidenceRef(sourceUrl, contentSha256, capturedAt, sentence.slice(start, end));
-      for (const cadence of assignedCadences) {
-        const schedule = { amountMinor: minor.toString(), currency: "USD", kind, cadence,
-          ...(scope ? { scope: cleanText(scope, 140) } : {}),
-          ...(isAlternative ? { alternative: true } : {}) };
-        const sameAnnualPeriod = (left, right) => left === right ||
-          new Set([left, right]).size === 2 && new Set([left, right]).has("annual_unspecified") && new Set([left, right]).has("calendar_annual");
-        const existingIndex = amountScheduleValues.findIndex((item) => item.amountMinor === schedule.amountMinor &&
-          item.kind === schedule.kind && sameAnnualPeriod(item.cadence, schedule.cadence) && Boolean(item.alternative) === Boolean(schedule.alternative) &&
-          (!item.scope || !schedule.scope || item.scope === schedule.scope));
-        if (existingIndex < 0) {
-          amountScheduleValues.push(schedule);
-          amountScheduleEvidence.push([support]);
-        } else {
-          const existing = amountScheduleValues[existingIndex];
-          const resolvedCadence = existing.cadence === "annual_unspecified" && schedule.cadence === "calendar_annual"
-            ? "calendar_annual" : existing.cadence;
-          const resolvedScope = existing.scope ?? schedule.scope;
-          amountScheduleValues[existingIndex] = { ...existing, cadence: resolvedCadence,
-            ...(resolvedScope ? { scope: resolvedScope } : {}) };
-          if (!amountScheduleEvidence[existingIndex].some((item) => item.sourceUrl === support.sourceUrl && item.quote === support.quote)) {
-            amountScheduleEvidence[existingIndex].push(support);
-          }
+  for (const part of scheduleParts) {
+    const { sentence, sentenceAmounts, match, matchIndex, kind, minor } = part;
+    const previous = sentenceAmounts[matchIndex - 1];
+    const next = sentenceAmounts[matchIndex + 1];
+    const localStart = Math.max(previous ? previous.index + previous[0].length : 0, match.index - 120);
+    const localEnd = Math.min(next?.index ?? sentence.length, match.index + match[0].length + 180);
+    const cadencePrefix = sentence.slice(localStart, match.index);
+    const separators = [...cadencePrefix.matchAll(/\b(?:plus|and|or)\b(?!\s+(?:more|less|fewer|greater|higher|lower)\b)/gi)];
+    const lastSeparator = separators.at(-1);
+    const amountLocalStart = lastSeparator ? localStart + lastSeparator.index + lastSeparator[0].length : localStart;
+    const afterAmountCadences = cadenceCandidate(sentence.slice(match.index + match[0].length, localEnd));
+    let localCadences = afterAmountCadences.length === 1 ? afterAmountCadences
+      : cadenceCandidate(sentence.slice(amountLocalStart, localEnd));
+    const scope = amountScope(sentence, match, sentenceAmounts, matchIndex);
+    if (scope && /\bmaximum\b/.test(scope)) {
+      const capCadences = cadenceCandidate(sentence.slice(match.index + match[0].length, localEnd));
+      if (capCadences.length === 1) localCadences = capCadences;
+    }
+    const assignedCadences = localCadences.length === 1 ? localCadences
+      : localCadences.length > 1 && /\band again\b/i.test(sentence.slice(amountLocalStart, localEnd))
+        ? localCadences : [localCadences.length > 1 ? null : oneUnambiguousSectionCadence];
+    const isAlternative = sentenceAmounts.some((candidate) => {
+      if (candidate.index === match.index) return false;
+      const between = candidate.index > match.index
+        ? sentence.slice(match.index + match[0].length, candidate.index)
+        : sentence.slice(candidate.index + candidate[0].length, match.index);
+      return /\bor\b(?!\s+(?:more|less|fewer|greater|higher|lower)\b)/i.test(between) &&
+        /\bor(?:\s+(?:an?|the))?\s*$/i.test(between);
+    });
+    const start = Math.max(0, match.index - 100);
+    const end = Math.min(sentence.length, match.index + match[0].length + 180);
+    const support = evidenceRef(sourceUrl, contentSha256, capturedAt, sentence.slice(start, end));
+    for (const cadence of assignedCadences) {
+      const schedule = { amountMinor: minor.toString(), currency: "USD", kind, cadence,
+        ...(scope ? { scope: cleanText(scope, 140) } : {}),
+        ...(isAlternative ? { alternative: true } : {}) };
+      const sameAnnualPeriod = (left, right) => left === right ||
+        new Set([left, right]).size === 2 && new Set([left, right]).has("annual_unspecified") && new Set([left, right]).has("calendar_annual");
+      const existingIndex = amountScheduleValues.findIndex((item) => item.amountMinor === schedule.amountMinor &&
+        item.kind === schedule.kind && sameAnnualPeriod(item.cadence, schedule.cadence) && Boolean(item.alternative) === Boolean(schedule.alternative) &&
+        (!item.scope || !schedule.scope || item.scope === schedule.scope));
+      if (existingIndex < 0) {
+        amountScheduleValues.push(schedule);
+        amountScheduleEvidence.push([support]);
+      } else {
+        const existing = amountScheduleValues[existingIndex];
+        const resolvedCadence = existing.cadence === "annual_unspecified" && schedule.cadence === "calendar_annual"
+          ? "calendar_annual" : existing.cadence;
+        const resolvedScope = existing.scope ?? schedule.scope;
+        amountScheduleValues[existingIndex] = { ...existing, cadence: resolvedCadence,
+          ...(resolvedScope ? { scope: resolvedScope } : {}) };
+        if (!amountScheduleEvidence[existingIndex].some((item) => item.sourceUrl === support.sourceUrl && item.quote === support.quote)) {
+          amountScheduleEvidence[existingIndex].push(support);
         }
       }
     }
@@ -892,8 +943,9 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
   const coverageLimitValues = [];
   const coverageLimitEvidence = [];
   for (const sentence of benefitSpecificSentences) {
-    if (contextualAmountKind(sentence, benefit) !== "insurance_limit") continue;
-    for (const match of sentence.matchAll(/(?:up to\s*)?\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)(?![\d,])/gi)) {
+    const sentenceAmounts = [...sentence.matchAll(/(?:up to\s*)?\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)(?![\d,])/gi)];
+    for (const [matchIndex, match] of sentenceAmounts.entries()) {
+      if (amountKindForMatch(sentence, sentenceAmounts, matchIndex, benefit) !== "insurance_limit") continue;
       const [whole, fraction = ""] = match[1].replaceAll(",", "").split(".");
       const minor = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
       if (minor <= 0n || minor > BigInt(Number.MAX_SAFE_INTEGER)) continue;

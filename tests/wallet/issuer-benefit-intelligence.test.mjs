@@ -372,6 +372,36 @@ test("monetary schedules separate statement credits from estimated values and in
   assert.equal(result.candidates[2].terms.amountSchedule.state, "observed_unconfirmed");
 });
 
+test("mixed monetary clauses bind each amount to its own benefit type", () => {
+  const mixedTypes = extractIssuerBenefitIntelligence({
+    sourceText: [
+      "Travel and Hotel Benefits",
+      "Receive a $100 statement credit each calendar year for eligible purchases, which do not earn points, plus a $250 property credit for each qualifying hotel stay.",
+    ].join("\n"),
+    sourceUrl: "https://www.americanexpress.com/us/credit-cards/card/platinum/", issuerId: "amex", productId: "mixed-money-kind-fixture",
+    benefits: [{ id: "travel-hotel", title: "Travel and Hotel Benefits" }], capturedAt: NOW,
+  }).candidates[0].terms;
+  assert.deepEqual(mixedTypes.amountSchedule.value, [
+    { amountMinor: "10000", currency: "USD", kind: "statement_credit", cadence: "calendar_annual" },
+    { amountMinor: "25000", currency: "USD", kind: "merchant_credit", cadence: null, scope: "each qualifying hotel stay" },
+  ], "a property credit must not inherit the statement-credit type or cadence from another amount");
+  assert.equal(mixedTypes.amountKind.state, "unknown", "a multi-kind benefit has no one scalar amount kind");
+  assert.equal(mixedTypes.rewardExclusions.state, "observed_unconfirmed", "a reward-earning exclusion does not change the monetary type of the adjacent benefit");
+
+  const creditAndValue = extractIssuerBenefitIntelligence({
+    sourceText: [
+      "Annual Travel Credit and Lounge Value",
+      "Receive a $100 statement credit each calendar year plus $250 in estimated annual value from lounge access.",
+    ].join("\n"),
+    sourceUrl: "https://www.americanexpress.com/us/credit-cards/card/platinum/", issuerId: "amex", productId: "mixed-credit-value-fixture",
+    benefits: [{ id: "travel-lounge", title: "Annual Travel Credit and Lounge Value" }], capturedAt: NOW,
+  }).candidates[0].terms;
+  assert.deepEqual(creditAndValue.amountSchedule.value, [
+    { amountMinor: "10000", currency: "USD", kind: "statement_credit", cadence: "calendar_annual" },
+  ], "estimated lounge value must not erase or become a statement-credit schedule");
+  assert.deepEqual(creditAndValue.amountMinor.candidates, ["10000"]);
+});
+
 test("issuer term parsing preserves service discount scope and reward-rate units without inventing effective dates", () => {
   const sourceText = [
     "Auto Pay savings",
@@ -697,6 +727,14 @@ test("worker discovers, persists, and attributes issuer-linked benefit terms wit
 test("issuer-specific source fixtures persist scoped benefit schedules across Amex, Citi, and Capital One", async () => {
   const scenarios = [
     {
+      productId: "us-amex-platinum", benefitId: "hotel-fine-hotels",
+      passage: "Receive a $100 statement credit each calendar year plus a $250 property credit for each qualifying hotel stay. Effective on 2026-01-01 and valid through 2026-12-31.",
+      schedules: [
+        { amountMinor: "10000", currency: "USD", kind: "statement_credit", cadence: "calendar_annual" },
+        { amountMinor: "25000", currency: "USD", kind: "merchant_credit", cadence: null, scope: "each qualifying hotel stay" },
+      ],
+    },
+    {
       productId: "us-amex-platinum", benefitId: "uber-cash",
       passage: "Receive $15 in Uber Cash each month, plus a separate $20 in December. Effective on 2026-01-01 and valid through 2026-12-31.",
       schedules: [
@@ -989,7 +1027,7 @@ test("worker persists issuer snapshots, disputes overlapping source terms, and r
     const staleParserRow = db.prepare(`SELECT source_id AS sourceId, content_sha256 AS contentSha256
       FROM issuer_benefit_term_snapshots ORDER BY source_id LIMIT 1`).get();
     assert.ok(staleParserRow, "the previously captured source row exists for parser-upgrade qualification");
-    db.prepare(`UPDATE issuer_benefit_term_snapshots SET parser_version = 'issuer-benefit-intelligence@6',
+    db.prepare(`UPDATE issuer_benefit_term_snapshots SET parser_version = 'issuer-benefit-intelligence@8',
       structured_terms_json = '{}' WHERE source_id = ? AND content_sha256 = ?`)
       .run(staleParserRow.sourceId, staleParserRow.contentSha256);
     const refreshes = [];
