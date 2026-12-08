@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@7";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@8";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -138,6 +138,18 @@ export function isIssuerBenefitSourceUrl(value, issuerId) {
   const url = typeof value === "string" ? validHttpsUrl(value) : null;
   const allowed = typeof issuerId === "string" ? ISSUER_HOSTS[issuerId] ?? [] : [];
   return Boolean(url && allowed.some((host) => url.hostname === host || url.hostname.endsWith("." + host)));
+}
+
+const ACCOUNT_SCHEDULE_SCOPES = new Set([
+  "account", "account level", "each account", "per account", "each enrolled account", "per enrolled account",
+]);
+
+/** Normalize only explicit, unambiguous per-account schedule wording. Other scopes stay owner-reviewed. */
+export function issuerBenefitScheduleScope(value) {
+  if (value === undefined || value === null || value === "") return "account";
+  if (typeof value !== "string") return null;
+  const normalized = value.normalize("NFKC").toLocaleLowerCase("en-US").replace(/[^a-z0-9]+/g, " ").trim();
+  return ACCOUNT_SCHEDULE_SCOPES.has(normalized) ? "account" : null;
 }
 
 function normalizedSourceCandidate(value) {
@@ -913,12 +925,12 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
     if (/\b(?:must|need to|requires?)\b.{0,100}\b(?:register|enroll|activate|apply)\b|\b(?:registration|enrollment|activation|application)\b.{0,100}\brequired\b/.test(text)) return ["required"];
     return [];
   });
-  const merchantConstraints = sentenceCandidates(sentences, /\b(?:participating|eligible merchants?|(?:select|participating)\s+restaurants?|at participating|book(?:ed|ing)? through|made through|using [A-Z].{0,90} card|account or line|eligible (?:Fios )?service|device purchases?.{0,80}active (?:phone )?lines?|(?:qualifying )?(?:purchases?|bookings?)\s+(?:made|booked|paid)?\s*(?:directly\s+)?(?:with|through|via|at)\s+[^,.;]{1,120}|purchases?\s+must\s+be\s+identifiable[^.;]{0,160})\b/i);
+  const merchantConstraints = sentenceCandidates(sentences, /\b(?:participating|eligible merchants?|(?:select|participating)\s+restaurants?|at participating|book(?:ed|ing)? through|made through|using [A-Z].{0,90} card|account or line|eligible (?:Fios )?service|device purchases?.{0,80}active (?:phone )?lines?|(?:qualifying )?(?:purchases?|bookings?)\s+(?:made|booked|paid)?\s*(?:directly\s+)?(?:with|through|via|at|from)\s+[^,.;]{1,120}|purchases?\s+must\s+be\s+identifiable[^.;]{0,160})\b/i);
   const reversalPattern = /\b(?:revers(?:e|es|ed|al|als|ing)|claw\s*back|forfeit\w*|take\w*\s+back)\b/i;
   const reversalConditions = sentenceCandidates(sentences, reversalPattern);
   const eligibility = sentenceCandidates(sentences, /\b(?:primary cardmembers?|eligible cardmembers?|eligible accounts?|cardmembers? in good standing|account must be open|not in default|U\.S\.\s*(?:consumers?|residents?)|business cardmembers?|authorized users?|additional cardmembers?|new enrollees?|Verizon (?:Wireless )?Account (?:Owners?|Managers?)|eligible purchases?|qualifying purchases? are|prepaid Pay Now|\d+ nights? or more|minimum (?:stay|night)s?)\b/i)
     .filter((sentence) => !reversalPattern.test(sentence));
-  const exclusions = sentenceCandidates(sentences, /\b(?:not eligible|does not (?:qualify|include|apply)|excluding|excluded|exclusions?|cannot be combined|cash advances?|balance transfers?)\b/i);
+  const exclusions = sentenceCandidates(sentences, /\b(?:not eligible|(?:do|does) not (?:qualify|include|apply)|excluding|excluded|exclusions?|cannot be combined|cash advances?|balance transfers?)\b/i);
   const rewardExclusions = sentenceCandidates(sentences, /\b(?:will not earn|won't earn|does not earn|doesn't earn|do not earn|don't earn|not earn)\b[^.;]{0,160}\b(?:points?|miles?|cash back|rewards?|units?)\b/i);
   const renewal = sentenceCandidates(sentences, /\b(?:renew(?:al)?|anniversary|account year|cardmember year|each year|automatically renew)\b/i);
   const expiration = sentenceCandidates(sentences, /\b(?:expires?|expiration|end date|valid through|redeem by|use by|(?:available|eligible|active|offer|membership|benefit|status|subscription|promo) through|(?:through|until)\s+(?:\d{1,2}\/\d{1,2}\/20\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+20\d{2}))\b/i);

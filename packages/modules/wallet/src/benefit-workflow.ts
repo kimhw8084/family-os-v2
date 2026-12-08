@@ -76,7 +76,10 @@ function optionalTimezone(value: unknown): string | null {
 
 function optionalSourceReference(value: unknown): string | null {
   if (value === null || value === "") return null;
-  if (typeof value !== "string" || !UUID.test(value)) throw new TypeError("source_evidence_invalid");
+  if (typeof value !== "string") throw new TypeError("source_evidence_invalid");
+  const issuerSnapshot = /^familyos:\/\/issuer-benefit-snapshot\/([0-9a-f-]{36})$/i.exec(value);
+  if (issuerSnapshot && UUID.test(issuerSnapshot[1])) return `familyos://issuer-benefit-snapshot/${issuerSnapshot[1].toLowerCase()}`;
+  if (!UUID.test(value)) throw new TypeError("source_evidence_invalid");
   return value;
 }
 
@@ -155,15 +158,16 @@ function usdMinor(value: unknown, field: string, allowNull: boolean): number | n
 
 function makeProvenance(sourceEvidenceRef: string, sourceAsOf: DateOnly, now: string, effectiveFrom: DateOnly | null, effectiveTo: DateOnly | null): Provenance {
   const issuerObservation = /^familyos:\/\/issuer-observation\/[0-9a-f-]{36}$/i.test(sourceEvidenceRef);
+  const issuerBenefitSnapshot = /^familyos:\/\/issuer-benefit-snapshot\/[0-9a-f-]{36}$/i.test(sourceEvidenceRef);
   return {
-    sourceId: issuerObservation ? "plaid-issuer-transactions" : "owner-reviewed-private-evidence",
+    sourceId: issuerObservation ? "plaid-issuer-transactions" : issuerBenefitSnapshot ? "public-issuer-benefit-source" : "owner-reviewed-private-evidence",
     evidenceRef: sourceEvidenceRef,
     capturedAt: now,
     asOf: sourceAsOf,
     effectiveFrom,
     effectiveTo,
     verifiedAt: now,
-    policyVersion: issuerObservation ? "wallet-benefit-issuer-review-v1" : "wallet-benefit-owner-review-v1",
+    policyVersion: issuerObservation ? "wallet-benefit-issuer-review-v1" : issuerBenefitSnapshot ? "wallet-benefit-official-source-review-v1" : "wallet-benefit-owner-review-v1",
   };
 }
 

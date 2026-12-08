@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { parseCatalogBenefitTermSuggestion } from "../../../packages/modules/wallet/catalog-benefit-suggestions.mjs";
+import { issuerBenefitScheduleScope } from "../../../packages/modules/wallet/issuer-benefit-intelligence.mjs";
 
 type WalletRecord = { recordRef: string; recordType: string; status: string; version: number; data: Record<string, unknown> };
 type Member = { userId: string; name: string; role: string };
@@ -107,6 +108,12 @@ function factValue(data: Record<string, unknown>, key: string): unknown {
   return value && typeof value === "object" && "value" in value ? (value as { value?: unknown }).value : value;
 }
 
+function isDateOnly(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const timestamp = Date.parse(value + "T00:00:00.000Z");
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === value;
+}
+
 function accountLabel(card: WalletRecord) {
   const product = factValue(card.data, "product") ?? card.data.productId;
   const issuer = factValue(card.data, "issuer") ?? card.data.issuerId;
@@ -170,6 +177,13 @@ export function WalletBenefits() {
   const [benefitCadence, setBenefitCadence] = useState("");
   const [catalogReview, setCatalogReview] = useState<CatalogOutline | null>(null);
   const [editingCatalogDraft, setEditingCatalogDraft] = useState<Benefit | null>(null);
+  const [issuerEvidenceRef, setIssuerEvidenceRef] = useState("");
+  const [issuerEvidenceLabel, setIssuerEvidenceLabel] = useState("");
+  const [issuerEvidenceAsOf, setIssuerEvidenceAsOf] = useState("");
+  const [issuerEffectiveFrom, setIssuerEffectiveFrom] = useState("");
+  const [issuerEffectiveTo, setIssuerEffectiveTo] = useState("");
+  const [issuerEnrollmentRequirement, setIssuerEnrollmentRequirement] = useState("");
+  const [issuerEvidenceQuote, setIssuerEvidenceQuote] = useState("");
   const [catalogPreparingAccountRef, setCatalogPreparingAccountRef] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -179,6 +193,8 @@ export function WalletBenefits() {
   const benefitTermsDisclosure = useRef<HTMLDetailsElement | null>(null);
   const benefitNameInput = useRef<HTMLInputElement | null>(null);
   const pendingIssuerUseActions = useRef(new Map<string, PendingAction>());
+  const routedBenefitRef = useRef<string | null>(null);
+  const routedBenefitPageCursors = useRef(new Set<string>());
   const stableBenefit = useStableAction();
   const stableUse = useStableAction();
   const benefitById = useMemo(() => new Map(benefits.map((item) => [item.rule.id, item.rule.label])), [benefits]);
@@ -330,6 +346,7 @@ export function WalletBenefits() {
         ownerConfirmed: true,
       } : null,
     };
+    const usedIssuerSnapshot = typeof data.sourceEvidenceRef === "string" && data.sourceEvidenceRef.startsWith("familyos://issuer-benefit-snapshot/");
     const action = editingCatalogDraft
       ? { expectedVersion: editingCatalogDraft.version, clientActionId: crypto.randomUUID(), data }
       : stableBenefit.get(data);
@@ -340,7 +357,7 @@ export function WalletBenefits() {
         method: editingCatalogDraft ? "PATCH" : "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(action),
       });
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error === "source_evidence_unavailable" ? "Only your private clean-scanned attachment can support owner-confirmed terms." :
+      if (!response.ok) throw new Error(body.error === "source_evidence_unavailable" ? "This official source is stale, mismatched to the benefit, or no longer supports these exact values. Refresh and review the current evidence." :
         body.error === "not_found" ? "This private draft is unavailable. Refresh the benefit list before continuing." :
           body.error === "version_conflict" ? "This benefit draft changed in another session. Refresh and review its current version." :
             body.error === "benefit_account_immutable" ? "A benefit draft stays attached to the card that produced its public hint." : "The benefit record could not be saved. Check its amount, dates, cadence, and source.");
@@ -351,10 +368,18 @@ export function WalletBenefits() {
       setBenefitCadence("");
       setCatalogReview(null);
       setEditingCatalogDraft(null);
+      setIssuerEvidenceRef("");
+      setIssuerEvidenceLabel("");
+      setIssuerEvidenceAsOf("");
+      setIssuerEffectiveFrom("");
+      setIssuerEffectiveTo("");
+      setIssuerEnrollmentRequirement("");
+      setIssuerEvidenceQuote("");
       stableBenefit.clear();
       await refresh();
       setMessage(editingCatalogDraft
-        ? "Catalog hint updated from your private review. It can affect a balance or transaction match only after exact terms and evidence are confirmed."
+        ? usedIssuerSnapshot ? "Official-source candidate reviewed for this card. The saved terms remain owner-confirmed; applicability was not inferred."
+          : "Catalog hint updated from your private review. It can affect a balance or transaction match only after exact terms and evidence are confirmed."
         : "Benefit terms saved privately. A balance appears only after exact terms, timezone, enrollment, and evidence are confirmed.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "The benefit record could not be saved."); }
     finally { setSaving(false); }
@@ -608,6 +633,13 @@ export function WalletBenefits() {
 
   function startCatalogTermsReview(outline: CatalogOutline) {
     setEditingCatalogDraft(null);
+    setIssuerEvidenceRef("");
+    setIssuerEvidenceLabel("");
+    setIssuerEvidenceAsOf("");
+    setIssuerEffectiveFrom("");
+    setIssuerEffectiveTo("");
+    setIssuerEnrollmentRequirement("");
+    setIssuerEvidenceQuote("");
     setSelectedBenefitAccountRef(outline.accountRef);
     setBenefitName(outline.title);
     const suggestion = parseCatalogBenefitTermSuggestion(outline.description);
@@ -618,7 +650,7 @@ export function WalletBenefits() {
     requestAnimationFrame(focusBenefitReviewInput);
   }
 
-  function startCatalogDraftReview(draft: Benefit) {
+  function startCatalogDraftReview(draft: Benefit, preferIssuerSnapshot = false) {
     const hint = draft.rule.catalogHint;
     if (!hint) return;
     setEditingCatalogDraft(draft);
@@ -634,28 +666,53 @@ export function WalletBenefits() {
     const today = new Date().toISOString().slice(0, 10);
     const effectiveFrom = hint.issuerTerms?.terms.effectiveFrom;
     const effectiveTo = hint.issuerTerms?.terms.effectiveTo;
-    const isDateOnly = (value: unknown): value is string => {
-      if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-      const timestamp = Date.parse(value + "T00:00:00.000Z");
-      return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === value;
-    };
     const effectiveDatesUncertain = [effectiveFrom, effectiveTo].some((field) => field?.state === "disputed" || field?.state === "stale");
     const effectiveToIsCurrent = effectiveTo?.state === "unknown" || effectiveTo?.state === undefined ||
       (effectiveTo.state === "observed_unconfirmed" && isDateOnly(effectiveTo.value) && effectiveTo.value >= today);
     const explicitlyEffectiveNow = !effectiveDatesUncertain && effectiveFrom?.state === "observed_unconfirmed" &&
       isDateOnly(effectiveFrom.value) && effectiveFrom.value <= today && effectiveToIsCurrent;
     const schedules = sourceFresh && scheduleField?.state === "observed_unconfirmed" && Array.isArray(scheduleField.value)
-      ? scheduleField.value.filter((item): item is { amountMinor: string; cadence?: string | null; kind?: string; alternative?: boolean } => Boolean(item && typeof item === "object" && typeof (item as { amountMinor?: unknown }).amountMinor === "string" && /^\d{1,12}$/.test((item as { amountMinor: string }).amountMinor)))
+      ? scheduleField.value.filter((item): item is { amountMinor: string; cadence?: string | null; kind?: string; alternative?: boolean; scope?: string } => Boolean(item && typeof item === "object" && typeof (item as { amountMinor?: unknown }).amountMinor === "string" && /^\d{1,12}$/.test((item as { amountMinor: string }).amountMinor)))
       : [];
     const supportedResetCadences = ["monthly", "quarterly", "semiannual", "calendar_annual", "anniversary"];
     const singleSchedule = explicitlyEffectiveNow && schedules.length === 1 && schedules[0].alternative !== true &&
+      issuerBenefitScheduleScope(schedules[0].scope) === "account" &&
       ["statement_credit", "closed_loop_cash", "fee_reimbursement"].includes(String((schedules[0] as { kind?: unknown }).kind)) &&
       supportedResetCadences.includes(String(schedules[0].cadence)) ? schedules[0] : null;
     const exactMinor = singleSchedule ? Number(singleSchedule.amountMinor) : null;
     const exactScheduleCadence = singleSchedule && ["monthly", "quarterly", "semiannual", "calendar_annual", "anniversary"].includes(String(singleSchedule.cadence))
       ? String(singleSchedule.cadence) : null;
-    setBenefitCap(draft.rule.capMinor == null ? exactMinor !== null && Number.isSafeInteger(exactMinor) ? usdInput(exactMinor) : "" : usdInput(draft.rule.capMinor));
-    setBenefitCadence(draft.rule.cadence ?? exactScheduleCadence ?? "");
+    const scheduleCandidate = singleSchedule ? scheduleField?.candidates.find((item) => {
+      const candidate = item && typeof item === "object" ? item as Record<string, unknown> : null;
+      return Boolean(candidate && candidate.amountMinor === singleSchedule.amountMinor && candidate.kind === singleSchedule.kind &&
+        candidate.cadence === singleSchedule.cadence && candidate.alternative !== true && issuerBenefitScheduleScope(candidate.scope) === "account" &&
+        typeof candidate.snapshotRef === "string");
+    }) as Record<string, unknown> | undefined : undefined;
+    const candidateSnapshotRef = typeof scheduleCandidate?.snapshotRef === "string" ? scheduleCandidate.snapshotRef : null;
+    const issuerSource = candidateSnapshotRef
+      ? hint.issuerTerms?.sources.find((source) => source.snapshotRef === candidateSnapshotRef && source.matchedBenefit === true && source.freshness === "fresh" && source.editionFreshness !== "stale")
+      : undefined;
+    const sourceEffectiveFrom = isDateOnly(scheduleCandidate?.effectiveFrom) ? scheduleCandidate.effectiveFrom : "";
+    const sourceEffectiveTo = isDateOnly(scheduleCandidate?.effectiveTo) ? scheduleCandidate.effectiveTo : "";
+    const hasCurrentScheduleDates = Boolean((sourceEffectiveFrom || sourceEffectiveTo) &&
+      (!sourceEffectiveFrom || sourceEffectiveFrom <= today) && (!sourceEffectiveTo || sourceEffectiveTo >= today));
+    const scheduleQuote = scheduleField?.evidence.find((item) => item.snapshotRef === candidateSnapshotRef && item.quote)?.quote ?? null;
+    const issuerEvidenceReady = Boolean(preferIssuerSnapshot && singleSchedule && scheduleCandidate && candidateSnapshotRef && issuerSource &&
+      issuerSource.capturedAt && Number.isFinite(Date.parse(issuerSource.capturedAt)) && hasCurrentScheduleDates);
+    const sourceEnrollment = hint.issuerTerms?.terms.enrollmentRequirement;
+    const sourceHasEnrollment = sourceEnrollment?.state === "observed_unconfirmed" &&
+      sourceEnrollment.evidence.some((item) => item.snapshotRef === candidateSnapshotRef) &&
+      ["required", "not_required"].includes(String(sourceEnrollment.value));
+    setIssuerEvidenceRef(issuerEvidenceReady ? `familyos://issuer-benefit-snapshot/${candidateSnapshotRef}` : "");
+    setIssuerEvidenceLabel(issuerEvidenceReady && issuerSource ? `Official issuer source · ${new URL(issuerSource.url).hostname}` : "");
+    setIssuerEvidenceAsOf(issuerEvidenceReady && issuerSource ? issuerSource.capturedAt.slice(0, 10) : "");
+    setIssuerEffectiveFrom(issuerEvidenceReady ? sourceEffectiveFrom : "");
+    setIssuerEffectiveTo(issuerEvidenceReady ? sourceEffectiveTo : "");
+    setIssuerEnrollmentRequirement(issuerEvidenceReady ? sourceHasEnrollment ? String(sourceEnrollment!.value) : "unknown" : "");
+    setIssuerEvidenceQuote(issuerEvidenceReady && scheduleQuote ? scheduleQuote : "");
+    setBenefitCap(issuerEvidenceReady && exactMinor !== null && Number.isSafeInteger(exactMinor)
+      ? usdInput(exactMinor) : draft.rule.capMinor == null ? exactMinor !== null && Number.isSafeInteger(exactMinor) ? usdInput(exactMinor) : "" : usdInput(draft.rule.capMinor));
+    setBenefitCadence(issuerEvidenceReady ? exactScheduleCadence ?? "" : draft.rule.cadence ?? exactScheduleCadence ?? "");
     setCatalogReview({
       accountRef: draft.rule.accountId,
       productId: hint.productId,
@@ -674,6 +731,27 @@ export function WalletBenefits() {
     if (benefitTermsDisclosure.current) benefitTermsDisclosure.current.open = true;
     requestAnimationFrame(focusBenefitReviewInput);
   }
+
+  useEffect(() => {
+    const target = new URLSearchParams(window.location.search).get("benefitRef");
+    if (!target || !/^[0-9a-f-]{36}$/i.test(target) || loading || loadingMore || routedBenefitRef.current === target) return;
+    const draft = benefits.find((item) => item.rule.id === target);
+    if (draft) {
+      routedBenefitRef.current = target;
+      startCatalogDraftReview(draft, true);
+    } else if (benefitCursor) {
+      if (!routedBenefitPageCursors.current.has(benefitCursor)) {
+        routedBenefitPageCursors.current.add(benefitCursor);
+        void loadMore("benefits");
+      } else {
+        routedBenefitRef.current = target;
+        setMessage("That benefit review could not be reached in the current private wallet list.");
+      }
+    } else {
+      routedBenefitRef.current = target;
+      setMessage("That benefit review is no longer available in this private wallet.");
+    }
+  }, [benefits, benefitCursor, loading, loadingMore]);
 
   async function prepareCatalogBenefitDrafts(accountRef: string) {
     if (saving || catalogPreparingAccountRef) return;
@@ -702,8 +780,8 @@ export function WalletBenefits() {
         <details className="wallet-manual-entry" ref={benefitTermsDisclosure}>
         <summary>{editingCatalogDraft ? "Review exact terms for this catalog hint" : catalogReview ? "Review exact terms for catalog outline" : "Add exact card benefit terms"}</summary>
         <div className="wallet-manual-entry-body">
-          {!catalogReview && <p>{editingCatalogDraft ? "Review this private draft against exact issuer evidence. The public outline cannot confirm your account terms." : "Save only exact issuer terms supported by your private evidence. Unknown cadence, timezone, or enrollment keeps the balance unknown."}</p>}
-          <form key={editingCatalogDraft?.rule.id ?? "new-benefit"} className="wallet-form" onSubmit={createBenefit}>
+          {!catalogReview && <p>{issuerEvidenceRef ? "Review the fresh official passage and confirm that these terms apply to this exact card account. Personalized applicability is never inferred." : editingCatalogDraft ? "Review this private draft against exact issuer evidence. The public outline cannot confirm your account terms." : "Save only exact issuer terms supported by your private evidence. Unknown cadence, timezone, or enrollment keeps the balance unknown."}</p>}
+          <form key={`${editingCatalogDraft?.rule.id ?? "new-benefit"}:${issuerEvidenceRef}`} className="wallet-form" onSubmit={createBenefit}>
         {catalogReview && <div className="wallet-catalog-review-context" role="note" aria-label="Public card catalog hint">
           <span>{catalogReview.attribution} · public product snapshot{catalogReview.lastVerified ? ` · checked ${catalogReview.lastVerified}` : " · verification date unknown"}</span>
           <strong>{catalogReview.title}</strong>
@@ -711,6 +789,11 @@ export function WalletBenefits() {
           {catalogTermSuggestion && <div className="wallet-catalog-term-suggestion">
             <span>{editingCatalogDraft ? "Public hint" : "Prefilled from public snapshot"} · {usd(catalogTermSuggestion.capMinor)} {catalogTermSuggestion.cadence.replaceAll("_", " ")}</span>
             <span>Check exact issuer terms before saving. This public hint does not confirm your card’s benefit or eligibility.</span>
+          </div>}
+          {issuerEvidenceRef && <div className="wallet-catalog-term-suggestion" role="note" aria-label="Official issuer evidence selected">
+            <span>{issuerEvidenceLabel} · captured {issuerEvidenceAsOf} · effective {issuerEffectiveFrom || "start unknown"} through {issuerEffectiveTo || "no end stated"}</span>
+            {issuerEvidenceQuote && <blockquote>{issuerEvidenceQuote}</blockquote>}
+            <span>Source wording is public evidence. Confirm that this version applies to the saved card before saving owner-confirmed terms.</span>
           </div>}
           {(catalogReview.officialUrlWithheld || catalogReview.sourceOmissionCount > 0) && <span>{catalogReview.officialUrlWithheld && "Official product URL withheld by the financial-identifier filter. "}{catalogReview.sourceOmissionCount > 0 && `${catalogReview.sourceOmissionCount}/${catalogReview.sourceCount} citations withheld; source coverage partial.`}</span>}
           {catalogReview.productUrl && <a href={catalogReview.productUrl} target="_blank" rel="noopener noreferrer">Review product page</a>}
@@ -722,16 +805,22 @@ export function WalletBenefits() {
         <label>Reset cadence<select name="cadence" value={benefitCadence} onChange={(event) => setBenefitCadence(event.target.value)}><option value="">Unknown</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="semiannual">Semiannual</option><option value="calendar_annual">Calendar annual</option><option value="anniversary">Account anniversary</option></select></label>
         <label>Issuer or account timezone<input name="timezone" placeholder="America/Chicago" autoComplete="off" defaultValue={editingCatalogDraft?.rule.timezone ?? ""} /></label>
         <label>Anniversary anchor (optional)<input name="anniversaryAnchor" type="date" defaultValue={editingCatalogDraft?.rule.anniversaryAnchor ?? ""} /></label>
-        <label>Effective from (optional)<input name="effectiveFrom" type="date" defaultValue={editingCatalogDraft?.rule.effectiveFrom ?? ""} /></label>
-        <label>Effective through (optional)<input name="effectiveTo" type="date" defaultValue={editingCatalogDraft?.rule.effectiveTo ?? ""} /></label>
+        <label>Effective from (optional)<input name="effectiveFrom" type="date" defaultValue={issuerEvidenceRef ? issuerEffectiveFrom : editingCatalogDraft?.rule.effectiveFrom ?? ""} /></label>
+        <label>Effective through (optional)<input name="effectiveTo" type="date" defaultValue={issuerEvidenceRef ? issuerEffectiveTo : editingCatalogDraft?.rule.effectiveTo ?? ""} /></label>
         <label>Benefit scope<select name="scope" defaultValue={editingCatalogDraft?.rule.scope ?? "account"}><option value="account">Whole account</option><option value="eligible_party">One eligible member</option></select></label>
-        <label>Enrollment requirement<select name="enrollmentRequirement" defaultValue={editingCatalogDraft?.rule.enrollmentRequirement ?? "unknown"}><option value="unknown">Unknown</option><option value="required">Enrollment required</option><option value="not_required">No enrollment required</option></select></label>
+        <label>Enrollment requirement<select name="enrollmentRequirement" defaultValue={issuerEvidenceRef ? issuerEnrollmentRequirement || "unknown" : editingCatalogDraft?.rule.enrollmentRequirement ?? "unknown"}><option value="unknown">Unknown</option><option value="required">Enrollment required</option><option value="not_required">No enrollment required</option></select></label>
         <label>Current enrollment (if required)<select name="enrollmentState" defaultValue={editingCatalogDraft?.rule.enrollment.status === "confirmed" ? editingCatalogDraft.rule.enrollment.value === true ? "enrolled" : "not_enrolled" : "unknown"}><option value="unknown">Unknown</option><option value="enrolled">Enrolled</option><option value="not_enrolled">Not enrolled</option></select></label>
         <label>Terms source state<select name="termsState" defaultValue={editingCatalogDraft?.rule.status === "confirmed" ? "unknown" : editingCatalogDraft?.rule.status ?? "unknown"}><option value="unknown">Unknown</option><option value="estimated">Estimated</option><option value="stale">Stale</option><option value="disputed">Disputed</option></select></label>
-        <label>Private evidence reference<input name="sourceEvidenceRef" placeholder="Private attachment ID" autoComplete="off" defaultValue={editingCatalogDraft?.rule.sourceEvidenceRef ?? ""} /></label>
-        <label>Source label (optional)<input name="sourceLabel" maxLength={120} autoComplete="off" defaultValue={editingCatalogDraft?.rule.sourceLabel ?? ""} /></label>
-        <label>Evidence as of (optional)<input name="sourceAsOf" type="date" defaultValue={editingCatalogDraft?.rule.provenance?.asOf ?? ""} /></label>
-        <label className="checkbox-row"><input name="ownerConfirmedTerms" type="checkbox" />I checked these exact terms against my private attachment.</label>
+        {issuerEvidenceRef ? <>
+          <input type="hidden" name="sourceEvidenceRef" value={issuerEvidenceRef} />
+          <input type="hidden" name="sourceLabel" value={issuerEvidenceLabel} />
+          <input type="hidden" name="sourceAsOf" value={issuerEvidenceAsOf} />
+        </> : <>
+          <label>Private evidence reference<input name="sourceEvidenceRef" placeholder="Private attachment ID" autoComplete="off" defaultValue={editingCatalogDraft?.rule.sourceEvidenceRef ?? ""} /></label>
+          <label>Source label (optional)<input name="sourceLabel" maxLength={120} autoComplete="off" defaultValue={editingCatalogDraft?.rule.sourceLabel ?? ""} /></label>
+          <label>Evidence as of (optional)<input name="sourceAsOf" type="date" defaultValue={editingCatalogDraft?.rule.provenance?.asOf ?? ""} /></label>
+        </>}
+        <label className="checkbox-row"><input name="ownerConfirmedTerms" type="checkbox" />{issuerEvidenceRef ? "I verified these official terms apply to this exact card account." : "I checked these exact terms against my private attachment."}</label>
         <label className="checkbox-row"><input name="ownerConfirmedEnrollment" type="checkbox" />I checked the enrollment requirement and account state against the same source.</label>
         {selectedBenefitAccountRef && <>
           <label>Repeated issuer credit (optional)<select name="issuerCreditPatternRef" defaultValue=""><option value="">No automatic credit match</option>{patternsForSelectedCard.map((pattern) => <option key={pattern.sourceEvidenceRef} value={pattern.sourceEvidenceRef}>{pattern.descriptor} · {pattern.observedCount} credits / {pattern.distinctMonthCount} months</option>)}</select>
@@ -744,7 +833,7 @@ export function WalletBenefits() {
           {purchasePatternsForSelectedCard.length === 0 && <p className="muted-small">No repeated posted purchase descriptor was observed for this card in the latest saved history. Source coverage remains unknown.</p>}
         </>}
         <div className="wallet-benefit-form-actions">
-          {editingCatalogDraft && <button className="button" type="button" disabled={saving} onClick={() => { setEditingCatalogDraft(null); setCatalogReview(null); setBenefitName(""); setBenefitCap(""); setBenefitCadence(""); setSelectedBenefitAccountRef(""); if (benefitTermsDisclosure.current) benefitTermsDisclosure.current.open = false; }}>Cancel review</button>}
+          {editingCatalogDraft && <button className="button" type="button" disabled={saving} onClick={() => { setEditingCatalogDraft(null); setCatalogReview(null); setBenefitName(""); setBenefitCap(""); setBenefitCadence(""); setSelectedBenefitAccountRef(""); setIssuerEvidenceRef(""); setIssuerEvidenceLabel(""); setIssuerEvidenceAsOf(""); setIssuerEffectiveFrom(""); setIssuerEffectiveTo(""); setIssuerEnrollmentRequirement(""); setIssuerEvidenceQuote(""); if (benefitTermsDisclosure.current) benefitTermsDisclosure.current.open = false; }}>Cancel review</button>}
           <button className="button button-primary" type="submit" disabled={saving}>{saving ? "Saving encrypted terms…" : editingCatalogDraft ? "Save reviewed terms" : "Save private benefit"}</button>
         </div>
           </form>
@@ -812,12 +901,30 @@ export function WalletBenefits() {
                               : "Source fetches and issuer editions checked within 45 days.";
                 const schedule = terms.amountSchedule;
                 const scheduleState = termState(schedule);
+                const sourceBySnapshot = new Map(sources.map((source) => [source.snapshotRef, source]));
+                const today = new Date().toISOString().slice(0, 10);
                 const scheduleValues = scheduleState === "observed_unconfirmed" ? schedule.value
-                  : scheduleState === "unknown" ? schedule.candidates : [];
+                  : scheduleState === "unknown" || scheduleState === "disputed" ? schedule.candidates : [];
                 const schedules = Array.isArray(scheduleValues)
-                  ? scheduleValues.slice(0, 5).filter((item): item is { amountMinor: string; kind: string; cadence?: string | null; scope?: string; alternative?: boolean } => Boolean(item && typeof item === "object" && typeof (item as { amountMinor?: unknown }).amountMinor === "string" && typeof (item as { kind?: unknown }).kind === "string"))
+                  ? scheduleValues.filter((item): item is { amountMinor: string; currency?: string; kind: string; cadence?: string | null; scope?: string; alternative?: boolean; effectiveFrom?: string | null; effectiveTo?: string | null; snapshotRef?: string; sourceUrl?: string } => {
+                    if (!item || typeof item !== "object" || typeof (item as { amountMinor?: unknown }).amountMinor !== "string" || typeof (item as { kind?: unknown }).kind !== "string") return false;
+                    if (scheduleState !== "disputed") return true;
+                    const candidate = item as { effectiveFrom?: unknown; effectiveTo?: unknown; snapshotRef?: unknown };
+                    const source = typeof candidate.snapshotRef === "string" ? sourceBySnapshot.get(candidate.snapshotRef) : null;
+                    return Boolean(source && source.freshness === "fresh" && source.editionFreshness !== "stale" &&
+                      (isDateOnly(candidate.effectiveFrom) || isDateOnly(candidate.effectiveTo)) &&
+                      (!isDateOnly(candidate.effectiveFrom) || candidate.effectiveFrom <= today) &&
+                      (!isDateOnly(candidate.effectiveTo) || candidate.effectiveTo >= today));
+                  }).slice(0, 5)
                   : [];
-                const scheduleText = schedules.map((item) => `${usd(Number(item.amountMinor))} ${item.kind.replaceAll("_", " ")}${item.cadence ? ` · ${item.cadence.replaceAll("_", " ").replace(/^calendar month (\d+)$/, "month $1")}` : ""}${item.scope ? ` · ${item.scope}` : ""}`).join(schedules.length > 1 && schedules.every((item) => item.alternative) ? " or " : "; ");
+                const scheduleText = schedules.map((item) => {
+                  const source = item.snapshotRef ? sourceBySnapshot.get(item.snapshotRef) : undefined;
+                  const sourceHost = source ? new URL(source.url).hostname : null;
+                  const effective = scheduleState === "disputed"
+                    ? ` · effective ${item.effectiveFrom ?? "start unknown"} through ${item.effectiveTo ?? "no end stated"}${sourceHost ? ` · ${sourceHost}` : ""}` : "";
+                  return `${usd(Number(item.amountMinor))} ${item.kind.replaceAll("_", " ")}${item.cadence ? ` · ${item.cadence.replaceAll("_", " ").replace(/^calendar month (\d+)$/, "month $1")}` : ""}${item.scope ? ` · ${item.scope}` : ""}${effective}`;
+                }).join(schedules.length > 1 && schedules.every((item) => item.alternative) ? " or " : "; ");
+                const conflictSchedules = scheduleState === "disputed" ? schedules : [];
                 const rewardRateField = terms.rewardRate;
                 const rewardRateState = termState(rewardRateField);
                 const rewardRateValues = rewardRateState === "observed_unconfirmed" ? rewardRateField?.value
@@ -832,6 +939,7 @@ export function WalletBenefits() {
                     : "Source-stated reward rate")
                   .join("; ");
                 const scheduleLabel = scheduleState === "observed_unconfirmed" ? "Source-stated amount schedule: "
+                  : scheduleState === "disputed" ? "Conflicting current source schedules: "
                   : scheduleState === "stale" ? "Historical amount schedule · stale: "
                     : "Amount schedule candidate · effective date unknown: ";
                 const rewardRateLabel = rewardRateState === "observed_unconfirmed" ? "Source-stated reward rate: "
@@ -855,7 +963,8 @@ export function WalletBenefits() {
                 return <>
                 <strong>Official text candidates · {rule.catalogHint!.issuerTerms!.coverage.matchedSourceCount} captured source{rule.catalogHint!.issuerTerms!.coverage.matchedSourceCount === 1 ? "" : "s"}</strong>
                 <span>{freshnessSummary} Effective dates: from {effectiveDate(terms.effectiveFrom)} · through {effectiveDate(terms.effectiveTo)}. Account applicability remains unknown.</span>
-                <p>{schedules.length ? (scheduleState === "observed_unconfirmed" && schedules.length > 1 && schedules.every((item) => item.alternative) ? "Source-stated alternatives: " : scheduleLabel) + scheduleText + ". "
+                <p>{schedules.length ? scheduleState === "disputed" ? "Conflicting current source schedules are listed below. "
+                  : (scheduleState === "observed_unconfirmed" && schedules.length > 1 && schedules.every((item) => item.alternative) ? "Source-stated alternatives: " : scheduleLabel) + scheduleText + ". "
                   : amountKind === "estimated value" ? "An estimated public value appears in the source; it is not treated as a credit cap. "
                     : amountKind === "insurance limit" ? coverageLimits.length
                       ? "Insurance limits: " + coverageLimits.map((item) => `${usd(Number(item.amountMinor))} ${item.scope}`).join("; ") + ". "
@@ -873,6 +982,18 @@ export function WalletBenefits() {
                       : termState(terms.enrollmentRequirement) === "stale" ? "Enrollment evidence stale."
                         : "Enrollment requirement unknown."}
                   {rewardRates.length > 0 && ` ${rewardRateLabel}${rewardRateText}.`}</p>
+                {conflictSchedules.length > 0 && <div className="wallet-benefit-schedule-conflict" aria-label="Current competing source schedules">
+                  <ul>{conflictSchedules.map((item, index) => {
+                    const source = item.snapshotRef ? sourceBySnapshot.get(item.snapshotRef) : undefined;
+                    const cadence = item.cadence?.replaceAll("_", " ").replace(/^calendar month (\d+)$/, "month $1");
+                    const scope = item.scope?.replaceAll("_", " ");
+                    return <li key={`${item.snapshotRef ?? item.sourceUrl ?? "source"}-${item.amountMinor}-${index}`}>
+                      <strong>{usd(Number(item.amountMinor))} {item.kind.replaceAll("_", " ")}</strong>
+                      <span>{[cadence, scope].filter(Boolean).join(" · ") || "Cadence or scope unknown"}</span>
+                      <span>Effective {item.effectiveFrom ?? "start unknown"} through {item.effectiveTo ?? "no end stated"} · {source ? new URL(source.url).hostname : "source unavailable"}</span>
+                    </li>;
+                  })}</ul>
+                </div>}
                 {reversalValues.length > 0 && <p className="muted-small"><strong>{reversalState === "stale" ? "Historical reversal terms · stale: " : reversalState === "disputed" ? "Conflicting reversal terms: " : "Reversal terms · public source candidate: "}</strong>{reversalValues.join(" ")}</p>}
                 <details><summary>Source evidence · {rule.catalogHint.issuerTerms.sources.length} captured page{rule.catalogHint.issuerTerms.sources.length === 1 ? "" : "s"}</summary>
                   {rule.catalogHint.issuerTerms.sources.map((source) => {

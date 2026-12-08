@@ -1,7 +1,10 @@
+import { randomUUID } from "node:crypto";
 import { resolveSessionPrincipal } from "@platform/auth/session.mjs";
 import { ConflictError, NotFoundError, UnauthorizedError } from "@platform/authz/index.mjs";
+import { transitionAction } from "@platform/actions/index.mjs";
 import { catalogBenefitDraftCommands } from "@wallet/src/catalog-benefit-drafts.ts";
-import { getCardCatalogMetadata } from "@wallet/card-catalog.mjs";
+import { getCardCatalogMetadata, getCardCatalogProductById } from "@wallet/card-catalog.mjs";
+import { ISSUER_BENEFIT_INTELLIGENCE_VERSION, isIssuerBenefitSourceUrl, issuerBenefitScheduleScope } from "@wallet/issuer-benefit-intelligence.mjs";
 import { calculateBenefitBalance, validateBenefitDefinition, validateBenefitUse, type WalletBenefitRecord, type WalletBenefitUseRecord } from "@wallet/src/benefit-workflow.ts";
 import {
   issuerBenefitCreditCandidates, issuerBenefitCreditMatches, issuerBenefitCreditObservationId, issuerBenefitUseRecordRef,
@@ -19,6 +22,7 @@ type Stored = { recordRef: string; recordType: string; status: string; version?:
 const MAX_BODY_BYTES = 64 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ARTIFACT_REF = UUID;
+const ISSUER_BENEFIT_SNAPSHOT_REF = /^familyos:\/\/issuer-benefit-snapshot\/([0-9a-f-]{36})$/i;
 
 function response(status: number, body: Record<string, unknown>) {
   return Response.json(body, { status, headers: { "cache-control": "no-store, private", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" } });
@@ -78,6 +82,90 @@ function privateCleanArtifactExists(runtime: Runtime, principal: Principal, refe
   ));
 }
 
+function validDateOnly(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = Date.parse(`${value}T00:00:00.000Z`);
+  return Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0, 10) === value;
+}
+
+function sourceDateField(value: unknown): string | null | false {
+  if (!value || typeof value !== "object") return false;
+  const field = value as Record<string, unknown>;
+  if (field.state === "unknown") return null;
+  if (field.state !== "observed_unconfirmed" || !validDateOnly(field.value)) return false;
+  return field.value;
+}
+
+function issuerBenefitSnapshotEvidenceAvailable(
+  runtime: Runtime, reference: string, catalogHint: Record<string, unknown> | null, recordData: Record<string, unknown>,
+): boolean {
+  const ref = ISSUER_BENEFIT_SNAPSHOT_REF.exec(reference)?.[1]?.toLowerCase();
+  const productId = catalogHint?.productId;
+  const benefitId = catalogHint?.benefitId;
+  if (!ref || typeof productId !== "string" || typeof benefitId !== "string" || catalogHint?.version !== "opencard-db@0.4.2") return false;
+  const product = getCardCatalogProductById(productId);
+  if (!product || typeof product.issuerId !== "string") return false;
+  const projectedSource = catalogHint.issuerTerms && typeof catalogHint.issuerTerms === "object"
+    ? (catalogHint.issuerTerms as Record<string, unknown>).sources : null;
+  if (!Array.isArray(projectedSource) || !projectedSource.some((source) => source && typeof source === "object" &&
+      (source as Record<string, unknown>).snapshotRef === ref && (source as Record<string, unknown>).matchedBenefit === true &&
+      (source as Record<string, unknown>).freshness === "fresh" && (source as Record<string, unknown>).editionFreshness !== "stale")) return false;
+  const snapshot = runtime.db.prepare(`SELECT s.snapshot_id AS snapshotId, s.source_id AS sourceId, s.issuer_id AS issuerId,
+      s.product_id AS productId, s.source_url AS sourceUrl, s.content_sha256 AS contentSha256, s.captured_at AS capturedAt,
+      s.parser_version AS parserVersion, s.structured_terms_json AS termsJson, st.last_success_at AS lastSuccessAt,
+      st.last_content_sha256 AS lastContentSha256, st.last_error_code AS lastErrorCode
+    FROM issuer_benefit_term_snapshots s JOIN issuer_benefit_source_state st ON st.source_id = s.source_id
+    WHERE s.snapshot_id = ? AND s.issuer_id = ? AND s.product_id = ?`).get(ref, product.issuerId, productId) as {
+      snapshotId: string; sourceId: string; issuerId: string; productId: string; sourceUrl: string; contentSha256: string;
+      capturedAt: string; parserVersion: string; termsJson: string; lastSuccessAt: string | null;
+      lastContentSha256: string | null; lastErrorCode: string | null;
+    } | undefined;
+  if (!snapshot || snapshot.parserVersion !== ISSUER_BENEFIT_INTELLIGENCE_VERSION ||
+      !isIssuerBenefitSourceUrl(snapshot.sourceUrl, product.issuerId) || snapshot.lastErrorCode !== null ||
+      snapshot.contentSha256 !== snapshot.lastContentSha256 || !snapshot.lastSuccessAt ||
+      !Number.isFinite(Date.parse(snapshot.lastSuccessAt)) || Date.parse(snapshot.lastSuccessAt) < Date.now() - 45 * 86_400_000) return false;
+  const latest = runtime.db.prepare(`SELECT snapshot_id AS snapshotId FROM issuer_benefit_term_snapshots
+    WHERE source_id = ? ORDER BY captured_at DESC, snapshot_id DESC LIMIT 1`).get(snapshot.sourceId) as { snapshotId: string } | undefined;
+  if (latest?.snapshotId !== ref) return false;
+  let structured: Record<string, unknown>;
+  try { structured = JSON.parse(snapshot.termsJson) as Record<string, unknown>; } catch { return false; }
+  const candidates = structured.candidates;
+  if (!Array.isArray(candidates)) return false;
+  const candidate = candidates.find((item) => item && typeof item === "object" &&
+    (item as Record<string, unknown>).benefitId === benefitId && Number((item as Record<string, unknown>).matchedPassageCount) > 0) as Record<string, unknown> | undefined;
+  if (!candidate || !candidate.terms || typeof candidate.terms !== "object") return false;
+  const terms = candidate.terms as Record<string, unknown>;
+  const effectiveFrom = sourceDateField(terms.effectiveFrom);
+  const effectiveTo = sourceDateField(terms.effectiveTo);
+  const today = new Date().toISOString().slice(0, 10);
+  if (effectiveFrom === false || effectiveTo === false || (!effectiveFrom && !effectiveTo) ||
+      (effectiveFrom && effectiveFrom > today) || (effectiveTo && effectiveTo < today)) return false;
+  if (recordData.sourceAsOf !== snapshot.capturedAt.slice(0, 10)) return false;
+  const requestedFrom = recordData.effectiveFrom === "" ? null : recordData.effectiveFrom;
+  const requestedTo = recordData.effectiveTo === "" ? null : recordData.effectiveTo;
+  if ((effectiveFrom ?? null) !== requestedFrom || (effectiveTo ?? null) !== requestedTo) return false;
+
+  const scheduleField = terms.amountSchedule && typeof terms.amountSchedule === "object" ? terms.amountSchedule as Record<string, unknown> : null;
+  if (scheduleField?.state === "stale" || scheduleField?.state === "disputed") return false;
+  const schedules = scheduleField?.state === "observed_unconfirmed" && Array.isArray(scheduleField.value) ? scheduleField.value : [];
+  const amountMinor = amountMinorFromInput(recordData.cap);
+  const requestedCadence = recordData.cadence === "" ? null : recordData.cadence;
+  if (amountMinor !== null || requestedCadence !== null) {
+    if (schedules.length !== 1 || !schedules[0] || typeof schedules[0] !== "object") return false;
+    const schedule = schedules[0] as Record<string, unknown>;
+    if (schedule.alternative === true || schedule.currency !== "USD" || !/^\d{1,12}$/.test(String(schedule.amountMinor)) ||
+        !["statement_credit", "fee_reimbursement", "closed_loop_cash"].includes(String(schedule.kind)) ||
+        issuerBenefitScheduleScope(schedule.scope) !== recordData.scope) return false;
+    if (amountMinor !== null && amountMinor !== Number(schedule.amountMinor)) return false;
+    if (requestedCadence !== (typeof schedule.cadence === "string" ? schedule.cadence : null)) return false;
+  }
+  const enrollment = terms.enrollmentRequirement && typeof terms.enrollmentRequirement === "object"
+    ? terms.enrollmentRequirement as Record<string, unknown> : null;
+  if (enrollment?.state === "stale" || enrollment?.state === "disputed") return false;
+  const sourceEnrollment = enrollment?.state === "observed_unconfirmed" ? enrollment.value : "unknown";
+  return recordData.enrollmentRequirement === sourceEnrollment;
+}
+
 function stored<T extends Stored>(runtime: Runtime, principal: Principal, recordType: string): T[] {
   const rows = runtime.db.prepare(`SELECT record_ref AS recordRef FROM wallet_records
     WHERE household_id = ? AND owner_id = ? AND record_type = ? ORDER BY record_ref`).all(
@@ -132,7 +220,7 @@ function pageRequest(url: URL) {
   return { limit, cursor };
 }
 
-function validateOwnerBenefitInput(runtime: Runtime, principal: Principal, recordRef: string, recordData: Record<string, unknown>) {
+function validateOwnerBenefitInput(runtime: Runtime, principal: Principal, recordRef: string, recordData: Record<string, unknown>, catalogHint: Record<string, unknown> | null = null) {
   if (typeof recordData.accountRef !== "string" || !UUID.test(recordData.accountRef)) throw new TypeError("account_reference_invalid");
   const accountRow = runtime.db.prepare(`SELECT record_type AS recordType FROM wallet_records
     WHERE household_id = ? AND owner_id = ? AND record_ref = ?`).get(principal.householdId, principal.userId, recordData.accountRef) as { recordType: string } | undefined;
@@ -140,7 +228,10 @@ function validateOwnerBenefitInput(runtime: Runtime, principal: Principal, recor
   const account = runtime.walletRepository.readWalletRecord(principal, recordData.accountRef);
   if (account.recordType !== "card_account") throw new NotFoundError();
   const sourceEvidenceRef = typeof recordData.sourceEvidenceRef === "string" ? recordData.sourceEvidenceRef : null;
-  const evidenceAvailable = sourceEvidenceRef ? privateCleanArtifactExists(runtime, principal, sourceEvidenceRef) : false;
+  const isIssuerSnapshot = sourceEvidenceRef ? ISSUER_BENEFIT_SNAPSHOT_REF.test(sourceEvidenceRef) : false;
+  const evidenceAvailable = sourceEvidenceRef ? isIssuerSnapshot
+    ? issuerBenefitSnapshotEvidenceAvailable(runtime, sourceEvidenceRef, catalogHint, recordData)
+    : privateCleanArtifactExists(runtime, principal, sourceEvidenceRef) : false;
   if (sourceEvidenceRef && !evidenceAvailable) throw new TypeError("source_evidence_unavailable");
   let issuerEvidenceAvailable = false;
   let issuerPurchaseEvidenceAvailable = false;
@@ -345,20 +436,41 @@ export async function updateCatalogBenefitDraft(runtime: Runtime, request: Reque
         !Number.isInteger(input.expectedVersion) || typeof input.clientActionId !== "string" || !UUID.test(input.clientActionId) ||
         !input.data || typeof input.data !== "object" || Array.isArray(input.data)) return response(400, { error: "invalid_request" });
     const current = runtime.walletRepository.readWalletRecord(principal, recordRef) as Stored;
-    if (current.recordType !== "benefit" || current.status !== "active" || !current.data.catalogHint || current.data.ownerConfirmedTerms === true) {
+    if (current.recordType !== "benefit" || current.status !== "active" || !current.data.catalogHint ||
+        typeof current.data.catalogHint !== "object" || Array.isArray(current.data.catalogHint)) {
       return response(404, { error: "not_found" });
     }
     const recordData = input.data as Record<string, unknown>;
     if (recordData.accountRef !== current.data.accountId) return response(409, { error: "benefit_account_immutable" });
-    const data = validateOwnerBenefitInput(runtime, principal, recordRef, recordData);
-    const result = runtime.walletRepository.updateWalletRecord(principal, recordRef, {
-      expectedVersion: input.expectedVersion as number,
-      clientActionId: input.clientActionId,
-      data: { ...data, catalogHint: current.data.catalogHint },
-      status: "active",
-      now: new Date().toISOString(),
+    const data = validateOwnerBenefitInput(runtime, principal, recordRef, recordData, current.data.catalogHint as Record<string, unknown>);
+    const now = new Date().toISOString();
+    let issuerReviewCompleted = false;
+    const commit = runtime.db.transaction(() => {
+      const result = runtime.walletRepository.updateWalletRecord(principal, recordRef, {
+        expectedVersion: input.expectedVersion as number,
+        clientActionId: input.clientActionId,
+        data: { ...data, catalogHint: current.data.catalogHint },
+        status: "active",
+        now,
+      });
+      if (data.ownerConfirmedTerms === true && typeof data.sourceEvidenceRef === "string" &&
+          ISSUER_BENEFIT_SNAPSHOT_REF.test(data.sourceEvidenceRef)) {
+        const review = runtime.db.prepare(`SELECT a.action_id AS actionId, e.version
+          FROM actions a JOIN entity_registry e ON e.entity_ref = a.entity_ref
+          WHERE a.subject_ref = ? AND a.kind = 'wallet.issuer_terms_review' AND e.household_id = ? AND e.owner_id = ?
+            AND e.deleted_at IS NULL AND a.state IN ('proposed', 'open', 'acknowledged', 'deferred', 'ready_for_owner')
+          ORDER BY a.created_at LIMIT 1`).get(recordRef, principal.householdId, principal.userId) as { actionId: string; version: number } | undefined;
+        if (review) {
+          transitionAction(runtime.db, principal, review.actionId, {
+            expectedVersion: review.version, clientActionId: randomUUID(), command: "complete", now,
+          });
+          issuerReviewCompleted = true;
+        }
+      }
+      return result;
     });
-    return response(200, { result });
+    const result = commit.immediate();
+    return response(200, { result, issuerReviewCompleted });
   } catch (error) { return errorResponse(error); }
 }
 

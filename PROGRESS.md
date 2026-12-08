@@ -2,6 +2,16 @@
 
 Last updated: 2026-12-07 (America/Chicago)
 
+## 2026-12-07 — Effective issuer revisions and source-bound review
+
+The isolated A1/W1 candidate now creates an owner-private issuer-review action when fresh/effective public evidence conflicts with saved owner terms. A later issuer source revision re-opens review after an earlier revision was completed; evidence links are snapshot-specific, replays do not duplicate actions, and saving reviewed terms plus completing the matching action is one database transaction. Public values remain unconfirmed source candidates; stale, undated, or personally ambiguous values are not promoted to account truth. The review screen now compares competing schedules in separate amount/cadence/effective-period/source rows. A stale snapshot is refused by the save route, and an incoming conflicting return date clears stale prefill while retaining unrelated owner-edited content. Payment matching now checks merchant identity inside the exact-match function.
+
+Synthetic evaluation measures: the reviewed issuer fixture preserves 10/10 structured source fields; a current source can prefill 5 form values, and completing that review takes 3 owner interactions (open, explicitly attest, save) with 0 manual value entry in that scenario. This is only a curated synthetic case, not household effort. A separate encrypted SQLite lifecycle set covers source revision, replay, same-scope conflict, freshness loss, and action re-alert. The broad Amazon message fixture remains only 4/7 automatically persistable orders and 84/200 populated fields (42%) across eight item units; the expanded 21-case fixture does not alter that denominator. It is not enough to claim the original automation goal achieved. Household source coverage, actual card identification, deadline coverage, refund accuracy, exception frequency, and actual owner effort remain unknown.
+
+Verification: complete Node suite 559/559 with 0 skips, encrypted issuer review tests 6/6, independent merchant/payment and return-date regressions 9/9, and issuer benefit browser review 12/12 across Chromium/WebKit desktop/mobile. Optimized build, typecheck, bundle check (638 wallet / 971 total IDs), and scope map (R1=794 / R2=142 / R3=35) are recorded in `evidence/implementation/a1-w1-source-bound-issuer-review-2026-12-07.md` and linked logs. Screenshots are in `evidence/screens/wallet-benefit-source-{bound-review,conflict}-*.png`.
+
+This is candidate-only engineering qualification. Three read-only official product pages yielded 9/13 benefit-heading matches, not independent parser precision or current personalized terms; issuer edition/effective dates are still absent on the sampled pages. No authorized household sources or data were used. Stable production and all nine R0 gate states remain unchanged. The 971-ID specification remains preserved; R1–R3 are still deferred.
+
 > Historical checkpoints below are preserved as written. The first section is the current deployment state.
 
 ## Isolated A1/W1 continuation — 2026-12-07

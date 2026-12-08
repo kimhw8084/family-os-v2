@@ -1,0 +1,155 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { createWalletRepository } from "../../packages/modules/wallet/persistence.mjs";
+import { transitionAction } from "../../packages/platform/actions/index.mjs";
+import { createIssuerBenefitIntelligenceWorker } from "../../packages/modules/wallet/issuer-benefit-worker.mjs";
+import { createPayloadCryptor } from "../../packages/platform/crypto/index.mjs";
+import { listActionInbox } from "../../packages/platform/action-center/index.mjs";
+import { getCardCatalogMetadata, getCardCatalogProductById } from "../../packages/modules/wallet/card-catalog.mjs";
+import { issuerBenefitSourceCandidates } from "../../packages/modules/wallet/issuer-benefit-intelligence.mjs";
+import { catalogBenefitDraftCommands } from "../../packages/modules/wallet/src/catalog-benefit-drafts.ts";
+import { validateBenefitDefinition } from "../../packages/modules/wallet/src/benefit-workflow.ts";
+import { fixture } from "../platform/helpers.mjs";
+
+const NOW = "2026-12-07T12:00:00.000Z";
+
+function issuerText(amount, effectiveFrom, effectiveTo, conflictingAmount = null) {
+  const dollars = amount.replace(/\.00$/, "");
+  const conflict = conflictingAmount === null ? "" : `<p>Receive a $${conflictingAmount} statement credit each calendar year for the same Uber One membership. Effective as of ${effectiveFrom} and expires on ${effectiveTo}.</p>`;
+  return `<html><body><h3>Up to $${dollars} Uber One Credit</h3><p>Receive a $${dollars} statement credit each calendar year for each account after purchase of an auto-renewing Uber One membership. Enrollment required. Only primary cardmembers are eligible. Purchases made directly from Uber are eligible. Memberships purchased through third-party app stores do not qualify. The benefit renews each calendar year. Unused credits expire on account anniversary. We may reverse the credit if the membership purchase is refunded or canceled. Effective as of ${effectiveFrom} and expires on ${effectiveTo}.</p>${conflict}</body></html>`;
+}
+
+test("issuer source changes persist one owner-private review action; unchanged replay and stale refresh are idempotent", async () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "issuer-benefit-review-test", resolveKey: () => Buffer.alloc(32, 0x5a) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const product = getCardCatalogProductById("us-amex-platinum");
+  const benefit = product.benefits.find((item) => item.id === "uber-one");
+  const sourceUrl = issuerBenefitSourceCandidates(product)[0];
+  const cardRef = randomUUID();
+  const draft = catalogBenefitDraftCommands({ accountRef: cardRef, productId: product.id, now: NOW }).drafts
+    .find((item) => item.data.catalogHint.benefitId === benefit.id);
+  const priorRule = validateBenefitDefinition(draft.recordRef, {
+    label: benefit.title, accountRef: cardRef, currency: "USD", cap: "90.00", cadence: "monthly",
+    timezone: "America/Chicago", anniversaryAnchor: null, effectiveFrom: "2026-01-01", effectiveTo: "2026-12-31",
+    scope: "account", enrollmentRequirement: "required", enrollmentState: "unknown", termsState: "unknown",
+    sourceEvidenceRef: randomUUID(), sourceLabel: "Synthetic owner evidence", sourceAsOf: "2026-01-01",
+    ownerConfirmedTerms: true, ownerConfirmedEnrollment: false,
+  }, { now: NOW, evidenceAvailable: true });
+  try {
+    walletRepository.createWalletRecord(owner, {
+      recordRef: cardRef, recordType: "card_account", schemaVersion: 1, status: "active",
+      data: { id: cardRef, lifecycle: "active", catalogProductId: product.id,
+        catalogSnapshotVersion: getCardCatalogMetadata().version }, clientActionId: randomUUID(), now: NOW,
+    });
+    walletRepository.createWalletRecord(owner, {
+      recordRef: draft.recordRef, recordType: "benefit", schemaVersion: 1, status: "active",
+      data: { ...priorRule, catalogHint: draft.data.catalogHint }, clientActionId: randomUUID(), now: NOW,
+    });
+    let amount = "120.00";
+    let effectiveFrom = "2026-01-01";
+    let effectiveTo = "2026-12-14";
+    let conflictingAmount = null;
+    let failFetch = false;
+    const worker = createIssuerBenefitIntelligenceWorker(db, {
+      walletRepository,
+      fetchImpl: async (url) => {
+        assert.equal(String(url), sourceUrl);
+        if (failFetch) return new Response("unavailable", { status: 503, headers: { "content-type": "text/plain" } });
+        return new Response(issuerText(amount, effectiveFrom, effectiveTo, conflictingAmount), { status: 200, headers: { "content-type": "text/html" } });
+      },
+    });
+
+    assert.equal((await worker.runOneTick({ now: NOW })).kind, "catalog_benefit_preparation");
+    const acquired = await worker.runOneTick({ now: NOW });
+    assert.equal(acquired.success, true);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE source_url = ?").get(sourceUrl).count, 1);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM actions WHERE kind = 'wallet.issuer_terms_review' AND subject_ref = ?").get(draft.recordRef).count, 1);
+    const projected = walletRepository.readWalletRecord(owner, draft.recordRef);
+    assert.equal(projected.data.catalogHint.issuerTerms.applicability.state, "unknown");
+    const initialTerms = projected.data.catalogHint.issuerTerms.terms;
+    assert.deepEqual(initialTerms.amountSchedule.value, [{ amountMinor: "12000", currency: "USD", kind: "statement_credit", cadence: "calendar_annual", scope: "each account" }]);
+    for (const field of ["enrollmentRequirement", "eligibility", "merchantConstraints", "exclusions", "renewal", "expiration", "reversalConditions", "effectiveFrom", "effectiveTo"]) {
+      assert.equal(initialTerms[field].state, "observed_unconfirmed", `${field} is automatically persisted as an unconfirmed candidate`);
+      assert.ok(initialTerms[field].evidence.length > 0, `${field} keeps exact official-source evidence`);
+    }
+    const inbox = listActionInbox(db, owner);
+    const reviewAction = inbox.actions.find((item) => item.title === "Review issuer benefit terms");
+    assert.ok(reviewAction);
+    assert.equal(reviewAction.workflowLabel, "Review benefit terms");
+    assert.equal(reviewAction.workflowHref, `/wallet/benefits?benefitRef=${draft.recordRef}`);
+    const member = listActionInbox(db, principal("user_member_001"));
+    assert.equal(member.actions.some((item) => item.workflowHref?.includes(draft.recordRef)), false,
+      "owner-private benefit review links are not disclosed to another household member");
+
+    const idle = await worker.runOneTick({ now: NOW });
+    assert.equal(idle.attempted, false, "the same source bytes are not fetched or turned into another task on replay");
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM actions WHERE kind = 'wallet.issuer_terms_review' AND subject_ref = ?").get(draft.recordRef).count, 1);
+
+    const firstAction = db.prepare(`SELECT a.action_id AS actionId, e.version FROM actions a
+      JOIN entity_registry e ON e.entity_ref = a.entity_ref
+      WHERE a.kind = 'wallet.issuer_terms_review' AND a.subject_ref = ?`).get(draft.recordRef);
+    const completed = transitionAction(db, owner, firstAction.actionId, {
+      expectedVersion: firstAction.version, clientActionId: randomUUID(), command: "complete", now: NOW,
+    });
+    assert.equal(completed.state, "human_asserted");
+
+    amount = "130.00";
+    effectiveFrom = "2026-12-15";
+    effectiveTo = "2027-12-31";
+    const changed = await worker.runOneTick({ now: "2026-12-21T12:00:00.000Z" });
+    assert.equal(changed.success, true);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE source_url = ?").get(sourceUrl).count, 2);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM actions WHERE kind = 'wallet.issuer_terms_review' AND subject_ref = ?").get(draft.recordRef).count, 2,
+      "a new source revision creates a new owner review after the previous review was explicitly completed");
+    const afterChange = walletRepository.readWalletRecord(owner, draft.recordRef);
+    const changedSchedule = afterChange.data.catalogHint.issuerTerms.terms.amountSchedule;
+    assert.equal(changedSchedule.state, "observed_unconfirmed", JSON.stringify(changedSchedule));
+    assert.equal(changedSchedule.value[0]?.amountMinor, "13000");
+    const changedEnrollment = afterChange.data.catalogHint.issuerTerms.terms.enrollmentRequirement;
+    assert.equal(changedEnrollment.value, "required");
+    const currentSnapshotRef = afterChange.data.catalogHint.issuerTerms.sources[0].snapshotRef;
+    for (const field of ["amountSchedule", "enrollmentRequirement", "eligibility", "merchantConstraints", "exclusions", "renewal", "expiration", "reversalConditions", "effectiveFrom", "effectiveTo"]) {
+      assert.ok(afterChange.data.catalogHint.issuerTerms.terms[field].evidence.some((item) => item.snapshotRef === currentSnapshotRef),
+        `${field} retains current snapshot provenance when a source revision repeats its wording`);
+    }
+
+    const secondAction = db.prepare(`SELECT a.action_id AS actionId, e.version FROM actions a
+      JOIN entity_registry e ON e.entity_ref = a.entity_ref
+      WHERE a.kind = 'wallet.issuer_terms_review' AND a.subject_ref = ? AND a.state IN ('proposed', 'open', 'acknowledged', 'deferred', 'ready_for_owner')
+      ORDER BY a.created_at DESC LIMIT 1`).get(draft.recordRef);
+    assert.ok(secondAction);
+    assert.equal(transitionAction(db, owner, secondAction.actionId, {
+      expectedVersion: secondAction.version, clientActionId: randomUUID(), command: "complete", now: "2026-12-21T12:00:30.000Z",
+    }).state, "human_asserted");
+
+    conflictingAmount = "140.00";
+    const conflict = await worker.runOneTick({ now: "2026-12-28T12:00:00.000Z" });
+    assert.equal(conflict.success, true, JSON.stringify(conflict));
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE source_url = ?").get(sourceUrl).count, 3);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM actions WHERE kind = 'wallet.issuer_terms_review' AND subject_ref = ?").get(draft.recordRef).count, 3,
+      "a new source-level conflict raises one fresh owner task after prior reviews are completed");
+    const afterConflict = walletRepository.readWalletRecord(owner, draft.recordRef).data.catalogHint.issuerTerms;
+    assert.equal(afterConflict.terms.amountSchedule.state, "disputed");
+    const currentConflictCandidates = afterConflict.terms.amountSchedule.candidates
+      .filter((item) => item.snapshotRef === afterConflict.sources[0].snapshotRef);
+    assert.deepEqual(currentConflictCandidates.map((item) => item.amountMinor).sort(), ["13000", "14000"]);
+    const currentConflictEvidence = afterConflict.terms.amountSchedule.evidence
+      .filter((item) => item.snapshotRef === afterConflict.sources[0].snapshotRef);
+    assert.deepEqual(currentConflictEvidence.map((item) => item.value.amountMinor).sort(), ["13000", "14000"],
+      "both competing schedules retain exact evidence under the same current source snapshot identity");
+
+    failFetch = true;
+    const stale = await worker.runOneTick({ now: "2027-02-12T12:00:00.000Z" });
+    assert.equal(stale.success, false);
+    const afterFailure = walletRepository.readWalletRecord(owner, draft.recordRef).data.catalogHint.issuerTerms;
+    assert.equal(afterFailure.sources[0].freshness, "stale", "a failed refresh ages the complete current source snapshot out of freshness");
+    assert.equal(afterFailure.terms.amountSchedule.state, "disputed", "historical conflicting values stay explicitly disputed after the source goes stale");
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM actions WHERE kind = 'wallet.issuer_terms_review' AND subject_ref = ?").get(draft.recordRef).count, 3,
+      "the existing owner exception remains sufficient when refresh freshness expires");
+  } finally {
+    close();
+  }
+});

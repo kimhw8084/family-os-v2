@@ -8,12 +8,21 @@ import { resolvePrincipal } from "../../packages/platform/authz/index.mjs";
 import { openDatabase } from "../../packages/platform/db/index.mjs";
 import { createPayloadCryptoFromEnvironment } from "../../packages/platform/runtime/payload-crypto.mjs";
 import { createWalletRepository } from "../../packages/modules/wallet/persistence.mjs";
+import { createIssuerBenefitIntelligenceWorker } from "../../packages/modules/wallet/issuer-benefit-worker.mjs";
+import { getCardCatalogMetadata, getCardCatalogProductById } from "../../packages/modules/wallet/card-catalog.mjs";
+import { issuerBenefitSourceCandidates } from "../../packages/modules/wallet/issuer-benefit-intelligence.mjs";
+import { catalogBenefitDraftCommands } from "../../packages/modules/wallet/src/catalog-benefit-drafts.ts";
+import { validateBenefitDefinition } from "../../packages/modules/wallet/src/benefit-workflow.ts";
 import { createArtifactMetadata, createImportBatch } from "../../packages/platform/sources/index.mjs";
 
 const origin = process.env.FAMILY_OS_ORIGIN || "http://127.0.0.1:3100";
 const dataDirectory = process.env.FAMILY_OS_E2E_DATA_DIR;
 const NOW = "2026-12-06T12:00:00.000Z";
 const PRODUCT_ID = "us-amex-blue-cash-everyday";
+
+function dateOnlyOffset(date, days) {
+  return new Date(Date.parse(`${date}T00:00:00.000Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
 
 async function productFromPinnedCatalog() {
   const bytes = await readFile(join(process.cwd(), "packages/modules/wallet/catalog/us-credit-products-opencard-db-0.4.2.json"), "utf8");
@@ -106,6 +115,85 @@ async function seedIssuerTerms(benefitRef, freshness, { matchedBenefit = true, d
       expectedVersion: record.version, clientActionId: randomUUID(),
       data: { ...record.data, catalogHint: { ...record.data.catalogHint, issuerTerms } }, status: record.status, now: NOW,
     });
+  } finally { db.close(); payloadCrypto.close(); }
+}
+
+async function seedIssuerChangeAction({ conflictingCurrentSource = false } = {}) {
+  const payloadCrypto = createPayloadCryptoFromEnvironment();
+  const databaseKey = payloadCrypto.databaseKey();
+  let db;
+  try { db = openDatabase(join(dataDirectory, "family-os.sqlite3"), { encryptionKey: databaseKey }); }
+  finally { databaseKey.fill(0); }
+  try {
+    const membership = db.prepare("SELECT user_id AS userId, household_id AS householdId FROM household_memberships WHERE role = 'owner' AND status = 'active' ORDER BY created_at LIMIT 1").get();
+    if (!membership) throw new Error("Synthetic owner bootstrap is required");
+    const principal = resolvePrincipal(db, membership);
+    const walletRepository = createWalletRepository(db, {
+      sealJson: payloadCrypto.cryptor.sealJson,
+      openJson: payloadCrypto.cryptor.openJson,
+    });
+    const actualNow = new Date();
+    const reviewDate = actualNow.toISOString().slice(0, 10);
+    const now = new Date(actualNow.getTime() - 8 * 24 * 60 * 60 * 1000).toISOString();
+    const initialEffectiveFrom = dateOnlyOffset(reviewDate, -365);
+    const initialEffectiveTo = dateOnlyOffset(reviewDate, -1);
+    const finalEffectiveTo = dateOnlyOffset(reviewDate, 365);
+    const product = getCardCatalogProductById("us-amex-platinum");
+    if (!product) throw new Error("Pinned synthetic issuer-benefit product is unavailable");
+    db.prepare("DELETE FROM issuer_benefit_term_snapshots WHERE product_id = ?").run(product.id);
+    db.prepare("DELETE FROM issuer_benefit_source_state WHERE product_id = ?").run(product.id);
+    const benefit = product.benefits.find((item) => item.id === "uber-one");
+    const sourceUrl = issuerBenefitSourceCandidates(product)[0];
+    if (!benefit || !sourceUrl) throw new Error("Pinned synthetic issuer-benefit fixture is unavailable");
+    const accountRef = randomUUID();
+    const draft = catalogBenefitDraftCommands({ accountRef, productId: product.id, now }).drafts
+      .find((item) => item.data.catalogHint.benefitId === benefit.id);
+    if (!draft) throw new Error("Pinned synthetic issuer-benefit draft is unavailable");
+    const confirmed = validateBenefitDefinition(draft.recordRef, {
+      label: benefit.title, accountRef, currency: "USD", cap: "90.00", cadence: "monthly",
+      timezone: "America/Chicago", anniversaryAnchor: null, effectiveFrom: initialEffectiveFrom, effectiveTo: finalEffectiveTo,
+      scope: "account", enrollmentRequirement: "required", enrollmentState: "unknown", termsState: "unknown",
+      sourceEvidenceRef: randomUUID(), sourceLabel: "Synthetic owner evidence", sourceAsOf: "2026-01-01",
+      ownerConfirmedTerms: true, ownerConfirmedEnrollment: false,
+    }, { now, evidenceAvailable: true });
+    walletRepository.createWalletRecord(principal, {
+      recordRef: accountRef, recordType: "card_account", schemaVersion: 1, status: "active",
+      data: { id: accountRef, lifecycle: "active", catalogProductId: product.id,
+        catalogSnapshotVersion: getCardCatalogMetadata().version }, clientActionId: randomUUID(), now,
+    });
+    walletRepository.createWalletRecord(principal, {
+      recordRef: draft.recordRef, recordType: "benefit", schemaVersion: 1, status: "active",
+      data: { ...confirmed, catalogHint: draft.data.catalogHint }, clientActionId: randomUUID(), now,
+    });
+    let currentAmount = "120";
+    let conflictingAmount = null;
+    let currentEffectiveFrom = initialEffectiveFrom;
+    let currentEffectiveTo = initialEffectiveTo;
+    const worker = createIssuerBenefitIntelligenceWorker(db, {
+      walletRepository,
+      fetchImpl: async (url) => {
+        if (String(url) !== sourceUrl) throw new Error("synthetic_source_fixture_url_mismatch");
+        const conflict = conflictingAmount === null ? "" : `<p>Receive a $${conflictingAmount} statement credit each calendar year after purchase of an auto-renewing Uber One membership. Enrollment required. Effective as of ${currentEffectiveFrom} and expires on ${currentEffectiveTo}.</p>`;
+        return new Response(`<html><body><h3>Up to $${currentAmount} Uber One Credit</h3><p>Receive a $${currentAmount} statement credit each calendar year after purchase of an auto-renewing Uber One membership. Enrollment required. Effective as of ${currentEffectiveFrom} and expires on ${currentEffectiveTo}.</p>${conflict}</body></html>`, {
+          status: 200, headers: { "content-type": "text/html" },
+        });
+      },
+    });
+    const prepared = await worker.runOneTick({ now });
+    if (prepared.kind !== "catalog_benefit_preparation") throw new Error("Synthetic catalog drafts were not prepared");
+    const acquired = await worker.runOneTick({ now });
+    if (!acquired.success) throw new Error(`Synthetic issuer source acquisition failed: ${acquired.errorCode}`);
+    const staleSnapshot = db.prepare("SELECT snapshot_id AS snapshotRef FROM issuer_benefit_term_snapshots WHERE product_id = ? ORDER BY captured_at ASC LIMIT 1").get(product.id);
+    if (!staleSnapshot) throw new Error("Initial issuer snapshot was not persisted");
+    currentAmount = "130";
+    if (conflictingCurrentSource) conflictingAmount = "140";
+    currentEffectiveFrom = reviewDate;
+    currentEffectiveTo = finalEffectiveTo;
+    const refreshedAt = actualNow.toISOString();
+    const refreshed = await worker.runOneTick({ now: refreshedAt });
+    if (!refreshed.success) throw new Error(`Synthetic changed issuer source refresh failed: ${refreshed.errorCode}`);
+    return { benefitRef: draft.recordRef, accountRef, sourceUrl, capturedAt: now, staleSnapshotRef: staleSnapshot.snapshotRef,
+      initialEffectiveFrom, initialEffectiveTo, currentEffectiveFrom, currentEffectiveTo };
   } finally { db.close(); payloadCrypto.close(); }
 }
 
@@ -308,4 +396,95 @@ test("W1 benefit catalog batch review creates idempotent unknown drafts and conf
   expect(replay.status()).toBe(200);
   expect(await replay.json()).toMatchObject({ createdCount: 0, alreadyPreparedCount: 9, unsupportedCount: 0 });
   await page.screenshot({ path: join("evidence/screens", `wallet-benefit-catalog-review-saved-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
+});
+
+test("W1 issuer change action opens a source-bound card review and refuses a stale snapshot reference", async ({ page, request }, testInfo) => {
+  test.setTimeout(90_000);
+  const { benefitRef, accountRef, capturedAt, staleSnapshotRef, initialEffectiveFrom, initialEffectiveTo,
+    currentEffectiveFrom, currentEffectiveTo } = await seedIssuerChangeAction();
+  await page.goto("/actions", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+  await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
+  const reviewAction = page.locator(".action-center-list li, [class*=action]").filter({ hasText: "Review issuer benefit terms" }).first();
+  await expect(reviewAction).toContainText("Review issuer benefit terms");
+  const reviewLink = reviewAction.getByRole("link", { name: "Review benefit terms" });
+  await expect(reviewLink).toHaveAttribute("href", `/wallet/benefits?benefitRef=${benefitRef}`);
+
+  const workspaceResponse = await request.get("/api/v1/wallet/benefits?limit=100");
+  expect(workspaceResponse.status()).toBe(200);
+  const workspace = await workspaceResponse.json();
+  const seeded = workspace.benefits.find((item) => item.rule.id === benefitRef);
+  expect(seeded).toBeTruthy();
+  const staleReview = await request.patch(`/api/v1/wallet/benefits/${benefitRef}`, {
+    headers: { origin },
+    data: {
+      expectedVersion: seeded.version, clientActionId: randomUUID(),
+      data: {
+        label: seeded.rule.label, accountRef, currency: "USD", cap: "120.00", cadence: "calendar_annual",
+        timezone: "America/Chicago", anniversaryAnchor: null, effectiveFrom: initialEffectiveFrom, effectiveTo: initialEffectiveTo,
+        scope: "account", enrollmentRequirement: "required", enrollmentState: "unknown", termsState: "unknown",
+        sourceEvidenceRef: `familyos://issuer-benefit-snapshot/${staleSnapshotRef}`, sourceLabel: "Synthetic issuer source",
+        sourceAsOf: capturedAt.slice(0, 10), ownerConfirmedTerms: true, ownerConfirmedEnrollment: false,
+        issuerCreditMatch: null, issuerPurchaseMatch: null,
+      },
+    },
+  });
+  expect(staleReview.status()).toBe(422);
+  expect(await staleReview.json()).toEqual({ error: "source_evidence_unavailable" });
+
+  await activateControl(page, reviewLink, testInfo.project.name);
+  await expect(page).toHaveURL(`/wallet/benefits?benefitRef=${benefitRef}`);
+  const reviewFormDisclosure = page.locator(".wallet-benefits-workspace details.wallet-manual-entry").first();
+  await expect(reviewFormDisclosure).toHaveAttribute("open", "");
+  const form = reviewFormDisclosure.locator("form.wallet-form");
+  await expect(form.getByLabel("Exact allowance in USD (optional)")).toHaveValue("130.00");
+  await expect(form.getByLabel("Reset cadence")).toHaveValue("calendar_annual");
+  await expect(form.getByLabel("Effective from (optional)")).toHaveValue(currentEffectiveFrom);
+  await expect(form.getByLabel("Effective through (optional)")).toHaveValue(currentEffectiveTo);
+  await expect(form.locator('select[name="enrollmentRequirement"]')).toHaveValue("required");
+  await expect(form.locator('[name="sourceEvidenceRef"]')).toHaveValue(/^familyos:\/\/issuer-benefit-snapshot\/[0-9a-f-]{36}$/i);
+  await expect(form).toContainText("Official issuer source · www.americanexpress.com");
+  await expect(form).toContainText("Private draft remains unknown until you confirm exact terms and evidence.");
+  await page.screenshot({ path: join("evidence/screens", `wallet-benefit-source-bound-review-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
+
+  await activateControl(page, form.getByLabel("I verified these official terms apply to this exact card account."), testInfo.project.name, "check");
+  const save = page.waitForResponse((response) => response.url().endsWith(`/api/v1/wallet/benefits/${benefitRef}`) && response.request().method() === "PATCH");
+  await activateControl(page, form.getByRole("button", { name: "Save reviewed terms" }), testInfo.project.name);
+  const saved = await save;
+  const savedBody = await saved.json();
+  expect(saved.status(), JSON.stringify(savedBody)).toBe(200);
+  expect(savedBody.issuerReviewCompleted).toBe(true);
+  await expect(page.locator(".form-message[role='status']")).toContainText("Official-source candidate reviewed for this card");
+  const afterResponse = await request.get("/api/v1/wallet/benefits?limit=100");
+  const after = (await afterResponse.json()).benefits.find((item) => item.rule.id === benefitRef);
+  expect(after.rule).toMatchObject({ ownerConfirmedTerms: true, capMinor: 13_000, cadence: "calendar_annual", effectiveFrom: currentEffectiveFrom, effectiveTo: currentEffectiveTo });
+  expect(after.rule.provenance).toMatchObject({ sourceId: "public-issuer-benefit-source", policyVersion: "wallet-benefit-official-source-review-v1" });
+  expect(after.rule.provenance.evidenceRef).toMatch(/^familyos:\/\/issuer-benefit-snapshot\/[0-9a-f-]{36}$/i);
+  expect(after.rule.catalogHint.issuerTerms.applicability.state).toBe("unknown");
+  const completedActionsResponse = await request.get("/api/v1/actions?state=human_asserted&limit=500");
+  expect(completedActionsResponse.status()).toBe(200);
+  const completedReview = (await completedActionsResponse.json()).actions.find((item) =>
+    item.title === "Review issuer benefit terms" && item.workflowHref === `/wallet/benefits?benefitRef=${benefitRef}`);
+  expect(completedReview?.state).toBe("human_asserted");
+});
+
+test("W1 issuer conflict review shows only current effective competing schedules", async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  const { benefitRef } = await seedIssuerChangeAction({ conflictingCurrentSource: true });
+  await page.goto(`/wallet/benefits?benefitRef=${benefitRef}`, { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+  const terms = page.locator(".wallet-benefit-issuer-terms").filter({ hasText: "Conflicting current source schedules" }).first();
+  await expect(terms).toBeVisible();
+  const conflict = terms.locator("p").filter({ hasText: "Conflicting current source schedules" });
+  await expect(conflict).toContainText("listed below");
+  const schedules = terms.getByLabel("Current competing source schedules");
+  await expect(schedules.getByRole("listitem")).toHaveCount(2);
+  await expect(schedules).toContainText("USD 130.00 statement credit");
+  await expect(schedules).toContainText("USD 140.00 statement credit");
+  await expect(schedules).toContainText("Effective");
+  await expect(schedules).toContainText("americanexpress.com");
+  await expect(schedules).not.toContainText("USD 120.00");
+  await expect(terms).toContainText("Account applicability remains unknown.");
+  await schedules.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join("evidence/screens", `wallet-benefit-source-conflict-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
 });

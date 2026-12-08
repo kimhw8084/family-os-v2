@@ -24,6 +24,7 @@ const ACTION_TITLES = Object.freeze({
   'purchases.gmail_receipt_review': 'Review return receipt match',
   'source.health_review': 'Check source connection',
   'source.import_review': 'Review imported source',
+  'wallet.issuer_terms_review': 'Review issuer benefit terms',
 });
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,179}$/;
 const SAFE_KIND = /^[a-z][a-z0-9_.-]{1,63}$/;
@@ -213,13 +214,17 @@ function actionOutput(db, principal, row, memberNames) {
   const refundReversalPayment = row.action_kind === 'purchases.refund_reversal_payment';
   const refundReversalReturn = row.action_kind === 'purchases.refund_reversal_return';
   const gmailReceiptReview = row.action_kind === 'purchases.gmail_receipt_review';
+  const issuerBenefitTermsReview = row.action_kind === 'wallet.issuer_terms_review';
   const purchaseItemRef = (purchaseDeadlineReview || purchaseReturnDecisionReminder || refundReversalReturn) && row.owner_id === principal.userId && canSeeReference(db, principal, row.subject_ref)
     ? row.subject_ref : undefined;
-  const workflowHref = refundReversalPayment && access.access === 'full' ? '/refunds'
+  const workflowHref = issuerBenefitTermsReview && access.access === 'full' && row.owner_id === principal.userId && canSeeReference(db, principal, row.subject_ref)
+    ? `/wallet/benefits?benefitRef=${encodeURIComponent(row.subject_ref)}`
+    : refundReversalPayment && access.access === 'full' ? '/refunds'
     : gmailReceiptReview && access.access === 'full' && row.owner_id === principal.userId ? '/returns'
     : refundReversalReturn && purchaseItemRef ? `/orders?itemRef=${encodeURIComponent(purchaseItemRef)}`
       : undefined;
-  const workflowLabel = refundReversalPayment ? 'Review refund' : gmailReceiptReview && workflowHref ? 'Review return package' : refundReversalReturn && purchaseItemRef ? 'Review item' : undefined;
+  const workflowLabel = issuerBenefitTermsReview && workflowHref ? 'Review benefit terms'
+    : refundReversalPayment ? 'Review refund' : gmailReceiptReview && workflowHref ? 'Review return package' : refundReversalReturn && purchaseItemRef ? 'Review item' : undefined;
   let returnDecisionReminder;
   if (purchaseReturnDecisionReminder && purchaseItemRef) {
     const reminder = db.prepare(`SELECT confirmed_return_deadline_date AS sourceDate,

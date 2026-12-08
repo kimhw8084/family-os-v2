@@ -1,9 +1,11 @@
 import { createHash } from "node:crypto";
 import { resolvePrincipal } from "../../platform/authz/index.mjs";
+import { createAction } from "../../platform/actions/index.mjs";
 import { extractPublicPdfText } from "../../platform/importers/index.mjs";
 import { getCardCatalogMetadata, getCardCatalogProductById } from "./card-catalog.mjs";
 import { catalogBenefitDraftCommands } from "./src/catalog-benefit-drafts.ts";
 import { ISSUER_BENEFIT_INTELLIGENCE_VERSION, resolveIssuerBenefitField } from "./issuer-benefit-intelligence.mjs";
+import { issuerBenefitReviewObligation } from "./issuer-benefit-review.mjs";
 import { extractIssuerBenefitIntelligence, htmlToIssuerText, isIssuerBenefitSourceUrl, issuerBenefitLinkedTermCandidates,
   issuerBenefitSourceCandidates, MAX_DISCOVERED_ISSUER_TERM_SOURCES } from "./issuer-benefit-intelligence.mjs";
 
@@ -39,6 +41,14 @@ function plusMilliseconds(value, duration) {
 
 function safeSourceId(issuerId, productId, url) {
   return sha256(issuerId + "\u0000" + productId + "\u0000" + url);
+}
+
+function sourcedEvidence(item, snapshot) {
+  return { ...item, contentSha256: typeof item.contentSha256 === "string" ? item.contentSha256 : snapshot.contentSha256 };
+}
+
+function evidenceKey(item) {
+  return JSON.stringify([item.sourceUrl, item.contentSha256, item.quote]);
 }
 
 async function boundedBody(response) {
@@ -281,7 +291,10 @@ function mergeClauseField(entries, dated, asOf, allValues, allEvidence) {
         if (typeof value === "string" && !values.includes(value)) values.push(value);
       }
       for (const item of activeEntry?.field?.evidence ?? []) {
-        if (item && typeof item.quote === "string" && !evidence.some((known) => known.sourceUrl === item.sourceUrl && known.quote === item.quote)) evidence.push(item);
+        if (item && typeof item.quote === "string") {
+          const attributed = sourcedEvidence(item, activeEntry.snapshot);
+          if (!evidence.some((known) => evidenceKey(known) === evidenceKey(attributed))) evidence.push(attributed);
+        }
       }
       continue;
     }
@@ -291,7 +304,10 @@ function mergeClauseField(entries, dated, asOf, allValues, allEvidence) {
         if (typeof value === "string" && !values.includes(value)) values.push(value);
       }
       for (const item of entry.field?.evidence ?? []) {
-        if (item && typeof item.quote === "string" && !evidence.some((known) => known.sourceUrl === item.sourceUrl && known.quote === item.quote)) evidence.push(item);
+        if (item && typeof item.quote === "string") {
+          const attributed = sourcedEvidence(item, entry.snapshot);
+          if (!evidence.some((known) => evidenceKey(known) === evidenceKey(attributed))) evidence.push(attributed);
+        }
       }
     }
   }
@@ -358,9 +374,10 @@ function mergeField(entries, fieldName, asOf) {
     }
     for (const item of Array.isArray(field.evidence) ? field.evidence : []) {
       if (!item || typeof item.quote !== "string") continue;
-      if (!evidence.some((existing) => existing.sourceUrl === item.sourceUrl && existing.quote === item.quote)) evidence.push(item);
+      const attributed = sourcedEvidence(item, entry.snapshot);
+      if (!evidence.some((existing) => evidenceKey(existing) === evidenceKey(attributed))) evidence.push(attributed);
       if (isCurrentSource && entryEditionFreshness !== "stale" &&
-          !currentEvidence.some((existing) => existing.sourceUrl === item.sourceUrl && existing.quote === item.quote)) currentEvidence.push(item);
+          !currentEvidence.some((existing) => evidenceKey(existing) === evidenceKey(attributed))) currentEvidence.push(attributed);
     }
   }
   if (CLAUSE_FIELDS.has(fieldName)) {
@@ -560,6 +577,19 @@ function propagateToBenefitDrafts(db, walletRepository, principal, product, card
         typeof hint.benefitId !== "string") continue;
     const issuerTerms = mergedBenefitTerms(db, product, hint.benefitId, now);
     const { lastCheckedAt: _lastCheckedAt, ...storedIssuerTerms } = issuerTerms;
+    const review = issuerBenefitReviewObligation({
+      benefitRef: row.recordRef, benefit: data, previousTerms: hint.issuerTerms ?? null, currentTerms: storedIssuerTerms, now,
+    });
+    const openReview = review && db.prepare(`SELECT 1 FROM actions WHERE subject_ref = ? AND kind = ?
+      AND state IN ('proposed', 'open', 'acknowledged', 'deferred', 'ready_for_owner', 'blocked') LIMIT 1`)
+      .get(row.recordRef, review.kind);
+    if (review && !openReview && !db.prepare("SELECT 1 FROM actions WHERE obligation_key = ? AND subject_ref = ?")
+      .get(review.obligationKey, row.recordRef)) {
+      createAction(db, principal, {
+        subjectRef: row.recordRef, obligationKey: review.obligationKey, kind: review.kind,
+        label: "Issuer benefit evidence needs review", priority: 2, now,
+      });
+    }
     if (JSON.stringify(hint.issuerTerms ?? null) === JSON.stringify(storedIssuerTerms)) continue;
     const nextData = { ...data, catalogHint: { ...hint, issuerTerms: storedIssuerTerms } };
     const revisionHash = sha256(JSON.stringify(storedIssuerTerms));
