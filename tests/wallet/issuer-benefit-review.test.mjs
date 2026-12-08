@@ -21,7 +21,7 @@ function currentTerms({ amount = "12000", cadence = "calendar_annual", state = "
   };
 }
 
-const benefit = (overrides = {}) => ({ ownerConfirmedTerms: true, capMinor: 12_000, cadence: "calendar_annual", scope: "account", enrollmentRequirement: "required", ...overrides });
+const benefit = (overrides = {}) => ({ ownerConfirmedTerms: true, capMinor: 12_000, amountKind: "statement_credit", cadence: "calendar_annual", scope: "account", enrollmentRequirement: "required", effectiveFrom: "2026-01-01", effectiveTo: "2027-12-31", ...overrides });
 
 test("only explicit per-account schedule wording is recognized for account-level review", () => {
   assert.equal(issuerBenefitScheduleScope("each enrolled account"), "account");
@@ -58,6 +58,54 @@ test("one exact, effective source mismatch creates a stable owner review; matchi
   assert.match(mismatch.obligationKey, /^issuer-benefit-review:[a-f0-9]{64}$/);
   assert.deepEqual(issuerBenefitReviewObligation({ benefitRef: REF, benefit: benefit({ capMinor: 9_000 }), currentTerms: terms, now: NOW }), mismatch,
     "the obligation is stable across worker replays");
+});
+
+test("an exact current credit amount mismatch creates review when its cadence is not source-resolved", () => {
+  const terms = currentTerms();
+  const sourceField = (value) => ({ state: "observed_unconfirmed", value, candidates: [value], evidence: [{ snapshotRef: SNAPSHOT }] });
+  terms.terms.amountSchedule = { state: "unknown", value: null, candidates: [], evidence: [], reason: "Cadence not resolved." };
+  terms.terms.amountMinor = sourceField("13000");
+  terms.terms.amountKind = sourceField("statement_credit");
+  terms.terms.currency = sourceField("USD");
+
+  assert.equal(issuerBenefitReviewObligation({ benefitRef: REF, benefit: benefit(), currentTerms: terms, now: NOW })?.reason,
+    "issuer_terms_differ_from_confirmed_rule",
+    "an amount change is surfaced even when insufficient evidence prevents using it as an allowance schedule");
+  assert.equal(issuerBenefitReviewObligation({ benefitRef: REF, benefit: benefit({ capMinor: 13_000 }), currentTerms: terms, now: NOW }), null,
+    "a matching amount candidate alone does not generate owner work when its unresolved cadence adds no new discrepancy");
+
+  terms.terms.currency.evidence = [{ snapshotRef: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" }];
+  assert.equal(issuerBenefitReviewObligation({ benefitRef: REF, benefit: benefit(), currentTerms: terms, now: NOW }), null,
+    "an amount cannot be compared across unrelated snapshot provenance");
+});
+
+test("a first current source raises review for unmodeled benefit clauses and an initial schedule conflict", () => {
+  const terms = currentTerms();
+  terms.terms.merchantConstraints = {
+    state: "observed_unconfirmed", value: ["Direct purchases only"], candidates: [],
+    evidence: [{ snapshotRef: SNAPSHOT }],
+  };
+  terms.terms.exclusions = {
+    state: "observed_unconfirmed", value: ["Third-party purchases are excluded"], candidates: [],
+    evidence: [{ snapshotRef: SNAPSHOT }],
+  };
+  const details = issuerBenefitReviewObligation({ benefitRef: REF, benefit: benefit(), currentTerms: terms, now: NOW });
+  assert.equal(details.reason, "issuer_terms_details_need_review");
+  assert.match(details.obligationKey, /^issuer-benefit-review:[a-f0-9]{64}$/);
+
+  const conflict = issuerBenefitReviewObligation({
+    benefitRef: REF, benefit: benefit(), currentTerms: currentTerms({ state: "disputed" }), now: NOW,
+  });
+  assert.equal(conflict?.reason, "issuer_terms_details_need_review",
+    "an initial same-source schedule conflict is owner-visible even when the saved allowance matches one candidate");
+
+  const unrelatedSnapshot = currentTerms();
+  unrelatedSnapshot.terms.exclusions = {
+    state: "observed_unconfirmed", value: ["Third-party purchases are excluded"], candidates: [],
+    evidence: [{ snapshotRef: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" }],
+  };
+  assert.equal(issuerBenefitReviewObligation({ benefitRef: REF, benefit: benefit(), currentTerms: unrelatedSnapshot, now: NOW }), null,
+    "unrelated snapshot evidence cannot create an issuer review obligation");
 });
 
 test("a new source revision or active conflict creates one changed-terms exception without reopening on identical replay", () => {

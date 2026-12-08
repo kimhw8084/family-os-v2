@@ -32,8 +32,8 @@ test("issuer source changes persist one owner-private review action; unchanged r
   const draft = catalogBenefitDraftCommands({ accountRef: cardRef, productId: product.id, now: NOW }).drafts
     .find((item) => item.data.catalogHint.benefitId === benefit.id);
   const priorRule = validateBenefitDefinition(draft.recordRef, {
-    label: benefit.title, accountRef: cardRef, currency: "USD", cap: "90.00", cadence: "monthly",
-    timezone: "America/Chicago", anniversaryAnchor: null, effectiveFrom: "2026-01-01", effectiveTo: "2026-12-31",
+    label: benefit.title, accountRef: cardRef, currency: "USD", cap: "120.00", cadence: "calendar_annual",
+    timezone: "America/Chicago", anniversaryAnchor: null, effectiveFrom: "2026-01-01", effectiveTo: "2026-12-14",
     scope: "account", enrollmentRequirement: "required", enrollmentState: "unknown", termsState: "unknown",
     sourceEvidenceRef: randomUUID(), sourceLabel: "Synthetic owner evidence", sourceAsOf: "2026-01-01",
     ownerConfirmedTerms: true, ownerConfirmedEnrollment: false,
@@ -67,6 +67,14 @@ test("issuer source changes persist one owner-private review action; unchanged r
     assert.equal(acquired.success, true);
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE source_url = ?").get(sourceUrl).count, 1);
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM actions WHERE kind = 'wallet.issuer_terms_review' AND subject_ref = ?").get(draft.recordRef).count, 1);
+    assert.equal(priorRule.capMinor, 12_000);
+    assert.equal(priorRule.cadence, "calendar_annual");
+    assert.equal(priorRule.enrollmentRequirement, "required");
+    assert.equal(priorRule.effectiveFrom, "2026-01-01");
+    assert.equal(priorRule.effectiveTo, "2026-12-14");
+    // No amount, cadence, enrollment, or date mismatch exists. The first action is
+    // created because the source also contains structured clauses absent from the
+    // confirmed rule, including merchant constraints and benefit exclusions.
     const projected = walletRepository.readWalletRecord(owner, draft.recordRef);
     assert.equal(projected.data.catalogHint.issuerTerms.applicability.state, "unknown");
     const initialTerms = projected.data.catalogHint.issuerTerms.terms;

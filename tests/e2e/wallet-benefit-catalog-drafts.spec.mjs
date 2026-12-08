@@ -81,7 +81,8 @@ async function seedIssuerTerms(benefitRef, freshness, { matchedBenefit = true, d
     });
     const record = walletRepository.readWalletRecord(principal, benefitRef);
     const sourceUrl = "https://www.americanexpress.com/us/credit-cards/card/blue-cash-everyday/";
-    const evidence = [{ sourceUrl, capturedAt: "2026-10-01T12:00:00.000Z", quote: "Synthetic statement credit clause.", snapshotRef: randomUUID() }];
+    const snapshotRef = randomUUID();
+    const evidence = [{ sourceUrl, capturedAt: "2026-10-01T12:00:00.000Z", quote: "Synthetic statement credit clause.", snapshotRef }];
     const valueField = (value, candidates = Array.isArray(value) ? value : [value]) => freshness === "fresh"
       ? { state: "observed_unconfirmed", value, candidates, evidence, reason: "Synthetic official-source candidate; personalized terms remain unverified." }
       : { state: "stale", value: null, candidates, evidence, reason: "Synthetic source fixture older than the freshness window." };
@@ -91,7 +92,7 @@ async function seedIssuerTerms(benefitRef, freshness, { matchedBenefit = true, d
       state: "source_candidates_unconfirmed", capturedAt: "2026-10-01T12:00:00.000Z", sourceAsOf: null,
       explicitEffectiveDatesOnly: true, applicability: { state: "unknown", value: null },
       sources: [{ url: sourceUrl, discoveredFromUrl: "https://www.americanexpress.com/us/credit-cards/",
-        snapshotRef: randomUUID(), capturedAt: "2026-10-01T12:00:00.000Z", sourceAsOf,
+        snapshotRef, capturedAt: "2026-10-01T12:00:00.000Z", sourceAsOf,
         editionFreshness: staleEdition ? "stale" : "unknown", matchedBenefit, freshness }],
       terms: {
         amountKind: valueField("statement_credit"), amountMinor: valueField("7000"),
@@ -150,15 +151,15 @@ async function seedIssuerChangeAction({ conflictingCurrentSource = false } = {})
       .find((item) => item.data.catalogHint.benefitId === benefit.id);
     if (!draft) throw new Error("Pinned synthetic issuer-benefit draft is unavailable");
     const confirmed = validateBenefitDefinition(draft.recordRef, {
-      label: benefit.title, accountRef, currency: "USD", cap: "90.00", cadence: "monthly",
-      timezone: "America/Chicago", anniversaryAnchor: null, effectiveFrom: initialEffectiveFrom, effectiveTo: finalEffectiveTo,
+      label: benefit.title, accountRef, currency: "USD", cap: "120.00", cadence: "calendar_annual",
+      timezone: "America/Chicago", anniversaryAnchor: null, effectiveFrom: initialEffectiveFrom, effectiveTo: initialEffectiveTo,
       scope: "account", enrollmentRequirement: "required", enrollmentState: "unknown", termsState: "unknown",
       sourceEvidenceRef: randomUUID(), sourceLabel: "Synthetic owner evidence", sourceAsOf: "2026-01-01",
       ownerConfirmedTerms: true, ownerConfirmedEnrollment: false,
     }, { now, evidenceAvailable: true });
     walletRepository.createWalletRecord(principal, {
       recordRef: accountRef, recordType: "card_account", schemaVersion: 1, status: "active",
-      data: { id: accountRef, lifecycle: "active", catalogProductId: product.id,
+      data: { id: accountRef, lifecycle: "active", issuer: product.issuer, product: product.name, catalogProductId: product.id,
         catalogSnapshotVersion: getCardCatalogMetadata().version }, clientActionId: randomUUID(), now,
     });
     walletRepository.createWalletRecord(principal, {
@@ -169,12 +170,13 @@ async function seedIssuerChangeAction({ conflictingCurrentSource = false } = {})
     let conflictingAmount = null;
     let currentEffectiveFrom = initialEffectiveFrom;
     let currentEffectiveTo = initialEffectiveTo;
+    const issuerBody = (amount) => `<p>Receive a $${amount} statement credit each calendar year after purchase of an auto-renewing Uber One membership. Enrollment required. Only primary cardmembers are eligible. Purchases made directly from Uber are eligible. Memberships purchased through third-party app stores do not qualify. The benefit renews each calendar year. Unused credits expire on account anniversary. We may reverse the credit if the membership purchase is refunded or canceled. Effective as of ${currentEffectiveFrom} and expires on ${currentEffectiveTo}.</p>`;
     const worker = createIssuerBenefitIntelligenceWorker(db, {
       walletRepository,
       fetchImpl: async (url) => {
         if (String(url) !== sourceUrl) throw new Error("synthetic_source_fixture_url_mismatch");
-        const conflict = conflictingAmount === null ? "" : `<p>Receive a $${conflictingAmount} statement credit each calendar year after purchase of an auto-renewing Uber One membership. Enrollment required. Effective as of ${currentEffectiveFrom} and expires on ${currentEffectiveTo}.</p>`;
-        return new Response(`<html><body><h3>Up to $${currentAmount} Uber One Credit</h3><p>Receive a $${currentAmount} statement credit each calendar year after purchase of an auto-renewing Uber One membership. Enrollment required. Effective as of ${currentEffectiveFrom} and expires on ${currentEffectiveTo}.</p>${conflict}</body></html>`, {
+        const conflict = conflictingAmount === null ? "" : issuerBody(conflictingAmount);
+        return new Response(`<html><body><h3>Up to $${currentAmount} Uber One Credit</h3>${issuerBody(currentAmount)}${conflict}</body></html>`, {
           status: 200, headers: { "content-type": "text/html" },
         });
       },
@@ -325,7 +327,7 @@ test("W1 benefit catalog batch review creates idempotent unknown drafts and conf
   await expect(staleEditionPanel).not.toContainText("Source-stated amount schedule:");
   await expect(staleEditionPanel).not.toContainText("USD 70.00", "stale monetary candidates stay out of the summary, while their dated source quotes remain reviewable");
   await activateControl(page, staleEditionPanel.locator("details summary"), testInfo.project.name);
-  await expect(staleEditionPanel.locator("details")).toContainText("amount schedule · stale issuer edition");
+  await expect(staleEditionPanel.locator("details")).toContainText("amount schedule · latest fetched snapshot · captured 2026-10-01 · stale issuer edition");
   await page.screenshot({ path: join("evidence/screens", `wallet-benefit-stale-edition-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
   await activateControl(page, staleEditionBenefitCard.getByRole("button", { name: "Review exact terms" }), testInfo.project.name);
   const staleEditionReviewForm = page.locator(".wallet-manual-entry").first();
@@ -415,6 +417,12 @@ test("W1 issuer change action opens a source-bound card review and refuses a sta
   const workspace = await workspaceResponse.json();
   const seeded = workspace.benefits.find((item) => item.rule.id === benefitRef);
   expect(seeded).toBeTruthy();
+  expect(seeded.rule.catalogHint.issuerTerms.terms.amountSchedule).toMatchObject({
+    state: "observed_unconfirmed",
+    value: [{ amountMinor: "13000", currency: "USD", kind: "statement_credit", cadence: "calendar_annual" }],
+  });
+  expect(seeded.rule.catalogHint.issuerTerms.sources.some((source) =>
+    source.matchedBenefit === true && source.freshness === "fresh" && source.editionFreshness !== "stale")).toBe(true);
   const staleReview = await request.patch(`/api/v1/wallet/benefits/${benefitRef}`, {
     headers: { origin },
     data: {
@@ -445,6 +453,13 @@ test("W1 issuer change action opens a source-bound card review and refuses a sta
   await expect(form.locator('[name="sourceEvidenceRef"]')).toHaveValue(/^familyos:\/\/issuer-benefit-snapshot\/[0-9a-f-]{36}$/i);
   await expect(form).toContainText("Official issuer source · www.americanexpress.com");
   await expect(form).toContainText("Private draft remains unknown until you confirm exact terms and evidence.");
+  const reviewedBenefitRow = page.locator(".wallet-card-row").filter({ hasText: "Uber One credit" }).first();
+  const issuerDisclosure = reviewedBenefitRow.locator(".wallet-benefit-issuer-terms details").filter({ hasText: "Source evidence" }).first();
+  await activateControl(page, issuerDisclosure.locator("summary"), testInfo.project.name);
+  await expect(issuerDisclosure).toContainText("Only primary cardmembers are eligible.");
+  await expect(issuerDisclosure).toContainText("Memberships purchased through third-party app stores do not qualify.");
+  await expect(issuerDisclosure).toContainText(/amount schedule · earlier captured snapshot · captured 20\d\d-\d\d-\d\d/i);
+  await expect(issuerDisclosure).toContainText(/amount schedule · latest fetched snapshot · captured 20\d\d-\d\d-\d\d/i);
   await page.screenshot({ path: join("evidence/screens", `wallet-benefit-source-bound-review-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
 
   await activateControl(page, form.getByLabel("I verified these official terms apply to this exact card account."), testInfo.project.name, "check");

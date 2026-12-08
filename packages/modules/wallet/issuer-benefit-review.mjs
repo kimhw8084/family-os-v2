@@ -6,6 +6,10 @@ const REVIEW_FIELDS = [
   "enrollmentRequirement", "merchantConstraints", "eligibility", "exclusions", "rewardExclusions", "renewal",
   "expiration", "reversalConditions", "effectiveFrom", "effectiveTo",
 ];
+const INITIAL_UNMODELED_FIELDS = [
+  "amountKind", "rewardRate", "coverageLimits", "merchantConstraints", "eligibility", "exclusions",
+  "rewardExclusions", "renewal", "expiration", "reversalConditions", "effectiveFrom", "effectiveTo",
+];
 
 function stable(value) {
   if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
@@ -51,13 +55,32 @@ function initialRuleMismatch(benefit, terms, sources) {
     ? scheduleField.value[0] : null;
   const supportedCadences = new Set(["monthly", "quarterly", "semiannual", "calendar_annual", "anniversary"]);
   const fields = [];
-  if (schedule && schedule.alternative !== true && issuerBenefitScheduleScope(schedule.scope) === benefit.scope && schedule.currency === "USD" &&
+  const exactCurrentSchedule = schedule && schedule.alternative !== true && issuerBenefitScheduleScope(schedule.scope) === benefit.scope && schedule.currency === "USD" &&
       ["statement_credit", "fee_reimbursement", "closed_loop_cash"].includes(schedule.kind) &&
       /^\d{1,12}$/.test(schedule.amountMinor) && supportedCadences.has(schedule.cadence) &&
-      evidenceUsesCurrentSource(scheduleField, sources)) {
+      evidenceUsesCurrentSource(scheduleField, sources);
+  if (exactCurrentSchedule) {
     const amountMinor = Number(schedule.amountMinor);
     if (Number.isSafeInteger(amountMinor) && benefit.capMinor !== amountMinor) fields.push({ field: "allowance", owner: benefit.capMinor, issuer: schedule.amountMinor });
     if (benefit.cadence !== schedule.cadence) fields.push({ field: "cadence", owner: benefit.cadence, issuer: schedule.cadence });
+  }
+  // An exact source amount can still be materially different when cadence or
+  // scope is missing, so create an owner exception without treating the
+  // incomplete candidate as an allowance schedule or prefilling the rule.
+  if (!exactCurrentSchedule) {
+    const amount = terms?.amountMinor;
+    const kind = terms?.amountKind;
+    const currency = terms?.currency;
+    const supportedKinds = new Set(["statement_credit", "fee_reimbursement", "closed_loop_cash"]);
+    if (amount?.state === "observed_unconfirmed" && /^\d{1,12}$/.test(amount.value) &&
+        evidenceUsesCurrentSource(amount, sources) && kind?.state === "observed_unconfirmed" && supportedKinds.has(kind.value) &&
+        evidenceUsesCurrentSource(kind, sources) && currency?.state === "observed_unconfirmed" && currency.value === "USD" &&
+        evidenceUsesCurrentSource(currency, sources)) {
+      const amountMinor = Number(amount.value);
+      if (Number.isSafeInteger(amountMinor) && amountMinor > 0 && benefit.capMinor !== amountMinor) {
+        fields.push({ field: "allowance_amount_candidate", owner: benefit.capMinor, issuer: amount.value });
+      }
+    }
   }
   const enrollment = terms?.enrollmentRequirement;
   if (["required", "not_required"].includes(enrollment?.value) && enrollment.state === "observed_unconfirmed" &&
@@ -65,6 +88,26 @@ function initialRuleMismatch(benefit, terms, sources) {
     fields.push({ field: "enrollment", owner: benefit.enrollmentRequirement, issuer: enrollment.value });
   }
   return fields;
+}
+
+function initialUnreviewedFields(benefit, terms, sources) {
+  const findings = [];
+  for (const fieldName of INITIAL_UNMODELED_FIELDS) {
+    const field = terms?.[fieldName];
+    if (!field || !["observed_unconfirmed", "disputed"].includes(field.state) || !evidenceUsesCurrentSource(field, sources)) continue;
+    const ownerValue = benefit[fieldName];
+    if (field.state !== "disputed" && ownerValue !== undefined && ownerValue !== null && stable(ownerValue) === stable(field.value)) continue;
+    findings.push({ field: fieldName, owner: ownerValue ?? "not recorded in the confirmed benefit rule", issuer: signature(field) });
+  }
+  const schedule = terms?.amountSchedule;
+  if (schedule && ["observed_unconfirmed", "disputed"].includes(schedule.state) && evidenceUsesCurrentSource(schedule, sources)) {
+    const values = schedule.state === "observed_unconfirmed" && Array.isArray(schedule.value) ? schedule.value : [];
+    const hasConflict = schedule.state === "disputed" || values.length > 1 || values.some((value) => value?.alternative === true);
+    const kindNotRecorded = values.length === 1 && typeof values[0]?.kind === "string" && benefit.amountKind !== values[0].kind;
+    if (hasConflict) findings.push({ field: "amountSchedule", owner: "one confirmed schedule", issuer: signature(schedule) });
+    else if (kindNotRecorded) findings.push({ field: "amountKind", owner: "not recorded in the confirmed benefit rule", issuer: signature(schedule) });
+  }
+  return findings;
 }
 
 /** Return one stable owner-review obligation only for a fresh, matched, explicitly effective source change. */
@@ -93,9 +136,14 @@ export function issuerBenefitReviewObligation({ benefitRef, benefit, previousTer
       if (changed.length) reason = "issuer_terms_changed";
     } else {
       const mismatches = initialRuleMismatch(benefit, currentTerms.terms, currentSources);
-      if (mismatches.length) {
+      const unreviewed = initialUnreviewedFields(benefit, currentTerms.terms, currentSources);
+      if (mismatches.length || unreviewed.length) {
         reason = "issuer_terms_differ_from_confirmed_rule";
-        changed.push(...mismatches);
+        if (mismatches.length) changed.push(...mismatches);
+        if (unreviewed.length) {
+          if (!mismatches.length) reason = "issuer_terms_details_need_review";
+          changed.push(...unreviewed);
+        }
       }
     }
     if (reason) evidence = changed;

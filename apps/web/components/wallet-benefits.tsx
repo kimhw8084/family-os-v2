@@ -1007,7 +1007,15 @@ export function WalletBenefits() {
                   {Object.entries(rule.catalogHint.issuerTerms.terms).flatMap(([field, term]) => term.evidence
                     .filter((item) => item.quote || item.quoteOmitted)
                     .slice(0, 2)
-                    .map((item, index) => <blockquote key={field + "-" + (item.snapshotRef ?? item.sourceUrl) + "-" + index}><span>{field.replaceAll(/([A-Z])/g, " $1").toLocaleLowerCase("en-US")}{sources.some((source) => source.url === item.sourceUrl && source.editionFreshness === "stale") ? " · stale issuer edition" : ""}</span>{item.quote ?? "Exact passage withheld by the long-number privacy filter."}</blockquote>))}
+                    .map((item, index) => {
+                      const latestFetch = sources.some((source) => source.snapshotRef === item.snapshotRef);
+                      const captureDate = /^\d{4}-\d{2}-\d{2}T/.test(item.capturedAt) ? item.capturedAt.slice(0, 10) : "date unknown";
+                      const staleEdition = sources.some((source) => source.url === item.sourceUrl && source.editionFreshness === "stale");
+                      return <blockquote key={field + "-" + (item.snapshotRef ?? item.sourceUrl) + "-" + index}>
+                        <span>{field.replaceAll(/([A-Z])/g, " $1").toLocaleLowerCase("en-US")} · {latestFetch ? "latest fetched snapshot" : "earlier captured snapshot"} · captured {captureDate}{staleEdition ? " · stale issuer edition" : ""}</span>
+                        {item.quote ?? "Exact passage withheld by the long-number privacy filter."}
+                      </blockquote>;
+                    }))}
                 </details>
                 </>;
               })()}</>
