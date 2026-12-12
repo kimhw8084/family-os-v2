@@ -11,6 +11,7 @@ import {
   ISSUER_BENEFIT_INTELLIGENCE_VERSION,
   extractIssuerBenefitIntelligence,
   htmlToIssuerText,
+  isIssuerBenefitSourceRedirectAllowed,
   isIssuerBenefitSourceProductRelevant,
   isIssuerBenefitSourceUrl,
   issuerBenefitLinkedTermCandidates,
@@ -103,6 +104,56 @@ test("dated benefit guides preserve their explicit edition date and PDF media ty
   assert.equal(result.candidates[0].terms.effectiveFrom.state, "unknown",
     "a guide's edition date does not substitute for a benefit or account eligibility date");
   assert.equal(result.candidates[0].terms.applicability.state, "unknown");
+});
+
+test("dated credit terms preserve their stated accuracy date instead of inheriting fetch freshness", () => {
+  const product = getCardCatalogProductById("us-td-aeroplan-visa-signature");
+  const result = extractIssuerBenefitIntelligence({
+    sourceText: "TD Aeroplan Important Credit Card Terms and Conditions\nThe information about the costs of the card described below is accurate as of September 12, 2019.\nForeign Transactions: None.",
+    sourceUrl: issuerBenefitSourceCandidates(product)[0], issuerId: product.issuerId, productId: product.id,
+    benefits: product.benefits, capturedAt: NOW, mediaType: "application/pdf",
+  });
+  assert.equal(result.source.sourceAsOf, "2019-09-12");
+  assert.ok(result.source.sourceAsOfEvidence[0].quote.includes("accurate as of September 12, 2019"));
+  assert.equal(result.source.capturedAt, NOW, "retrieval time stays distinct from the old source accuracy date");
+});
+
+test("fixed bonus points remain reward units with source-stated anniversary conditions, never money", () => {
+  const product = getCardCatalogProductById("us-barclays-wyndham-rewards-earner-plus");
+  const benefit = product.benefits.find((item) => item.id === "anniversary-bonus");
+  const sourceText = [
+    benefit.title,
+    "You will earn 7,500 bonus points if you spend $15,000 in Net Purchases each card anniversary year.",
+  ].join("\n");
+  const result = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl: issuerBenefitSourceCandidates(product)[0], issuerId: product.issuerId, productId: product.id,
+    benefits: [benefit], capturedAt: NOW,
+  });
+  const terms = result.candidates[0].terms;
+  assert.equal(terms.rewardUnits.state, "observed_unconfirmed");
+  assert.deepEqual(terms.rewardUnits.value, [{
+    basis: "fixed_award", rewardUnits: "7500", unit: "points", cadence: "anniversary",
+    scope: "You will earn 7,500 bonus points if you spend $15,000 in Net Purchases each card anniversary year.",
+  }]);
+  assert.equal(terms.amountSchedule.state, "unknown", "a points award is never represented as a dollar allowance");
+  assert.equal(terms.amountMinor.state, "unknown");
+  assert.equal(terms.applicability.state, "unknown");
+});
+
+test("annual-basis issuer awards do not infer a card anniversary or calendar-year reset", () => {
+  const product = getCardCatalogProductById("us-barclays-wyndham-rewards-earner-plus");
+  const benefit = product.benefits.find((item) => item.id === "anniversary-bonus");
+  const result = extractIssuerBenefitIntelligence({
+    sourceText: [benefit.title,
+      "You will be eligible to receive 15,000 bonus points on an annual basis after paying the annual fee in full and if your Card Account is in Good Standing at the time of fulfillment."].join("\n"),
+    sourceUrl: issuerBenefitSourceCandidates(product)[0], issuerId: product.issuerId, productId: product.id,
+    benefits: [benefit], capturedAt: NOW,
+  });
+  const terms = result.candidates[0].terms;
+  assert.deepEqual(terms.rewardUnits.value.map((item) => ({ rewardUnits: item.rewardUnits, unit: item.unit, cadence: item.cadence })),
+    [{ rewardUnits: "15000", unit: "points", cadence: "annual_unspecified" }]);
+  assert.equal(terms.amountSchedule.state, "unknown");
+  assert.equal(terms.applicability.state, "unknown");
 });
 
 test("effective-dated benefit schedules separate a per-booking credit from its annual cap and preserve reversal clauses", () => {
@@ -993,6 +1044,206 @@ test("issuer-disclosed co-brand pages expand source acquisition only for their m
   "a linked same-issuer partner page still requires exact product relevance");
 });
 
+test("official co-brand terms are pinned per product and never widen issuer host access", () => {
+  const cases = [
+    ["us-barclays-holland-america-line-rewards-visa", "https://www.barclaycardus.com/applycontent/TnCs.jsp?tc49251", "https://www.hollandamericavisa.com/"],
+    ["us-barclays-priceline-vip-rewards-visa", "https://www.barclaycardus.com/applycontent/TnCs.jsp?tc49076", "https://www.pricelinevisa.com/"],
+    ["us-barclays-rci-elite-rewards-world-mastercard", "https://www.barclaycardus.com/applycontent/TnCs.jsp?tc48579", "https://www.rcimastercard.com/"],
+    ["us-barclays-wyndham-rewards-earner", "https://www.barclaycardus.com/applycontent/TnCs.jsp?tc49156", null],
+    ["us-barclays-wyndham-rewards-earner-plus", "https://www.barclaycardus.com/applycontent/TnCs.jsp?tc49153", null],
+    ["us-cb2-visa-signature", "https://cb2.imprint.co/credit/legal/rewards-terms/en-us", "https://media-assets.imprint.co/partners/cb2/legal/rewards-terms-en"],
+    ["us-crate-and-barrel-visa-signature", "https://crate.imprint.co/credit/legal/rewards-terms/en-us", "https://media-assets.imprint.co/partners/cbh/legal/rewards-terms-en"],
+    ["us-td-aeroplan-visa-signature", "https://www.feeds.td.com/en/document/oao/pdf/CC_AER.pdf", null],
+    ["us-us-bank-altitude-reserve", "https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits/program-rules", null],
+    ["us-us-bank-flexperks-travel-rewards", "https://rewards.usbank.com/benefits/card/FlexPerksTravelBenefits/faqs", null],
+    ["us-usaa-rewards-visa-signature", "https://content.usaa.com/mcontent/static_assets/Media/universal_guide_to_benefits.pdf", null],
+  ];
+  for (const [productId, sourceUrl, finalUrl] of cases) {
+    const product = getCardCatalogProductById(productId);
+    const candidates = issuerBenefitSourceCandidates(product);
+    assert.ok(candidates.includes(sourceUrl), `${productId} has its pinned official source`);
+    assert.equal(isIssuerBenefitSourceUrl(sourceUrl, product.issuerId, productId), true);
+    assert.equal(isIssuerBenefitSourceProductRelevant(product, sourceUrl), true);
+    if (finalUrl) assert.equal(isIssuerBenefitSourceProductRelevant(product, finalUrl), true);
+  }
+
+  const holland = getCardCatalogProductById("us-barclays-holland-america-line-rewards-visa");
+  const wyndham = getCardCatalogProductById("us-barclays-wyndham-rewards-earner");
+  const wyndhamPlus = getCardCatalogProductById("us-barclays-wyndham-rewards-earner-plus");
+  assert.equal(isIssuerBenefitSourceUrl("https://www.hollandamericavisa.com/", "barclays"), false,
+    "partner hosts do not become issuer-wide source domains");
+  assert.equal(isIssuerBenefitSourceUrl("https://sub.www.hollandamericavisa.com/", "barclays", holland.id), false,
+    "partner source scope requires the exact catalog-pinned hostname");
+  assert.equal(isIssuerBenefitSourceUrl("https://www.barclaycardus.com/applycontent/TnCs.jsp?tc49250", "barclays", holland.id), false,
+    "arbitrary legal-document query IDs are rejected");
+  assert.equal(isIssuerBenefitSourceUrl("https://www.barclaycardus.com/applycontent/TnCs.jsp?tc49156", "barclays", holland.id), false,
+    "another card's exact legal-document ID is rejected");
+  assert.equal(isIssuerBenefitSourceProductRelevant(wyndham, "https://www.barclaycardus.com/applycontent/TnCs.jsp?tc49153"), false,
+    "Wyndham Earner Plus terms cannot seed Earner candidates");
+  assert.equal(isIssuerBenefitSourceProductRelevant(wyndhamPlus, "https://www.barclaycardus.com/applycontent/TnCs.jsp?tc49156"), false,
+    "Wyndham Earner terms cannot seed Earner Plus candidates");
+  const cb2Terms = "https://cb2.imprint.co/credit/legal/rewards-terms/en-us";
+  const cb2Pdf = "https://media-assets.imprint.co/partners/cb2/legal/rewards-terms-en";
+  assert.equal(isIssuerBenefitSourceRedirectAllowed("us-cb2-visa-signature", cb2Terms, cb2Pdf), true);
+  assert.equal(isIssuerBenefitSourceRedirectAllowed("us-cb2-visa-signature", cb2Terms,
+    "https://attacker.invalid/terms"), false);
+  assert.equal(isIssuerBenefitSourceRedirectAllowed("us-crate-and-barrel-visa-signature", cb2Terms, cb2Pdf), false,
+    "Imprint redirects are pinned by card product as well as exact source and destination URLs");
+  const flexperks = getCardCatalogProductById("us-us-bank-flexperks-travel-rewards");
+  assert.equal(issuerBenefitSourceCandidates(flexperks).includes(
+    "https://rewards.usbank.com/benefits/card/FlexPerksTravelBenefits/program-rules"), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(flexperks,
+    "https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits/program-rules"), false,
+  "another U.S. Bank card's source cannot seed FlexPerks terms");
+  const usaa = getCardCatalogProductById("us-usaa-rewards-visa-signature");
+  assert.ok(issuerBenefitSourceCandidates(usaa).includes(
+    "https://content.usaa.com/mcontent/static_assets/Media/universal_guide_to_benefits.pdf"));
+  assert.equal(isIssuerBenefitSourceProductRelevant(usaa,
+    "https://content.usaa.com/mcontent/static_assets/Media/universal_guide_to_benefits.pdf"), true);
+});
+
+test("official FlexPerks allowance evidence maps one exact card alias without inventing effective household terms", () => {
+  const product = getCardCatalogProductById("us-us-bank-flexperks-travel-rewards");
+  const sourceUrl = "https://rewards.usbank.com/benefits/card/FlexPerksTravelBenefits/faqs";
+  const sourceText = [
+    "Airline Allowance",
+    "Eligible cardmembers may receive up to $25 in statement credit per round-trip airline award travel ticket.",
+    "Redeem at least 10,000 FlexPoints for each qualifying award ticket and request the credit within 90 days after travel.",
+    "Eligible purchases include checked baggage fees, onboard food and lounge memberships.",
+    "The allowance is unavailable when airfare is paid with Real-Time Rewards.",
+  ].join("\n");
+  const result = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl, issuerId: product.issuerId, productId: product.id,
+    benefits: product.benefits, capturedAt: NOW,
+  });
+  const allowance = result.candidates.find((candidate) => candidate.benefitId === "award-ticket-incidental-reimbursement");
+  const noForeignFee = result.candidates.find((candidate) => candidate.benefitId === "no-foreign-transaction-fees");
+  assert.equal(allowance.state, "source_match_unconfirmed");
+  assert.ok(allowance.matchedPassageCount > 0);
+  assert.equal(noForeignFee.state, "no_source_match");
+  assert.equal(allowance.terms.effectiveFrom.state, "unknown");
+  assert.ok(allowance.terms.amountMinor.candidates.includes("2500"));
+  assert.ok(allowance.terms.amountSchedule.value.some((schedule) =>
+    schedule.scope === "per round-trip airline award travel ticket" && schedule.cadence === null));
+  assert.equal(allowance.terms.rewardUnits.candidates.some((candidate) => candidate.unit === "points"), false,
+    "the points needed to redeem are not misclassified as points awarded by the benefit");
+});
+
+test("official USAA Visa Signature guide aliases retain the old edition as unconfirmed evidence", () => {
+  const product = getCardCatalogProductById("us-usaa-rewards-visa-signature");
+  const sourceUrl = "https://content.usaa.com/mcontent/static_assets/Media/universal_guide_to_benefits.pdf";
+  const sourceText = [
+    "USAA Guide To Benefits – 11/2025 134802-1125",
+    "These programs and coverages are effective on March 23, 2023.",
+    "Auto Rental Collision Damage Waiver ........................................ 1",
+    "Auto rental coverage applies to eligible cardholders when they use an eligible USAA card.",
+    "Trip Cancellation/Trip Interruption ..................................... 12",
+    "Eligible cardholders may receive coverage for a covered trip cancellation or interruption.",
+  ].join("\n");
+  const result = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl, issuerId: product.issuerId, productId: product.id, benefits: product.benefits,
+    capturedAt: NOW, mediaType: "application/pdf",
+  });
+  const rental = result.candidates.find((candidate) => candidate.benefitId === "auto-rental-coverage");
+  const cancellation = result.candidates.find((candidate) => candidate.benefitId === "trip-cancellation-interruption");
+  assert.equal(result.source.sourceAsOf, "2025-11", "the PDF title supplies month precision for its edition");
+  assert.equal(result.source.sourceAsOfPrecision, "month");
+  assert.equal(result.source.sourceEffectiveFrom, "2023-03-23", "the program-effective date stays distinct from the issue month");
+  assert.ok(result.source.sourceAsOfEvidence[0].quote.includes("11/2025"));
+  assert.ok(result.source.sourceEffectiveFromEvidence[0].quote.includes("March 23, 2023"));
+  assert.equal(rental.state, "source_match_unconfirmed");
+  assert.equal(cancellation.state, "source_match_unconfirmed");
+  assert.equal(rental.terms.applicability.state, "unknown");
+  assert.equal(cancellation.terms.applicability.state, "unknown");
+  assert.equal(result.source.effectiveDatePolicy, "explicit_source_dates_only");
+});
+
+test("USAA PDF section boundaries prevent unrelated baggage, cellular, and purchase-security terms from contaminating catalog benefits", () => {
+  const product = getCardCatalogProductById("us-usaa-rewards-visa-signature");
+  const sourceUrl = "https://content.usaa.com/mcontent/static_assets/Media/universal_guide_to_benefits.pdf";
+  const sourceText = [
+    "USAA Guide To Benefits – 11/2025 134802-1125",
+    "These programs and coverages are effective on March 23, 2023.",
+    "Auto Rental Collision Damage Waiver",
+    "Coverage applies to eligible rentals when the eligible card is used.",
+    "Trip Cancellation/Trip Interruption",
+    "Coverage applies to eligible covered trips subject to the guide.",
+    "Baggage Delay Reimbursement ............................................ 4",
+    "If your baggage is delayed, you can be reimbursed for essential items you purchase ($100 per day for three days maximum).",
+    "Extended Warranty Protection ........................................... 6",
+    "The manufacturer's warranty may be extended under the conditions in this guide.",
+    "Cellular Telephone Protection .......................................... 8",
+    "You can be reimbursed up to $500 when your eligible cell phone is stolen or damaged.",
+    "Purchase Security ...................................................... 10",
+    "Coverage is limited to the original price, up to $15,000 per claim and $50,000 per account.",
+  ].join("\n");
+  const result = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl, issuerId: product.issuerId, productId: product.id, benefits: product.benefits,
+    capturedAt: NOW, mediaType: "application/pdf",
+  });
+  const candidate = (benefitId) => result.candidates.find((item) => item.benefitId === benefitId);
+  const rental = candidate("auto-rental-coverage");
+  const baggage = candidate("baggage-delay");
+  const warranty = candidate("extended-warranty");
+  assert.equal(result.source.sourceAsOf, "2025-11");
+  assert.equal(result.source.sourceAsOfPrecision, "month");
+  assert.equal(result.source.sourceEffectiveFrom, "2023-03-23");
+  assert.equal(rental.state, "source_match_unconfirmed");
+  assert.equal(baggage.state, "source_match_unconfirmed", "the exact baggage heading has its own product-specific alias");
+  assert.ok(baggage.terms.amountMinor.candidates.includes("10000"));
+  assert.ok(!rental.terms.amountMinor.candidates.includes("10000"), "baggage reimbursement is not attributed to auto rental coverage");
+  const warrantyEvidence = JSON.stringify(warranty.terms);
+  assert.ok(!warrantyEvidence.includes("50000"), "cellular protection limit is not attributed to extended warranty");
+  assert.ok(!warrantyEvidence.includes("1500000") && !warrantyEvidence.includes("5000000"),
+    "purchase-security limits are not attributed to extended warranty");
+  assert.ok(!warrantyEvidence.includes("Cellular Telephone Protection") && !warrantyEvidence.includes("Purchase Security"));
+  for (const benefit of result.candidates) assert.equal(benefit.terms.applicability.state, "unknown");
+});
+
+test("redacted official quote metadata keeps verified source amount provenance available for encrypted benefit projection", async () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "issuer-redacted-evidence-test", resolveKey: () => Buffer.alloc(32, 0x53) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const product = getCardCatalogProductById("us-usaa-rewards-visa-signature");
+  const benefit = product.benefits.find((item) => item.id === "travel-accident-insurance");
+  const sourceUrl = "https://content.usaa.com/mcontent/static_assets/Media/universal_guide_to_benefits.pdf";
+  const cardRef = randomUUID();
+  const sourceText = `${benefit.title}\nThe maximum benefit is $500,000.00 per insured person under reference number 1234567890.`;
+  try {
+    walletRepository.createWalletRecord(owner, {
+      recordRef: cardRef, recordType: "card_account", schemaVersion: 1, status: "active",
+      data: { id: cardRef, lifecycle: "active", catalogProductId: product.id,
+        catalogSnapshotVersion: getCardCatalogMetadata().version }, clientActionId: randomUUID(), now: NOW,
+    });
+    const worker = createIssuerBenefitIntelligenceWorker(db, {
+      walletRepository,
+      fetchImpl: async (url) => {
+        assert.equal(String(url), sourceUrl);
+        return new Response(sourceText, { status: 200, headers: { "content-type": "text/plain" } });
+      },
+    });
+    assert.equal((await worker.runOneTick({ now: NOW })).kind, "catalog_benefit_preparation");
+    const acquisition = await worker.runOneTick({ now: NOW });
+    assert.equal(acquisition.success, true, JSON.stringify(acquisition));
+    assert.equal(acquisition.propagatedCount, product.benefits.length,
+      "privacy-safe redaction must not silently block one benefit's terms projection");
+    const persisted = walletRepository.listWalletRecords(owner, { recordType: "benefit", limit: 20 })
+      .find((record) => record.data.accountId === cardRef && record.data.catalogHint?.benefitId === benefit.id);
+    assert.ok(persisted?.data.catalogHint?.issuerTerms);
+    const field = persisted.data.catalogHint.issuerTerms.terms.coverageLimits;
+    assert.equal(field.state, "unknown", "an undated source passage remains a candidate, not a current effective limit");
+    assert.equal(field.value, null);
+    assert.equal(field.candidates[0].amountMinor, "50000000");
+    assert.equal(field.evidence[0].quote, null);
+    assert.equal(field.evidence[0].quoteOmitted, "long_numeric_identifier_guard");
+    assert.ok(field.evidence[0].snapshotRef, "opaque snapshot attribution survives even when the quoted numeric string is redacted");
+    assert.equal(persisted.data.catalogHint.issuerTerms.applicability.state, "unknown");
+  } finally {
+    close();
+  }
+});
+
 test("known issuer referral parameters are removed while unknown queries and root application routes fail closed", () => {
   const aarp = getCardCatalogProductById("us-barclays-aarp-essential-rewards");
   assert.equal(aarp.officialUrlWithheld, false, "only this pinned public card-product route is exempted from the numeric-identifier false positive");
@@ -1046,9 +1297,9 @@ test("pinned benefit-catalog source coverage remains explicit and measurable", (
   const products = catalog.products.map((raw) => getCardCatalogProductById(raw.id)).filter((product) => product?.benefits.length);
   const candidates = products.filter((product) => issuerBenefitSourceCandidates(product).length > 0);
   assert.equal(products.length, 247);
-  assert.equal(candidates.length, 226);
-  assert.equal(products.length - candidates.length, 21,
-    "21 benefit products have no currently allowlisted product-specific source candidate");
+  assert.equal(candidates.length, 237);
+  assert.equal(products.length - candidates.length, 10,
+    "10 benefit products still have no currently allowlisted product-specific source candidate");
 });
 
 test("persisted cross-card issuer snapshots are excluded and counted instead of contaminating benefit terms", async () => {
@@ -1287,6 +1538,108 @@ test("issuer-specific source fixtures persist scoped benefit schedules across Am
     } finally {
       close();
     }
+  }
+});
+
+test("worker follows only the pinned co-brand legal-document redirect and persists the effective-dated terms", async () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "issuer-partner-redirect-test", resolveKey: () => Buffer.alloc(32, 0x4d) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const product = getCardCatalogProductById("us-cb2-visa-signature");
+  const sourceUrl = "https://cb2.imprint.co/credit/legal/rewards-terms/en-us";
+  const finalUrl = "https://media-assets.imprint.co/partners/cb2/legal/rewards-terms-en";
+  const cardRef = randomUUID();
+  const requested = [];
+  try {
+    walletRepository.createWalletRecord(owner, {
+      recordRef: cardRef, recordType: "card_account", schemaVersion: 1, status: "active",
+      data: { id: cardRef, lifecycle: "active", catalogProductId: product.id,
+        catalogSnapshotVersion: getCardCatalogMetadata().version }, clientActionId: randomUUID(), now: NOW,
+    });
+    const worker = createIssuerBenefitIntelligenceWorker(db, {
+      walletRepository,
+      fetchImpl: async (url) => {
+        requested.push(String(url));
+        if (String(url) === sourceUrl) return new Response(null, { status: 301, headers: { location: finalUrl } });
+        if (String(url) !== finalUrl) throw new Error("unexpected_product_source");
+        return new Response(`<html><body><h1>CB2 Visa Signature Credit Card Rewards Program Terms</h1>
+          <h2>${product.benefits[0].title}</h2>
+          <p>Eligible purchases earn Reward Dollars. No enrollment is required. Effective from January 1, 2026 and expires on December 31, 2026.</p>
+          <p>Returned purchases reverse Reward Dollars. Personal eligibility depends on the cardholder account.</p>
+        </body></html>`, { status: 200, headers: { "content-type": "text/html" } });
+      },
+    });
+    const prepared = await worker.runOneTick({ now: NOW });
+    assert.equal(prepared.kind, "catalog_benefit_preparation");
+    const acquisition = await worker.runOneTick({ now: NOW });
+    assert.equal(acquisition.success, true, JSON.stringify(acquisition));
+    assert.deepEqual(requested, [sourceUrl, finalUrl]);
+    const snapshot = db.prepare(`SELECT source_url AS sourceUrl, structured_terms_json AS termsJson
+      FROM issuer_benefit_term_snapshots WHERE product_id = ?`).get(product.id);
+    assert.equal(snapshot.sourceUrl, finalUrl, "the immutable snapshot records the final official document URL");
+    const intelligence = JSON.parse(snapshot.termsJson);
+    assert.equal(intelligence.source.effectiveDatePolicy, "explicit_source_dates_only");
+    assert.equal(intelligence.candidates[0].terms.effectiveFrom.value, "2026-01-01");
+    assert.equal(intelligence.candidates[0].terms.effectiveTo.value, "2026-12-31");
+    assert.equal(intelligence.candidates[0].terms.enrollmentRequirement.value, "not_required");
+    assert.equal(intelligence.candidates[0].terms.applicability.state, "unknown");
+    const persisted = walletRepository.listWalletRecords(owner, { recordType: "benefit", limit: 20 })
+      .find((record) => record.data.accountId === cardRef && record.data.catalogHint?.productId === product.id);
+    assert.ok(persisted, "the benefit projection is persisted through the encrypted wallet repository");
+  } finally {
+    close();
+  }
+});
+
+test("worker persists undated fixed-point awards on held cards and replay stays idempotent", async () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "issuer-reward-units-test", resolveKey: () => Buffer.alloc(32, 0x4e) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const product = getCardCatalogProductById("us-barclays-wyndham-rewards-earner-plus");
+  const cardRef = randomUUID();
+  const sourceUrl = issuerBenefitSourceCandidates(product)[0];
+  const sourceText = `<html><body><h2>Anniversary Bonus</h2><p>You will be eligible to receive 15,000 bonus points on an annual basis after paying the annual fee in full and if your Card Account is in Good Standing at the time of fulfillment.</p></body></html>`;
+  let fetchCount = 0;
+  try {
+    walletRepository.createWalletRecord(owner, {
+      recordRef: cardRef, recordType: "card_account", schemaVersion: 1, status: "active",
+      data: { id: cardRef, lifecycle: "active", catalogProductId: product.id,
+        catalogSnapshotVersion: getCardCatalogMetadata().version }, clientActionId: randomUUID(), now: NOW,
+    });
+    const worker = createIssuerBenefitIntelligenceWorker(db, {
+      walletRepository,
+      fetchImpl: async (url) => {
+        assert.equal(String(url), sourceUrl);
+        fetchCount += 1;
+        return new Response(sourceText, { status: 200, headers: { "content-type": "text/html" } });
+      },
+    });
+    assert.equal((await worker.runOneTick({ now: NOW })).kind, "catalog_benefit_preparation");
+    const acquired = await worker.runOneTick({ now: NOW });
+    assert.equal(acquired.success, true, JSON.stringify(acquired));
+    assert.equal(acquired.matchedBenefits, 1);
+    let persisted = walletRepository.listWalletRecords(owner, { recordType: "benefit", limit: 20 })
+      .find((record) => record.data.accountId === cardRef && record.data.catalogHint?.benefitId === "anniversary-bonus");
+    assert.ok(persisted);
+    assert.equal(persisted.data.catalogHint.issuerTerms.terms.rewardUnits.state, "unknown",
+      "an undated point award stays a candidate rather than a current household rule");
+    assert.deepEqual(persisted.data.catalogHint.issuerTerms.terms.rewardUnits.candidates.map((item) => ({
+      rewardUnits: item.rewardUnits, unit: item.unit, cadence: item.cadence,
+    })), [{ rewardUnits: "15000", unit: "points", cadence: "annual_unspecified" }]);
+    assert.equal(persisted.data.catalogHint.issuerTerms.terms.amountSchedule.state, "unknown");
+    const version = persisted.version;
+    const replay = await worker.runOneTick({ now: "2026-12-15T12:00:00.000Z" });
+    assert.equal(replay.success, true);
+    assert.equal(replay.changed, false);
+    assert.equal(fetchCount, 2, "the same public source was reacquired after the freshness interval");
+    persisted = walletRepository.readWalletRecord(owner, persisted.recordRef);
+    assert.equal(persisted.version, version, "identical content does not append another encrypted benefit revision");
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE product_id = ?").get(product.id).count, 1,
+      "replay keeps one immutable content snapshot when the source bytes are unchanged");
+  } finally {
+    close();
   }
 });
 

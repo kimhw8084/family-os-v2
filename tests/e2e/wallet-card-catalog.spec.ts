@@ -69,12 +69,14 @@ test("W1-CATALOG-05: owner finds a card, reviews its public outline, and persist
   await page.screenshot({ path: `evidence/screens/wallet-card-catalog-${testInfo.project.name}.png` });
 });
 
-test("W1-CATALOG-07: withheld official and citation URLs remain visible and cannot block card saving", async ({ page, request }, testInfo) => {
+test("W1-CATALOG-07: a pinned public issuer URL with a long path identifier remains scoped and card saving works", async ({ page, request }, testInfo) => {
   const productResponse = await request.get("/api/v1/wallet/card-catalog?q=AARP%20Essential%20Rewards&limit=8");
   expect(productResponse.status()).toBe(200);
   const product = (await productResponse.json()).products.find((item: { id: string }) => item.id === "us-barclays-aarp-essential-rewards");
-  expect(product).toMatchObject({ status: "active", officialUrl: null, officialUrlWithheld: true, sourceCount: 2, sourceOmissionCount: 1 });
-  expect(product.sources).toEqual(["https://www.aarp.org/membership/benefits/finance/aarp-essential-rewards-mastercard-from-barclays/"]);
+  const officialUrl = "https://cards.barclaycardus.com/banking/credit-card/aarp/mastercard-world/co-brand-partner-site/f4556161-509f-4c39-9c6c-757c24490e9d/";
+  const citedUrl = "https://www.aarp.org/membership/benefits/finance/aarp-essential-rewards-mastercard-from-barclays/";
+  expect(product).toMatchObject({ status: "active", officialUrl, officialUrlWithheld: false, sourceCount: 2, sourceOmissionCount: 0 });
+  expect(product.sources).toEqual([citedUrl, officialUrl]);
 
   await page.goto("/wallet", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
@@ -83,14 +85,11 @@ test("W1-CATALOG-07: withheld official and citation URLs remain visible and cann
   await expect(productChoice).toBeVisible({ timeout: 10_000 });
   await activateControl(page, productChoice, testInfo.project.name);
   await page.getByText("Public outline · 6 benefit descriptions").click();
-  const note = page.getByRole("note");
-  await expect(note).toContainText("official product URL is withheld");
-  await expect(note).toContainText("1 of 2 cited source URLs are withheld");
-  await expect(page.getByRole("link", { name: "Open cited product source" })).toHaveAttribute("href", product.sources[0]);
+  await expect(page.getByRole("note")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Open issuer product page" })).toHaveAttribute("href", officialUrl);
   const accessibility = await new AxeBuilder({ page }).include("[aria-labelledby='card-catalog-title']").analyze();
   expect(accessibility.violations, JSON.stringify(accessibility.violations)).toEqual([]);
-  await note.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: `evidence/screens/wallet-card-catalog-url-review-${testInfo.project.name}.png`, animations: "disabled", caret: "hide" });
+  await page.screenshot({ path: `evidence/screens/wallet-card-catalog-pinned-issuer-url-${testInfo.project.name}.png`, animations: "disabled", caret: "hide" });
 
   const lastFour = String(1000 + Math.floor(Math.random() * 9000));
   await page.getByLabel("Last four digits (optional)").fill(lastFour);
@@ -101,14 +100,14 @@ test("W1-CATALOG-07: withheld official and citation URLs remain visible and cann
   const saved = (await recordsResponse.json()).records.find((item: { data: Record<string, unknown> }) => item.data.lastFour === lastFour);
   expect(saved?.data).toMatchObject({
     catalogProductId: "us-barclays-aarp-essential-rewards",
-    catalogOfficialUrl: null,
-    catalogOfficialUrlWithheld: true,
+    catalogOfficialUrl: officialUrl,
+    catalogOfficialUrlWithheld: false,
     catalogSourceCount: 2,
-    catalogSourceOmissionCount: 1,
+    catalogSourceOmissionCount: 0,
     catalogSources: product.sources,
   });
-  expect(JSON.stringify(saved?.data)).not.toContain("f4556161-509f-4c39-9c6c-757c24490e9d");
-  await page.screenshot({ path: `evidence/screens/wallet-card-catalog-url-omission-${testInfo.project.name}.png`, animations: "disabled" });
+  expect(saved?.data.catalogOfficialUrl).toBe(officialUrl);
+  await page.screenshot({ path: `evidence/screens/wallet-card-catalog-pinned-issuer-url-saved-${testInfo.project.name}.png`, animations: "disabled" });
 });
 
 test("W1-DISCOVERY-01: exact issuer account names prefill one held card while ambiguous matches remain exceptions", async ({ page, request, playwright }, testInfo) => {

@@ -6,6 +6,7 @@ import {
   registerEntity,
   resolvePrincipal,
 } from '../../platform/authz/index.mjs';
+import { isPinnedPublicIdentifierCatalogUrl, PINNED_PUBLIC_CATALOG_VERSION } from './catalog-public-source-allowlist.mjs';
 
 const PURPOSE = 'family-os.wallet.record.v1';
 const RECORD_SCHEMA_VERSION = 1;
@@ -114,6 +115,12 @@ function containsLongNumericIdentifier(value) {
   return (withoutIsoDates.match(/(?:\d[ -]?){8,34}/g) ?? []).some((candidate) => candidate.replace(/\D/g, '').length >= 8);
 }
 
+function isPinnedCatalogSourceUrl(value, root, path) {
+  if (root?.catalogSnapshotVersion !== PINNED_PUBLIC_CATALOG_VERSION ||
+      !isPinnedPublicIdentifierCatalogUrl(root?.catalogProductId, value)) return false;
+  return path[0] === 'catalogOfficialUrl' || path[0] === 'catalogSources';
+}
+
 function isCurrencyCode(value) {
   return typeof value === 'string' && /^[A-Z]{3}$/.test(value);
 }
@@ -209,7 +216,8 @@ function assertNoSensitiveValue(value, key = '', state = { bytes: 0, seen: new W
       if (state.bytes > MAX_RECORD_BYTES) throw new RangeError('Wallet record exceeds the storage limit');
       return;
     }
-    if (containsLongNumericIdentifier(value) && !issuerMoneyMinor(value, key, path, root, parent, sourcedMoney)) {
+    if (containsLongNumericIdentifier(value) && !issuerMoneyMinor(value, key, path, root, parent, sourcedMoney) &&
+        !isPinnedCatalogSourceUrl(value, root, path)) {
       throw new TypeError('Full account identifiers are forbidden');
     }
     const cardCandidates = value.match(/(?:\d[ -]?){12,19}/g) ?? [];

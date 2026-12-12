@@ -21,8 +21,10 @@ type CatalogBenefitHint = {
     capturedAt: string;
     lastCheckedAt?: string | null;
     sources: Array<{
-      url: string; snapshotRef: string; capturedAt: string; sourceAsOf: string | null; mediaType?: string | null;
+      url: string; snapshotRef: string; capturedAt: string; sourceAsOf: string | null; sourceAsOfPrecision?: "day" | "month" | null;
+      sourceEffectiveFrom?: string | null; mediaType?: string | null;
       sourceAsOfEvidence?: Array<{ sourceUrl: string; capturedAt: string; quote: string | null; snapshotRef?: string }>;
+      sourceEffectiveFromEvidence?: Array<{ sourceUrl: string; capturedAt: string; quote: string | null; snapshotRef?: string }>;
       discoveredFromUrl?: string | null; matchedBenefit?: boolean; freshness?: "fresh" | "stale"; editionFreshness?: "fresh" | "stale" | "unknown";
     }>;
     terms: Record<string, { state: "observed_unconfirmed" | "disputed" | "unknown" | "stale"; value: unknown; candidates: unknown[]; evidence: Array<{ sourceUrl: string; capturedAt: string; quote: string | null; quoteOmitted?: string | null; snapshotRef?: string | null }>; reason: string }>;
@@ -932,6 +934,17 @@ export function WalletBenefits() {
                 const rewardRates = Array.isArray(rewardRateValues)
                   ? rewardRateValues.slice(0, 5).filter((item): item is { basis: string; unit: string; rewardUnits?: string; spendMinor?: string; spendCurrency?: string; percentBps?: string; cadence?: string | null; capUnits?: string; capCadence?: string } => Boolean(item && typeof item === "object" && typeof (item as { basis?: unknown }).basis === "string" && typeof (item as { unit?: unknown }).unit === "string"))
                   : [];
+                const rewardUnitField = terms.rewardUnits;
+                const rewardUnitState = termState(rewardUnitField);
+                const rewardUnitValues = rewardUnitState === "observed_unconfirmed" ? rewardUnitField?.value : rewardUnitField?.candidates;
+                const rewardUnitAwards = Array.isArray(rewardUnitValues)
+                  ? rewardUnitValues.slice(0, 5).filter((item): item is { basis: string; rewardUnits: string; unit: string; cadence?: string | null; scope: string } => Boolean(item && typeof item === "object" && (item as { basis?: unknown }).basis === "fixed_award" && typeof (item as { rewardUnits?: unknown }).rewardUnits === "string" && typeof (item as { unit?: unknown }).unit === "string" && typeof (item as { scope?: unknown }).scope === "string"))
+                  : [];
+                const rewardUnitLabel = rewardUnitState === "stale" ? "Historical reward award · stale: "
+                  : rewardUnitState === "disputed" ? "Conflicting reward award candidates: "
+                    : rewardUnitState === "observed_unconfirmed" ? "Source-stated reward award candidate: "
+                      : "Reward award candidate · effective date unknown: ";
+                const rewardUnitText = rewardUnitAwards.map((item) => `${Number(item.rewardUnits).toLocaleString("en-US")} ${item.unit}${item.cadence ? ` · ${item.cadence.replaceAll("_", " ")}` : ""} · ${item.scope}`).join("; ");
                 const rewardRateText = rewardRates.map((item) => item.basis === "units_per_spend" && item.rewardUnits && item.spendMinor
                   ? `${item.rewardUnits} ${item.unit} per ${usd(Number(item.spendMinor))} spend${item.cadence ? ` · ${item.cadence.replaceAll("_", " ")}` : ""}${item.capUnits ? ` · cap ${item.capUnits} per ${String(item.capCadence ?? "period").replaceAll("_", " ")}` : ""}`
                   : item.basis === "percent_of_purchase" && item.percentBps
@@ -989,6 +1002,7 @@ export function WalletBenefits() {
                       : termState(terms.enrollmentRequirement) === "stale" ? "Enrollment evidence stale."
                         : "Enrollment requirement unknown."}
                   {rewardRates.length > 0 && ` ${rewardRateLabel}${rewardRateText}.`}</p>
+                {rewardUnitAwards.length > 0 && <p className="muted-small"><strong>{rewardUnitLabel}</strong>{rewardUnitText}</p>}
                 {deductibleValues.length > 0 && <p className="muted-small"><strong>{deductibleState === "stale" ? "Historical policy deductibles · stale: " : deductibleState === "disputed" ? "Conflicting policy deductible candidates: " : "Policy deductible candidates · unconfirmed: "}</strong>{deductibleValues.map((item) => `${usd(Number(item.amountMinor))} · ${item.scope}`).join("; ")}</p>}
                 {conflictSchedules.length > 0 && <div className="wallet-benefit-schedule-conflict" aria-label="Current competing source schedules">
                   <ul>{conflictSchedules.map((item, index) => {
@@ -1008,8 +1022,9 @@ export function WalletBenefits() {
                     const href = safeProductUrl(source.url);
                     const discoveredFrom = source.discoveredFromUrl ? safeProductUrl(source.discoveredFromUrl) : null;
                     return <div key={source.snapshotRef}>
-                      <p>{href ? <a href={href} target="_blank" rel="noopener noreferrer">{new URL(href).hostname}</a> : "Issuer source"}{discoveredFrom ? <> · linked from <a href={discoveredFrom} target="_blank" rel="noopener noreferrer">{new URL(discoveredFrom).hostname}</a></> : null} · {source.mediaType === "application/pdf" ? "PDF guide" : "issuer page"} · checked {source.capturedAt.slice(0, 10)} · fetch {source.freshness === "stale" ? "stale" : source.freshness === "fresh" ? "within refresh window" : "freshness unknown"} · edition {source.editionFreshness ?? "unknown"} · issue date {source.sourceAsOf ?? "not stated in source metadata"}</p>
+                    <p>{href ? <a href={href} target="_blank" rel="noopener noreferrer">{new URL(href).hostname}</a> : "Issuer source"}{discoveredFrom ? <> · linked from <a href={discoveredFrom} target="_blank" rel="noopener noreferrer">{new URL(discoveredFrom).hostname}</a></> : null} · {source.mediaType === "application/pdf" ? "PDF guide" : "issuer page"} · checked {source.capturedAt.slice(0, 10)} · fetch {source.freshness === "stale" ? "stale" : source.freshness === "fresh" ? "within refresh window" : "freshness unknown"} · edition {source.editionFreshness ?? "unknown"} · {source.sourceAsOfPrecision === "month" ? "issue month" : "issue date"} {source.sourceAsOf ?? "not stated in source metadata"}{source.sourceEffectiveFrom ? <> · programs effective from {source.sourceEffectiveFrom}</> : null}</p>
                       {source.sourceAsOfEvidence?.filter((item) => item.quote).map((item, index) => <blockquote key={source.snapshotRef + "-date-" + index}><span>source edition date</span>{item.quote}</blockquote>)}
+                    {source.sourceEffectiveFromEvidence?.filter((item) => item.quote).map((item, index) => <blockquote key={source.snapshotRef + "-effective-" + index}><span>program effective date</span>{item.quote}</blockquote>)}
                     </div>;
                   })}
                   {Object.entries(rule.catalogHint.issuerTerms.terms).flatMap(([field, term]) => term.evidence

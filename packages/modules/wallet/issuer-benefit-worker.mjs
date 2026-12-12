@@ -6,13 +6,13 @@ import { getCardCatalogMetadata, getCardCatalogProductById } from "./card-catalo
 import { catalogBenefitDraftCommands } from "./src/catalog-benefit-drafts.ts";
 import { ISSUER_BENEFIT_INTELLIGENCE_VERSION, resolveIssuerBenefitField } from "./issuer-benefit-intelligence.mjs";
 import { issuerBenefitReviewObligation } from "./issuer-benefit-review.mjs";
-import { extractIssuerBenefitIntelligence, htmlToIssuerText, isIssuerBenefitSourceUrl, issuerBenefitLinkedTermCandidates,
+import { extractIssuerBenefitIntelligence, htmlToIssuerText, isIssuerBenefitSourceUrl, isIssuerBenefitSourceRedirectAllowed, issuerBenefitLinkedTermCandidates,
   isIssuerBenefitSourceProductRelevant, issuerBenefitSourceCandidates, MAX_DISCOVERED_ISSUER_TERM_SOURCES } from "./issuer-benefit-intelligence.mjs";
 
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
 const SUCCESS_REFRESH_MS = 7 * 24 * 60 * 60 * 1000;
 const FAILURE_RETRY_MS = 6 * 60 * 60 * 1000;
-const TERM_FIELDS = ["amountKind", "amountMinor", "amountSchedule", "rewardRate", "coverageLimits", "deductibles", "currency", "cadence", "enrollmentRequirement", "merchantConstraints", "eligibility", "exclusions", "rewardExclusions", "renewal", "expiration", "reversalConditions", "effectiveFrom", "effectiveTo"];
+const TERM_FIELDS = ["amountKind", "amountMinor", "amountSchedule", "rewardRate", "rewardUnits", "coverageLimits", "deductibles", "currency", "cadence", "enrollmentRequirement", "merchantConstraints", "eligibility", "exclusions", "rewardExclusions", "renewal", "expiration", "reversalConditions", "effectiveFrom", "effectiveTo"];
 const CLAUSE_FIELDS = new Set(["merchantConstraints", "eligibility", "exclusions", "rewardExclusions", "renewal", "expiration", "reversalConditions"]);
 const WORKER_NAMESPACE = "f2b1d570-9b56-5e91-80ef-50eb6473c812";
 
@@ -51,6 +51,11 @@ function evidenceKey(item) {
   return JSON.stringify([item.sourceUrl, item.contentSha256, item.quote]);
 }
 
+function hasSafeSourceEvidence(item) {
+  return Boolean(item && (typeof item.quote === "string" ||
+    (item.quote === null && item.quoteOmitted === "long_numeric_identifier_guard")));
+}
+
 async function boundedBody(response) {
   const declared = Number(response.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > MAX_RESPONSE_BYTES) throw new Error("issuer_source_size_limit");
@@ -71,11 +76,13 @@ async function boundedBody(response) {
   return Buffer.concat(chunks, size);
 }
 
-function redirectUrl(response, currentUrl, issuerId) {
+function redirectUrl(response, currentUrl, product) {
   const location = response.headers.get("location");
   if (!location) throw new Error("issuer_source_redirect_blocked");
   const target = new URL(location, currentUrl).toString();
-  if (new URL(target).hostname !== new URL(currentUrl).hostname || !isIssuerBenefitSourceUrl(target, issuerId)) {
+  const sameHost = new URL(target).hostname === new URL(currentUrl).hostname;
+  const productRedirect = isIssuerBenefitSourceRedirectAllowed(product.id, currentUrl, target);
+  if ((!sameHost && !productRedirect) || !isIssuerBenefitSourceUrl(target, product.issuerId, product.id)) {
     throw new Error("issuer_source_redirect_blocked");
   }
   return target;
@@ -85,7 +92,7 @@ async function fetchPublicDocument(fetchImpl, initialUrl, issuerId, product) {
   let url = initialUrl;
   let response;
   for (let hop = 0; hop <= 3; hop += 1) {
-    if (!isIssuerBenefitSourceUrl(url, issuerId)) throw new Error("issuer_source_host_blocked");
+    if (!isIssuerBenefitSourceUrl(url, issuerId, product.id)) throw new Error("issuer_source_host_blocked");
     response = await fetchImpl(url, {
       method: "GET", redirect: "manual", credentials: "omit", cache: "no-store",
       signal: AbortSignal.timeout(15_000),
@@ -93,7 +100,7 @@ async function fetchPublicDocument(fetchImpl, initialUrl, issuerId, product) {
     });
     if (response.status >= 300 && response.status < 400) {
       if (hop === 3) throw new Error("issuer_source_redirect_limit");
-      url = redirectUrl(response, url, issuerId);
+      url = redirectUrl(response, url, product);
       continue;
     }
     break;
@@ -133,7 +140,10 @@ function prepareOneCardBenefitCatalog(db, walletRepository, now) {
     if (!card || card.recordType !== "card_account" || card.status !== "active" || card.data.lifecycle !== "active" ||
         card.data.catalogSnapshotVersion !== catalogVersion || typeof card.data.catalogProductId !== "string") continue;
     const product = getCardCatalogProductById(card.data.catalogProductId);
-    if (!product || product.status !== "active" || product.benefits.length === 0) continue;
+    // Catalog application status does not describe a household's held account.
+    // Source terms for any known product with an active account, while freshness
+    // and effective dates determine whether the terms are current.
+    if (!product || product.benefits.length === 0) continue;
     const benefitRefs = db.prepare(`SELECT record_ref AS recordRef FROM wallet_records
       WHERE household_id = ? AND owner_id = ? AND record_type = 'benefit' AND status = 'active'
       ORDER BY record_ref`).all(principal.householdId, principal.userId);
@@ -148,6 +158,7 @@ function prepareOneCardBenefitCatalog(db, walletRepository, now) {
       accountRef: card.recordRef,
       productId: product.id,
       existing,
+      allowHeldAccount: true,
       now,
     });
     let createdCount = 0;
@@ -180,7 +191,7 @@ function getDueSource(db, walletRepository, now) {
     if (!card || card.recordType !== "card_account" || card.status !== "active" || card.data.lifecycle !== "active" ||
         card.data.catalogSnapshotVersion !== catalogVersion || typeof card.data.catalogProductId !== "string") continue;
     const product = getCardCatalogProductById(card.data.catalogProductId);
-    if (!product || product.status !== "active" || product.benefits.length === 0) continue;
+    if (!product || product.benefits.length === 0) continue;
     const catalogUrls = issuerBenefitSourceCandidates(product);
     const discoveredRows = db.prepare(`SELECT source_url AS url, discovered_from_url AS discoveredFromUrl
       FROM issuer_benefit_source_state WHERE issuer_id = ? AND product_id = ? AND discovered_from_url IS NOT NULL
@@ -191,7 +202,7 @@ function getDueSource(db, walletRepository, now) {
     const seen = new Set();
     for (const candidate of candidates) {
       const url = candidate.url;
-      if (!isIssuerBenefitSourceUrl(url, product.issuerId) || seen.has(url)) continue;
+      if (!isIssuerBenefitSourceUrl(url, product.issuerId, product.id) || seen.has(url)) continue;
       seen.add(url);
       const sourceId = safeSourceId(product.issuerId, product.id, url);
       const state = db.prepare("SELECT next_attempt_at AS nextAttemptAt FROM issuer_benefit_source_state WHERE source_id = ?").get(sourceId);
@@ -229,19 +240,38 @@ function latestSnapshots(db, issuerId, productId) {
     FROM issuer_benefit_term_snapshots s JOIN issuer_benefit_source_state st ON st.source_id = s.source_id
     WHERE s.issuer_id = ? AND s.product_id = ?
     ORDER BY s.source_id, s.captured_at`).all(issuerId, productId)
-    .filter((row) => product && isIssuerBenefitSourceProductRelevant(product, row.sourceUrl));
+    .filter((row) => product && isIssuerBenefitSourceProductRelevant(product, row.sourceUrl))
+    .map((row) => {
+      const terms = JSON.parse(row.termsJson);
+      return { ...row, sourceAsOf: row.sourceAsOf ?? terms.source?.sourceAsOf ?? null };
+    });
 }
 
 function editionFreshness(sourceAsOf, asOf) {
-  if (typeof sourceAsOf !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(sourceAsOf) ||
-      typeof asOf !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(asOf)) return "unknown";
-  const sourceTime = Date.parse(sourceAsOf + "T00:00:00.000Z");
+  if (typeof sourceAsOf !== "string" || typeof asOf !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(asOf)) return "unknown";
   const targetTime = Date.parse(asOf + "T23:59:59.999Z");
-  if (!Number.isFinite(sourceTime) || !Number.isFinite(targetTime) ||
-      new Date(sourceTime).toISOString().slice(0, 10) !== sourceAsOf ||
-      new Date(targetTime).toISOString().slice(0, 10) !== asOf) return "unknown";
-  const ageDays = Math.floor((targetTime - sourceTime) / 86_400_000);
-  return ageDays < 0 ? "unknown" : ageDays <= 45 ? "fresh" : "stale";
+  if (!Number.isFinite(targetTime) || new Date(targetTime).toISOString().slice(0, 10) !== asOf) return "unknown";
+  let earliestSourceTime;
+  let latestSourceTime;
+  const month = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(sourceAsOf);
+  if (month) {
+    const year = Number(month[1]);
+    const monthNumber = Number(month[2]);
+    earliestSourceTime = Date.UTC(year, monthNumber - 1, 1);
+    latestSourceTime = Math.min(Date.UTC(year, monthNumber, 1) - 1, targetTime);
+  } else if (/^\d{4}-\d{2}-\d{2}$/.test(sourceAsOf)) {
+    earliestSourceTime = Date.parse(sourceAsOf + "T00:00:00.000Z");
+    latestSourceTime = earliestSourceTime;
+    if (new Date(earliestSourceTime).toISOString().slice(0, 10) !== sourceAsOf) return "unknown";
+  } else {
+    return "unknown";
+  }
+  if (!Number.isFinite(earliestSourceTime) || !Number.isFinite(latestSourceTime) || latestSourceTime < earliestSourceTime) return "unknown";
+  const maximumAgeDays = Math.floor((targetTime - earliestSourceTime) / 86_400_000);
+  const minimumAgeDays = Math.floor((targetTime - latestSourceTime) / 86_400_000);
+  if (minimumAgeDays > 45) return "stale";
+  if (maximumAgeDays <= 45) return "fresh";
+  return "unknown";
 }
 
 function mergeClauseField(entries, dated, asOf, allValues, allEvidence) {
@@ -294,7 +324,7 @@ function mergeClauseField(entries, dated, asOf, allValues, allEvidence) {
         if (typeof value === "string" && !values.includes(value)) values.push(value);
       }
       for (const item of activeEntry?.field?.evidence ?? []) {
-        if (item && typeof item.quote === "string") {
+        if (hasSafeSourceEvidence(item)) {
           const attributed = sourcedEvidence(item, activeEntry.snapshot);
           if (!evidence.some((known) => evidenceKey(known) === evidenceKey(attributed))) evidence.push(attributed);
         }
@@ -307,7 +337,7 @@ function mergeClauseField(entries, dated, asOf, allValues, allEvidence) {
         if (typeof value === "string" && !values.includes(value)) values.push(value);
       }
       for (const item of entry.field?.evidence ?? []) {
-        if (item && typeof item.quote === "string") {
+        if (hasSafeSourceEvidence(item)) {
           const attributed = sourcedEvidence(item, entry.snapshot);
           if (!evidence.some((known) => evidenceKey(known) === evidenceKey(attributed))) evidence.push(attributed);
         }
@@ -376,7 +406,7 @@ function mergeField(entries, fieldName, asOf) {
       }
     }
     for (const item of Array.isArray(field.evidence) ? field.evidence : []) {
-      if (!item || typeof item.quote !== "string") continue;
+      if (!hasSafeSourceEvidence(item)) continue;
       const attributed = sourcedEvidence(item, entry.snapshot);
       if (!evidence.some((existing) => evidenceKey(existing) === evidenceKey(attributed))) evidence.push(attributed);
       if (isCurrentSource && entryEditionFreshness !== "stale" &&
@@ -388,7 +418,7 @@ function mergeField(entries, fieldName, asOf) {
       staleEditionSources.has(entry.snapshot.sourceId));
     return mergeClauseField(currentEntries, dated, asOf, values, evidence);
   }
-  if (fieldName === "amountSchedule" || fieldName === "rewardRate" || fieldName === "coverageLimits" || fieldName === "deductibles") {
+  if (fieldName === "amountSchedule" || fieldName === "rewardRate" || fieldName === "rewardUnits" || fieldName === "coverageLimits" || fieldName === "deductibles") {
     const allCandidates = entries.flatMap((entry) => {
       const from = entry.candidate.terms.effectiveFrom?.state === "observed_unconfirmed"
         ? entry.candidate.terms.effectiveFrom.value : null;
@@ -424,7 +454,7 @@ function mergeField(entries, fieldName, asOf) {
     for (const item of current) {
       const key = fieldName === "amountSchedule"
         ? item.kind + "\u0000" + (item.cadence ?? "unknown") + "\u0000" + String(item.scope ?? "unknown").toLocaleLowerCase("en-US")
-        : fieldName === "rewardRate"
+        : fieldName === "rewardRate" || fieldName === "rewardUnits"
           ? item.basis + "\u0000" + item.unit + "\u0000" + (item.cadence ?? "unknown") + "\u0000" + String(item.scope ?? "unknown").toLocaleLowerCase("en-US")
           : String(item.scope ?? "unknown").toLocaleLowerCase("en-US");
       const sources = byCadence.get(key) ?? new Map();
@@ -439,6 +469,7 @@ function mergeField(entries, fieldName, asOf) {
       for (const sourceItems of sourceGroups.values()) {
         const measures = new Set(sourceItems.map((item) => fieldName === "rewardRate"
           ? item.basis === "percent_of_purchase" ? `percent:${item.percentBps}` : `units:${item.rewardUnits}/${item.spendMinor}`
+          : fieldName === "rewardUnits" ? `award:${item.rewardUnits}`
           : String(item.amountMinor)));
         if (measures.size > 1 && !sourceItems.every((item) => item.alternative === true)) hasConflict = true;
         canonicalSets.push([...measures].sort().join(","));
@@ -553,7 +584,12 @@ function mergedBenefitTerms(db, product, benefitId, now) {
       url: snapshot.sourceUrl, snapshotRef: snapshot.snapshotRef, capturedAt: snapshot.capturedAt,
       discoveredFromUrl: snapshot.discoveredFromUrl ?? null,
       sourceAsOf: snapshot.sourceAsOf, mediaType: snapshot.terms.source.mediaType ?? null,
+      sourceAsOfPrecision: snapshot.terms.source.sourceAsOfPrecision ?? null,
       sourceAsOfEvidence: (snapshot.terms.source.sourceAsOfEvidence ?? []).map(({ contentSha256: _hash, ...evidence }) => ({
+        ...evidence, snapshotRef: snapshot.snapshotRef,
+      })),
+      sourceEffectiveFrom: snapshot.terms.source.sourceEffectiveFrom ?? null,
+      sourceEffectiveFromEvidence: (snapshot.terms.source.sourceEffectiveFromEvidence ?? []).map(({ contentSha256: _hash, ...evidence }) => ({
         ...evidence, snapshotRef: snapshot.snapshotRef,
       })),
       matchedBenefit: matchedSourceIds.has(snapshot.sourceId),
@@ -661,11 +697,13 @@ export function createIssuerBenefitIntelligenceWorker(db, { walletRepository, fe
             source_as_of, parser_version, structured_terms_json)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(source_id, content_sha256) DO UPDATE SET
+            source_as_of = excluded.source_as_of,
             parser_version = excluded.parser_version,
             structured_terms_json = excluded.structured_terms_json
           WHERE issuer_benefit_term_snapshots.parser_version <> excluded.parser_version`)
             .run(snapshotId, source.sourceId, source.issuerId, source.productId, document.finalUrl, contentSha256,
-            now, intelligence.source.sourceAsOf, intelligence.version, structuredTermsJson);
+            now, intelligence.source.sourceAsOfPrecision === "month" ? null : intelligence.source.sourceAsOf,
+            intelligence.version, structuredTermsJson);
           const linkedTermCandidates = due.catalogSource && !due.discoveredFromUrl ? document.linkedTermCandidates ?? [] : [];
           if (linkedTermCandidates.length > 0) {
             let knownCount = db.prepare(`SELECT COUNT(*) AS count FROM issuer_benefit_source_state

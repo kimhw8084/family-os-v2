@@ -88,17 +88,30 @@ async function seedIssuerTerms(benefitRef, freshness, { matchedBenefit = true, d
       ? { state: "observed_unconfirmed", value, candidates, evidence, reason: "Synthetic official-source candidate; personalized terms remain unverified." }
       : { state: "stale", value: null, candidates, evidence, reason: "Synthetic source fixture older than the freshness window." };
     const unknown = { state: "unknown", value: null, candidates: [], evidence: [], reason: "Synthetic source field unavailable." };
-    const sourceAsOf = staleEdition ? "2026-09-01" : null;
+    const sourceAsOf = staleEdition ? "2026-09" : null;
+    const sourceDateEvidence = staleEdition
+      ? [{ sourceUrl, capturedAt: "2026-10-01T12:00:00.000Z", quote: "Guide To Benefits – 09/2026", snapshotRef }]
+      : [];
+    const effectiveDateEvidence = staleEdition
+      ? [{ sourceUrl, capturedAt: "2026-10-01T12:00:00.000Z", quote: "These programs and coverages are effective on March 23, 2023.", snapshotRef }]
+      : [];
     const issuerTerms = {
       state: "source_candidates_unconfirmed", capturedAt: "2026-10-01T12:00:00.000Z", sourceAsOf: null,
       explicitEffectiveDatesOnly: true, applicability: { state: "unknown", value: null },
       sources: [{ url: sourceUrl, discoveredFromUrl: "https://www.americanexpress.com/us/credit-cards/",
         snapshotRef, capturedAt: "2026-10-01T12:00:00.000Z", sourceAsOf,
+        sourceAsOfPrecision: staleEdition ? "month" : null,
+        sourceAsOfEvidence: sourceDateEvidence,
+        sourceEffectiveFrom: staleEdition ? "2023-03-23" : null,
+        sourceEffectiveFromEvidence: effectiveDateEvidence,
         editionFreshness: staleEdition ? "stale" : "unknown", matchedBenefit, freshness }],
       terms: {
         amountKind: valueField("statement_credit"), amountMinor: valueField("7000"),
         amountSchedule: valueField([{ amountMinor: "7000", currency: "USD", kind: "statement_credit", cadence: "monthly", scope: "each enrolled account" }]),
         rewardRate: valueField([{ basis: "units_per_spend", unit: "Synthetic Points", rewardUnits: "2", spendMinor: "100", spendCurrency: "USD", cadence: "monthly", scope: "synthetic eligible purchases" }]),
+        rewardUnits: { state: "unknown", value: null,
+          candidates: [{ basis: "fixed_award", rewardUnits: "15000", unit: "points", cadence: "annual_unspecified", scope: "annual issuer award; account anniversary unknown" }],
+          evidence, reason: "The source award has no explicit effective dates." },
         coverageLimits: unknown,
         deductibles: deductibleAmountMinor === null ? unknown : {
           ...valueField([{ amountMinor: String(deductibleAmountMinor), currency: "USD", scope: "source scope not stated" }]),
@@ -304,6 +317,9 @@ test("W1 benefit catalog batch review creates idempotent unknown drafts and conf
     "Policy deductible candidates · unconfirmed: USD 50.00 · source scope not stated");
   await expect(freshBenefitCard.locator(".wallet-benefit-issuer-terms")).toContainText("Reversal terms · public source candidate: Synthetic statement-credit reversal clause.");
   await expect(freshBenefitCard.locator(".wallet-benefit-issuer-terms")).toContainText("Source-stated reward rate: 2 Synthetic Points per USD 1.00 spend · monthly.");
+  await expect(freshBenefitCard.locator(".wallet-benefit-issuer-terms")).toContainText(
+    "Reward award candidate · effective date unknown: 15,000 points · annual unspecified · annual issuer award; account anniversary unknown");
+  await page.screenshot({ path: join("evidence/screens", `wallet-benefit-reward-units-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
   await page.screenshot({ path: join("evidence/screens", `wallet-benefit-fresh-source-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
   const deductibleAccessibility = await new AxeBuilder({ page }).include(".wallet-benefit-issuer-terms").analyze();
   expect(deductibleAccessibility.violations, JSON.stringify(deductibleAccessibility.violations)).toEqual([]);
@@ -339,7 +355,11 @@ test("W1 benefit catalog batch review creates idempotent unknown drafts and conf
   await expect(staleEditionPanel).not.toContainText("Source-stated amount schedule:");
   await expect(staleEditionPanel).not.toContainText("USD 70.00", "stale monetary candidates stay out of the summary, while their dated source quotes remain reviewable");
   await activateControl(page, staleEditionPanel.locator("details summary"), testInfo.project.name);
-  await expect(staleEditionPanel.locator("details")).toContainText("amount schedule · latest fetched snapshot · captured 2026-10-01 · stale issuer edition");
+  const staleEditionDisclosure = staleEditionPanel.locator("details");
+  await expect(staleEditionDisclosure).toContainText("amount schedule · latest fetched snapshot · captured 2026-10-01 · stale issuer edition");
+  await expect(staleEditionDisclosure).toContainText("issue month 2026-09 · programs effective from 2023-03-23");
+  await expect(staleEditionDisclosure).toContainText("Guide To Benefits – 09/2026");
+  await expect(staleEditionDisclosure).toContainText("program effective date");
   await page.screenshot({ path: join("evidence/screens", `wallet-benefit-stale-edition-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
   await activateControl(page, staleEditionBenefitCard.getByRole("button", { name: "Review exact terms" }), testInfo.project.name);
   const staleEditionReviewForm = page.locator(".wallet-manual-entry").first();

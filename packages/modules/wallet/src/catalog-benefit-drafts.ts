@@ -29,8 +29,10 @@ export type CatalogBenefitHint = {
     explicitEffectiveDatesOnly: true;
     applicability: { state: "unknown"; value: null; reason: string };
     sources: Array<{
-      url: string; snapshotRef: string; capturedAt: string; sourceAsOf: string | null; mediaType?: string | null;
+      url: string; snapshotRef: string; capturedAt: string; sourceAsOf: string | null; sourceAsOfPrecision?: "day" | "month" | null;
+      sourceEffectiveFrom?: string | null; mediaType?: string | null;
       sourceAsOfEvidence?: Array<{ sourceUrl: string; capturedAt: string; quote: string | null; snapshotRef?: string }>;
+      sourceEffectiveFromEvidence?: Array<{ sourceUrl: string; capturedAt: string; quote: string | null; snapshotRef?: string }>;
       editionFreshness?: "fresh" | "stale" | "unknown";
     }>;
     terms: Record<string, {
@@ -71,12 +73,13 @@ function uuidV5(namespace: string, name: string): string {
 export function catalogBenefitDraftCommands(input: {
   accountRef: string;
   productId: string;
+  allowHeldAccount?: boolean;
   existing?: ExistingBenefit[];
   now?: string;
 }): { drafts: CatalogBenefitDraftCommand[]; alreadyPreparedCount: number; unsupportedCount: number } {
   if (!UUID.test(input.accountRef)) throw new TypeError("account_reference_invalid");
   const product = getCardCatalogProductById(input.productId);
-  if (!product || product.status !== "active") throw new TypeError("catalog_product_unavailable");
+  if (!product || (product.status !== "active" && input.allowHeldAccount !== true)) throw new TypeError("catalog_product_unavailable");
   const now = input.now ?? new Date().toISOString();
   const existingKeys = new Set((input.existing ?? [])
     .filter((item) => item.accountId === input.accountRef && item.catalogHint?.version === "opencard-db@0.4.2" && item.catalogHint.productId === product.id)

@@ -1,13 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { isPinnedPublicIdentifierCatalogUrl } from './catalog-public-source-allowlist.mjs';
 
 const SNAPSHOT_PATH = new URL('./catalog/us-credit-products-opencard-db-0.4.2.json', import.meta.url);
 const SNAPSHOT = JSON.parse(readFileSync(fileURLToPath(SNAPSHOT_PATH), 'utf8'));
 const MAX_SEARCH_RESULTS = 30;
-const SAFE_PUBLIC_IDENTIFIER_CARD_PATHS = Object.freeze({
-  'us-barclays-aarp-essential-rewards': '/banking/credit-card/aarp/mastercard-world/co-brand-partner-site/f4556161-509f-4c39-9c6c-757c24490e9d/',
-  'us-barclays-aarp-travel-rewards': '/banking/credit-card/aarp/mastercard-world/co-brand-partner-site/be971ac5-4adc-4971-917e-bd44e931a8b7/',
-});
 const ISSUER_ALIASES = Object.freeze({
   amex: ['amex', 'american express'],
   'bank-of-america': ['bank of america', 'bofa'],
@@ -78,7 +75,7 @@ function isKnownPublicIdentifierCardPath(product, value) {
     const url = new URL(value);
     return product?.issuerId === 'barclays' && url.protocol === 'https:' && url.hostname === 'cards.barclaycardus.com' &&
       !url.username && !url.password && !url.port && !url.search && !url.hash &&
-      SAFE_PUBLIC_IDENTIFIER_CARD_PATHS[product.id] === url.pathname;
+      isPinnedPublicIdentifierCatalogUrl(product.id, url.toString());
   } catch { return false; }
 }
 

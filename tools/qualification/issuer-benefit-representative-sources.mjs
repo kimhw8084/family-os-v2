@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { chmodSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createPayloadCryptor } from "../../packages/platform/crypto/index.mjs";
@@ -18,9 +18,21 @@ const PRODUCT_IDS = [
   "us-capital-one-venture-x",
   "us-synchrony-verizon-visa",
   "us-synchrony-walmart-onepay-cashrewards",
+  "us-barclays-holland-america-line-rewards-visa",
+  "us-barclays-priceline-vip-rewards-visa",
+  "us-barclays-rci-elite-rewards-world-mastercard",
+  "us-barclays-wyndham-rewards-earner",
+  "us-barclays-wyndham-rewards-earner-plus",
+  "us-cb2-visa-signature",
+  "us-crate-and-barrel-visa-signature",
+  "us-td-aeroplan-visa-signature",
+  "us-us-bank-altitude-reserve",
+  "us-us-bank-flexperks-travel-rewards",
+  "us-usaa-rewards-visa-signature",
 ];
 const capturedAt = new Date().toISOString();
-const fieldNames = ["amountKind", "amountMinor", "amountSchedule", "rewardRate", "coverageLimits", "deductibles",
+const catalogSnapshot = JSON.parse(readFileSync(new URL("../../packages/modules/wallet/catalog/us-credit-products-opencard-db-0.4.2.json", import.meta.url), "utf8"));
+const fieldNames = ["amountKind", "amountMinor", "amountSchedule", "rewardRate", "rewardUnits", "coverageLimits", "deductibles",
   "currency", "cadence", "enrollmentRequirement", "merchantConstraints", "eligibility", "exclusions", "renewal",
   "expiration", "reversalConditions", "effectiveFrom", "effectiveTo"];
 
@@ -75,15 +87,23 @@ async function qualifyProduct(productId) {
       content_sha256 AS contentSha256,
       source_as_of AS sourceAsOf, parser_version AS parserVersion, structured_terms_json AS termsJson
       FROM issuer_benefit_term_snapshots WHERE product_id = ? ORDER BY captured_at DESC`).all(product.id);
-    const sources = snapshots.map((snapshot) => ({
-      url: snapshot.sourceUrl,
-      contentSha256: snapshot.contentSha256,
-      sourceAsOf: snapshot.sourceAsOf,
-      parserVersion: snapshot.parserVersion,
-      matchedBenefits: JSON.parse(snapshot.termsJson).coverage?.matchedBenefits ?? 0,
-    }));
+    const sources = snapshots.map((snapshot) => {
+      const terms = JSON.parse(snapshot.termsJson);
+      return {
+        url: snapshot.sourceUrl,
+        contentSha256: snapshot.contentSha256,
+        sourceAsOf: terms.source?.sourceAsOf ?? snapshot.sourceAsOf,
+        sourceAsOfPrecision: terms.source.sourceAsOfPrecision ?? null,
+        sourceEffectiveFrom: terms.source.sourceEffectiveFrom ?? null,
+        sourceAsOfStoredDate: snapshot.sourceAsOf,
+        parserVersion: snapshot.parserVersion,
+        matchedBenefits: terms.coverage?.matchedBenefits ?? 0,
+      };
+    });
     const matchedBenefitIds = new Set(snapshots.flatMap((snapshot) => JSON.parse(snapshot.termsJson).candidates
       .filter((candidate) => candidate.matchedPassageCount > 0).map((candidate) => candidate.benefitId)));
+    const issuerTermSources = benefits.find((record) => record.data.catalogHint.issuerTerms)
+      ?.data.catalogHint.issuerTerms.sources ?? [];
     const sourceStates = db.prepare(`SELECT source_url AS url, last_success_at AS lastSuccessAt, last_error_code AS lastErrorCode
       FROM issuer_benefit_source_state WHERE product_id = ? ORDER BY source_url`).all(product.id)
       .map((state) => ({ ...state, productRelevant: isIssuerBenefitSourceProductRelevant(product, state.url) }));
@@ -125,8 +145,17 @@ async function qualifyProduct(productId) {
       databaseQualification: "encrypted_file_backed_sqlite_reopened_before_readback",
       databaseReopenedBeforeReadback: true,
       catalogBenefits: product.benefits.length,
-      preparedDrafts: benefits.length,
-      persistedDrafts: benefits.filter((record) => record.data.catalogHint.issuerTerms).length,
+      preparedDrafts: preparation.createdCount ?? 0,
+      persistedDrafts: benefits.length,
+      sourceProjectedDrafts: benefits.filter((record) => record.data.catalogHint.issuerTerms).length,
+      sourceProjectionMissingBenefitIds: benefits.filter((record) => !record.data.catalogHint.issuerTerms)
+        .map((record) => record.data.catalogHint.benefitId).sort(),
+      sourceProjectionMissing: benefits.filter((record) => !record.data.catalogHint.issuerTerms).map((record) => ({
+        benefitId: record.data.catalogHint.benefitId, recordRef: record.recordRef, recordVersion: record.version,
+        accountMatches: record.data.accountId === cardRef, productMatches: record.data.catalogHint.productId === product.id,
+        catalogHintKeys: Object.keys(record.data.catalogHint).sort(),
+        issuerTermsValue: record.data.catalogHint.issuerTerms ?? null,
+      })),
       matchedBenefitCount: matchedBenefitIds.size,
       matchedBenefitIds: [...matchedBenefitIds].sort(),
       applicabilityUnknownCount: benefits.filter((record) => record.data.catalogHint.issuerTerms?.applicability?.state === "unknown").length,
@@ -134,7 +163,14 @@ async function qualifyProduct(productId) {
       fetchedUrlCount: fetchedUrls.length,
       successfulAcquisitions: acquisitions.filter((item) => item.success).length,
       failedAcquisitions: acquisitions.filter((item) => !item.success).length,
+      failedSources: acquisitions.flatMap((item, index) => item.success ? [] : [{ url: fetchedUrls[index] ?? null, code: item.errorCode ?? "unknown" }]),
+      propagatedDraftUpdates: acquisitions.reduce((sum, item) => sum + (item.propagatedCount ?? 0), 0),
       sources,
+      sourceFreshness: issuerTermSources.map((source) => ({
+        url: source.url, sourceAsOf: source.sourceAsOf, sourceAsOfPrecision: source.sourceAsOfPrecision ?? null,
+        sourceEffectiveFrom: source.sourceEffectiveFrom ?? null, freshness: source.freshness,
+        editionFreshness: source.editionFreshness,
+      })),
       sourceStates,
       structuredFields,
       structuredFieldSamples,
@@ -155,13 +191,40 @@ async function qualifyProduct(productId) {
 
 const results = [];
 for (const productId of PRODUCT_IDS) results.push(await qualifyProduct(productId));
+const benefitProducts = catalogSnapshot.products.map(({ id }) => getCardCatalogProductById(id)).filter((product) => product?.benefits.length > 0);
+const productsWithoutSourceCandidate = benefitProducts.filter((product) => issuerBenefitSourceCandidates(product).length === 0);
+const catalogSourceCandidateCoverage = {
+  catalogVersion: catalogSnapshot.catalogVersion,
+  catalogProducts: catalogSnapshot.products.length,
+  benefitProducts: benefitProducts.length,
+  productsWithAtLeastOneAllowlistedSource: benefitProducts.length - productsWithoutSourceCandidate.length,
+  productsWithoutSourceCandidate: productsWithoutSourceCandidate.length,
+  candidateUrlCount: benefitProducts.reduce((sum, product) => sum + issuerBenefitSourceCandidates(product).length, 0),
+  missingProductIds: productsWithoutSourceCandidate.map((product) => product.id).sort(),
+  qualificationLimit: "URL-candidate inventory only; it does not establish URL reachability, source acquisition, term coverage, or applicability.",
+};
+const structuredFieldCoverage = results.reduce((totals, product) => {
+  for (const field of Object.values(product.structuredFields)) {
+    totals.candidateValues += field.candidateCount;
+    totals.observedOrDisputedSlots += field.observedOrDisputedRecords;
+    totals.staleSlots += field.staleRecords;
+    totals.unknownWithCandidates += field.unknownWithCandidates;
+    totals.unknownWithoutCandidates += field.unknownWithoutCandidates;
+  }
+  return totals;
+}, { candidateValues: 0, observedOrDisputedSlots: 0, staleSlots: 0, unknownWithCandidates: 0, unknownWithoutCandidates: 0 });
+structuredFieldCoverage.totalSlots = results.reduce((sum, product) => sum + product.catalogBenefits * fieldNames.length, 0);
+structuredFieldCoverage.slotsWithCandidates = structuredFieldCoverage.observedOrDisputedSlots + structuredFieldCoverage.staleSlots +
+  structuredFieldCoverage.unknownWithCandidates;
 const output = {
   qualification: "engineering_only_synthetic_households_public_official_sources",
-  databaseQualification: "six_encrypted_file_backed_sqlite_databases_closed_reopened_and_read_back",
+  databaseQualification: `${results.length}_encrypted_file_backed_sqlite_databases_closed_reopened_and_read_back`,
   capturedAt,
   credentialsOmitted: true,
   noFinancialOrMerchantActionsSubmitted: true,
-  knownCrossProductSourceLeakRegression: "passed tests/wallet/issuer-benefit-intelligence.test.mjs",
+  sourceSectionBoundaryRegression: "covered by tests/wallet/issuer-benefit-intelligence.test.mjs",
+  catalogSourceCandidateCoverage,
+  structuredFieldCoverage,
   precisionCaveat: "No independent human adjudication of every public-source passage was performed; candidate matches are not verified issuer applicability.",
   sourceCoverage: results,
   ownerEffort: {

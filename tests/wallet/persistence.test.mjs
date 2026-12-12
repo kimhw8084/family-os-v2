@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { createWalletRepository, WalletRecordIntegrityError } from '../../packages/modules/wallet/persistence.mjs';
+import { getCardCatalogMetadata, getCardCatalogProductById } from '../../packages/modules/wallet/card-catalog.mjs';
 import {
   grantRecordAccess,
   NotFoundError,
@@ -545,6 +546,42 @@ test('W-PERSIST-010: source-bound issuer benefit money persists while generic id
         } },
       } } },
     })), /Payment card numbers are forbidden/);
+  } finally { close(); }
+});
+
+test('W-PERSIST-011: exact pinned catalog URLs survive identifier screening only for their matching card product', () => {
+  const { db, principal, close } = fixture();
+  try {
+    const owner = principal();
+    const { repo } = repository(db);
+    const product = getCardCatalogProductById('us-barclays-aarp-essential-rewards');
+    const catalogFields = {
+      catalogProductId: product.id,
+      catalogSnapshotVersion: getCardCatalogMetadata().version,
+      catalogOfficialUrl: product.officialUrl,
+      catalogOfficialUrlWithheld: false,
+      catalogSources: product.sources,
+    };
+    const created = repo.createWalletRecord(owner, createInput({
+      recordRef: 'wallet-pinned-catalog-url-001',
+      clientActionId: 'catalog-url-save-01',
+      data: { ...cardData(), ...catalogFields },
+    }));
+    const persisted = repo.readWalletRecord(owner, created.recordRef);
+    assert.equal(persisted.data.catalogOfficialUrl, product.officialUrl);
+    assert.deepEqual(persisted.data.catalogSources, product.sources);
+
+    for (const [suffix, changedFields] of [
+      ['changed-url', { catalogOfficialUrl: product.officialUrl + '?other=12345678' }],
+      ['foreign-product', { catalogProductId: 'us-amex-platinum' }],
+      ['unlisted-source', { catalogSources: ['https://attacker.example/card/12345678'] }],
+    ]) {
+      assert.throws(() => repo.createWalletRecord(owner, createInput({
+        recordRef: `wallet-pinned-catalog-${suffix}`,
+        clientActionId: `catalog-url-${suffix}`,
+        data: { ...cardData(), ...catalogFields, ...changedFields },
+      })), /Full account identifiers are forbidden/, suffix);
+    }
   } finally { close(); }
 });
 

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@18";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@22";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -56,6 +56,14 @@ const ISSUER_HOSTS = Object.freeze({
   wescom: ["wescom.org"],
 });
 const KNOWN_REFERRAL_HOSTS = new Set(["cards.barclaycardus.com", "www.wyndhamrewardscreditcard.com"]);
+// Product-specific partner hosts stay outside the issuer-wide allowlist. These
+// exact hostnames are present in the pinned community product snapshot and
+// each hostname is dedicated to the matching co-branded card product.
+const PRODUCT_SOURCE_HOSTS = Object.freeze({
+  "us-barclays-holland-america-line-rewards-visa": Object.freeze(["www.hollandamericavisa.com"]),
+  "us-barclays-priceline-vip-rewards-visa": Object.freeze(["www.pricelinevisa.com"]),
+  "us-barclays-rci-elite-rewards-world-mastercard": Object.freeze(["www.rcimastercard.com"]),
+});
 // Product-scoped official issuer terms pages pinned by the application.
 // Community URLs cannot extend source acquisition.
 const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
@@ -81,9 +89,55 @@ const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
   "us-barclays-hawaiian-airlines-world-elite": Object.freeze([
     "https://www.boh.com/personal/credit-card/benefits",
   ]),
+  "us-barclays-holland-america-line-rewards-visa": Object.freeze([
+    "https://www.barclaycardus.com/applycontent/TnCs.jsp?tc49251",
+  ]),
+  "us-barclays-priceline-vip-rewards-visa": Object.freeze([
+    "https://www.barclaycardus.com/applycontent/TnCs.jsp?tc49076",
+  ]),
+  "us-barclays-rci-elite-rewards-world-mastercard": Object.freeze([
+    "https://www.barclaycardus.com/applycontent/TnCs.jsp?tc48579",
+  ]),
+  "us-barclays-wyndham-rewards-earner": Object.freeze([
+    "https://www.barclaycardus.com/applycontent/TnCs.jsp?tc49156",
+  ]),
+  "us-barclays-wyndham-rewards-earner-plus": Object.freeze([
+    "https://www.barclaycardus.com/applycontent/TnCs.jsp?tc49153",
+  ]),
+  "us-cb2-visa-signature": Object.freeze([
+    "https://cb2.imprint.co/credit/legal/rewards-terms/en-us",
+    "https://media-assets.imprint.co/partners/cb2/legal/rewards-terms-en",
+  ]),
+  "us-crate-and-barrel-visa-signature": Object.freeze([
+    "https://crate.imprint.co/credit/legal/rewards-terms/en-us",
+    "https://media-assets.imprint.co/partners/cbh/legal/rewards-terms-en",
+  ]),
+  "us-td-aeroplan-visa-signature": Object.freeze([
+    "https://www.feeds.td.com/en/document/oao/pdf/CC_AER.pdf",
+  ]),
+  "us-us-bank-altitude-reserve": Object.freeze([
+    "https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits/program-rules",
+  ]),
+  "us-us-bank-flexperks-travel-rewards": Object.freeze([
+    "https://rewards.usbank.com/benefits/card/FlexPerksTravelBenefits/faqs",
+    "https://rewards.usbank.com/benefits/card/FlexPerksTravelBenefits/program-rules",
+  ]),
+  "us-usaa-rewards-visa-signature": Object.freeze([
+    "https://content.usaa.com/mcontent/static_assets/Media/universal_guide_to_benefits.pdf",
+  ]),
   "us-first-ana-card-usa-plus": Object.freeze([
     "https://www.anacardusa.com/en/benefits/",
   ]),
+});
+// These partner legal routes redirect to one immutable, product-specific
+// Imprint PDF. Permit only the observed source-to-document pairs.
+const PRODUCT_SOURCE_REDIRECTS = Object.freeze({
+  "us-cb2-visa-signature": Object.freeze({
+    "https://cb2.imprint.co/credit/legal/rewards-terms/en-us": "https://media-assets.imprint.co/partners/cb2/legal/rewards-terms-en",
+  }),
+  "us-crate-and-barrel-visa-signature": Object.freeze({
+    "https://crate.imprint.co/credit/legal/rewards-terms/en-us": "https://media-assets.imprint.co/partners/cbh/legal/rewards-terms-en",
+  }),
 });
 const STOP_WORDS = new Set(["the", "and", "with", "for", "from", "your", "you", "are", "this", "that", "card", "credit", "benefit", "benefits", "annual", "year", "per", "up", "to", "on", "at", "in", "of", "a", "an", "is", "be", "will", "may", "can", "when", "if", "each", "all", "or", "plus", "statement", "fee", "reward"]);
 const MAX_SOURCE_CHARS = 2_000_000;
@@ -127,6 +181,14 @@ const CURATED_BENEFIT_HEADING_ALIASES = Object.freeze({
     // as a section boundary so neighboring deposit-account terms stay out.
     "cashrewards-program": [/^a cashrewards card earns onepay points on purchases/i],
   }),
+  "us-us-bank-flexperks-travel-rewards": Object.freeze({
+    "award-ticket-incidental-reimbursement": [/\bairline allowance\b/i],
+  }),
+  "us-usaa-rewards-visa-signature": Object.freeze({
+    "auto-rental-coverage": [/\bauto rental collision damage waiver\b/i],
+    "trip-cancellation-interruption": [/\btrip cancellation\s*\/\s*trip interruption\b/i],
+    "baggage-delay": [/\bbaggage delay reimbursement\b/i],
+  }),
   "us-first-ana-card-usa-plus": Object.freeze({
     "extra-flight-bonus-miles": [/\badditional flight bonus miles\b/i, /\b25% flight bonus miles\b/i],
     "first-purchase-bonus": [/\bearn 5,000 bonus miles after your first purchase\b/i],
@@ -135,6 +197,15 @@ const CURATED_BENEFIT_HEADING_ALIASES = Object.freeze({
 });
 const CURATED_PRODUCT_SECTION_BOUNDARIES = Object.freeze({
   "us-synchrony-walmart-onepay-cashrewards": Object.freeze([/^deposit account$/i]),
+  // This archived USAA guide contains Visa Signature services outside the
+  // five catalog benefits. Keep those exact PDF sections from leaking into a
+  // preceding catalog benefit when their headings have no catalog match.
+  "us-usaa-rewards-visa-signature": Object.freeze([
+    /^concierge services$/i,
+    /^cellular telephone protection$/i,
+    /^purchase security$/i,
+    /^travel and emergency assistance services$/i,
+  ]),
 });
 const CURATED_PRODUCT_SHARED_TERMS = Object.freeze({
   // These official clauses explicitly apply to OnePay products or the
@@ -175,17 +246,17 @@ function splitSourceSentences(value) {
     .map((sentence) => sentence.replaceAll(protectedDot, "."));
 }
 
-function validHttpsUrl(value) {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && !url.username && !url.password && !url.hash && !url.search && !url.port ? url : null;
-  } catch { return null; }
+export function isIssuerBenefitSourceUrl(value, issuerId, productId = null) {
+  const url = typeof value === "string" ? normalizedSourceCandidate(value, productId) : null;
+  const allowed = typeof issuerId === "string" ? ISSUER_HOSTS[issuerId] ?? [] : [];
+  const issuerHost = allowed.some((host) => url && (url.hostname === host || url.hostname.endsWith("." + host)));
+  const productHost = typeof productId === "string" && (PRODUCT_SOURCE_HOSTS[productId] ?? []).includes(url?.hostname);
+  return Boolean(url && (issuerHost || productHost));
 }
 
-export function isIssuerBenefitSourceUrl(value, issuerId) {
-  const url = typeof value === "string" ? validHttpsUrl(value) : null;
-  const allowed = typeof issuerId === "string" ? ISSUER_HOSTS[issuerId] ?? [] : [];
-  return Boolean(url && allowed.some((host) => url.hostname === host || url.hostname.endsWith("." + host)));
+/** Allow only the specifically pinned cross-host disclosure redirects. */
+export function isIssuerBenefitSourceRedirectAllowed(productId, sourceUrl, targetUrl) {
+  return typeof productId === "string" && PRODUCT_SOURCE_REDIRECTS[productId]?.[sourceUrl] === targetUrl;
 }
 
 const ACCOUNT_SCHEDULE_SCOPES = new Set([
@@ -200,7 +271,7 @@ export function issuerBenefitScheduleScope(value) {
   return ACCOUNT_SCHEDULE_SCOPES.has(normalized) ? "account" : null;
 }
 
-function normalizedSourceCandidate(value) {
+function normalizedSourceCandidate(value, productId = null) {
   let url;
   try { url = new URL(value); } catch { return null; }
   if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
@@ -211,6 +282,10 @@ function normalizedSourceCandidate(value) {
     url.hash = "";
   }
   if (url.search) {
+    // A small set of Barclays terms routes uses a public offer-document ID in
+    // the query string. Permit only the exact URL pinned for this product.
+    const productOverrides = typeof productId === "string" ? ISSUER_TERM_SOURCE_OVERRIDES[productId] ?? [] : [];
+    if (productOverrides.includes(url.toString())) return url;
     // Pinned product pages on these hosts use only this referral parameter.
     // Drop it before persistence/fetch so tracking identifiers never become
     // part of source identity or evidence URLs. Unknown parameters fail closed.
@@ -239,10 +314,10 @@ function issuerProductIdentityTokens(product) {
 
 /** Require card-specific identity in issuer-discovered paths before terms can be acquired or merged. */
 export function isIssuerBenefitSourceProductRelevant(product, value) {
-  const url = typeof value === "string" ? normalizedSourceCandidate(value) : null;
-  if (!product || !url || !isIssuerBenefitSourceUrl(url.toString(), product.issuerId)) return false;
+  const url = typeof value === "string" ? normalizedSourceCandidate(value, product?.id) : null;
+  if (!product || !url || !isIssuerBenefitSourceUrl(url.toString(), product.issuerId, product.id)) return false;
   const explicit = [...(ISSUER_TERM_SOURCE_OVERRIDES[product.id] ?? []), product.officialUrl]
-    .map((candidate) => normalizedSourceCandidate(candidate)?.toString()).filter(Boolean);
+    .map((candidate) => normalizedSourceCandidate(candidate, product.id)?.toString()).filter(Boolean);
   if (explicit.includes(url.toString())) return true;
   const identity = issuerProductIdentityTokens(product);
   if (identity.length === 0) return false;
@@ -264,7 +339,6 @@ export function isIssuerBenefitSourceProductRelevant(product, value) {
 export function issuerBenefitSourceCandidates(product, { limit = 5 } = {}) {
   if (!product || typeof product.issuerId !== "string" || !Array.isArray(product.sources)) return [];
   if (!Number.isInteger(limit) || limit < 1 || limit > 10) throw new RangeError("issuer_source_limit_invalid");
-  const allowed = ISSUER_HOSTS[product.issuerId] ?? [];
   const seen = new Set();
   const result = [];
   const curated = ISSUER_TERM_SOURCE_OVERRIDES[product.id] ?? [];
@@ -276,8 +350,8 @@ export function issuerBenefitSourceCandidates(product, { limit = 5 } = {}) {
   ];
   for (const item of orderedCandidates) {
     const candidate = item.url;
-    const url = typeof candidate === "string" ? normalizedSourceCandidate(candidate) : null;
-    if (!url || !allowed.some((host) => url.hostname === host || url.hostname.endsWith("." + host))) continue;
+    const url = typeof candidate === "string" ? normalizedSourceCandidate(candidate, product.id) : null;
+    if (!url || !isIssuerBenefitSourceUrl(url.toString(), product.issuerId, product.id)) continue;
     if (!item.explicit && hasProductIdentity && !isIssuerBenefitSourceProductRelevant(product, url.toString())) continue;
     const normalized = url.toString();
     if (seen.has(normalized)) continue;
@@ -290,8 +364,8 @@ export function issuerBenefitSourceCandidates(product, { limit = 5 } = {}) {
 
 /** Discover only benefit/offer terms explicitly linked from an allowlisted issuer page. */
 export function issuerBenefitLinkedTermCandidates(html, baseUrl, issuerId, { limit = MAX_DISCOVERED_ISSUER_TERM_SOURCES, product = null } = {}) {
-  const base = typeof baseUrl === "string" ? normalizedSourceCandidate(baseUrl) : null;
-  if (!base || !isIssuerBenefitSourceUrl(base.toString(), issuerId) ||
+  const base = typeof baseUrl === "string" ? normalizedSourceCandidate(baseUrl, product?.id) : null;
+  if (!base || !isIssuerBenefitSourceUrl(base.toString(), issuerId, product?.id) ||
       (product !== null && (product.issuerId !== issuerId || !isIssuerBenefitSourceProductRelevant(product, base.toString()))) ||
       typeof html !== "string" || html.length > MAX_SOURCE_CHARS * 4 ||
       !Number.isInteger(limit) || limit < 1 || limit > MAX_DISCOVERED_ISSUER_TERM_SOURCES) return [];
@@ -311,13 +385,14 @@ export function issuerBenefitLinkedTermCandidates(html, baseUrl, issuerId, { lim
     if (!rawHref || (!termLinkCue.test(label) && !urlCue.test(rawHref))) continue;
     let resolved;
     try { resolved = new URL(rawHref, base).toString(); } catch { continue; }
-    const candidate = normalizedSourceCandidate(resolved);
-    if (!candidate || !isIssuerBenefitSourceUrl(candidate.toString(), issuerId)) continue;
+    const candidate = normalizedSourceCandidate(resolved, product?.id);
+    if (!candidate || !isIssuerBenefitSourceUrl(candidate.toString(), issuerId, product?.id)) continue;
     // A cited issuer page may link within its own host, or to another exact
     // issuer host explicitly listed above. Do not crawl arbitrary subdomains.
     const exactAllowedHost = (ISSUER_HOSTS[issuerId] ?? []).some((host) => host === candidate.hostname ||
       host === candidate.hostname.replace(/^www\./i, ""));
-    if (candidate.hostname !== base.hostname && !exactAllowedHost) continue;
+    const exactProductHost = typeof product?.id === "string" && (PRODUCT_SOURCE_HOSTS[product.id] ?? []).includes(candidate.hostname);
+    if (candidate.hostname !== base.hostname && !exactAllowedHost && !exactProductHost) continue;
     let decodedPath;
     try { decodedPath = decodeURIComponent(candidate.pathname); } catch { continue; }
     if (/(?:^|\D)(?:\d[ /-]?){8,34}(?:$|\D)/.test(decodedPath)) continue;
@@ -512,9 +587,12 @@ function benefitEvidenceBlocks(lines, benefit, productId, allBenefits = [benefit
 }
 
 function pdfBenefitHeading(value, productId, benefits) {
-  const title = cleanText(value.replace(/\s+\d{1,3}$/, ""), 180);
+  const title = cleanText(value
+    .replace(/(?:\.{2,}|…+|·{2,})\s*\d{1,3}\s*$/u, "")
+    .replace(/\s+\d{1,3}$/, ""), 180);
   if (!title) return null;
   if (/^additional terms$/i.test(title)) return title;
+  if ((CURATED_PRODUCT_SECTION_BOUNDARIES[productId] ?? []).some((pattern) => pattern.test(title))) return title;
   const normalized = title.toLocaleLowerCase("en-US").replace(/[®™©]/g, "")
     .replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
   const isBenefit = benefits.some((benefit) => {
@@ -575,13 +653,35 @@ function evidenceRef(sourceUrl, contentSha256, capturedAt, quote) {
 }
 
 function sourceAsOfField(sourceText, sourceUrl, contentSha256, capturedAt) {
+  const effectiveMarker = /\b(?:these\s+)?(?:programs?|coverages?)\b[^.!?]{0,160}\beffective\s+(?:on|from)\s+/i.exec(sourceText.slice(0, 12_000));
+  const effectiveFromDate = effectiveMarker
+    ? explicitDate(sourceText.slice(effectiveMarker.index + effectiveMarker[0].length, effectiveMarker.index + effectiveMarker[0].length + 60))
+    : null;
+  const effectiveFromEvidence = effectiveMarker && effectiveFromDate
+    ? [evidenceRef(sourceUrl, contentSha256, capturedAt, cleanText(sourceText.slice(effectiveMarker.index,
+      sourceText.indexOf(".", effectiveMarker.index + effectiveMarker[0].length) + 1 || effectiveMarker.index + effectiveMarker[0].length + 60), 500))]
+    : [];
+  const result = (value, precision, evidence) => ({
+    value, precision, evidence, effectiveFrom: effectiveFromDate, effectiveFromEvidence,
+  });
   const markerPattern = /\b(?:guide to benefits|benefit guide)\b[^.!?]{0,180}\b(?:benefit|coverage|terms?)\b[^.!?]{0,80}\b(?:in effect|effective)\s+as of\b/gi;
   for (const marker of sourceText.matchAll(markerPattern)) {
     const tail = sourceText.slice(marker.index + marker[0].length, marker.index + marker[0].length + 48);
     const date = explicitDate(tail);
     if (!date) continue;
     const quote = cleanText(sourceText.slice(marker.index, marker.index + marker[0].length + 48), 500);
-    return { value: date, evidence: [evidenceRef(sourceUrl, contentSha256, capturedAt, quote)] };
+    return result(date, "day", [evidenceRef(sourceUrl, contentSha256, capturedAt, quote)]);
+  }
+  // Some benefit guides identify the edition in their title using only a
+  // month and year. Preserve that precision rather than assigning an
+  // invented day or mistaking a separate program-effective date for an issue
+  // date.
+  const monthEdition = /\b(?:guide to benefits|benefit guide)\b[^\n.!?]{0,100}[–—-]\s*(0?[1-9]|1[0-2])\/(20\d{2})\b/i.exec(sourceText.slice(0, 12_000));
+  if (monthEdition) {
+    const month = String(Number(monthEdition[1])).padStart(2, "0");
+    const value = `${monthEdition[2]}-${month}`;
+    const quote = cleanText(monthEdition[0], 500);
+    return result(value, "month", [evidenceRef(sourceUrl, contentSha256, capturedAt, quote)]);
   }
   // Some public program terms publish their edition date directly below the
   // terms title rather than in a benefit-guide heading. Keep it as source
@@ -591,9 +691,16 @@ function sourceAsOfField(sourceText, sourceUrl, contentSha256, capturedAt) {
   if (editionDate && termsEdition) {
     const start = Math.max(0, termsEdition.index ?? 0);
     const quote = cleanText(sourceText.slice(start, start + termsEdition[0].length), 500);
-    return { value: editionDate, evidence: [evidenceRef(sourceUrl, contentSha256, capturedAt, quote)] };
+    return result(editionDate, "day", [evidenceRef(sourceUrl, contentSha256, capturedAt, quote)]);
   }
-  return { value: null, evidence: [] };
+  const accurateAsOf = /\b(?:information|terms?|details?|costs?|rates?)\b[^.!?]{0,180}\b(?:accurate|correct)\s+as\s+of\s+([^.\n!?]{1,60})/i.exec(sourceText.slice(0, 12_000));
+  const accurateDate = accurateAsOf ? explicitDate(accurateAsOf[1]) : null;
+  if (accurateDate && accurateAsOf) {
+    const start = Math.max(0, accurateAsOf.index ?? 0);
+    const quote = cleanText(sourceText.slice(start, start + accurateAsOf[0].length), 500);
+    return result(accurateDate, "day", [evidenceRef(sourceUrl, contentSha256, capturedAt, quote)]);
+  }
+  return result(null, null, []);
 }
 
 function valueField(candidates, evidenceByCandidate, { normalize = (value) => value, limit = MAX_EVIDENCE_PER_FIELD } = {}) {
@@ -741,8 +848,9 @@ function cadenceCandidate(block) {
   if (/\b(?:per|each|every)\s+quarter|quarterly\b/.test(text)) matches.push("quarterly");
   if (/\b(?:per|each|every)\s+six months|semi[- ]annual(?:ly)?\b/.test(text)) matches.push("semiannual");
   if (/\b(?:per|each|every)\s+calendar\s+year|\bcalendar\s+yearly\b/.test(text)) matches.push("calendar_annual");
-  if (/\b(?:per|each|every)\s+year|(?<!semi-)(?<!semi )\bannually\b|\byearly\b|\bonce\s+(?:per|a)\s+year\b/.test(text)) matches.push("annual_unspecified");
+  if (/\b(?:per|each|every)\s+year|(?<!semi-)(?<!semi )\bannually\b|\byearly\b|\bonce\s+(?:per|a)\s+year\b|\bon\s+an\s+annual\s+basis\b/.test(text)) matches.push("annual_unspecified");
   if (/\b(?:per|each)\s+(?:cardmember|account)\s+anniversary\s+year|\bevery\s+account\s+anniversary\s+year\b|\baccount\s+anniversary\b/.test(text)) matches.push("anniversary");
+  if (/\b(?:per|each|every)\s+card\s+anniversary\s+year\b/.test(text)) matches.push("anniversary");
   const years = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
   for (const match of text.matchAll(/\bevery\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\s+years?\b/g)) {
     matches.push(`every_${years[match[1]] ?? Number(match[1])}_years`);
@@ -763,10 +871,10 @@ function amountScope(sentence, match, matches, index) {
   const scopeSeparators = [...before.matchAll(/[,;]|\b(?:plus|and|or)\b(?!\s+(?:more|less|fewer|greater|higher|lower)\b)/gi)];
   const lastScopeSeparator = scopeSeparators.at(-1);
   const beforeScope = before.slice(lastScopeSeparator ? lastScopeSeparator.index + lastScopeSeparator[0].length : Math.max(0, before.length - 100)).slice(-100);
-  const eachPattern = /\b(?:for\s+)?each\s+(((?:(?:prepaid|eligible|qualifying|covered|Fios|hotel)\s+){0,3})(?:transaction|purchase|booking|stay|reservation|trip|room|person|cardmember|account(?:\s+or\s+line)?(?!\s+anniversary)|service|line))\b/i;
+  const eachPattern = /\b(?:for\s+)?each\s+(((?:(?:prepaid|eligible|qualifying|covered|Fios|hotel|round-trip|airline|award|travel)\s+){0,5})(?:transaction|purchase|booking|stay|reservation|trip|room|person|ticket|cardmember|account(?:\s+or\s+line)?(?!\s+anniversary)|service|line))\b/i;
   const each = eachPattern.exec(after) ?? eachPattern.exec(beforeScope);
   if (each) return `each ${cleanText(each[1], 100)}`;
-  const perPattern = /\bper\s+(((?:(?:prepaid|eligible|qualifying|covered|Fios|hotel)\s+){0,3})(?:transaction|purchase|booking|stay|reservation|trip|room|person|cardmember|account(?:\s+or\s+line)?(?!\s+anniversary)|service|line))\b/i;
+  const perPattern = /\bper\s+(((?:(?:prepaid|eligible|qualifying|covered|Fios|hotel|round-trip|airline|award|travel)\s+){0,5})(?:transaction|purchase|booking|stay|reservation|trip|room|person|ticket|cardmember|account(?:\s+or\s+line)?(?!\s+anniversary)|service|line))\b/i;
   const per = perPattern.exec(after) ?? perPattern.exec(beforeScope);
   if (per) return `per ${cleanText(per[1], 100)}`;
   const accumulation = /\b(?:total\s+)?maximum\s+(?:annual\s+)?(?:accumulation|cap|limit)\b/i.exec(before);
@@ -872,13 +980,37 @@ function rewardRateCandidates(sentences) {
   return values.filter((value, index, all) => all.findIndex((candidate) => JSON.stringify(candidate) === JSON.stringify(value)) === index);
 }
 
+function rewardUnitAwardCandidates(sentences) {
+  const values = [];
+  const award = /\b(\d{1,12}(?:,\d{3})*)\s+(?:bonus\s+)?(Wyndham\s+Rewards\s+points|Bilt\s+Points|OnePay\s+Points|Asia\s+Miles|Status\s+Points|Verizon\s+Dollars|Reward\s+Dollars|points?|miles?|rewards?)\b/gi;
+  for (const sentence of sentences) {
+    if (!/\b(?:bonus|award(?:ed)?|earn|receive|milestone|anniversary)\b/i.test(sentence) ||
+        /\b(?:per|each)\s+(?:\$|dollar)|\bfor every\s+(?:\$|dollar)|\bpoints?\s+per\s+/i.test(sentence)) continue;
+    for (const match of sentence.matchAll(award)) {
+      if (sentence[match.index - 1] === "$" || sentence[match.index - 1] === "%") continue;
+      const rewardUnits = BigInt(match[1].replaceAll(",", ""));
+      if (rewardUnits <= 0n || rewardUnits > BigInt(Number.MAX_SAFE_INTEGER)) continue;
+      const cadences = cadenceCandidate(sentence);
+      const value = {
+        basis: "fixed_award",
+        rewardUnits: rewardUnits.toString(),
+        unit: cleanText(match[2], 60),
+        cadence: cadences.length === 1 ? cadences[0] : null,
+        scope: cleanText(sentence, 500),
+      };
+      if (!values.some((item) => JSON.stringify(item) === JSON.stringify(value))) values.push(value);
+    }
+  }
+  return values;
+}
+
 function structuredArrayField(values, sourceUrl, contentSha256, capturedAt, fieldName) {
   const unique = values.filter((value, index, all) => all.findIndex((candidate) => JSON.stringify(candidate) === JSON.stringify(value)) === index);
   return unique.length === 0
     ? { state: "unknown", value: null, candidates: [], evidence: [], reason: `No exact ${fieldName} was found in the matched issuer passage.` }
     : { state: "observed_unconfirmed", value: unique, candidates: unique,
       evidence: unique.map((value) => ({ value, ...evidenceRef(sourceUrl, contentSha256, capturedAt, value.scope ?? "") })),
-      reason: "Structured reward rate candidate from an official passage; product applicability and personalized account terms remain unverified." };
+      reason: `Structured ${fieldName} candidate from an official passage; product applicability and personalized account terms remain unverified.` };
 }
 
 function effectiveDateField(blocks, kind, sourceUrl, contentSha256, capturedAt) {
@@ -1186,10 +1318,12 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
   const renewal = sentenceCandidates(benefitSpecificSentences, /\b(?:renew\w*|anniversary|account year|cardmember year|each year|automatically renew)\b/i);
   const expiration = sentenceCandidates(benefitSpecificSentences, /\b(?:expires?|expiration|end date|valid through|redeem by|use by|forfeit\w*|(?:available|eligible|active|offer|membership|benefit|status|subscription|promo) through|(?:through|until)\s+(?:\d{1,2}\/\d{1,2}\/20\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+20\d{2}))\b/i);
   const rewardRate = structuredArrayField(rewardRateCandidates(benefitSpecificSentences), sourceUrl, contentSha256, capturedAt, "reward rate");
+  const rewardUnits = structuredArrayField(rewardUnitAwardCandidates(benefitSpecificSentences), sourceUrl, contentSha256, capturedAt, "fixed reward-unit award");
   return {
     amountKind: amountKinds,
     amountSchedule,
     rewardRate,
+    rewardUnits,
     amountMinor: amount,
     coverageLimits,
     deductibles,
@@ -1219,11 +1353,11 @@ export function extractIssuerBenefitIntelligence({
   sourceText, sourceUrl, issuerId, productId, benefits, capturedAt, contentSha256 = null, discoveredFromUrl = null,
   mediaType = "text/plain",
 }) {
-  const url = validHttpsUrl(sourceUrl);
+  const url = typeof sourceUrl === "string" ? normalizedSourceCandidate(sourceUrl, productId) : null;
   const discoveredFrom = discoveredFromUrl === null ? null
-    : typeof discoveredFromUrl === "string" ? normalizedSourceCandidate(discoveredFromUrl) : null;
-  if (!url || typeof issuerId !== "string" || !isIssuerBenefitSourceUrl(url.toString(), issuerId) || typeof productId !== "string" ||
-      (discoveredFromUrl !== null && (!discoveredFrom || !isIssuerBenefitSourceUrl(discoveredFrom.toString(), issuerId))) ||
+    : typeof discoveredFromUrl === "string" ? normalizedSourceCandidate(discoveredFromUrl, productId) : null;
+  if (!url || typeof issuerId !== "string" || !isIssuerBenefitSourceUrl(url.toString(), issuerId, productId) || typeof productId !== "string" ||
+      (discoveredFromUrl !== null && (!discoveredFrom || !isIssuerBenefitSourceUrl(discoveredFrom.toString(), issuerId, productId))) ||
       typeof capturedAt !== "string" || !Number.isFinite(Date.parse(capturedAt)) ||
       !Array.isArray(benefits) || benefits.length > MAX_BENEFITS ||
       !["text/html", "application/xhtml+xml", "text/plain", "application/pdf"].includes(mediaType)) {
@@ -1253,7 +1387,9 @@ export function extractIssuerBenefitIntelligence({
     issuerId,
     productId,
     source: { url: url.toString(), contentSha256: sha256, normalizedTextSha256, capturedAt,
-      sourceAsOf: sourceAsOf.value, sourceAsOfEvidence: sourceAsOf.evidence, mediaType,
+      sourceAsOf: sourceAsOf.value, sourceAsOfPrecision: sourceAsOf.precision,
+      sourceAsOfEvidence: sourceAsOf.evidence, sourceEffectiveFrom: sourceAsOf.effectiveFrom,
+      sourceEffectiveFromEvidence: sourceAsOf.effectiveFromEvidence, mediaType,
       discoveredFromUrl: discoveredFrom?.toString() ?? null,
       effectiveDatePolicy: "explicit_source_dates_only" },
     candidates,

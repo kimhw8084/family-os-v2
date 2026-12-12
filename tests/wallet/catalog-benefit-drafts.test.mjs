@@ -76,6 +76,18 @@ test("catalog draft creation rejects malformed account and discontinued or unsup
   assert.throws(() => catalogBenefitDraftCommands({ accountRef: ACCOUNT, productId: "us-bank-of-america-free-spirit", now: NOW }), /catalog_product_unavailable/);
 });
 
+test("an active held account can prepare catalog hints for an unavailable application product", () => {
+  const productId = "us-td-aeroplan-visa-signature";
+  const result = catalogBenefitDraftCommands({ accountRef: ACCOUNT, productId, allowHeldAccount: true, now: NOW });
+  assert.equal(result.drafts.length, 1);
+  assert.equal(result.drafts[0].data.catalogHint.productId, productId);
+  assert.equal(result.drafts[0].data.status, "unknown");
+  assert.equal(result.drafts[0].data.ownerConfirmedTerms, false);
+  assert.equal(result.drafts[0].data.catalogHint.applicability, "unknown");
+  assert.throws(() => catalogBenefitDraftCommands({ accountRef: ACCOUNT, productId, now: NOW }), /catalog_product_unavailable/,
+    "the default standalone draft API continues to reject products unavailable for new applications");
+});
+
 test("catalog drafts remain available when an official product URL is withheld", () => {
   const result = catalogBenefitDraftCommands({ accountRef: ACCOUNT, productId: "us-icbc-us-premier-visa-signature", now: NOW });
   assert.equal(result.drafts.length, 1);
