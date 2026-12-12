@@ -900,6 +900,7 @@ test("source redirects follow only verified exact routes for the matching card p
     ["us-chase-united-gateway", "https://www.chase.com/unitedgatewaycard/rewardsagreement", "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0261_0262_Web.pdf"],
     ["us-chase-united-quest", "https://www.chase.com/unitedquestcard/rewardsagreement", "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0278_Web.pdf"],
     ["us-chase-world-of-hyatt", "https://www.chase.com/worldofhyattcard/rewardsagreement", "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0456_Web.pdf"],
+    ["us-chase-disney", "https://www.chase.com/disneyrewardsterms", "https://asset.chase.com/content/dam/card/rulesregulations/en/RPC0044_0474_0553.pdf"],
     ["us-column-bilt-blue", "https://www.biltrewards.com/terms/blue-card-guide-to-benefits", "https://www.bilt.com/terms/blue-card-guide-to-benefits"],
     ["us-column-bilt-obsidian", "https://www.biltrewards.com/terms/obsidian-card-guide-to-benefits", "https://www.bilt.com/terms/obsidian-card-guide-to-benefits"],
     ["us-column-bilt-palladium", "https://www.biltrewards.com/terms/palladium-card-guide-to-benefits", "https://www.bilt.com/terms/palladium-card-guide-to-benefits"],
@@ -2123,6 +2124,34 @@ test("verified issuer tracking redirects are fetched and persisted without their
     "us-usaa-eagle-navigator-visa-signature"), null, "the USAA redirect parameter value is exact-pinned");
 });
 
+test("observed Princess and Choice Privileges routes canonicalize only for the pinned products", () => {
+  const princess = getCardCatalogProductById("us-barclays-princess-rewards-visa");
+  const princessCurrent = "https://cards.barclaycardus.com/banking/credit-card/princess/visa-signature/co-brand-partner-site/fa2c9fe2-570f-4194-83e3-8db3ed2700b7/";
+  assert.deepEqual(issuerBenefitSourceCandidates(princess), [princessCurrent]);
+  assert.equal(canonicalIssuerBenefitSourceUrl(
+    "https://cards.barclaycardus.com/banking/credit-card/princess/visa-signature/co-brand-partner-site/fa2c9fe2-570f-4194-83e3-8db3ed2700b7/?proveEnabled=false",
+    princess.id), princessCurrent);
+  assert.equal(canonicalIssuerBenefitSourceUrl(`${princessCurrent}?proveEnabled=true`, princess.id), null,
+    "an unobserved Princess query remains blocked");
+  assert.equal(isIssuerBenefitSourceProductRelevant(getCardCatalogProductById("us-barclays-frontier-business"), princessCurrent), false,
+    "the card-specific route cannot be reused by another Barclays product");
+
+  const choiceRoute = "https://creditcards.wellsfargo.com/wells-fargo-choice-privileges-credit-cards";
+  for (const productId of ["us-wells-fargo-choice-privileges", "us-wells-fargo-choice-privileges-select"]) {
+    const product = getCardCatalogProductById(productId);
+    assert.deepEqual(issuerBenefitSourceCandidates(product), [choiceRoute], productId);
+    assert.equal(canonicalIssuerBenefitSourceUrl(
+      `${choiceRoute}?sub_channel=WEB&vendor_code=WF`, productId), choiceRoute, productId);
+    assert.equal(canonicalIssuerBenefitSourceUrl(`${choiceRoute}/`, productId), choiceRoute,
+      `${productId} canonicalizes the observed slash redirect`);
+    assert.equal(canonicalIssuerBenefitSourceUrl(
+      `${choiceRoute}/?sub_channel=WEB&vendor_code=WF`, productId), choiceRoute,
+      `${productId} canonicalizes the observed query-bearing slash route`);
+    assert.equal(canonicalIssuerBenefitSourceUrl(`${choiceRoute}?sub_channel=WEB&vendor_code=OTHER`, productId), null,
+      `${productId} rejects an unobserved referral value`);
+  }
+});
+
 test("Bank of America business source aliases canonicalize only to their exact current product pages", async () => {
   const cases = [
     ["us-bank-of-america-business-advantage-customized-cash", "https://business.bankofamerica.com/en/credit-cards/business-advantage-customized-cash-rewards"],
@@ -2492,6 +2521,97 @@ test("worker follows only the pinned co-brand legal-document redirect and persis
     const persisted = walletRepository.listWalletRecords(owner, { recordType: "benefit", limit: 20 })
       .find((record) => record.data.accountId === cardRef && record.data.catalogHint?.productId === product.id);
     assert.ok(persisted, "the benefit projection is persisted through the encrypted wallet repository");
+  } finally {
+    close();
+  }
+});
+
+test("worker discovers and persists the exact Chase Disney terms PDF redirect", async () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "issuer-disney-redirect-test", resolveKey: () => Buffer.alloc(32, 0x5c) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const product = getCardCatalogProductById("us-chase-disney");
+  const productUrl = issuerBenefitSourceCandidates(product)[0];
+  const termsUrl = "https://www.chase.com/disneyrewardsterms";
+  const pdfUrl = "https://asset.chase.com/content/dam/card/rulesregulations/en/RPC0044_0474_0553.pdf";
+  const cardRef = randomUUID();
+  const requested = [];
+  try {
+    walletRepository.createWalletRecord(owner, {
+      recordRef: cardRef, recordType: "card_account", schemaVersion: 1, status: "active",
+      data: { id: cardRef, lifecycle: "active", catalogProductId: product.id,
+        catalogSnapshotVersion: getCardCatalogMetadata().version }, clientActionId: randomUUID(), now: NOW,
+    });
+    const worker = createIssuerBenefitIntelligenceWorker(db, {
+      walletRepository,
+      fetchImpl: async (url) => {
+        const value = String(url);
+        requested.push(value);
+        if (value === productUrl) return new Response(`<html><body><h1>${product.name}</h1>
+          <a href="${termsUrl}">Disney Visa Rewards Terms and Conditions</a></body></html>`, {
+          status: 200, headers: { "content-type": "text/html" },
+        });
+        if (value === termsUrl) return new Response(null, { status: 302, headers: { location: pdfUrl } });
+        if (value === pdfUrl) return new Response(`<html><body><h1>Disney Rewards Dollars Terms</h1>
+          <p>Disney Visa Cardmembers earn rewards on eligible purchases. Returned purchases reverse rewards.</p>
+          </body></html>`, { status: 200, headers: { "content-type": "text/html" } });
+        throw new Error("unexpected_product_source");
+      },
+    });
+    const prepared = await worker.runOneTick({ now: NOW });
+    assert.equal(prepared.kind, "catalog_benefit_preparation");
+    assert.equal((await worker.runOneTick({ now: NOW })).success, true, "the pinned Disney product page is acquired first");
+    const terms = await worker.runOneTick({ now: NOW });
+    assert.equal(terms.success, true, JSON.stringify(terms));
+    assert.deepEqual(requested, [productUrl, termsUrl, pdfUrl]);
+    const snapshot = db.prepare(`SELECT source_url AS sourceUrl FROM issuer_benefit_term_snapshots
+      WHERE product_id = ? AND source_url = ?`).get(product.id, pdfUrl);
+    assert.equal(snapshot.sourceUrl, pdfUrl, "the exact official PDF URL is the persisted evidence identity");
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE source_url LIKE '%?%'")
+      .get().count, 0, "no query-bearing route is persisted");
+    assert.equal(isIssuerBenefitSourceProductRelevant(getCardCatalogProductById("us-chase-disney-inspire"), pdfUrl), false,
+      "the base card's exact redirect cannot be borrowed by another Disney card product");
+  } finally {
+    close();
+  }
+});
+
+test("issuer source responses above 12 MiB remain blocked before body reads", async () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "issuer-source-limit-test", resolveKey: () => Buffer.alloc(32, 0x5d) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const product = getCardCatalogProductById("us-wells-fargo-choice-privileges");
+  const sourceUrl = issuerBenefitSourceCandidates(product)[0];
+  const cardRef = randomUUID();
+  let bodyRead = false;
+  try {
+    walletRepository.createWalletRecord(owner, {
+      recordRef: cardRef, recordType: "card_account", schemaVersion: 1, status: "active",
+      data: { id: cardRef, lifecycle: "active", catalogProductId: product.id,
+        catalogSnapshotVersion: getCardCatalogMetadata().version }, clientActionId: randomUUID(), now: NOW,
+    });
+    const worker = createIssuerBenefitIntelligenceWorker(db, {
+      walletRepository,
+      fetchImpl: async (url) => {
+        assert.equal(String(url), sourceUrl);
+        return {
+          status: 200,
+          headers: new Headers({ "content-type": "text/html", "content-length": String(12 * 1024 * 1024 + 1) }),
+          body: { getReader: () => ({
+            async read() { bodyRead = true; return { done: true, value: undefined }; },
+            async cancel() {},
+          }) },
+        };
+      },
+    });
+    const prepared = await worker.runOneTick({ now: NOW });
+    assert.equal(prepared.kind, "catalog_benefit_preparation");
+    const acquisition = await worker.runOneTick({ now: NOW });
+    assert.equal(acquisition.success, false);
+    assert.equal(acquisition.errorCode, "issuer_source_size_limit");
+    assert.equal(bodyRead, false, "declared oversize responses are rejected before allocating or reading the body");
   } finally {
     close();
   }

@@ -116,6 +116,10 @@ test("issuer source changes persist one owner-private review action; unchanged r
     const changedSchedule = afterChange.data.catalogHint.issuerTerms.terms.amountSchedule;
     assert.equal(changedSchedule.state, "observed_unconfirmed", JSON.stringify(changedSchedule));
     assert.equal(changedSchedule.value[0]?.amountMinor, "13000");
+    const changedScheduleCandidate = changedSchedule.candidates.find((item) => item.amountMinor === "13000" &&
+      item.snapshotRef === afterChange.data.catalogHint.issuerTerms.sources[0].snapshotRef);
+    assert.deepEqual({ effectiveFrom: changedScheduleCandidate?.effectiveFrom, effectiveTo: changedScheduleCandidate?.effectiveTo },
+      { effectiveFrom, effectiveTo }, "an unambiguous source-level effective range follows the schedule candidate from its persisted snapshot");
     const changedEnrollment = afterChange.data.catalogHint.issuerTerms.terms.enrollmentRequirement;
     assert.equal(changedEnrollment.value, "required");
     const currentSnapshotRef = afterChange.data.catalogHint.issuerTerms.sources[0].snapshotRef;
@@ -144,6 +148,8 @@ test("issuer source changes persist one owner-private review action; unchanged r
     const currentConflictCandidates = afterConflict.terms.amountSchedule.candidates
       .filter((item) => item.snapshotRef === afterConflict.sources[0].snapshotRef);
     assert.deepEqual(currentConflictCandidates.map((item) => item.amountMinor).sort(), ["13000", "14000"]);
+    assert.ok(currentConflictCandidates.every((item) => item.effectiveFrom === effectiveFrom && item.effectiveTo === effectiveTo),
+      "each competing schedule retains the explicit current range from its source snapshot");
     const currentConflictEvidence = afterConflict.terms.amountSchedule.evidence
       .filter((item) => item.snapshotRef === afterConflict.sources[0].snapshotRef);
     assert.deepEqual(currentConflictEvidence.map((item) => item.value.amountMinor).sort(), ["13000", "14000"],

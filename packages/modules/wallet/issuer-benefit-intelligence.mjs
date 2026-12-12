@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@44";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@46";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -199,6 +199,9 @@ const PRODUCT_SOURCE_REDIRECTS = Object.freeze({
   "us-chase-world-of-hyatt": Object.freeze({
     "https://www.chase.com/worldofhyattcard/rewardsagreement": "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0456_Web.pdf",
   }),
+  "us-chase-disney": Object.freeze({
+    "https://www.chase.com/disneyrewardsterms": "https://asset.chase.com/content/dam/card/rulesregulations/en/RPC0044_0474_0553.pdf",
+  }),
   "us-cb2-visa-signature": Object.freeze({
     "https://cb2.imprint.co/credit/legal/rewards-terms/en-us": "https://media-assets.imprint.co/partners/cb2/legal/rewards-terms-en",
   }),
@@ -222,6 +225,20 @@ const MAX_EVIDENCE_PER_FIELD = 5;
 const MAX_EXCLUSION_EVIDENCE = 16;
 export const MAX_DISCOVERED_ISSUER_TERM_SOURCES = 8;
 const PRODUCT_SOURCE_CANONICAL_URLS = Object.freeze({
+  "us-barclays-princess-rewards-visa": Object.freeze({
+    "https://cards.barclaycardus.com/credit-card/fa2c9fe2-570f-4194-83e3-8db3ed2700b7": "https://cards.barclaycardus.com/banking/credit-card/princess/visa-signature/co-brand-partner-site/fa2c9fe2-570f-4194-83e3-8db3ed2700b7/",
+    "https://cards.barclaycardus.com/banking/credit-card/princess/visa-signature/co-brand-partner-site/fa2c9fe2-570f-4194-83e3-8db3ed2700b7/?proveEnabled=false": "https://cards.barclaycardus.com/banking/credit-card/princess/visa-signature/co-brand-partner-site/fa2c9fe2-570f-4194-83e3-8db3ed2700b7/",
+  }),
+  "us-wells-fargo-choice-privileges": Object.freeze({
+    "https://creditcards.wellsfargo.com/wells-fargo-choice-privileges-credit-cards/": "https://creditcards.wellsfargo.com/wells-fargo-choice-privileges-credit-cards",
+    "https://creditcards.wellsfargo.com/wells-fargo-choice-privileges-credit-cards/?sub_channel=WEB&vendor_code=WF": "https://creditcards.wellsfargo.com/wells-fargo-choice-privileges-credit-cards",
+    "https://creditcards.wellsfargo.com/wells-fargo-choice-privileges-credit-cards?sub_channel=WEB&vendor_code=WF": "https://creditcards.wellsfargo.com/wells-fargo-choice-privileges-credit-cards",
+  }),
+  "us-wells-fargo-choice-privileges-select": Object.freeze({
+    "https://creditcards.wellsfargo.com/wells-fargo-choice-privileges-credit-cards/": "https://creditcards.wellsfargo.com/wells-fargo-choice-privileges-credit-cards",
+    "https://creditcards.wellsfargo.com/wells-fargo-choice-privileges-credit-cards/?sub_channel=WEB&vendor_code=WF": "https://creditcards.wellsfargo.com/wells-fargo-choice-privileges-credit-cards",
+    "https://creditcards.wellsfargo.com/wells-fargo-choice-privileges-credit-cards?sub_channel=WEB&vendor_code=WF": "https://creditcards.wellsfargo.com/wells-fargo-choice-privileges-credit-cards",
+  }),
   "us-bank-of-america-business-advantage-customized-cash": Object.freeze({
     "https://www.bankofamerica.com/smallbusiness/credit-cards/products/cash-rewards-business-credit-card": "https://business.bankofamerica.com/en/credit-cards/business-advantage-customized-cash-rewards",
     "https://www.bankofamerica.com/smallbusiness/credit-cards/products/cash-rewards-business-credit-card/": "https://business.bankofamerica.com/en/credit-cards/business-advantage-customized-cash-rewards",

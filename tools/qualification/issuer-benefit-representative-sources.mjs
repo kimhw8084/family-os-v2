@@ -360,6 +360,49 @@ const structuredFieldCoverage = results.reduce((totals, product) => {
 structuredFieldCoverage.totalSlots = results.reduce((sum, product) => sum + product.catalogBenefits * fieldNames.length, 0);
 structuredFieldCoverage.slotsWithCandidates = structuredFieldCoverage.observedOrDisputedSlots + structuredFieldCoverage.staleSlots +
   structuredFieldCoverage.unknownWithCandidates;
+structuredFieldCoverage.slotsWithCandidatesPercent = structuredFieldCoverage.totalSlots === 0 ? 0
+  : Math.round(structuredFieldCoverage.slotsWithCandidates / structuredFieldCoverage.totalSlots * 10_000) / 100;
+const benefitSlotCount = results.reduce((sum, product) => sum + product.catalogBenefits, 0);
+const structuredFieldCoverageByName = Object.fromEntries(fieldNames.map((fieldName) => {
+  const coverage = results.reduce((totals, product) => {
+    const field = product.structuredFields[fieldName];
+    if (!field) return totals;
+    totals.candidateValues += field.candidateCount;
+    totals.observedOrDisputedSlots += field.observedOrDisputedRecords;
+    totals.staleSlots += field.staleRecords;
+    totals.unknownWithCandidates += field.unknownWithCandidates;
+    totals.unknownWithoutCandidates += field.unknownWithoutCandidates;
+    return totals;
+  }, { candidateValues: 0, observedOrDisputedSlots: 0, staleSlots: 0, unknownWithCandidates: 0, unknownWithoutCandidates: 0 });
+  coverage.totalSlots = benefitSlotCount;
+  coverage.slotsWithCandidates = coverage.observedOrDisputedSlots + coverage.staleSlots + coverage.unknownWithCandidates;
+  coverage.slotsWithCandidatesPercent = benefitSlotCount === 0 ? 0
+    : Math.round(coverage.slotsWithCandidates / benefitSlotCount * 10_000) / 100;
+  return [fieldName, coverage];
+}));
+const sourceAcquisitionCoverage = results.reduce((coverage, product) => {
+  coverage.attemptedSourceCount += product.sourceAttempts.length;
+  coverage.successfulSourceAttempts += product.successfulAcquisitions;
+  coverage.failedSourceAttempts += product.failedAcquisitions;
+  coverage.persistedSourceSnapshots += product.sources.length;
+  coverage.productsWithMatchedPassages += product.matchedBenefitCount > 0 ? 1 : 0;
+  coverage.benefitOutlinesWithMatchedPassage += product.matchedBenefitCount;
+  for (const attempt of product.sourceAttempts) {
+    if (attempt.success) continue;
+    const code = attempt.errorCode ?? "unknown";
+    coverage.failureCodes[code] = (coverage.failureCodes[code] ?? 0) + 1;
+  }
+  return coverage;
+}, {
+  pinnedUrlCandidateCount: catalogSourceCandidateCoverage.candidateUrlCount,
+  attemptedSourceCount: 0,
+  successfulSourceAttempts: 0,
+  failedSourceAttempts: 0,
+  persistedSourceSnapshots: 0,
+  productsWithMatchedPassages: 0,
+  benefitOutlinesWithMatchedPassage: 0,
+  failureCodes: {},
+});
 const output = {
   qualification: "engineering_only_synthetic_households_public_official_sources",
   databaseQualification: `${results.length}_encrypted_file_backed_sqlite_databases_closed_reopened_and_read_back`,
@@ -368,7 +411,12 @@ const output = {
   noFinancialOrMerchantActionsSubmitted: true,
   sourceSectionBoundaryRegression: "covered by tests/wallet/issuer-benefit-intelligence.test.mjs",
   catalogSourceCandidateCoverage,
+  sourceAcquisitionCoverage,
+  sourceAcquisitionFailuresByProduct: results.flatMap((product) => product.sourceAttempts
+    .filter((attempt) => !attempt.success)
+    .map((attempt) => ({ productId: product.productId, errorCode: attempt.errorCode ?? "unknown" }))),
   structuredFieldCoverage,
+  structuredFieldCoverageByName,
   cardRewardProgramCoverage: {
     acquiredProductSources: results.reduce((sum, product) => sum + product.cardRewardSources.length, 0),
     acquiredSourcesWithRateCandidates: results.reduce((sum, product) => sum + product.cardRewardSources.filter((source) =>

@@ -10,7 +10,7 @@ import { issuerBenefitReviewObligation } from "./issuer-benefit-review.mjs";
 import { extractIssuerBenefitIntelligence, htmlToIssuerText, isIssuerBenefitSourceUrl, isIssuerBenefitSourceRedirectAllowed, issuerBenefitLinkedTermCandidates,
   isIssuerBenefitSourceProductRelevant, issuerBenefitSourceCandidates, MAX_DISCOVERED_ISSUER_TERM_SOURCES } from "./issuer-benefit-intelligence.mjs";
 
-const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
+const MAX_RESPONSE_BYTES = 12 * 1024 * 1024;
 const SUCCESS_REFRESH_MS = 7 * 24 * 60 * 60 * 1000;
 const FAILURE_RETRY_MS = 6 * 60 * 60 * 1000;
 const TERM_FIELDS = ["amountKind", "amountMinor", "amountSchedule", "rewardRate", "rewardUnits", "discountRate", "benefitUnits", "sourceClauses", "coverageLimits", "deductibles", "currency", "cadence", "enrollmentRequirement", "merchantConstraints", "eligibility", "exclusions", "rewardExclusions", "renewal", "expiration", "reversalConditions", "effectiveFrom", "effectiveTo"];
@@ -487,9 +487,17 @@ function mergeField(entries, fieldName, asOf) {
     const allCandidates = entries.flatMap((entry) => {
       const raw = Array.isArray(entry.field?.candidates) ? entry.field.candidates
         : Array.isArray(entry.field?.value) ? entry.field.value : [];
+      const effectiveFrom = entry.candidate.terms.effectiveFrom?.state === "observed_unconfirmed" &&
+        typeof entry.candidate.terms.effectiveFrom.value === "string"
+        ? entry.candidate.terms.effectiveFrom.value : null;
+      const effectiveTo = entry.candidate.terms.effectiveTo?.state === "observed_unconfirmed" &&
+        typeof entry.candidate.terms.effectiveTo.value === "string"
+        ? entry.candidate.terms.effectiveTo.value : null;
       return raw.filter((item) => item && typeof item === "object").map((item) => ({
         ...item, sourceUrl: entry.snapshot.sourceUrl,
         snapshotRef: entry.snapshot.snapshotRef,
+        ...(!item.effectiveFrom && effectiveFrom ? { effectiveFrom } : {}),
+        ...(!item.effectiveTo && effectiveTo ? { effectiveTo } : {}),
       }));
     });
     const versionsBySource = new Map();
