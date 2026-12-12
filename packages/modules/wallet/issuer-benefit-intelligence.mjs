@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@14";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@17";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -89,6 +89,7 @@ const STOP_WORDS = new Set(["the", "and", "with", "for", "from", "your", "you", 
 const MAX_SOURCE_CHARS = 2_000_000;
 const MAX_BENEFITS = 40;
 const MAX_EVIDENCE_PER_FIELD = 5;
+const MAX_EXCLUSION_EVIDENCE = 16;
 export const MAX_DISCOVERED_ISSUER_TERM_SOURCES = 8;
 const CURATED_BENEFIT_HEADING_ALIASES = Object.freeze({
   "us-chase-sapphire-reserve": Object.freeze({
@@ -136,9 +137,29 @@ const CURATED_PRODUCT_SECTION_BOUNDARIES = Object.freeze({
   "us-synchrony-walmart-onepay-cashrewards": Object.freeze([/^deposit account$/i]),
 });
 const CURATED_PRODUCT_SHARED_TERMS = Object.freeze({
-  // This official clause explicitly applies to every OnePay Product, so it is
-  // valid for the CashRewards card while remaining isolated from other issuers.
-  "us-synchrony-walmart-onepay-cashrewards": Object.freeze([/^for all onepay products\s*in\s+["“]?limited-use/i]),
+  // These official clauses explicitly apply to OnePay products or the
+  // CashRewards Card. Keep them scoped to this catalog product so nearby
+  // Deposit Account and other issuer terms cannot leak into its benefit.
+  "us-synchrony-walmart-onepay-cashrewards": Object.freeze([
+    /^for all onepay products\s*in\s+["“]?limited-use/i,
+    /^to earn onepay points in connection with the use of a onepay product\b/i,
+    /^when a onepay product allows you to earn onepay points through a\s+["“]?\s*purchase\b/i,
+    /^\s*(?:(?:[1-7])\.\s*)?(?:balance transfers|cash advances or cash-like transactions|transactions for cash substitutes|lottery tickets|any checks|unauthorized or fraudulent charges|atm withdrawals)\b/i,
+    /^onepay rewards terms onepay cashrewards world mastercard account\b.*cardholders automatically earn onepay points as rewards on purchases\b/i,
+    /^purchases are net purchases for goods or services made with your account, minus returns, refunds, and adjustments\b/i,
+    /^certain transactions do not qualify as purchases\b/i,
+    /^onepay points are earned on purchases as follows\b/i,
+    /^for purposes of this program, ["“]?walmart["”]? means\b/i,
+    /^walmart does not include sam'?s club\b/i,
+    /^your walmart\+ membership must be linked to your account to earn 5%/i,
+    /^onepay points are forfeited if all of your onepay products are closed\b/i,
+    /^onepay points will be immediately forfeited\b/i,
+  ]),
+});
+const CURATED_PRODUCT_SHARED_TERM_BENEFIT_IDS = Object.freeze({
+  // These are card reward-program clauses. Applying them to unrelated catalog
+  // outlines (fees, credit-score tools, or card controls) creates false matches.
+  "us-synchrony-walmart-onepay-cashrewards": Object.freeze(["cashrewards-program"]),
 });
 
 function cleanText(value, maximum = 2000) {
@@ -320,7 +341,7 @@ export function htmlToIssuerText(html) {
     .replace(/<\/(?:p|div|li|tr|section|article|main|dd|dt|ul|ol|table)\s*>/gi, "\n")
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/gi, "&")
-    .replace(/&quot;|&#34;/gi, '"').replace(/&apos;|&#39;/gi, "'")
+    .replace(/&quot;|&#0*34;/gi, '"').replace(/&apos;|&#0*39;|&#x0*27;/gi, "'")
     .replace(/&lt;/gi, "<").replace(/&gt;/gi, ">");
   const seenLines = new Set();
   const cleanLines = [];
@@ -460,7 +481,8 @@ function benefitEvidenceBlocks(lines, benefit, productId, allBenefits = [benefit
     if (blocks.length >= 40) break;
   }
   for (const row of rows) {
-    if ((CURATED_PRODUCT_SHARED_TERMS[productId] ?? []).some((pattern) => pattern.test(row.text)) && !blocks.includes(row.text)) {
+    if ((CURATED_PRODUCT_SHARED_TERM_BENEFIT_IDS[productId] ?? []).includes(benefit.id) &&
+        (CURATED_PRODUCT_SHARED_TERMS[productId] ?? []).some((pattern) => pattern.test(row.text)) && !blocks.includes(row.text)) {
       blocks.push(row.text);
     }
   }
@@ -766,8 +788,8 @@ function sentenceCandidates(blocks, predicate) {
   return blocks.filter((block) => predicate.test(block)).map((block) => cleanText(block, 500));
 }
 
-function evidenceField(items, sourceUrl, contentSha256, capturedAt) {
-  const unique = [...new Set(items)].slice(0, MAX_EVIDENCE_PER_FIELD);
+function evidenceField(items, sourceUrl, contentSha256, capturedAt, maximum = MAX_EVIDENCE_PER_FIELD) {
+  const unique = [...new Set(items)].slice(0, maximum);
   return unique.length === 0
     ? { state: "unknown", value: null, candidates: [], evidence: [], reason: "No exact matching clause was found in the current public source text." }
     : { state: "observed_unconfirmed", value: unique, candidates: unique,
@@ -821,6 +843,22 @@ function rewardRateCandidates(sentences) {
           cadence: cadences.length === 1 ? cadences[0] : null,
           scope: cleanText(sentence, 500),
         });
+      }
+    }
+    if (/^\s*onepay points are earned on purchases as follows\b/i.test(sentence)) {
+      const onepayRate = /\b(\d{1,3}(?:\.\d{1,2})?)%\s+(?:on|for)\s+(?:purchases?\b|all other eligible purchases\b)/gi;
+      const rateMatches = [...sentence.matchAll(onepayRate)];
+      for (const [index, rate] of rateMatches.entries()) {
+        const previousDelimiter = sentence.lastIndexOf(";", rate.index);
+        const nextDelimiter = sentence.indexOf(";", rate.index + rate[0].length);
+        const itemStart = /:\s*\(i\)\s*/i.exec(sentence);
+        const segmentStart = previousDelimiter >= 0 ? previousDelimiter + 1
+          : itemStart ? itemStart.index + itemStart[0].length : 0;
+        const segmentEnd = nextDelimiter >= 0 ? nextDelimiter : sentence.length;
+        const percentBps = minorUnitsFromDecimal(rate[1]);
+        if (!percentBps) continue;
+        values.push({ basis: "percent_of_purchase", unit: "OnePay Points", percentBps, cadence: null,
+          scope: cleanText(sentence.slice(segmentStart, segmentEnd).replace(/^\s*(?:and\s+)?\([ivx]+\)\s*/i, ""), 500) });
       }
     }
   }
@@ -1120,22 +1158,22 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
   const cadence = componentField(fieldEvidence(cadenceSentences.filter((sentence) => benefitSpecificSentences.includes(sentence)), sourceUrl, contentSha256, capturedAt, cadenceCandidate), amountSchedule.value, "cadence");
   const enrollment = fieldEvidence(sentences, sourceUrl, contentSha256, capturedAt, (block) => {
     const text = block.toLocaleLowerCase("en-US");
-    if (/\b(?:no|without)\s+(?:prior\s+)?(?:registration|enrollment|activation)\s+(?:is\s+)?required\b|\bautomatically\s+enrolled\b/.test(text)) return ["not_required"];
+    if (/\b(?:no|without)\s+(?:prior\s+)?(?:registration|enrollment|activation)\s+(?:is\s+)?required\b|\bautomatically\s+enrolled\b|\bcardholders? automatically earn onepay points as rewards on purchases\b/.test(text)) return ["not_required"];
     if (/\b(?:must|need to|requires?)\b.{0,100}\b(?:register|enroll|activate|apply)\b|\b(?:registration|enrollment|activation|application)\b.{0,100}\brequired\b/.test(text)) return ["required"];
     return [];
   });
-  const merchantConstraints = sentenceCandidates(sentences, /\b(?:participating|eligible merchants?|(?:select|participating)\s+restaurants?|at participating|book(?:ed|ing)? through|made through|using [A-Z].{0,90} card|account or line|eligible (?:Fios )?service|device purchases?.{0,80}active (?:phone )?lines?|(?:qualifying )?(?:purchases?|bookings?)\s+(?:made|booked|paid)?\s*(?:directly\s+)?(?:with|through|via|at|from)\s+[^,.;]{1,120}|purchases?\s+must\s+be\s+identifiable[^.;]{0,160})\b/i);
+  const merchantConstraints = sentenceCandidates(sentences, /\b(?:for purposes of this program, ["“]?walmart["”]? means|walmart does not include|participating|eligible merchants?|(?:select|participating)\s+restaurants?|at participating|book(?:ed|ing)? through|made through|using [A-Z].{0,90} card|account or line|eligible (?:Fios )?service|device purchases?.{0,80}active (?:phone )?lines?|(?:qualifying )?(?:purchases?|bookings?)\s+(?:made|booked|paid)?\s*(?:directly\s+)?(?:with|through|via|at|from)\s+[^,.;]{1,120}|purchases?\s+must\s+be\s+identifiable[^.;]{0,160})\b/i);
   const reversalPattern = /\b(?:revers(?:e|es|ed|al|als|ing)|claw\s*back|forfeit\w*|take\w*\s+back)\b/i;
   const reversalConditions = [...new Set([
     ...sentenceCandidates(sentences, reversalPattern),
     ...sentenceCandidates(sentences, /\b(?:minus|less|net of|adjusted for|reduced by)\b[^.;]{0,140}\b(?:returns?|refunds?|cancellations?|reversals?|adjustments?)\b/i),
   ])];
-  const eligibility = sentenceCandidates(sentences, /\b(?:primary cardmembers?|eligible cardmembers?|eligible accounts?|cardmembers? in good standing|account must be open|not in default|U\.S\.\s*(?:consumers?|residents?)|business cardmembers?|authorized users?|additional cardmembers?|new enrollees?|Verizon (?:Wireless )?Account (?:Owners?|Managers?)|eligible purchases?|qualifying purchases? are|prepaid Pay Now|\d+ nights? or more|minimum (?:stay|night)s?|you must be\b.{0,100}\b(?:member|linked|enrolled)|membership\s+must\s+be\s+linked)\b/i)
+  const eligibility = sentenceCandidates(sentences, /\b(?:primary cardmembers?|eligible cardmembers?|eligible accounts?|cardmembers? in good standing|account must be open|product must be open and in good standing|not in default|U\.S\.\s*(?:consumers?|residents?)|business cardmembers?|authorized users?|additional cardmembers?|new enrollees?|Verizon (?:Wireless )?Account (?:Owners?|Managers?)|eligible purchases?|qualifying purchases? are|prepaid Pay Now|\d+ nights? or more|minimum (?:stay|night)s?|you must be\b.{0,100}\b(?:member|linked|enrolled)|membership\s+must\s+be\s+linked|your Walmart\+ membership must be linked to your Account)\b/i)
     .filter((sentence) => !reversalPattern.test(sentence));
-  const exclusions = sentenceCandidates(sentences, /\b(?:not eligible|(?:do|does) not (?:qualify|include|apply|count)|not\s+treated\s+as|not\s+considered|excluding|excluded|exclusions?|cannot be combined|cash advances?|balance transfers?)\b/i);
+  const exclusions = sentenceCandidates(sentences, /\b(?:not eligible|(?:do|does) not (?:qualify|include|apply|count)|not\s+treated\s+as|not\s+considered|excluding|excluded|exclusions?|cannot be combined|balance transfers?|cash advances?|cash-like transactions?|cash substitutes?|lottery tickets|casino gaming chips|racetrack wagers|similar betting transactions|checks that access your account|unauthorized or fraudulent charges|atm withdrawals|uses of atm services)\b/i);
   const rewardExclusions = sentenceCandidates(sentences, /\b(?:will not earn|won't earn|does not earn|doesn't earn|do not earn|don't earn|not earn)\b[^.;]{0,160}\b(?:points?|miles?|cash back|rewards?|units?)\b/i);
   const renewal = sentenceCandidates(sentences, /\b(?:renew(?:al)?|anniversary|account year|cardmember year|each year|automatically renew)\b/i);
-  const expiration = sentenceCandidates(sentences, /\b(?:expires?|expiration|end date|valid through|redeem by|use by|(?:available|eligible|active|offer|membership|benefit|status|subscription|promo) through|(?:through|until)\s+(?:\d{1,2}\/\d{1,2}\/20\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+20\d{2}))\b/i);
+  const expiration = sentenceCandidates(sentences, /\b(?:expires?|expiration|end date|valid through|redeem by|use by|forfeit\w*|(?:available|eligible|active|offer|membership|benefit|status|subscription|promo) through|(?:through|until)\s+(?:\d{1,2}\/\d{1,2}\/20\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+20\d{2}))\b/i);
   const rewardRate = structuredArrayField(rewardRateCandidates(sentences), sourceUrl, contentSha256, capturedAt, "reward rate");
   return {
     amountKind: amountKinds,
@@ -1151,7 +1189,7 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
     enrollmentRequirement: enrollment,
     merchantConstraints: evidenceField(merchantConstraints, sourceUrl, contentSha256, capturedAt),
     eligibility: evidenceField(eligibility, sourceUrl, contentSha256, capturedAt),
-    exclusions: evidenceField(exclusions, sourceUrl, contentSha256, capturedAt),
+    exclusions: evidenceField(exclusions, sourceUrl, contentSha256, capturedAt, MAX_EXCLUSION_EVIDENCE),
     rewardExclusions: evidenceField(rewardExclusions, sourceUrl, contentSha256, capturedAt),
     renewal: evidenceField(renewal, sourceUrl, contentSha256, capturedAt),
     expiration: evidenceField(expiration, sourceUrl, contentSha256, capturedAt),

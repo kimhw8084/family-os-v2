@@ -29,6 +29,36 @@ function textFixture(amount, effectiveFrom = "2026-01-01", effectiveTo = "2026-1
   ].join("\n");
 }
 
+function onepayTermsHtml() {
+  return `<html><body>
+    <h1>OnePay Rewards Terms</h1>
+    <p>Effective as of August 20, 2026</p>
+    <h2>Program Overview</h2>
+    <p>To earn OnePay Points in connection with the use of a OnePay Product, that OnePay Product must be open and in good standing (i.e. not suspended or restricted in any way). For the avoidance of doubt, you may not earn OnePay Points in connection with the use of a Deposit Account that is in "Limited-use," as that term is defined in the OnePay Deposit Account Agreement.</p>
+    <p>When a OnePay Product allows you to earn OnePay Points through a “ Purchase ”, Purchase is defined as a net purchase for goods or services using a OnePay Product, excluding the following transactions:</p>
+    <ol>
+      <li>balance transfers,</li>
+      <li>cash advances or cash-like transactions (e.g. receiving cash back in connection with a debit purchase),</li>
+      <li>transactions for cash substitutes (e.g. traveler&#x27;s checks, foreign currency, money orders, or wire transfers)</li>
+      <li>lottery tickets, casino gaming chips, racetrack wagers or similar betting transactions,</li>
+      <li>any checks that access your account,</li>
+      <li>unauthorized or fraudulent charges, and</li>
+      <li>ATM withdrawals or other uses of ATM services</li>
+    </ol>
+    <p>For all OnePay Productsin "Limited-use," as that term “Walmart” does not include Purchases or other transactions that are made at a Walmart affiliate (e.g. Sam’s Club) or a third-party entity (e.g. third-party restaurants, retailers, service providers) located inside a Walmart retail store or gas station. Purchases made through third-party merchants on Walmart.com or the Walmart app are not treated as Walmart Purchases for purposes of earning OnePay Points.</p>
+    <h2>CashRewards Card</h2>
+    <p>A CashRewards Card earns OnePay Points on Purchases, minus returns, refunds, and adjustments. The amount of OnePay Points you can earn on a Purchase is based on the following:</p>
+    <p>1.5% Cash Back on all Purchases: You earn OnePay Points equal to 1.5% of each $1 spent on Purchases with your CashRewards Card, which equals 1.5 OnePay Points per $1 spent.</p>
+    <p>3% Cash Back at Walmart: You earn OnePay Points equal to 3% of each $1 spent on Purchases at Walmart with your CashRewards Card (1.5% additional OnePay Points on top of the 1.5% OnePay Points that are earned on every Purchase), which equals 3 OnePay Points per $1 spent.</p>
+    <p>5% Cash Back at Walmart with Walmart+: If you are a Walmart+ member, instead of earning 3% cash back on your Purchases at Walmart, you earn OnePay Points equal to 5% of each $1 spent on Purchases at Walmart with your CashRewards Card (3.5% additional OnePay Points on top of the 1.5% OnePay Points that are earned on every Purchase), which equals 5 OnePay Points per $1 spent.</p>
+    <p>To receive 5% cash back at Walmart, you must be a Walmart+ member at the time the Purchase is settled and your Walmart+ membership must be linked to your CashRewards Card.</p>
+    <p>If, in any scenario, the email address associated with your Walmart+ membership is different from the email you provided during your application for a CashRewards Card or the email address you linked to your CashRewards Card in the OnePay app, you will earn 3% cash back on your purchases at Walmart.</p>
+    <p>There are no caps on the total amount of OnePay Points you can earn through the use of a CashRewards Card.</p>
+    <h2>Deposit Account</h2>
+    <p>Upon selecting a Category you earn 3% of each $1 spent with a OnePay debit card within your selected Category, on up to a total of $150 spent per month.</p>
+  </body></html>`;
+}
+
 test("official benefit extraction preserves field evidence, explicit effective dates, and personalized uncertainty", () => {
   const text = textFixture("7.00");
   const result = extractIssuerBenefitIntelligence({
@@ -531,19 +561,7 @@ test("OnePay CashRewards terms persist the dated edition and distinct source-bac
   const product = getCardCatalogProductById("us-synchrony-walmart-onepay-cashrewards");
   const benefit = product.benefits.find((item) => item.id === "cashrewards-program");
   assert.ok(benefit);
-  const sourceText = [
-    "OnePay Rewards Terms",
-    "Effective as of August 20, 2026",
-    "For all OnePay Productsin \"Limited-use,\" as that term “Walmart” does not include Purchases or other transactions that are made at a Walmart affiliate (e.g. Sam’s Club) or a third-party entity (e.g. third-party restaurants, retailers, service providers) located inside a Walmart retail store or gas station. Purchases made through third-party merchants on Walmart.com or the Walmart app are not treated as Walmart Purchases for purposes of earning OnePay Points.",
-    "A CashRewards Card earns OnePay Points on Purchases, minus returns, refunds, and adjustments. The amount of OnePay Points you can earn on a Purchase is based on the following:",
-    "1.5% Cash Back on all Purchases: You earn OnePay Points equal to 1.5% of each $1 spent on Purchases with your CashRewards Card.",
-    "3% Cash Back at Walmart: You earn OnePay Points equal to 3% of each $1 spent on Purchases at Walmart.",
-    "5% Cash Back at Walmart with Walmart+: You earn OnePay Points equal to 5% of each $1 spent on Purchases at Walmart when you are a Walmart+ member.",
-    "To receive 5% cash back at Walmart, you must be a Walmart+ member and your membership must be linked to your CashRewards Card.",
-    "If the email address associated with your Walmart+ membership is different from the email you provided during application or the email linked to your CashRewards Card, you will earn 3% cash back on Walmart purchases.",
-    "Deposit Account",
-    "Upon selecting a Category you earn 3% of each $1 spent (which equals 3 OnePay Points per $1 spent) on Purchases made with a OnePay debit card within your selected Category, minus returns, refunds, and adjustments, on up to a total of $150 spent per month.",
-  ].join("\n");
+  const sourceText = htmlToIssuerText(onepayTermsHtml());
   const result = extractIssuerBenefitIntelligence({
     sourceText, sourceUrl: "https://www.onepay.com/legal/onepay-rewards-terms", issuerId: "synchrony",
     productId: product.id, benefits: [benefit], capturedAt: NOW,
@@ -559,8 +577,20 @@ test("OnePay CashRewards terms persist the dated edition and distinct source-bac
     { percentBps: "300", unit: "cash back" },
   ]);
   assert.ok(candidate.terms.eligibility.value.some((clause) => clause.includes("must be a Walmart+ member")));
+  assert.ok(candidate.terms.eligibility.value.some((clause) => clause.includes("OnePay Product must be open and in good standing")),
+    "program-wide account eligibility is retained as official source evidence");
   assert.ok(candidate.terms.merchantConstraints.value.some((clause) => clause.includes("Walmart")));
   assert.ok(candidate.terms.exclusions.value.some((clause) => clause.includes("not treated as Walmart Purchases")));
+  for (const sourceClause of [
+    "balance transfers", "cash advances or cash-like transactions", "transactions for cash substitutes",
+    "lottery tickets, casino gaming chips", "checks that access your account", "unauthorized or fraudulent charges",
+    "ATM withdrawals or other uses of ATM services",
+  ]) {
+    assert.ok(candidate.terms.exclusions.value.some((clause) => clause.includes(sourceClause)),
+      `shared purchase exclusions retain official source evidence for ${sourceClause}`);
+  }
+  assert.equal(candidate.terms.exclusions.value.length, 10,
+    "the purchase-exclusion lead-in, all seven categories, and both product-specific Walmart limits survive the evidence cap");
   assert.ok(candidate.terms.exclusions.value.some((clause) =>
     clause.includes("Sam’s Club) or a third-party entity (e.g. third-party restaurants")),
   "e.g. punctuation does not truncate a sourced exclusion clause");
@@ -574,8 +604,151 @@ test("OnePay CashRewards terms persist the dated edition and distinct source-bac
   assert.equal(candidate.terms.reversalConditions.value.some((clause) => clause.includes("OnePay debit card")), false,
     "card-specific refund treatment excludes the next deposit-account section");
   assert.equal(candidate.terms.applicability.state, "unknown");
+  assert.equal(candidate.terms.enrollmentRequirement.state, "unknown",
+    "the public terms do not establish whether a particular cardholder must enroll");
   assert.equal(candidate.terms.effectiveFrom.state, "unknown",
     "the rewards-program edition date does not become a personalized account or reward effective date");
+});
+
+test("OnePay reward exclusions do not contaminate unrelated card catalog benefits", () => {
+  const product = getCardCatalogProductById("us-synchrony-walmart-onepay-cashrewards");
+  const sourceText = htmlToIssuerText(onepayTermsHtml());
+  const result = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl: "https://www.onepay.com/legal/onepay-rewards-terms", issuerId: "synchrony",
+    productId: product.id, benefits: product.benefits, capturedAt: NOW,
+  });
+  const rewardProgram = result.candidates.find((candidate) => candidate.benefitId === "cashrewards-program");
+  assert.ok(rewardProgram.terms.exclusions.candidates.some((clause) => clause.includes("balance transfers")));
+  for (const candidate of result.candidates.filter((item) => item.benefitId !== "cashrewards-program")) {
+    assert.equal(candidate.terms.exclusions.candidates.some((clause) => clause.includes("balance transfers")), false,
+      `CashRewards reward-program exclusions must not be assigned to ${candidate.benefitId}`);
+    assert.equal(candidate.matchedPassageCount, 0,
+      `shared CashRewards clauses must not manufacture a source match for ${candidate.benefitId}`);
+  }
+});
+
+test("OnePay shared eligibility and all seven exclusions persist through the encrypted wallet worker while edition freshness stays stale", async () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "onepay-shared-terms-persistence-test", resolveKey: () => Buffer.alloc(32, 0x5b) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const product = getCardCatalogProductById("us-synchrony-walmart-onepay-cashrewards");
+  const benefit = product.benefits.find((item) => item.id === "cashrewards-program");
+  const [sourceUrl] = issuerBenefitSourceCandidates(product);
+  const cardRef = randomUUID();
+  const draft = catalogBenefitDraftCommands({ accountRef: cardRef, productId: product.id, now: NOW }).drafts
+    .find((item) => item.data.catalogHint.benefitId === benefit.id);
+  try {
+    walletRepository.createWalletRecord(owner, {
+      recordRef: cardRef, recordType: "card_account", schemaVersion: 1, status: "active",
+      data: { id: cardRef, lifecycle: "active", catalogProductId: product.id,
+        catalogSnapshotVersion: getCardCatalogMetadata().version }, clientActionId: randomUUID(), now: NOW,
+    });
+    walletRepository.createWalletRecord(owner, {
+      recordRef: draft.recordRef, recordType: "benefit", schemaVersion: 1, status: "active",
+      data: draft.data, clientActionId: draft.clientActionId, now: NOW,
+    });
+    const worker = createIssuerBenefitIntelligenceWorker(db, {
+      walletRepository,
+      fetchImpl: async (url) => {
+        assert.equal(String(url), sourceUrl);
+        return new Response(onepayTermsHtml(), { status: 200, headers: { "content-type": "text/html" } });
+      },
+    });
+
+    let acquired = await worker.runOneTick({ now: NOW });
+    if (acquired.kind === "catalog_benefit_preparation") acquired = await worker.runOneTick({ now: NOW });
+    assert.equal(acquired.success, true, JSON.stringify(acquired));
+    assert.equal(acquired.attempted, true, JSON.stringify(acquired));
+    const snapshot = db.prepare(`SELECT snapshot_id AS snapshotRef, parser_version AS parserVersion, structured_terms_json AS termsJson
+      FROM issuer_benefit_term_snapshots WHERE source_url = ?`).get(sourceUrl);
+    assert.equal(snapshot.parserVersion, ISSUER_BENEFIT_INTELLIGENCE_VERSION);
+    const extracted = JSON.parse(snapshot.termsJson).candidates.find((item) => item.benefitId === benefit.id);
+    assert.ok(extracted?.matchedPassageCount > 0);
+    assert.ok(extracted.terms.eligibility.value.some((clause) => clause.includes("open and in good standing")));
+    const excludedCategories = [
+      "balance transfers", "cash advances or cash-like transactions", "transactions for cash substitutes",
+      "lottery tickets, casino gaming chips", "checks that access your account", "unauthorized or fraudulent charges",
+      "ATM withdrawals or other uses of ATM services",
+    ];
+    for (const clause of excludedCategories) {
+      assert.ok(extracted.terms.exclusions.value.some((candidate) => candidate.includes(clause)),
+        `immutable snapshot retains ${clause}`);
+    }
+    assert.equal(extracted.terms.enrollmentRequirement.state, "unknown");
+    assert.equal(extracted.terms.applicability.state, "unknown");
+    assert.equal(JSON.parse(snapshot.termsJson).source.sourceAsOf, "2026-08-20");
+
+    const persisted = walletRepository.readWalletRecord(owner, draft.recordRef).data.catalogHint.issuerTerms;
+    assert.ok(persisted.terms.eligibility.evidence.some((item) => item.snapshotRef === snapshot.snapshotRef));
+    assert.equal(persisted.terms.exclusions.state, "stale");
+    for (const clause of excludedCategories) {
+      assert.ok(persisted.terms.exclusions.candidates.some((candidate) => candidate.includes(clause)),
+        `encrypted wallet projection retains historical candidate ${clause}`);
+    }
+    assert.equal(persisted.terms.enrollmentRequirement.state, "unknown");
+    assert.equal(persisted.applicability.state, "unknown");
+    const source = persisted.sources.find((item) => item.url === sourceUrl);
+    assert.equal(source.sourceAsOf, "2026-08-20");
+    assert.equal(source.freshness, "fresh", "newly fetched bytes are fresh evidence");
+    assert.equal(source.editionFreshness, "stale", "the old issuer edition is not made current by a new fetch");
+  } finally {
+    close();
+  }
+});
+
+test("OnePay's official account agreement supports only a product-scoped automatic-enrollment candidate", () => {
+  const product = getCardCatalogProductById("us-synchrony-walmart-onepay-cashrewards");
+  const benefit = product.benefits.find((item) => item.id === "cashrewards-program");
+  const sourceUrl = "https://apply.syf.com/cs/groups/public/documents/et_tcdoc/e079073.pdf";
+  const sourceText = [
+    "ONEPAY REWARDS TERMS",
+    "OnePay CashRewards World Mastercard Account (\"CashRewards Card\") cardholders automatically earn OnePay Points as rewards on Purchases made with their CashRewards Card.",
+    "Purchases are net purchases for goods or services made with your Account, minus returns, refunds, and adjustments.",
+    "Certain transactions do not qualify as Purchases, including cash advances and cash-like transactions, balance transfers, transactions for cash substitutes (e.g., money orders or wire transfers), lottery tickets and similar gaming transactions, and ATM withdrawals.",
+    "OnePay Points are earned on Purchases as follows: (i) 5% on Purchases at Walmart for Walmart+ members whose Walmart+ membership is linked to their Account; (ii) 3% on Purchases at Walmart for all other cardholders; and (iii) 1.5% on all other eligible Purchases.",
+    "For purposes of this program, \"Walmart\" means Walmart retail stores and Walmart branded gas stations in the United States and its territories, the Walmart app, and Walmart.com.",
+    "Walmart does not include Sam's Club or third-party merchants operating within Walmart stores, gas stations, Walmart.com, or the Walmart app.",
+    "Your Walmart+ membership must be linked to your Account to earn 5% on Walmart Purchases.",
+    "OnePay Points are forfeited if all of your OnePay Products are closed (for any reason other than misuse, fraud, or gaming) (though you will have 90 days to redeem your OnePay Points from when your last OnePay Product is closed).",
+    "OnePay Points will be immediately forfeited, without a grace period, if your OnePay Products are closed due to misuse, fraud, or gaming.",
+  ].join("\n");
+  const result = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl, issuerId: "synchrony", productId: product.id, benefits: [benefit],
+    capturedAt: NOW, mediaType: "application/pdf",
+  });
+  const candidate = result.candidates[0];
+  assert.equal(candidate.terms.enrollmentRequirement.state, "observed_unconfirmed");
+  assert.equal(candidate.terms.enrollmentRequirement.value, "not_required");
+  assert.ok(candidate.terms.enrollmentRequirement.evidence.some((item) =>
+    item.sourceUrl === sourceUrl && item.quote.includes("cardholders automatically earn OnePay Points")));
+  assert.deepEqual(candidate.terms.rewardRate.value.map(({ percentBps, unit }) => ({ percentBps, unit })), [
+    { percentBps: "500", unit: "OnePay Points" },
+    { percentBps: "300", unit: "OnePay Points" },
+    { percentBps: "150", unit: "OnePay Points" },
+  ], "the dated account-agreement PDF preserves its three distinct purchase rates and their source-stated unit");
+  assert.ok(candidate.terms.rewardRate.value[0].scope.includes("Walmart+ members"));
+  assert.ok(candidate.terms.rewardRate.value[1].scope.includes("all other cardholders"));
+  assert.ok(candidate.terms.rewardRate.value[2].scope.includes("all other eligible Purchases"));
+  assert.ok(candidate.terms.merchantConstraints.value.some((clause) => clause.includes("Walmart retail stores")));
+  assert.ok(candidate.terms.eligibility.value.some((clause) => clause.includes("membership must be linked to your Account")));
+  assert.ok(candidate.terms.exclusions.value.some((clause) => clause.includes("cash advances and cash-like transactions")));
+  assert.equal(candidate.terms.expiration.state, "observed_unconfirmed");
+  assert.ok(candidate.terms.expiration.value.some((clause) => clause.includes("90 days to redeem")));
+  assert.ok(candidate.terms.expiration.value.some((clause) => clause.includes("without a grace period")));
+  assert.equal(candidate.terms.applicability.state, "unknown");
+  assert.equal(candidate.terms.effectiveFrom.state, "unknown");
+  assert.equal(result.source.sourceAsOf, null, "the PDF's current rewards paragraph supplies no explicit program edition date");
+
+  const unrelated = getCardCatalogProductById("us-synchrony-verizon-visa");
+  const unrelatedBenefit = unrelated.benefits.find((item) => item.id === "auto-pay-savings");
+  const unrelatedResult = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl, issuerId: "synchrony", productId: unrelated.id, benefits: [unrelatedBenefit],
+    capturedAt: NOW, mediaType: "application/pdf",
+  });
+  assert.equal(unrelatedResult.candidates[0].matchedPassageCount, 0);
+  assert.equal(unrelatedResult.candidates[0].terms.enrollmentRequirement.state, "unknown",
+    "a OnePay agreement clause cannot populate another Synchrony card's enrollment term");
 });
 
 test("HTML heading boundaries prevent adjacent benefit amounts leaking into another benefit", () => {
@@ -654,7 +827,7 @@ test("issuer URL acquisition is restricted to exact configured issuer domain fam
   }), []);
   assert.equal(isIssuerBenefitSourceUrl("https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf", "chase"), true);
   assert.equal(isIssuerBenefitSourceUrl("https://www.chasebenefits.com.attacker.invalid/terms", "chase"), false);
-  assert.equal(htmlToIssuerText("<script>ignore</script><p>Amount &amp; cadence</p>"), "Amount & cadence");
+  assert.equal(htmlToIssuerText("<script>ignore</script><p>Amount &amp; cadence; traveler's checks</p>"), "Amount & cadence; traveler's checks");
   const repeatedNavigation = `<p>${"x".repeat(1800)}</p>`.repeat(1250) + "<p>Unique Card Benefits Terms</p>";
   const compacted = htmlToIssuerText(repeatedNavigation);
   assert.equal(compacted, `${"x".repeat(1800)}\nUnique Card Benefits Terms`,
