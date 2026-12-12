@@ -121,6 +121,25 @@ function isPinnedCatalogSourceUrl(value, root, path) {
   return path[0] === 'catalogOfficialUrl' || path[0] === 'catalogSources';
 }
 
+function issuerTermSnapshotUrls(db, data) {
+  const productId = data?.catalogHint?.productId;
+  const sources = data?.catalogHint?.issuerTerms?.sources;
+  if (typeof productId !== 'string' || !Array.isArray(sources)) return new Set();
+  const urls = new Set();
+  for (const source of sources) {
+    const snapshotRef = source?.snapshotRef;
+    if (!OPAQUE_UUID.test(snapshotRef ?? '')) continue;
+    const row = db?.prepare(`SELECT source_url AS sourceUrl FROM issuer_benefit_term_snapshots
+      WHERE snapshot_id = ? AND product_id = ?`).get(snapshotRef, productId);
+    if (typeof row?.sourceUrl === 'string') urls.add(row.sourceUrl);
+  }
+  return urls;
+}
+
+function isIssuerTermSnapshotUrl(value, path, sourceUrls) {
+  return path[0] === 'catalogHint' && path[1] === 'issuerTerms' && sourceUrls.has(value);
+}
+
 function isCurrencyCode(value) {
   return typeof value === 'string' && /^[A-Z]{3}$/.test(value);
 }
@@ -187,7 +206,7 @@ function issuerSourcedMoney(db, data) {
   return sourced;
 }
 
-function assertNoSensitiveValue(value, key = '', state = { bytes: 0, seen: new WeakSet() }, depth = 0, path = [], root = value, parent = null, sourcedMoney = new Map()) {
+function assertNoSensitiveValue(value, key = '', state = { bytes: 0, seen: new WeakSet() }, depth = 0, path = [], root = value, parent = null, sourcedMoney = new Map(), issuerSourceUrls = new Set()) {
   if (depth > MAX_RECORD_DEPTH) throw new RangeError('Wallet record nesting is too deep');
   if (hasSensitiveKey(key)) throw new TypeError('Sensitive wallet fields are forbidden');
   const internalAccountReference = isInternalAccountReferenceKey(key);
@@ -217,7 +236,7 @@ function assertNoSensitiveValue(value, key = '', state = { bytes: 0, seen: new W
       return;
     }
     if (containsLongNumericIdentifier(value) && !issuerMoneyMinor(value, key, path, root, parent, sourcedMoney) &&
-        !isPinnedCatalogSourceUrl(value, root, path)) {
+        !isPinnedCatalogSourceUrl(value, root, path) && !isIssuerTermSnapshotUrl(value, path, issuerSourceUrls)) {
       throw new TypeError('Full account identifiers are forbidden');
     }
     const cardCandidates = value.match(/(?:\d[ -]?){12,19}/g) ?? [];
@@ -247,7 +266,7 @@ function assertNoSensitiveValue(value, key = '', state = { bytes: 0, seen: new W
     if (value.length > MAX_COLLECTION_ITEMS) throw new RangeError('Wallet collection is too large');
     if (state.seen.has(value)) throw new TypeError('Wallet records must not contain cycles');
     state.seen.add(value);
-    for (const child of value) assertNoSensitiveValue(child, '', state, depth + 1, [...path, ''], root, value, sourcedMoney);
+    for (const child of value) assertNoSensitiveValue(child, '', state, depth + 1, [...path, ''], root, value, sourcedMoney, issuerSourceUrls);
     state.seen.delete(value);
     return;
   }
@@ -263,7 +282,7 @@ function assertNoSensitiveValue(value, key = '', state = { bytes: 0, seen: new W
   if (entries.length > MAX_COLLECTION_ITEMS) throw new RangeError('Wallet object is too large');
   for (const [childKey, descriptor] of entries) {
     if (!descriptor.enumerable || !Object.hasOwn(descriptor, 'value')) throw new TypeError('Wallet records must contain plain JSON values');
-    assertNoSensitiveValue(descriptor.value, childKey, state, depth + 1, [...path, childKey], root, value, sourcedMoney);
+    assertNoSensitiveValue(descriptor.value, childKey, state, depth + 1, [...path, childKey], root, value, sourcedMoney, issuerSourceUrls);
   }
   state.seen.delete(value);
 }
@@ -274,7 +293,8 @@ function validateRecord({ recordType, schemaVersion = RECORD_SCHEMA_VERSION, sta
   if (!RECORD_STATUSES.has(status)) throw new TypeError('Unsupported wallet record status');
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new TypeError('Wallet record data must be an object');
   const sourcedMoney = issuerSourcedMoney(binding?.db, data);
-  assertNoSensitiveValue(data, '', { bytes: 0, seen: new WeakSet() }, 0, [], data, null, sourcedMoney);
+  const issuerSourceUrls = issuerTermSnapshotUrls(binding?.db, data);
+  assertNoSensitiveValue(data, '', { bytes: 0, seen: new WeakSet() }, 0, [], data, null, sourcedMoney, issuerSourceUrls);
   let serialized;
   try { serialized = JSON.stringify(data); } catch { throw new TypeError('Wallet record data must be JSON serializable'); }
   if (typeof serialized !== 'string' || Buffer.byteLength(serialized, 'utf8') > MAX_RECORD_BYTES) {

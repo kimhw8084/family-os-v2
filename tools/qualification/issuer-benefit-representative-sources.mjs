@@ -14,6 +14,7 @@ import { isIssuerBenefitSourceProductRelevant, issuerBenefitSourceCandidates } f
 const PRODUCT_IDS = [
   "us-chase-sapphire-reserve",
   "us-chase-ritz-carlton-rewards",
+  "us-icbc-us-premier-visa-signature",
   "us-amex-platinum",
   "us-citi-strata-premier",
   "us-capital-one-venture-x",

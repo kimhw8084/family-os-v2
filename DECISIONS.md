@@ -1280,3 +1280,20 @@ Only a unique exact transaction reference plus exact integer-cent expected-net a
 - Reason: a live Ritz-Carlton source clause included a phone number. Quote redaction withheld the quote, but the unredacted clause candidate triggered the wallet identifier guard and rejected one otherwise valid source projection.
 - Verification: numeric-clause regression preserves an explicit date and withholds the phone-bearing quote; the 18-product encrypted SQLCipher close/reopen run projected 96/96 benefit drafts with zero projection failures. Passage coverage is 50/96 and is not independently adjudicated; all 96 applicability values remain unknown.
 - Evidence: `packages/modules/wallet/issuer-benefit-intelligence.mjs`, `tests/wallet/issuer-benefit-intelligence.test.mjs`, `tools/qualification/issuer-benefit-representative-sources.mjs`, and `evidence/implementation/a1-w1-issuer-benefit-intelligence-v23-2026-12-11.md`.
+
+## ADR-149: Allow numeric issuer source URLs only from the exact persisted product snapshot
+
+- Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.
+- Decision: permit a long-number URL only below `catalogHint.issuerTerms` when a referenced snapshot exists in `issuer_benefit_term_snapshots` for the exact catalog product and the stored URL equals the value being persisted. Keep generic identifier screening and the payment-card Luhn check active. Unbacked, changed, cross-product, or out-of-scope numeric URLs remain rejected.
+- Reason: an official ICBC product page uses a long numeric route ID, and a wallet projection of its otherwise safe source-bound benefit was rejected as a full account identifier.
+- Verification: encrypted SQLite persistence test accepts the exact persisted product/snapshot URL, rejects an arbitrary numeric URL, and retains the existing sourced-money and Luhn regressions. The 19-product run projects 97/97 benefit drafts with zero failures.
+- Evidence: `packages/modules/wallet/persistence.mjs`, `tests/wallet/persistence.test.mjs`, and `evidence/implementation/a1-w1-issuer-benefit-intelligence-v24-2026-12-11.md`.
+
+## ADR-150: Bind ICBC Premier Visa Signature source passages to its exact product
+
+- Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.
+- Decision: allowlist the official ICBC product listing URL only for `us-icbc-us-premier-visa-signature`. Recognize the exact bullet-prefixed Visa Signature Concierge line as that product's benefit passage; do not merge the page into ICBC Preferred Visa or its separate shared Visa-benefit section. Source terms remain candidates.
+- Boundary: the official page exposes no edition or benefit effective date. Do not infer currentness or personalized eligibility from retrieval time. The parser improves passage identification only; structured fields and account applicability remain unknown unless an exact source clause supports them.
+- Reason: one benefit-bearing ICBC product had no official source candidate, and the official product page's bullet-prefixed label did not match the short catalog title under the existing precise matcher.
+- Verification: product-specific source positive/negative tests; actual public-page source run matched 1/1 ICBC benefit outline and projected its synthetic record; applicability stays unknown. The overall 19-product passage count is 51/97 and is not independently adjudicated.
+- Evidence: official source at `https://www.icbc-us.com/en/column/1438058793715253373.html`, `packages/modules/wallet/issuer-benefit-intelligence.mjs`, `tests/wallet/issuer-benefit-intelligence.test.mjs`, and the v24 qualification report.

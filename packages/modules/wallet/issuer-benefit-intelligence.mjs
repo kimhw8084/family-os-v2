@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@23";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@24";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -77,6 +77,9 @@ const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
   ]),
   "us-chase-ritz-carlton-rewards": Object.freeze([
     "https://marriott.chase.com/ritz-carlton/benefits",
+  ]),
+  "us-icbc-us-premier-visa-signature": Object.freeze([
+    "https://www.icbc-us.com/en/column/1438058793715253373.html",
   ]),
   "us-synchrony-cathay-pacific": Object.freeze([
     "https://credit.syf.com/essimages/cs/groups/ess_webasset/dualcard/@cathay/en/html/ess011383.html",
@@ -155,6 +158,9 @@ const CURATED_BENEFIT_HEADING_ALIASES = Object.freeze({
     "dining-credit": [/\b(?:sapphire exclusive tables|dining credit)\b/i],
     "primary-rental-cdw": [/\bauto rental (?:collision damage waiver|coverage)\b/i],
     "trip-cancellation": [/\btrip cancellation and interruption insurance\b/i],
+  }),
+  "us-icbc-us-premier-visa-signature": Object.freeze({
+    "visa-signature-concierge": [/^\s*(?:•\s*)?(?:24\/7\s+)?visa signature concierge service\b/i],
   }),
   "us-amex-platinum": Object.freeze({
     "hotel-fine-hotels": [/\bfine hotels \+ resorts\b/i, /\bhotel collection\b/i],

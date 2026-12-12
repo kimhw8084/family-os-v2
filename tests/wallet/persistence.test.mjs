@@ -472,16 +472,17 @@ test('W-PERSIST-010: source-bound issuer benefit money persists while generic id
     const productId = 'product-synthetic-benefit-terms';
     const benefitId = 'synthetic-benefit';
     const sourceId = 'a'.repeat(64);
+    const sourceUrl = 'https://issuer.example/benefits/1438058793715253373.html';
     db.prepare(`INSERT INTO issuer_benefit_source_state
       (source_id, issuer_id, product_id, source_url, next_attempt_at, updated_at)
-      VALUES (?, 'issuer-synthetic-001', ?, 'https://issuer.example/benefits', ?, ?)`)
-      .run(sourceId, productId, NOW, NOW);
+      VALUES (?, 'issuer-synthetic-001', ?, ?, ?, ?)`)
+      .run(sourceId, productId, sourceUrl, NOW, NOW);
     db.prepare(`INSERT INTO issuer_benefit_term_snapshots
       (snapshot_id, source_id, issuer_id, product_id, source_url, content_sha256, captured_at,
        source_as_of, parser_version, structured_terms_json)
-      VALUES (?, ?, 'issuer-synthetic-001', ?, 'https://issuer.example/benefits', ?, ?, NULL,
+      VALUES (?, ?, 'issuer-synthetic-001', ?, ?, ?, ?, NULL,
         'issuer-benefit-intelligence@11', ?)`)
-      .run(snapshotRef, sourceId, productId, 'b'.repeat(64), NOW, JSON.stringify({ candidates: [{ benefitId, terms: {
+      .run(snapshotRef, sourceId, productId, sourceUrl, 'b'.repeat(64), NOW, JSON.stringify({ candidates: [{ benefitId, terms: {
         amountMinor: field('10000000'),
         amountSchedule: {
           state: 'observed_unconfirmed', value: [schedule, paymentCardSchedule], candidates: [schedule, paymentCardSchedule],
@@ -495,7 +496,7 @@ test('W-PERSIST-010: source-bound issuer benefit money persists while generic id
         },
       } }] }));
     const issuerTerms = {
-      sources: [{ snapshotRef, matchedBenefit: true, freshness: 'fresh' }],
+      sources: [{ snapshotRef, url: sourceUrl, matchedBenefit: true, freshness: 'fresh' }],
       terms: {
         currency: field('USD'),
         amountMinor: field('10000000'),
@@ -515,6 +516,18 @@ test('W-PERSIST-010: source-bound issuer benefit money persists while generic id
     assert.equal(persisted.amountSchedule.value[0].amountMinor, '10000000');
     assert.equal(persisted.coverageLimits.value[0].amountMinor, '750000000');
     assert.equal(persisted.deductibles.value[0].amountMinor, '10000000');
+    assert.equal(repo.readWalletRecord(owner, created.recordRef).data.catalogHint.issuerTerms.sources[0].url, sourceUrl,
+      'a long numeric source path is allowed only when it is present in the persisted exact-product snapshot');
+    assert.throws(() => repo.createWalletRecord(owner, createInput({
+      recordRef: 'wallet-benefit-fabricated-source-url',
+      recordType: 'benefit',
+      clientActionId: 'wallet-benefit-fake-url-1',
+      data: { catalogHint: { productId, benefitId, issuerTerms: {
+        ...issuerTerms,
+        sources: [{ ...issuerTerms.sources[0], url: 'https://issuer.example/benefits/9999999999999999999.html' }],
+      } } },
+    })), /Full account identifiers are forbidden/,
+    'a numerically identifying URL not backed by the exact persisted product snapshot stays blocked');
     assert.throws(() => repo.createWalletRecord(owner, createInput({
       recordRef: 'wallet-generic-large-money',
       clientActionId: 'wallet-generic-money-1',

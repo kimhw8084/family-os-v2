@@ -1016,6 +1016,27 @@ test("issuer-disclosed co-brand pages expand source acquisition only for their m
   assert.equal(isIssuerBenefitSourceProductRelevant(reserveProduct,
     "https://www.chase.com/sapphire-cards/personal/preferred"), false,
   "issuer domain membership alone cannot make Preferred terms applicable to Sapphire Reserve");
+  const icbcPremier = getCardCatalogProductById("us-icbc-us-premier-visa-signature");
+  const icbcPreferred = getCardCatalogProductById("us-icbc-us-preferred-visa");
+  const icbcSource = "https://www.icbc-us.com/en/column/1438058793715253373.html";
+  assert.equal(issuerBenefitSourceCandidates(icbcPremier)[0], icbcSource,
+    "the official ICBC card list is pinned to the exact Premier Visa Signature product");
+  assert.equal(isIssuerBenefitSourceProductRelevant(icbcPremier, icbcSource), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(icbcPreferred, icbcSource), false,
+    "an ICBC card page cannot be merged into a different ICBC card without exact product binding");
+  const icbcSourceText = htmlToIssuerText(`<h2>ICBC Premier Visa Signature Card</h2>
+    <ul><li>$100 cash bonus after $2,000 in purchases in the first 3 months from account opening.</li>
+    <li>• 24/7 Visa Signature Concierge Service helps booking hotels, flights and travel plans.</li></ul>
+    <h2>ICBC Preferred Visa Card</h2><p>Earn 1% cash back on every purchase.</p>
+    <h2>ICBC USA Credit Card Additional Visa Benefits Information</h2>
+    <p>Travel &amp; Emergency Assistance and Roadside Dispatch services. Call 1-800-840-4735.</p>`);
+  const icbcTerms = extractIssuerBenefitIntelligence({ sourceText: icbcSourceText, sourceUrl: icbcSource,
+    issuerId: icbcPremier.issuerId, productId: icbcPremier.id, benefits: icbcPremier.benefits, capturedAt: NOW });
+  const icbcConcierge = icbcTerms.candidates.find((candidate) => candidate.benefitId === "visa-signature-concierge");
+  assert.equal(icbcConcierge.matchedPassageCount, 1,
+    "the exact official benefit line is recognized inside the product-specific card section");
+  assert.ok(!JSON.stringify(icbcConcierge.terms).includes("1-800-840-4735"),
+    "a long phone number in the page's shared benefits area cannot bleed into the concierge candidate");
   assert.equal(isIssuerBenefitSourceProductRelevant(reserveProduct,
     "https://www.chase.com/personal/credit-cards/cardmember-agreement"), false,
   "generic cardmember pages remain outside product term reconciliation");
@@ -1322,9 +1343,9 @@ test("pinned benefit-catalog source coverage remains explicit and measurable", (
   const products = catalog.products.map((raw) => getCardCatalogProductById(raw.id)).filter((product) => product?.benefits.length);
   const candidates = products.filter((product) => issuerBenefitSourceCandidates(product).length > 0);
   assert.equal(products.length, 247);
-  assert.equal(candidates.length, 238);
-  assert.equal(products.length - candidates.length, 9,
-    "9 benefit products still have no currently allowlisted product-specific source candidate");
+  assert.equal(candidates.length, 239);
+  assert.equal(products.length - candidates.length, 8,
+    "8 benefit products still have no currently allowlisted product-specific source candidate");
 });
 
 test("persisted cross-card issuer snapshots are excluded and counted instead of contaminating benefit terms", async () => {
