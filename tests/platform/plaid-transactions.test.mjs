@@ -6,6 +6,7 @@ import { createIssuerBenefitIntelligenceWorker } from '../../packages/modules/wa
 import { createIssuerTransactionReconciler } from '../../packages/modules/wallet/issuer-transaction-reconciler.mjs';
 import { getCardCatalogProductById } from '../../packages/modules/wallet/card-catalog.mjs';
 import { issuerBenefitSourceCandidates } from '../../packages/modules/wallet/issuer-benefit-intelligence.mjs';
+import { runWorker } from '../../apps/worker/index.mjs';
 import {
   collectPlaidSyncPages,
   classifyPlaidReviewSignal,
@@ -242,10 +243,45 @@ test('PLAID-LINK-SYNC-01: synthetic Hosted Link persists encrypted issuer observ
       .get(connected.connection.connectorId);
     for (const secret of ['test-token', 'test-item']) assert.equal(credential.value.includes(secret), false);
 
+    const walletRepository = createWalletRepository(db, cryptor);
+    const reconciler = createIssuerTransactionReconciler(db, { walletRepository, plaidTransactionsService: service });
+    let unexpectedNetworkReads = 0;
+    const benefitWorker = createIssuerBenefitIntelligenceWorker(db, { walletRepository, fetchImpl: async () => {
+      unexpectedNetworkReads += 1;
+      throw new Error('network_fetch_not_part_of_this_fixture');
+    } });
     let firstPoll;
-    try { firstPoll = await service.syncOneConnectedAccount({ workerId: 'synthetic-worker-01', now: '2026-11-26T12:06:00.000Z' }); }
-    catch (error) { console.error(error.cause); throw error; }
-    assert.deepEqual(firstPoll, { processed: true, added: 3, modified: 0, removed: 1, coverage: 'unknown' });
+    let discovery;
+    let benefitPreparation;
+    const controller = new AbortController();
+    const run = await runWorker({
+      db,
+      workerId: 'synthetic-worker-01',
+      signal: controller.signal,
+      clock: () => '2026-11-26T12:06:00.000Z',
+      plaidTransactionsService: {
+        listTransactions: (...args) => service.listTransactions(...args),
+        async runOneWorkerTask(options) {
+          firstPoll = await service.runOneWorkerTask(options);
+          return firstPoll;
+        },
+      },
+      issuerTransactionReconciler: {
+        runOneTick(options) {
+          discovery = reconciler.runOneTick(options);
+          return discovery;
+        },
+      },
+      issuerBenefitIntelligenceService: {
+        async runOneTick(options) {
+          benefitPreparation = await benefitWorker.runOneTick(options);
+          return benefitPreparation;
+        },
+      },
+      pushNotificationService: { async runTick() { controller.abort(); return { delivered: 0 }; } },
+    });
+    assert.deepEqual(run, { stopped: true, failedJobs: 0 });
+    assert.deepEqual(firstPoll, { task: 'transactions_sync', processed: true, added: 3, modified: 0, removed: 1, coverage: 'unknown' });
     assert.deepEqual(calls.filter((call) => call.path === 'transactionsSync').map((call) => call.input.cursor ?? null), [null, 'synthetic-cursor-1']);
     const observed = db.prepare(`SELECT provider_transaction_id AS id, amount_minor AS amountMinor, currency, pending, state,
         pending_transaction_id AS pendingTransactionId, transaction_date AS transactionDate
@@ -292,9 +328,6 @@ test('PLAID-LINK-SYNC-01: synthetic Hosted Link persists encrypted issuer observ
     assert.equal(incrementalFee.accountMask, '1234', 'only the provider-masked account suffix is retained');
     assert.equal(incrementalFee.reviewSignal.kind, 'possible_annual_fee');
 
-    const walletRepository = createWalletRepository(db, cryptor);
-    const reconciler = createIssuerTransactionReconciler(db, { walletRepository, plaidTransactionsService: service });
-    const discovery = reconciler.runOneTick({ now: '2026-11-26T12:07:00.000Z' });
     assert.equal(discovery.cardDiscovery.created, 1, 'one exact authorized account becomes a persisted private draft without routine card entry');
     assert.equal(discovery.cardDiscovery.ambiguousOrUnsupported, 0);
     const discoveredCard = walletRepository.listWalletRecords(owner, { recordType: 'card_account', limit: 10 })
@@ -311,12 +344,6 @@ test('PLAID-LINK-SYNC-01: synthetic Hosted Link persists encrypted issuer observ
     assert.throws(() => walletRepository.readWalletRecord(member, discoveredCard.recordRef), { code: 'not_found' },
       'the automatically prepared card draft remains private to its owner');
 
-    let unexpectedNetworkReads = 0;
-    const benefitWorker = createIssuerBenefitIntelligenceWorker(db, { walletRepository, fetchImpl: async () => {
-      unexpectedNetworkReads += 1;
-      throw new Error('network_fetch_not_part_of_this_fixture');
-    } });
-    const benefitPreparation = await benefitWorker.runOneTick({ now: '2026-11-26T12:07:01.000Z' });
     const product = getCardCatalogProductById('us-chase-sapphire-preferred');
     assert.equal(benefitPreparation.kind, 'catalog_benefit_preparation');
     assert.equal(benefitPreparation.cardRef, discoveredCard.recordRef);

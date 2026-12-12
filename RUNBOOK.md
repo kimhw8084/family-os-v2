@@ -522,3 +522,17 @@ rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node tools/qualification/is
 The committed sanitized report is `evidence/logs/a1-w1-issuer-benefit-all-in-scope-v60-2026-12-12.json`. It measures 291/331 source attempts, 1,766 benefit drafts persisted through 240 encrypted database close/reopens, and 2,729/37,086 structured fields with candidates (7.36%). Passage candidates are not adjudicated accuracy. Six of 291 sources have an edition date; one has an explicit effective date. Only 2/257 fresh comparable earning rates are dated; four source variants remain unresolved, and all personal applicability is unknown. The sanitized report lists the per-product failure codes without storing source URLs or excerpts.
 
 The three exact Bank of America alias tests run in the v60 unit suite (`a1-w1-unit-v60-2026-12-12.log`). Final build/type/bundle/scope logs are `a1-w1-build-v60-2026-12-12.log`, `a1-w1-typecheck-v60-2026-12-12.log`, `a1-w1-bundle-v60-2026-12-12.log`, and `a1-w1-release-scope-v60-2026-12-12.log`. Keep stable production unchanged; actual household source authorization, backup recovery and owner qualification are still required before live financial data is used.
+
+### v61 worker fan-out and Amazon evidence
+
+The focused fan-out and source-to-card-to-benefit persistence regressions are:
+
+```sh
+rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --test --test-name-pattern='A1-AUTOMATION-FANOUT-01' tests/platform/worker.test.mjs
+rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --test --test-name-pattern='PLAID-LINK-SYNC-01' tests/platform/plaid-transactions.test.mjs
+rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --test --test-name-pattern='A1-GMAIL-LIFECYCLE-FIXTURE-DB-01|A1-GMAIL-HTML-ASIN-RETURN-01' tests/platform/gmail-oauth.test.mjs
+```
+
+The 26-case parser evaluation is in `evidence/logs/a1-w1-amazon-automation-evaluation-v61-2026-12-12.json`; it is synthetic and explicitly reports unknown source coverage. It records 8/12 automatic order candidates, 4 exception orders, 41.73% value population (all unverified), 3 expected order confirmations and 15 owner keep/return decisions. The database worker fixture verifies 26/26 replay deduplication; the exact-order lifecycle fixture separately verifies one order update, six additional fields, unverified return evidence, encrypted QR retention and two encrypted DB restarts. Do not combine these fixtures into a claim of live household accuracy or coverage.
+
+Final v61 verification logs: `a1-w1-unit-v61-2026-12-12.log`, `a1-w1-build-v61-2026-12-12.log`, `a1-w1-typecheck-v61-2026-12-12.log`, `a1-w1-bundle-v61-2026-12-12.log`, and `a1-w1-release-scope-v61-2026-12-12.log`. Stable production and R0 gate status are unchanged; actual-source authorization and recovery qualification remain necessary.

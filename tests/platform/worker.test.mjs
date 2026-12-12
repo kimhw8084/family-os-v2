@@ -203,6 +203,84 @@ test('PL017, PL077, PL099: worker periodically projects new action events and in
   } finally { close(); }
 });
 
+test('A1-AUTOMATION-FANOUT-01: new authorized source evidence reaches reconciliation, preparation, inbox, and notifications in one worker tick', async () => {
+  const { db, principal, close } = fixture();
+  const controller = new AbortController();
+  const owner = principal();
+  const connectorId = addConnectedGmailAccount(db, owner);
+  const actionSubject = 'worker-fanout-subject-001';
+  addEntity(db, owner, { entityRef: actionSubject, moduleId: 'wallet', entityType: 'worker_fanout_test_subject', now: NOW });
+  const calls = [];
+  const putSetting = (key, value = 'ready') => db.prepare(`INSERT INTO system_settings (setting_key, setting_value, updated_at)
+    VALUES (?, ?, ?) ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value, updated_at = excluded.updated_at`)
+    .run(key, value, NOW);
+  try {
+    const result = await runWorker({
+      db, workerId: 'worker-automation-fanout-01', signal: controller.signal, clock: () => NOW,
+      gmailOAuthService: {
+        async pollOneConnectedAccount(options) {
+          assert.equal(options.now, NOW);
+          calls.push('gmail_source');
+          putSetting('automation_fanout_gmail', connectorId);
+          return { state: 'completed', processed: 1, duplicates: 0, errors: 0, coverage: 'unknown' };
+        },
+      },
+      plaidTransactionsService: {
+        async runOneWorkerTask() {
+          calls.push('plaid_source');
+          putSetting('automation_fanout_plaid');
+          return { processed: true };
+        },
+      },
+      purchaseRepository: {
+        scheduleDecisionReminders() {
+          assert.equal(db.prepare("SELECT setting_value FROM system_settings WHERE setting_key = 'automation_fanout_gmail'").get()?.setting_value, connectorId,
+            'purchase reminders run after a mailbox source poll in the same tick');
+          calls.push('purchase_followup');
+          return { considered: 0, created: 0 };
+        },
+      },
+      issuerTransactionReconciler: {
+        runOneTick() {
+          assert.equal(db.prepare("SELECT setting_value FROM system_settings WHERE setting_key = 'automation_fanout_plaid'").get()?.setting_value, 'ready',
+            'issuer discovery runs after the Plaid observation poll in the same tick');
+          calls.push('issuer_reconciliation');
+          putSetting('automation_fanout_issuer');
+          createAction(db, owner, {
+            subjectRef: actionSubject, obligationKey: 'worker-automation-fanout-review-001',
+            kind: 'wallet.issuer_card_discovery_review', label: 'Review changed card match', now: NOW,
+          });
+          return { success: true };
+        },
+      },
+      issuerBenefitIntelligenceService: {
+        async runOneTick() {
+          assert.equal(db.prepare("SELECT setting_value FROM system_settings WHERE setting_key = 'automation_fanout_issuer'").get()?.setting_value, 'ready',
+            'benefit preparation sees newly discovered issuer records in the same tick');
+          calls.push('benefit_preparation');
+          putSetting('automation_fanout_benefit');
+          return { success: true };
+        },
+      },
+      pushNotificationService: {
+        async runTick() {
+          assert.equal(db.prepare("SELECT setting_value FROM system_settings WHERE setting_key = 'automation_fanout_benefit'").get()?.setting_value, 'ready',
+            'notification delivery runs after the source-derived follow-up chain');
+          assert.equal(db.prepare('SELECT COUNT(*) AS count FROM action_center_projection').get().count, 1,
+            'source-derived owner actions are projected into the inbox before notification delivery');
+          calls.push('inbox_projection');
+          calls.push('notifications');
+          controller.abort();
+          return { delivered: 0 };
+        },
+      },
+    });
+
+    assert.deepEqual(result, { stopped: true, failedJobs: 0 });
+    assert.deepEqual(calls, ['gmail_source', 'plaid_source', 'issuer_reconciliation', 'benefit_preparation', 'purchase_followup', 'inbox_projection', 'notifications']);
+  } finally { close(); }
+});
+
 test('T-PL068 PL068: overdue work and private action projection recover once after worker outage and restart', async () => {
   const { db, principal, household, close } = fixture();
   try {

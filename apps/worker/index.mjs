@@ -291,15 +291,6 @@ export async function runWorker({
   try {
     while (!signal?.aborted) {
       const tickAt = clock();
-      if (purchaseRepository && typeof purchaseRepository.scheduleDecisionReminders === 'function') {
-        try {
-          purchaseRepository.scheduleDecisionReminders({ now: tickAt, limit: ACTION_CENTER_BATCH_SIZE });
-          purchaseReminderErrorCode = null;
-        } catch {
-          purchaseReminderErrorCode = 'purchase_reminder_worker_failed';
-        }
-      }
-      processPendingActionCenterEvents(db, tickAt);
       if (artifactStore && typeof artifactStore.purgeDeletedSources === 'function') {
         try {
           const cleanup = artifactStore.purgeDeletedSources({ limit: 20, now: clock() });
@@ -308,23 +299,8 @@ export async function runWorker({
           artifactCleanupErrorCode = 'artifact_cleanup_pending';
         }
       }
-      if (purchaseWalletEffects) await processPendingPurchaseWalletEffects(db, purchaseWalletEffects, { now: clock() });
-      if (issuerBenefitIntelligenceService) {
-        try {
-          const result = await issuerBenefitIntelligenceService.runOneTick({ now: clock() });
-          issuerBenefitErrorCode = result.success === false ? result.errorCode : null;
-        } catch {
-          issuerBenefitErrorCode = 'issuer_benefit_worker_failed';
-        }
-      }
-      if (pushNotificationService) {
-        try {
-          await pushNotificationService.runTick({ now: clock() });
-          pushNotificationErrorCode = null;
-        } catch {
-          pushNotificationErrorCode = 'push_notification_worker_failed';
-        }
-      }
+
+      // Acquire authorized source changes before running their downstream projections.
       if (gmailOAuthService) {
         try {
           if (await pollGmailOneAccount(db, gmailOAuthService, workerId, clock())) gmailPollErrorCode = null;
@@ -350,12 +326,42 @@ export async function runWorker({
           if (!plaidPollErrorCode) throw error;
         }
       }
+
+      // Same-tick order: imported purchase evidence feeds wallet effects; issuer
+      // observations feed card/benefit reconciliation; generated actions feed inbox
+      // projections and notifications before the worker sleeps again.
+      if (purchaseWalletEffects) await processPendingPurchaseWalletEffects(db, purchaseWalletEffects, { now: clock() });
       if (issuerTransactionReconciler) {
         try {
           const result = issuerTransactionReconciler.runOneTick({ now: clock() });
           issuerReconcileErrorCode = result.success === false ? 'issuer_transaction_reconciliation_failed' : null;
         } catch {
           issuerReconcileErrorCode = 'issuer_transaction_reconciliation_failed';
+        }
+      }
+      if (issuerBenefitIntelligenceService) {
+        try {
+          const result = await issuerBenefitIntelligenceService.runOneTick({ now: clock() });
+          issuerBenefitErrorCode = result.success === false ? result.errorCode : null;
+        } catch {
+          issuerBenefitErrorCode = 'issuer_benefit_worker_failed';
+        }
+      }
+      if (purchaseRepository && typeof purchaseRepository.scheduleDecisionReminders === 'function') {
+        try {
+          purchaseRepository.scheduleDecisionReminders({ now: clock(), limit: ACTION_CENTER_BATCH_SIZE });
+          purchaseReminderErrorCode = null;
+        } catch {
+          purchaseReminderErrorCode = 'purchase_reminder_worker_failed';
+        }
+      }
+      processPendingActionCenterEvents(db, clock());
+      if (pushNotificationService) {
+        try {
+          await pushNotificationService.runTick({ now: clock() });
+          pushNotificationErrorCode = null;
+        } catch {
+          pushNotificationErrorCode = 'push_notification_worker_failed';
         }
       }
       const result = runJobOnce(db, workerId, handlers, { now: clock(), clock });

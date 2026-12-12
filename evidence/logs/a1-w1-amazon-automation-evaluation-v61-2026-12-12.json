@@ -1,0 +1,81 @@
+{
+  "reportVersion": "a1-w1-amazon-automation-evaluation-v61",
+  "dataClass": "synthetic",
+  "sourceCoverage": "unknown",
+  "fixtureSets": [
+    "familyos-amazon-mail-independent-v7",
+    "familyos-amazon-email-template-expansion-v1"
+  ],
+  "totalCases": 26,
+  "orderCases": 12,
+  "extraction": {
+    "candidateClassificationAccuracy": 1,
+    "supportedCandidateRecall": 1,
+    "candidatePrecision": 1,
+    "falsePositiveCandidates": 0,
+    "falseNegativeCandidates": 0,
+    "explicitFactPrecision": 1,
+    "explicitFieldCompleteness": 1,
+    "reasonAccuracy": 1
+  },
+  "persistenceEligibility": {
+    "eligibleOrders": 8,
+    "orderCases": 12,
+    "eligibilityRate": 0.6667,
+    "eligibleItems": 13,
+    "exceptionOrders": 4,
+    "exceptionOrderRate": 0.3333,
+    "ownerOrderConfirmations": 3
+  },
+  "normalizedFieldPopulation": {
+    "fieldCount": 417,
+    "valuePresentFieldCount": 174,
+    "unverifiedValueFieldCount": 174,
+    "unknownFieldCount": 243,
+    "staleValueFieldCount": 0,
+    "itemUnits": 15,
+    "valuePopulationRate": 0.4173
+  },
+  "eligibleFieldPopulation": {
+    "fieldCount": 343,
+    "valuePresentFieldCount": 156,
+    "unverifiedValueFieldCount": 156,
+    "unknownFieldCount": 187,
+    "staleValueFieldCount": 0,
+    "itemUnits": 13,
+    "valuePopulationRate": 0.4548
+  },
+  "decisionLoad": {
+    "itemDispositionDecisions": 15,
+    "ownerElapsedTimeSaved": "not_measured",
+    "realOwnerInteractions": "not_measured"
+  },
+  "databasePersistence": {
+    "fixtureMessages": 26,
+    "persistedOrderReviewCandidates": 11,
+    "automaticallyObservedOrders": 8,
+    "lifecycleEventCandidates": 21,
+    "replayDeduplicatedMessages": 26,
+    "sourceCoverage": "unknown",
+    "evidence": "tests/platform/gmail-oauth.test.mjs A1-GMAIL-LIFECYCLE-FIXTURE-DB-01"
+  },
+  "exactOrderLifecycle": {
+    "messages": 4,
+    "canonicalOrders": 1,
+    "sourceUpdates": 1,
+    "additionalFacts": 6,
+    "returnEvidenceMatchedUnverified": true,
+    "originalReturnQrPersistedEncrypted": true,
+    "encryptedDatabaseRestarts": 2,
+    "ownerKeepOrReturnDecisions": 1,
+    "externalMerchantActions": 0,
+    "evidence": "tests/platform/gmail-oauth.test.mjs A1-GMAIL-HTML-ASIN-RETURN-01"
+  },
+  "limitations": [
+    "Parser precision/completeness are fixture-relative, not live-source accuracy.",
+    "All extracted values remain unverified; source coverage and source freshness are unknown.",
+    "The broad fixture set contains no cross-message lifecycle-to-order matches; exact-order matching is qualified separately.",
+    "No real mailbox, Amazon account, payment account, return, refund, or household effort was measured.",
+    "The 15 item keep/return decisions are intentional owner choices, not clerical record creation."
+  ]
+}
