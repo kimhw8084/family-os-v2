@@ -25,6 +25,7 @@ const ACTION_TITLES = Object.freeze({
   'source.health_review': 'Check source connection',
   'source.import_review': 'Review imported source',
   'wallet.issuer_terms_review': 'Review issuer benefit terms',
+  'wallet.issuer_card_discovery_review': 'Review changed card match',
 });
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,179}$/;
 const SAFE_KIND = /^[a-z][a-z0-9_.-]{1,63}$/;
@@ -215,15 +216,19 @@ function actionOutput(db, principal, row, memberNames) {
   const refundReversalReturn = row.action_kind === 'purchases.refund_reversal_return';
   const gmailReceiptReview = row.action_kind === 'purchases.gmail_receipt_review';
   const issuerBenefitTermsReview = row.action_kind === 'wallet.issuer_terms_review';
+  const issuerCardDiscoveryReview = row.action_kind === 'wallet.issuer_card_discovery_review';
   const purchaseItemRef = (purchaseDeadlineReview || purchaseReturnDecisionReminder || refundReversalReturn) && row.owner_id === principal.userId && canSeeReference(db, principal, row.subject_ref)
     ? row.subject_ref : undefined;
   const workflowHref = issuerBenefitTermsReview && access.access === 'full' && row.owner_id === principal.userId && canSeeReference(db, principal, row.subject_ref)
     ? `/wallet/benefits?benefitRef=${encodeURIComponent(row.subject_ref)}`
+    : issuerCardDiscoveryReview && access.access === 'full' && row.owner_id === principal.userId && canSeeReference(db, principal, row.subject_ref)
+    ? '/wallet'
     : refundReversalPayment && access.access === 'full' ? '/refunds'
     : gmailReceiptReview && access.access === 'full' && row.owner_id === principal.userId ? '/returns'
     : refundReversalReturn && purchaseItemRef ? `/orders?itemRef=${encodeURIComponent(purchaseItemRef)}`
       : undefined;
   const workflowLabel = issuerBenefitTermsReview && workflowHref ? 'Review benefit terms'
+    : issuerCardDiscoveryReview && workflowHref ? 'Review card match'
     : refundReversalPayment ? 'Review refund' : gmailReceiptReview && workflowHref ? 'Review return package' : refundReversalReturn && purchaseItemRef ? 'Review item' : undefined;
   let returnDecisionReminder;
   if (purchaseReturnDecisionReminder && purchaseItemRef) {

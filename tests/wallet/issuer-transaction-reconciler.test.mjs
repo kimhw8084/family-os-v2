@@ -8,17 +8,20 @@ import { bonusProgress } from "../../packages/modules/wallet/src/bonus-workflow.
 import { issuerBenefitUseRecordRef } from "../../packages/modules/wallet/src/issuer-benefit-candidates.ts";
 import { issuerBonusActivityRecordRef } from "../../packages/modules/wallet/src/issuer-bonus-candidates.ts";
 import { createIssuerTransactionReconciler } from "../../packages/modules/wallet/issuer-transaction-reconciler.mjs";
+import { getCardCatalogMetadata, getCardCatalogProductById } from "../../packages/modules/wallet/card-catalog.mjs";
+import { listActionInbox } from "../../packages/platform/action-center/index.mjs";
 import { fixture } from "../platform/helpers.mjs";
 
 const NOW = "2026-12-07T12:00:00.000Z";
 const DATE = "2026-12-01";
 
-function makeObservation({ amountMinor, name, merchantName = name, accountRef, date = DATE, pending = false, authorized = true, observationRef = randomUUID() }) {
+function makeObservation({ amountMinor, name, merchantName = name, accountName = null, accountMask = "•••• 1234",
+  sourceLabel = "Mock linked bank", observedAt = NOW, accountRef, date = DATE, pending = false, authorized = true, observationRef = randomUUID() }) {
   return {
     observationRef, issuerAccountRef: accountRef, accountType: "credit", amountMinor,
     minorUnitExponent: 2, currency: "USD", transactionDate: date, pending, state: "active",
-    sourceAuthorized: authorized, sourceLabel: "Mock linked bank", merchantName, name,
-    observedAt: NOW,
+    sourceAuthorized: authorized, sourceLabel, merchantName, name, accountName, accountMask,
+    observedAt,
   };
 }
 
@@ -47,6 +50,134 @@ function seedRecord(walletRepository, owner, { recordRef, recordType, data }) {
     clientActionId: randomUUID(), now: NOW,
   });
 }
+
+test("A1-CARD-DISCOVERY-HIGH-VOLUME-02: 137 supported historical accounts persist in bounded worker ticks beyond the old cap", () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "issuer-card-volume-test", resolveKey: () => Buffer.alloc(32, 0x5f) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const existingCardRef = randomUUID();
+  seedRecord(walletRepository, owner, { recordRef: existingCardRef, recordType: "card_account", data: {
+    id: existingCardRef, lifecycle: "active", product: { status: "owner_asserted", value: "Existing household card" },
+  } });
+  const observations = Array.from({ length: 137 }, (_, index) => makeObservation({
+    amountMinor: 100 + index, name: "PURCHASE", accountName: "Chase Sapphire Preferred",
+    accountRef: (index + 1).toString(16).padStart(64, "0"), accountMask: String(index).padStart(4, "0"),
+    observationRef: randomUUID(), observedAt: `2026-12-${String((index % 28) + 1).padStart(2, "0")}T${String(Math.floor(index / 28)).padStart(2, "0")}:00:00.000Z`,
+  }));
+  const service = { listTransactions: () => ({ items: observations, nextCursor: null }) };
+  const reconciler = createIssuerTransactionReconciler(db, { walletRepository, plaidTransactionsService: service });
+  try {
+    const first = reconciler.runOneTick({ now: "2026-12-07T12:00:00.000Z" });
+    assert.equal(first.cardDiscovery.created, 100, "one persistent tick is bounded to 100 new card records");
+    assert.equal(first.cardDiscovery.deferredCandidates, 37, "remaining exact products stay queued for the next automatic pass");
+    assert.equal(first.cardDiscovery.totalCandidates, 137);
+    assert.equal(first.cardDiscovery.accountGroupsTruncated, false);
+    assert.equal(first.cardDiscovery.historyTruncated, false);
+    const drafts = walletRepository.listWalletRecords(owner, { recordType: "card_account", limit: 200 })
+      .filter((record) => record.data.lifecycle === "discovered");
+    assert.equal(drafts.length, 100);
+    assert.ok(drafts.every((record) => record.data.product.status === "observed_unconfirmed"));
+    assert.equal(walletRepository.listWalletRecords(principal("user_member_001"), { recordType: "card_account", limit: 200 })
+      .filter((record) => record.data.lifecycle === "discovered").length, 0, "automatically discovered account records remain private to their source owner");
+
+    const second = reconciler.runOneTick({ now: "2026-12-07T12:02:00.000Z" });
+    assert.equal(second.cardDiscovery.created, 37, "the next scheduled pass continues beyond the prior account groups");
+    assert.equal(second.cardDiscovery.alreadyPresent, 100);
+    assert.equal(second.cardDiscovery.deferredCandidates, 0);
+    assert.equal(walletRepository.listWalletRecords(owner, { recordType: "card_account", limit: 200 })
+      .filter((record) => record.data.lifecycle === "discovered").length, 137);
+
+    const replay = reconciler.runOneTick({ now: "2026-12-07T12:04:00.000Z" });
+    assert.equal(replay.cardDiscovery.created, 0);
+    assert.equal(replay.cardDiscovery.alreadyPresent, 137);
+    assert.equal(walletRepository.listWalletRecords(owner, { recordType: "card_account", limit: 200 })
+      .filter((record) => record.data.lifecycle === "discovered").length, 137);
+  } finally { close(); }
+});
+
+test("new same-product issuer evidence refreshes only the unconfirmed private card draft", () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "issuer-card-refresh-test", resolveKey: () => Buffer.alloc(32, 0x5d) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const cardRef = randomUUID();
+  const accountRef = createHash("sha256").update("synthetic-discovered-card-refresh").digest("hex");
+  const product = getCardCatalogProductById("us-chase-sapphire-preferred");
+  const previousObservation = makeObservation({ amountMinor: 1_000, name: "COFFEE SHOP", accountName: "Chase Sapphire Preferred",
+    accountRef, observationRef: randomUUID(), observedAt: "2026-11-20T12:00:00.000Z" });
+  const latestObservation = makeObservation({ amountMinor: 2_000, name: "GROCERY STORE", accountName: "Chase Sapphire Preferred",
+    accountRef, observationRef: randomUUID(), observedAt: "2026-12-06T12:00:00.000Z" });
+  seedRecord(walletRepository, owner, { recordRef: cardRef, recordType: "card_account", data: {
+    id: cardRef, sourceNamespace: "plaid-issuer-card-discovery-v1", lifecycle: "discovered",
+    issuerAccountRef: accountRef, issuerDiscoveryObservationRef: previousObservation.observationRef,
+    issuerDiscoveryObservedAt: previousObservation.observedAt, catalogProductId: product.id,
+    catalogSnapshotVersion: getCardCatalogMetadata().version, issuer: { status: "observed_unconfirmed", value: product.issuer },
+    product: { status: "observed_unconfirmed", value: product.name }, annualFee: { status: "unknown", value: null, reason: "Owner terms unknown" },
+  } });
+  const initialCard = walletRepository.readWalletRecord(owner, cardRef);
+  const service = { listTransactions: () => ({ items: [previousObservation, latestObservation], nextCursor: null }) };
+  const reconciler = createIssuerTransactionReconciler(db, { walletRepository, plaidTransactionsService: service });
+  try {
+    const result = reconciler.runOneTick({ now: NOW });
+    assert.equal(result.cardDiscovery.created, 0);
+    assert.equal(result.cardDiscovery.alreadyPresent, 1);
+    const refreshed = walletRepository.readWalletRecord(owner, cardRef);
+    assert.equal(refreshed.version, initialCard.version + 1);
+    assert.equal(refreshed.data.issuerDiscoveryObservationRef, latestObservation.observationRef);
+    assert.equal(refreshed.data.issuerDiscoveryObservedAt, latestObservation.observedAt);
+    assert.equal(refreshed.data.issuer.provenance.evidenceRef, latestObservation.observationRef);
+    assert.equal(refreshed.data.product.provenance.evidenceRef, latestObservation.observationRef);
+    assert.deepEqual(refreshed.data.annualFee, { status: "unknown", value: null, reason: "Owner terms unknown" },
+      "refreshing public discovery provenance never fills or overwrites personalized account terms");
+    assert.equal(refreshed.data.lifecycle, "discovered");
+  } finally { close(); }
+});
+
+test("a later ambiguous account name raises one review obligation without replacing the private card match", () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "issuer-card-conflict-test", resolveKey: () => Buffer.alloc(32, 0x5e) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const cardRef = randomUUID();
+  const accountRef = createHash("sha256").update("synthetic-discovered-card-conflict").digest("hex");
+  const preferred = getCardCatalogProductById("us-chase-sapphire-preferred");
+  const reserve = getCardCatalogProductById("us-chase-sapphire-reserve");
+  seedRecord(walletRepository, owner, { recordRef: cardRef, recordType: "card_account", data: {
+    id: cardRef, sourceNamespace: "plaid-issuer-card-discovery-v1", lifecycle: "discovered", issuerAccountRef: accountRef,
+    catalogProductId: preferred.id, issuerDiscoveryObservationRef: randomUUID(),
+    product: { status: "observed_unconfirmed", value: preferred.name },
+  } });
+  const observations = [
+    makeObservation({ amountMinor: 1_000, name: "PAYMENT", accountName: "Chase Sapphire Preferred", accountRef }),
+    makeObservation({ amountMinor: 2_000, name: "PAYMENT", accountName: "Chase Sapphire Reserve", accountRef,
+      observedAt: "2026-12-06T12:00:00.000Z" }),
+  ];
+  const service = { listTransactions: () => ({ items: observations, nextCursor: null }) };
+  const reconciler = createIssuerTransactionReconciler(db, { walletRepository, plaidTransactionsService: service });
+  try {
+    const result = reconciler.runOneTick({ now: NOW });
+    assert.equal(result.cardDiscovery.created, 0);
+    assert.equal(result.cardDiscovery.ambiguousOrUnsupported, 1);
+    assert.equal(result.cardDiscovery.conflicts, 1);
+    assert.equal(result.cardDiscovery.reviewActionsCreated, 1);
+    assert.equal(walletRepository.readWalletRecord(owner, cardRef).data.catalogProductId, preferred.id);
+    const actionCount = () => db.prepare("SELECT COUNT(*) AS count FROM actions WHERE kind = 'wallet.issuer_card_discovery_review' AND subject_ref = ?").get(cardRef).count;
+    assert.equal(actionCount(), 1);
+    const inbox = listActionInbox(db, owner);
+    const review = inbox.actions.find((item) => item.title === "Review changed card match");
+    assert.equal(review?.workflowHref, "/wallet");
+    assert.equal(review?.workflowLabel, "Review card match");
+    assert.equal(listActionInbox(db, principal("user_member_001")).actions.some((item) => item.workflowHref === "/wallet"), false,
+      "the changed account match review remains private to its source owner");
+    const replay = reconciler.runOneTick({ now: "2026-12-07T12:01:01.000Z" });
+    assert.equal(replay.cardDiscovery.reviewActionsCreated, 0);
+    assert.equal(actionCount(), 1, "replaying the same conflict does not duplicate the owner review obligation");
+    assert.equal(walletRepository.readWalletRecord(owner, cardRef).data.catalogProductId, preferred.id,
+      "a later ambiguous name cannot silently replace an earlier product candidate");
+    assert.ok(reserve.id !== preferred.id);
+  } finally { close(); }
+});
 
 test("authorized posted credits and offer-window purchases are automatically persisted once, with ambiguous attribution held", () => {
   const { db, principal, close } = fixture();
@@ -112,6 +243,8 @@ test("authorized posted credits and offer-window purchases are automatically per
       attempted: true, success: true, scanned: observations.length,
       benefitCreated: 2, benefitUpdated: 0, benefitArchived: 0, bonusCreated: 1, bonusUpdated: 0,
       bonusArchived: 0, bonusRefundCreated: 0, sourceConflicts: 0, reviewActionsCreated: 0, ambiguousCredits: 2, truncated: false,
+      cardDiscovery: { created: 0, alreadyPresent: 0, deferredCandidates: 0, ambiguousOrUnsupported: 0, conflicts: 0,
+        reviewActionsCreated: 0, totalCandidates: 1, accountGroupsTruncated: false, historyTruncated: false },
     });
     assert.equal(listCalls, 1);
 
@@ -219,6 +352,8 @@ test("an explicitly labeled exact posted issuer refund auto-links to one persist
       attempted: true, success: true, scanned: 2, benefitCreated: 0,
       benefitUpdated: 0, benefitArchived: 0, bonusCreated: 2, bonusUpdated: 0, bonusArchived: 0,
       bonusRefundCreated: 1, sourceConflicts: 0, reviewActionsCreated: 0, ambiguousCredits: 0, truncated: false,
+      cardDiscovery: { created: 0, alreadyPresent: 0, deferredCandidates: 0, ambiguousOrUnsupported: 0, conflicts: 0,
+        reviewActionsCreated: 0, totalCandidates: 1, accountGroupsTruncated: false, historyTruncated: false },
     });
     const rows = walletRepository.listWalletRecords(owner, { recordType: "bonus_posting", limit: 10 });
     const purchaseRecord = rows.find((record) => record.data.kind === "purchase");

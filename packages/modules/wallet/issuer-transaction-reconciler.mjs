@@ -5,11 +5,16 @@ import { calculateBenefitBalance, validateBenefitUse } from "./src/benefit-workf
 import { validateBonusActivityData } from "./src/bonus-workflow.ts";
 import { issuerBenefitCreditCandidates, issuerBenefitUseRecordRef } from "./src/issuer-benefit-candidates.ts";
 import { issuerBonusActivityCandidates, issuerBonusActivityRecordRef, issuerBonusRefundCandidates } from "./src/issuer-bonus-candidates.ts";
+import { discoverIssuerCardAccounts } from "./issuer-card-discovery.mjs";
+import { getCardCatalogMetadata, getCardCatalogProductById } from "./card-catalog.mjs";
 
 const MAX_OWNER_OBSERVATIONS = 25_000;
 const PAGE_SIZE = 1_000;
 const MAX_ACTIVE_OWNERS = 500;
+const MAX_DISCOVERED_CARDS_PER_TICK = 100;
 const PRINCIPAL_SETTING_PREFIX = "issuer_benefit_reconcile_";
+const CARD_DISCOVERY_NAMESPACE = "acf19e1d-6248-5522-9939-6a3cbb49a26f";
+const CARD_DISCOVERY_ACTION_NAMESPACE = "fd7218f2-4c0c-5b67-8ab8-137d5938c297";
 
 function digest(value) {
   return createHash("sha256").update(value).digest("hex");
@@ -30,12 +35,226 @@ function recordsFor(db, walletRepository, principal, type) {
 }
 
 function activePrivateOwnerRows(db) {
-  return db.prepare(`SELECT DISTINCT r.household_id AS householdId, r.owner_id AS ownerId
-    FROM wallet_records r
-    JOIN entity_registry e ON e.entity_ref = r.record_ref AND e.household_id = r.household_id AND e.owner_id = r.owner_id
-    JOIN household_memberships m ON m.household_id = r.household_id AND m.user_id = r.owner_id AND m.status = 'active'
-    WHERE r.record_type = 'card_account' AND r.status = 'active' AND e.deleted_at IS NULL AND e.share_scope = 'private'
-    ORDER BY r.household_id, r.owner_id LIMIT ?`).all(MAX_ACTIVE_OWNERS);
+  return db.prepare(`SELECT householdId, ownerId FROM (
+      SELECT DISTINCT r.household_id AS householdId, r.owner_id AS ownerId
+      FROM wallet_records r
+      JOIN entity_registry e ON e.entity_ref = r.record_ref AND e.household_id = r.household_id AND e.owner_id = r.owner_id
+      JOIN household_memberships m ON m.household_id = r.household_id AND m.user_id = r.owner_id AND m.status = 'active'
+      WHERE r.record_type = 'card_account' AND r.status = 'active' AND e.deleted_at IS NULL AND e.share_scope = 'private'
+      UNION
+      SELECT DISTINCT p.household_id AS householdId, p.owner_id AS ownerId
+      FROM plaid_connector_credentials p
+      JOIN source_connectors c ON c.connector_id = p.connector_id AND c.provider = 'plaid-transactions'
+      JOIN source_accounts a ON a.source_account_id = p.source_account_id AND a.enabled = 1
+      JOIN household_memberships m ON m.household_id = p.household_id AND m.user_id = p.owner_id AND m.status = 'active'
+      JOIN entity_registry e ON e.entity_ref = c.entity_ref AND e.household_id = p.household_id AND e.owner_id = p.owner_id
+        AND e.deleted_at IS NULL AND e.share_scope = 'private'
+      WHERE p.status = 'connected'
+    ) ORDER BY householdId, ownerId LIMIT ?`).all(MAX_ACTIVE_OWNERS);
+}
+
+function uuidV5(namespace, name) {
+  const namespaceBytes = Buffer.from(namespace.replaceAll("-", ""), "hex");
+  const digestBytes = createHash("sha1").update(namespaceBytes).update(name, "utf8").digest().subarray(0, 16);
+  digestBytes[6] = (digestBytes[6] & 0x0f) | 0x50;
+  digestBytes[8] = (digestBytes[8] & 0x3f) | 0x80;
+  const hex = digestBytes.toString("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+function discoveredCardRefs(principal, issuerAccountRef) {
+  const accountKey = `${principal.householdId}\u0000${principal.userId}\u0000${issuerAccountRef}`;
+  return {
+    recordRef: uuidV5(CARD_DISCOVERY_NAMESPACE, accountKey),
+    clientActionId: uuidV5(CARD_DISCOVERY_ACTION_NAMESPACE, accountKey),
+  };
+}
+
+function discoveredCardData(candidate, product, recordRef, capturedAt) {
+  const provenance = {
+    sourceId: "plaid-transactions",
+    evidenceRef: candidate.observationRef,
+    capturedAt: candidate.observedAt,
+    asOf: candidate.observedAt?.slice(0, 10) ?? null,
+    policyVersion: "issuer-card-discovery-v1",
+  };
+  const unknown = (reason) => ({ status: "unknown", value: null, provenance,
+    reason: `Issuer account discovery cannot establish personalized terms. ${reason}` });
+  const productProvenance = {
+    sourceId: `opencard-db@${getCardCatalogMetadata().version.split("@").at(-1)}`,
+    evidenceRef: product.id,
+    capturedAt,
+    asOf: product.lastVerified,
+    policyVersion: "public-product-hint-v1",
+  };
+  return {
+    id: recordRef,
+    sourceNamespace: "plaid-issuer-card-discovery-v1",
+    issuerId: product.issuerId,
+    productId: product.id,
+    productVersionId: null,
+    lifecycle: "discovered",
+    openedOn: null,
+    closedOn: null,
+    lastFour: candidate.accountMask,
+    issuer: { status: "observed_unconfirmed", value: product.issuer, provenance,
+      reason: "Exact product-name match in an owner-authorized credit-account observation; owner has not confirmed this held card." },
+    product: { status: "observed_unconfirmed", value: product.name, provenance,
+      reason: "Catalog product candidate from exact authorized account-name matching; account ownership and variant remain unconfirmed." },
+    annualFee: unknown("Public fee hints, if any, are not the fee on this account."),
+    renewalDate: unknown("No account-specific renewal date was observed."),
+    eligibility: unknown("Issuer rules and the household member's application history are unavailable."),
+    bonus: unknown("No personalized offer or confirmed eligible spend is linked."),
+    issuerAccountRef: candidate.issuerAccountRef,
+    issuerDiscoveryObservationRef: candidate.observationRef,
+    issuerDiscoverySourceLabel: safeLabel(candidate.sourceLabel, "Authorized issuer source"),
+    issuerDiscoveryObservedAt: candidate.observedAt,
+    issuerDiscoveryMatch: candidate.match,
+    catalogProductId: product.id,
+    catalogSnapshotVersion: getCardCatalogMetadata().version,
+    catalogProductProvenance: productProvenance,
+    catalogLastVerified: product.lastVerified,
+    catalogOfficialUrl: product.officialUrl,
+    catalogOfficialUrlWithheld: product.officialUrlWithheld,
+    catalogSources: product.sources,
+    catalogSourceCount: product.sourceCount,
+    catalogSourceOmissionCount: product.sourceOmissionCount,
+    catalogBenefitOutlines: product.benefits,
+    catalogSignupBonusHint: product.signupBonus,
+  };
+}
+
+function refreshedDiscoveredCardData(record, candidate, product, capturedAt) {
+  const provenance = {
+    sourceId: "plaid-transactions",
+    evidenceRef: candidate.observationRef,
+    capturedAt: candidate.observedAt,
+    asOf: candidate.observedAt?.slice(0, 10) ?? null,
+    policyVersion: "issuer-card-discovery-v1",
+  };
+  return {
+    ...record.data,
+    lastFour: candidate.accountMask,
+    issuer: record.data.issuer?.status === "observed_unconfirmed"
+      ? { ...record.data.issuer, value: product.issuer, provenance } : record.data.issuer,
+    product: record.data.product?.status === "observed_unconfirmed"
+      ? { ...record.data.product, value: product.name, provenance } : record.data.product,
+    issuerDiscoveryObservationRef: candidate.observationRef,
+    issuerDiscoverySourceLabel: safeLabel(candidate.sourceLabel, "Authorized issuer source"),
+    issuerDiscoveryObservedAt: candidate.observedAt,
+    issuerDiscoveryMatch: candidate.match,
+    catalogSnapshotVersion: getCardCatalogMetadata().version,
+    catalogProductProvenance: {
+      sourceId: `opencard-db@${getCardCatalogMetadata().version.split("@").at(-1)}`,
+      evidenceRef: product.id,
+      capturedAt,
+      asOf: product.lastVerified,
+      policyVersion: "public-product-hint-v1",
+    },
+    catalogLastVerified: product.lastVerified,
+    catalogOfficialUrl: product.officialUrl,
+    catalogOfficialUrlWithheld: product.officialUrlWithheld,
+    catalogSources: product.sources,
+    catalogSourceCount: product.sourceCount,
+    catalogSourceOmissionCount: product.sourceOmissionCount,
+    catalogBenefitOutlines: product.benefits,
+    catalogSignupBonusHint: product.signupBonus,
+    issuerDiscoveryRefreshedAt: capturedAt,
+  };
+}
+
+function ensureCardDiscoveryReviewAction(db, principal, recordRef, sourceFingerprint, now) {
+  const obligationKey = `issuer-card-discovery-review:${digest(`${recordRef}\0${sourceFingerprint}`).slice(0, 32)}`;
+  const existing = db.prepare("SELECT action_id FROM actions WHERE obligation_key = ? AND subject_ref = ?")
+    .get(obligationKey, recordRef);
+  if (existing) return false;
+  const create = db.transaction(() => {
+    const raced = db.prepare("SELECT action_id FROM actions WHERE obligation_key = ? AND subject_ref = ?")
+      .get(obligationKey, recordRef);
+    if (raced) return false;
+    createActionInTransaction(db, principal, {
+      subjectRef: recordRef, obligationKey, kind: "wallet.issuer_card_discovery_review",
+      label: "Review changed issuer card match", priority: 2, now,
+    });
+    return true;
+  });
+  return create.immediate();
+}
+
+function persistDiscoveredCards(db, walletRepository, principal, observations, now, historyTruncated) {
+  const discovered = discoverIssuerCardAccounts(observations, { limit: MAX_OWNER_OBSERVATIONS });
+  const existingCards = recordsFor(db, walletRepository, principal, "card_account");
+  const byIssuerAccount = new Map(existingCards
+    .filter((record) => typeof record.data?.issuerAccountRef === "string")
+    .map((record) => [record.data.issuerAccountRef, record]));
+  const counts = { created: 0, alreadyPresent: 0, deferredCandidates: 0,
+    ambiguousOrUnsupported: 0, conflicts: 0, reviewActionsCreated: 0 };
+  for (const candidate of discovered.accounts) {
+    const existing = candidate.issuerAccountRef ? byIssuerAccount.get(candidate.issuerAccountRef) : null;
+    const sourceFingerprint = digest(stableJson({ status: candidate.status, productId: candidate.product?.id ?? null,
+      observationRef: candidate.observationRef, observedNames: candidate.observedNames }));
+    if (candidate.status !== "candidate" || !candidate.product || !candidate.issuerAccountRef || !candidate.observationRef) {
+      if (candidate.status === "ambiguous") counts.ambiguousOrUnsupported += 1;
+      if (existing?.data?.lifecycle === "discovered") {
+        counts.conflicts += 1;
+        if (ensureCardDiscoveryReviewAction(db, principal, existing.recordRef, sourceFingerprint, now)) {
+          counts.reviewActionsCreated += 1;
+        }
+      }
+      continue;
+    }
+    const refs = discoveredCardRefs(principal, candidate.issuerAccountRef);
+    const deterministicRecord = existing ?? readProjectionRecord(walletRepository, principal, refs.recordRef);
+    if (deterministicRecord) {
+      if (deterministicRecord.data?.catalogProductId === candidate.product.id) {
+        if (deterministicRecord.data?.lifecycle === "discovered" &&
+            (deterministicRecord.data?.issuerDiscoveryObservationRef !== candidate.observationRef ||
+             deterministicRecord.data?.catalogSnapshotVersion !== getCardCatalogMetadata().version)) {
+          const currentObservedAt = Date.parse(deterministicRecord.data?.issuerDiscoveryObservedAt ?? "");
+          const candidateObservedAt = Date.parse(candidate.observedAt ?? "");
+          if (Number.isFinite(candidateObservedAt) && (!Number.isFinite(currentObservedAt) || candidateObservedAt >= currentObservedAt)) {
+            const nextData = refreshedDiscoveredCardData(deterministicRecord, candidate, candidate.product, now);
+            walletRepository.updateWalletRecord(principal, deterministicRecord.recordRef, {
+              expectedVersion: deterministicRecord.version,
+              clientActionId: uuidV5(CARD_DISCOVERY_ACTION_NAMESPACE,
+                `${deterministicRecord.recordRef}\u0000${deterministicRecord.version}\u0000${sourceFingerprint}`),
+              data: nextData,
+              now,
+            });
+          }
+        }
+        counts.alreadyPresent += 1;
+      } else {
+        counts.conflicts += 1;
+        if (ensureCardDiscoveryReviewAction(db, principal, deterministicRecord.recordRef, sourceFingerprint, now)) {
+          counts.reviewActionsCreated += 1;
+        }
+      }
+      continue;
+    }
+    if (counts.created >= MAX_DISCOVERED_CARDS_PER_TICK) {
+      counts.deferredCandidates += 1;
+      continue;
+    }
+    const data = discoveredCardData(candidate, candidate.product, refs.recordRef, now);
+    walletRepository.createWalletRecord(principal, {
+      recordRef: refs.recordRef,
+      recordType: "card_account",
+      schemaVersion: 1,
+      status: "active",
+      data,
+      clientActionId: refs.clientActionId,
+      now,
+    });
+    const record = readProjectionRecord(walletRepository, principal, refs.recordRef);
+    if (!record || record.recordType !== "card_account" || record.data.lifecycle !== "discovered") {
+      throw new Error("issuer_card_discovery_persistence_failed");
+    }
+    byIssuerAccount.set(candidate.issuerAccountRef, record);
+    counts.created += 1;
+  }
+  return { ...counts, totalCandidates: discovered.totalAccountCount,
+    accountGroupsTruncated: discovered.moreAccounts, historyTruncated };
 }
 
 function loadHistory(service, principal) {
@@ -312,13 +531,16 @@ function persistAutomaticProjection(db, walletRepository, principal, {
 }
 
 function reconcileOwner(db, walletRepository, transactionService, principal, now) {
+  const history = loadHistory(transactionService, principal);
+  const cardDiscovery = persistDiscoveredCards(db, walletRepository, principal, history.observations, now, history.truncated);
   const cardRows = recordsFor(db, walletRepository, principal, "card_account").filter(activeRecord);
-  const cards = cardRows.filter((card) => /^[a-f0-9]{64}$/.test(card.data?.issuerAccountRef ?? ""));
+  const cards = cardRows.filter((card) => card.data?.lifecycle !== "not_held" &&
+    /^[a-f0-9]{64}$/.test(card.data?.issuerAccountRef ?? ""));
   const counts = { benefitCreated: 0, benefitUpdated: 0, benefitArchived: 0, bonusCreated: 0, bonusUpdated: 0,
     bonusArchived: 0, bonusRefundCreated: 0, sourceConflicts: 0, reviewActionsCreated: 0 };
-  if (cards.length === 0) return { scanned: 0, ...counts, ambiguousCredits: 0, truncated: false };
-  const history = loadHistory(transactionService, principal);
-  if (!history.observations.length) return { scanned: 0, ...counts, ambiguousCredits: 0, truncated: history.truncated };
+  if (!history.observations.length) return { scanned: 0, ...counts, cardDiscovery, ambiguousCredits: 0, truncated: history.truncated };
+  if (cards.length === 0) return { scanned: history.observations.length, ...counts, cardDiscovery,
+    ambiguousCredits: 0, truncated: history.truncated };
   const observationsByRef = new Map(history.observations.map((observation) => [observation.observationRef, observation]));
   const fingerprintsByRef = new Map(history.observations.map((observation) => [observation.observationRef, observationFingerprint(observation)]));
   const projections = sourceProjectionRows(db, principal);
@@ -552,6 +774,7 @@ function reconcileOwner(db, walletRepository, transactionService, principal, now
   return {
     scanned: history.observations.length,
     ...counts,
+    cardDiscovery,
     ambiguousCredits: [...creditsByObservation.values()].filter((entries) => entries.length > 1).length,
     truncated: history.truncated,
   };

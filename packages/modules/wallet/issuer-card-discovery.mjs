@@ -1,6 +1,7 @@
 import { matchCardCatalogAccountName } from './card-catalog.mjs';
 
 const OPAQUE_ACCOUNT_REF = /^[a-f0-9]{64}$/;
+const MAX_DISCOVERY_ACCOUNT_GROUPS = 25_000;
 
 function cleanAccountMask(value) {
   if (typeof value !== 'string') return null;
@@ -14,8 +15,9 @@ function cleanAccountMask(value) {
  * exact labels or issuer-only labels for that same issuer. This does not
  * establish account ownership or catalog applicability.
  */
-export function discoverIssuerCardAccounts(observations, { limit = 20, matchName = matchCardCatalogAccountName } = {}) {
-  if (!Array.isArray(observations) || !Number.isInteger(limit) || limit < 1 || limit > 100 || typeof matchName !== 'function') {
+export function discoverIssuerCardAccounts(observations, { limit = 20, offset = 0, matchName = matchCardCatalogAccountName } = {}) {
+  if (!Array.isArray(observations) || !Number.isInteger(limit) || limit < 1 || limit > MAX_DISCOVERY_ACCOUNT_GROUPS ||
+      !Number.isInteger(offset) || offset < 0 || offset > MAX_DISCOVERY_ACCOUNT_GROUPS || typeof matchName !== 'function') {
     throw new TypeError('issuer_card_discovery_input_invalid');
   }
   const groups = new Map();
@@ -79,9 +81,14 @@ export function discoverIssuerCardAccounts(observations, { limit = 20, matchName
     };
   }).sort((left, right) => String(right.observedAt ?? '').localeCompare(String(left.observedAt ?? '')) || left.issuerAccountRef.localeCompare(right.issuerAccountRef));
 
+  const page = accounts.slice(offset, offset + limit);
+  const nextOffset = offset + page.length < accounts.length ? offset + page.length : null;
+
   return Object.freeze({
-    accounts: Object.freeze(accounts.slice(0, limit)),
+    accounts: Object.freeze(page),
     totalAccountCount: accounts.length,
-    moreAccounts: accounts.length > limit,
+    offset,
+    nextOffset,
+    moreAccounts: nextOffset !== null,
   });
 }

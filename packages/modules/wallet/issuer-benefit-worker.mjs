@@ -137,7 +137,8 @@ function prepareOneCardBenefitCatalog(db, walletRepository, now) {
       principal = resolvePrincipal(db, { householdId: row.householdId, userId: row.ownerId });
       card = walletRepository.readWalletRecord(principal, row.recordRef);
     } catch { continue; }
-    if (!card || card.recordType !== "card_account" || card.status !== "active" || card.data.lifecycle !== "active" ||
+    if (!card || card.recordType !== "card_account" || card.status !== "active" ||
+        !["active", "discovered"].includes(card.data.lifecycle) ||
         card.data.catalogSnapshotVersion !== catalogVersion || typeof card.data.catalogProductId !== "string") continue;
     const product = getCardCatalogProductById(card.data.catalogProductId);
     // Catalog application status does not describe a household's held account.
@@ -188,7 +189,8 @@ function getDueSource(db, walletRepository, now) {
       principal = resolvePrincipal(db, { householdId: row.householdId, userId: row.ownerId });
       card = walletRepository.readWalletRecord(principal, row.recordRef);
     } catch { continue; }
-    if (!card || card.recordType !== "card_account" || card.status !== "active" || card.data.lifecycle !== "active" ||
+    if (!card || card.recordType !== "card_account" || card.status !== "active" ||
+        !["active", "discovered"].includes(card.data.lifecycle) ||
         card.data.catalogSnapshotVersion !== catalogVersion || typeof card.data.catalogProductId !== "string") continue;
     const product = getCardCatalogProductById(card.data.catalogProductId);
     if (!product || (product.benefits.length === 0 && !product.rewards)) continue;

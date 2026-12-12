@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { activateControl } from "../helpers/activate-control.ts";
 
@@ -121,10 +122,15 @@ test("W1-DISCOVERY-01: exact issuer account names prefill one held card while am
   expect(emptySummary).toMatchObject({ totalAccountCount: 0, scannedObservationCount: 0, historyTruncated: false, sourceCoverage: "unknown" });
   expect(Object.keys(emptySummary).sort()).toEqual([
     "accounts", "authorizedObservationCount", "catalogVersion", "historyTruncated", "moreAccounts",
-    "scannedObservationCount", "sourceCoverage", "totalAccountCount",
+    "nextOffset", "offset", "scannedObservationCount", "sourceCoverage", "totalAccountCount",
   ]);
+  const emptySecondPage = await request.get("/api/v1/wallet/issuer-transactions?summary=card_accounts&limit=20&offset=20");
+  expect(emptySecondPage.status()).toBe(200);
+  expect(await emptySecondPage.json()).toMatchObject({ offset: 20, nextOffset: null, moreAccounts: false });
   expect((await request.get("/api/v1/wallet/issuer-transactions?limit=101")).status()).toBe(400);
   expect((await request.get("/api/v1/wallet/issuer-transactions?summary=card_accounts&limit=20&cursor=ignored")).status()).toBe(400);
+  expect((await request.get("/api/v1/wallet/issuer-transactions?summary=card_accounts&limit=20&offset=25001")).status()).toBe(400);
+  expect((await request.get("/api/v1/wallet/issuer-transactions?summary=card_accounts&limit=20&offset=0&offset=20")).status()).toBe(400);
   const anonymous = await playwright.request.newContext({ baseURL: origin, storageState: { cookies: [], origins: [] } });
   try {
     const denied = await anonymous.get("/api/v1/wallet/issuer-transactions?summary=card_accounts&limit=20");
@@ -158,7 +164,7 @@ test("W1-DISCOVERY-01: exact issuer account names prefill one held card while am
   const discovery = page.getByRole("region", { name: "Matches from issuer activity" });
   await expect(discovery).toBeVisible();
   await expect(discovery.getByText("4 credit accounts across 2,501 saved transactions · source coverage unknown")).toBeVisible();
-  await expect(discovery.getByRole("button", { name: "Confirm held card" })).toHaveCount(2);
+  await expect(discovery.getByRole("button", { name: "Prepare card now" })).toHaveCount(2);
   await expect(discovery).toContainText("Business Platinum Card");
   await expect(discovery).toContainText("Ambiguous match");
   await expect(discovery).toContainText(/Issuer only · Issuer is identifiable, but the product variant is not/);
@@ -168,7 +174,7 @@ test("W1-DISCOVERY-01: exact issuer account names prefill one held card while am
   await page.screenshot({ path: `evidence/screens/wallet-card-source-discovery-${testInfo.project.name}.png` });
 
   const exactRow = discovery.locator("li").filter({ hasText: "••1234" });
-  const confirm = exactRow.getByRole("button", { name: "Confirm held card" });
+  const confirm = exactRow.getByRole("button", { name: "Prepare card now" });
   if (testInfo.project.name.endsWith("mobile")) {
     await confirm.focus();
     await confirm.press("Enter");
@@ -188,7 +194,7 @@ test("W1-DISCOVERY-01: exact issuer account names prefill one held card while am
   expect(saved?.data.bonus).toMatchObject({ status: "unknown" });
   await expect(exactRow.getByText("In your card list")).toBeVisible();
   const corroboratedRow = discovery.locator("li").filter({ hasText: "••7744" });
-  await activateControl(page, corroboratedRow.getByRole("button", { name: "Confirm held card" }), testInfo.project.name);
+  await activateControl(page, corroboratedRow.getByRole("button", { name: "Prepare card now" }), testInfo.project.name);
   await expect(corroboratedRow.getByText("In your card list")).toBeVisible();
   const corroboratedRecordsResponse = await request.get("/api/v1/wallet/records?recordType=card_account&limit=200");
   const corroboratedRecords = (await corroboratedRecordsResponse.json()).records as Array<{ data: Record<string, unknown> }>;
@@ -218,4 +224,160 @@ test("W1-DISCOVERY-02: issuer-history bound is explicit when older saved transac
   await expect(discovery.getByText("Stopped after 25,000 saved observations; older activity was not scanned.")).toBeVisible();
   await expect(discovery.getByText("How matching works")).toHaveCount(0);
   await page.screenshot({ path: `evidence/screens/wallet-card-source-discovery-truncated-${testInfo.project.name}.png` });
+});
+
+test("A1-W1-CARD-CHAIN-01: persisted discovery prepares benefit drafts, requires account confirmation, and archives a rejected match", async ({ page, request }, testInfo) => {
+  test.setTimeout(90_000);
+  const catalogResponse = await request.get("/api/v1/wallet/card-catalog?q=Sapphire%20Preferred&limit=8");
+  expect(catalogResponse.status()).toBe(200);
+  const catalog = await catalogResponse.json();
+  const product = catalog.products.find((item: { id: string }) => item.id === "us-chase-sapphire-preferred");
+  expect(product).toBeTruthy();
+  const accountRef = () => randomUUID().replaceAll("-", "").repeat(2).slice(0, 64);
+  const exactAccountRef = accountRef();
+  const conflictAccountRef = accountRef();
+  const exactRecordRef = randomUUID();
+  const conflictRecordRef = randomUUID();
+
+  const seedDraft = async (recordRef: string, issuerAccountRef: string, lastFour: string, observationRef: string) => {
+    const provenance = { sourceId: "Plaid · Synthetic fixture", evidenceRef: observationRef,
+      capturedAt: "2026-12-03T10:00:00.000Z", asOf: "2026-12-03", policyVersion: "issuer-card-discovery-v1" };
+    const unknown = (reason: string) => ({ status: "unknown", value: null, provenance, reason });
+    const response = await request.post("/api/v1/wallet/records", {
+      headers: { origin, "content-type": "application/json" },
+      data: { recordRef, clientActionId: randomUUID(), recordType: "card_account", data: {
+        id: recordRef, sourceNamespace: "plaid-issuer-card-discovery-v1", issuerId: product.issuerId, productId: product.id,
+        productVersionId: null, lifecycle: "discovered", openedOn: null, closedOn: null, lastFour,
+        issuer: { status: "observed_unconfirmed", value: product.issuer, provenance },
+        product: { status: "observed_unconfirmed", value: product.name, provenance },
+        annualFee: unknown("Exact fee on this account is unknown."), renewalDate: unknown("Exact renewal date is unknown."),
+        eligibility: unknown("Personal eligibility is unknown."), bonus: unknown("Personal offer is unknown."),
+        issuerAccountRef, issuerDiscoveryObservationRef: observationRef,
+        issuerDiscoverySourceLabel: "Plaid · Synthetic fixture", issuerDiscoveryObservedAt: "2026-12-03T10:00:00.000Z",
+        issuerDiscoveryMatch: "normalized_product_name", catalogProductId: product.id, catalogSnapshotVersion: catalog.metadata.version,
+        catalogLastVerified: product.lastVerified, catalogOfficialUrl: product.officialUrl,
+        catalogOfficialUrlWithheld: product.officialUrlWithheld, catalogSources: product.sources,
+        catalogSourceCount: product.sourceCount, catalogSourceOmissionCount: product.sourceOmissionCount,
+        catalogBenefitOutlines: product.benefits, catalogSignupBonusHint: product.signupBonus,
+      } },
+    });
+    expect(response.status()).toBe(201);
+  };
+  const exactObservationRef = randomUUID();
+  const conflictObservationRef = randomUUID();
+  await seedDraft(exactRecordRef, exactAccountRef, "1234", exactObservationRef);
+  await seedDraft(conflictRecordRef, conflictAccountRef, "2211", conflictObservationRef);
+
+  await page.route("**/api/v1/connectors/plaid", (route) => route.request().method() === "GET"
+    ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ connectors: [{ status: "connected" }] }) })
+    : route.continue());
+  await page.route("**/api/v1/wallet/issuer-transactions?summary=card_accounts&limit=20", (route) => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify({ catalogVersion: catalog.metadata.version, sourceCoverage: "unknown",
+      scannedObservationCount: 2, totalAccountCount: 2, moreAccounts: false, historyTruncated: false,
+      accounts: [
+        { issuerAccountRef: exactAccountRef, observationRef: exactObservationRef, accountName: "Chase Sapphire Preferred", accountMask: "1234",
+          sourceLabel: "Plaid · Synthetic fixture", observedAt: "2026-12-03T10:00:00.000Z", observationCount: 1, observedNames: ["Chase Sapphire Preferred"],
+          status: "candidate", match: "normalized_product_name", product, reason: "Exact product-name match; ownership remains unconfirmed." },
+        { issuerAccountRef: conflictAccountRef, observationRef: conflictObservationRef, accountName: "Business Platinum Card", accountMask: "2211",
+          sourceLabel: "Plaid · Synthetic fixture", observedAt: "2026-12-03T09:00:00.000Z", observationCount: 2, observedNames: ["Business Platinum Card", "Platinum Card"],
+          status: "ambiguous", product: null, reason: "Observed account names do not resolve to one exact product." },
+      ],
+    }),
+  }));
+
+  await page.goto("/wallet", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+  const discovery = page.getByRole("region", { name: "Matches from issuer activity" });
+  const exactRow = discovery.locator("li").filter({ hasText: "••1234" });
+  const conflictRow = discovery.locator("li").filter({ hasText: "••2211" });
+  await expect(exactRow.getByText("Private draft · verify account")).toBeVisible();
+  await expect(exactRow.getByRole("button", { name: "Confirm exact account" })).toBeVisible();
+  await expect(conflictRow.getByText("Ambiguous match")).toBeVisible();
+  await expect(conflictRow.getByRole("button", { name: "Not held" })).toBeVisible();
+  const accessibility = await new AxeBuilder({ page }).include("[aria-labelledby='card-issuer-discovery-title']").analyze();
+  expect(accessibility.violations).toEqual([]);
+  await page.screenshot({ path: `evidence/screens/wallet-card-automation-chain-${testInfo.project.name}.png`, animations: "disabled", caret: "hide" });
+
+  await activateControl(page, exactRow.getByRole("button", { name: "Confirm exact account" }), testInfo.project.name);
+  await expect(page.getByRole("status")).toContainText("Card confirmed. Public benefit review is prepared automatically.");
+  const savedResponse = await request.get(`/api/v1/wallet/records/${exactRecordRef}`);
+  expect(savedResponse.status()).toBe(200);
+  const saved = (await savedResponse.json()).record;
+  expect(saved.data).toMatchObject({ lifecycle: "active", sourceNamespace: "owner-confirmed-issuer-observation",
+    issuer: { status: "owner_confirmed" }, product: { status: "owner_confirmed" },
+    annualFee: { status: "unknown", value: null }, renewalDate: { status: "unknown", value: null },
+    eligibility: { status: "unknown", value: null }, bonus: { status: "unknown", value: null } });
+  const benefitsResponse = await request.get("/api/v1/wallet/benefits?limit=100");
+  expect(benefitsResponse.status()).toBe(200);
+  const benefits = (await benefitsResponse.json()).benefits.filter((item: { rule: { accountId: string } }) => item.rule.accountId === exactRecordRef);
+  expect(benefits.length).toBeGreaterThan(0);
+  expect(benefits.every((item: { rule: { status: string; ownerConfirmedTerms: boolean; catalogHint?: { applicability: string } } }) =>
+    item.rule.status === "unknown" && item.rule.ownerConfirmedTerms === false && item.rule.catalogHint?.applicability === "unknown")).toBe(true);
+
+  await activateControl(page, conflictRow.getByRole("button", { name: "Not held" }), testInfo.project.name);
+  await expect(page.getByRole("status")).toContainText("Card marked not held and removed from active wallet workflows.");
+  const dismissedResponse = await request.get(`/api/v1/wallet/records/${conflictRecordRef}`);
+  expect(dismissedResponse.status()).toBe(200);
+  expect((await dismissedResponse.json()).record).toMatchObject({ status: "archived", data: { lifecycle: "not_held" } });
+});
+
+test("A1-W1-CARD-PAGING-01: exact and ambiguous account matches remain reachable beyond the first 20 groups", async ({ page, request }, testInfo) => {
+  const catalogResponse = await request.get("/api/v1/wallet/card-catalog?q=Sapphire%20Preferred&limit=8");
+  expect(catalogResponse.status()).toBe(200);
+  const catalog = await catalogResponse.json();
+  const product = catalog.products.find((item: { id: string }) => item.id === "us-chase-sapphire-preferred");
+  expect(product).toBeTruthy();
+  const accountAt = (index: number) => ({
+    issuerAccountRef: (index + 1).toString(16).padStart(64, "0"), observationRef: randomUUID(),
+    accountName: index === 20 ? "Business Platinum Card" : "Chase Sapphire Preferred", accountMask: String(index).padStart(4, "0"),
+    sourceLabel: "Plaid · Synthetic fixture", observedAt: `2026-12-${String((index % 28) + 1).padStart(2, "0")}T10:00:00.000Z`,
+    observationCount: 1, observedNames: [index === 20 ? "Business Platinum Card" : "Chase Sapphire Preferred"],
+    status: index === 20 ? "ambiguous" : "candidate", match: index === 20 ? null : "normalized_product_name",
+    product: index === 20 ? null : product, reason: index === 20 ? "Observed names do not resolve to one exact product." : "Exact match; account ownership remains unconfirmed.",
+  });
+  const fetchedOffsets: number[] = [];
+  const accounts = Array.from({ length: 21 }, (_, index) => accountAt(index));
+  await page.addInitScript(({ seededAccounts, catalogVersion }) => {
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const requestUrl = typeof input === "string" ? input : input instanceof Request ? input.url : String(input);
+      const url = new URL(requestUrl, window.location.href);
+      if (url.pathname === "/api/v1/connectors/plaid") {
+        return Promise.resolve(new Response(JSON.stringify({ connectors: [{ status: "connected" }] }), {
+          status: 200, headers: { "content-type": "application/json" },
+        }));
+      }
+      if (url.pathname === "/api/v1/wallet/issuer-transactions") {
+        const offset = Number(url.searchParams.get("offset") ?? 0);
+        const limit = Number(url.searchParams.get("limit") ?? 20);
+        const pageAccounts = seededAccounts.slice(offset, offset + limit);
+        const nextOffset = offset + pageAccounts.length < seededAccounts.length ? offset + pageAccounts.length : null;
+        const offsets = (window as Window & { __familyOsCardDiscoveryOffsets?: number[] }).__familyOsCardDiscoveryOffsets ?? [];
+        offsets.push(offset);
+        (window as Window & { __familyOsCardDiscoveryOffsets?: number[] }).__familyOsCardDiscoveryOffsets = offsets;
+        return Promise.resolve(new Response(JSON.stringify({ accounts: pageAccounts, totalAccountCount: seededAccounts.length,
+          offset, nextOffset, moreAccounts: nextOffset !== null, scannedObservationCount: seededAccounts.length,
+          historyTruncated: false, sourceCoverage: "unknown", catalogVersion }), {
+          status: 200, headers: { "content-type": "application/json" },
+        }));
+      }
+      return originalFetch(input, init);
+    };
+  }, { seededAccounts: accounts, catalogVersion: catalog.metadata.version });
+  await page.goto("/wallet", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+  const discovery = page.getByRole("region", { name: "Matches from issuer activity" });
+  await expect(discovery.locator("li")).toHaveCount(20);
+  await expect(discovery.getByRole("button", { name: "Load 1 more · 1 remaining" })).toBeVisible();
+  await discovery.getByRole("button", { name: "Load 1 more · 1 remaining" }).click();
+  const lastRow = discovery.locator("li").filter({ hasText: "••0020" });
+  await expect(discovery.locator("li")).toHaveCount(21);
+  await expect(lastRow.getByText("Ambiguous match")).toBeVisible();
+  await expect(discovery.getByRole("button", { name: /Load .* more/ })).toHaveCount(0);
+  await lastRow.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `evidence/screens/wallet-card-discovery-pagination-${testInfo.project.name}.png`, animations: "disabled", caret: "hide" });
+  fetchedOffsets.push(...await page.evaluate(() => (window as Window & { __familyOsCardDiscoveryOffsets?: number[] }).__familyOsCardDiscoveryOffsets ?? []));
+  expect([...new Set(fetchedOffsets)].sort((left, right) => left - right)).toEqual([0, 20]);
+  const accessibility = await new AxeBuilder({ page }).include("[aria-labelledby='card-issuer-discovery-title']").analyze();
+  expect(accessibility.violations).toEqual([]);
 });

@@ -1,5 +1,13 @@
 # Decisions
 
+## ADR-152: Persist exact issuer card discovery as an owner-private unconfirmed draft
+
+- Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.
+- Decision: when an enabled, owner-authorized issuer source yields an exact supported product-name match, the reconciler creates a deterministic private card record with `lifecycle=discovered`, limited to 100 new records per worker tick with the remaining matches retried automatically. It refreshes only unconfirmed catalog/source hints from later matching evidence. Ambiguous or changed product identity creates a private review obligation and never overwrites the prior match. The private review UI pages all groups beyond its first 20. The benefit worker may prepare private unknown-term benefits and acquire only product-allowlisted public issuer pages from this draft. Account ownership, personal fee/renewal/eligibility/bonus, and benefit applicability remain unknown until the proper owner evidence or decision is recorded.
+- Reason: account-level matching previously stopped at a prefill proposal and required repeated manual record creation before the existing persisted benefit intelligence worker could run.
+- Verification: SQLCipher-backed synthetic source-to-reconciler-to-benefit-worker integration, 137-account bounded-tick persistence and replay tests, pagination boundary tests, and Chromium/WebKit desktop/mobile owner confirmation, rejection, and beyond-20 review flows. The official-page response in the integration is a local fixture; it does not establish actual source reachability, completeness, or accuracy.
+- Evidence: `packages/modules/wallet/issuer-transaction-reconciler.mjs`, `packages/modules/wallet/issuer-benefit-worker.mjs`, `tests/platform/plaid-transactions.test.mjs`, `tests/wallet/issuer-transaction-reconciler.test.mjs`, and `evidence/implementation/a1-w1-card-discovery-benefit-chain-2026-12-12.md`.
+
 ## ADR-023: OnePay issuer terms use canonical, product-scoped sources
 
 - Status: accepted for the isolated A1/W1 candidate; not deployed to production.

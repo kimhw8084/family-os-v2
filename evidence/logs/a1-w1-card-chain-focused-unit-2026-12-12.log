@@ -1,0 +1,25 @@
+✔ PLAID-RENEWAL-CANDIDATE-01: only explicit posted credit-account annual-fee debits produce an unverified review signal (0.891542ms)
+✔ PLAID-AMOUNT-01: source money is normalized with currency minor units and exact independent oracle values (10.852416ms)
+✔ PLAID-CLIENT-01: bounded REST transport uses a fixed Plaid Production origin and never leaks provider errors (2.189ms)
+✔ PLAID-SYNC-01: pagination restarts from the original cursor after a provider mutation and commits a complete batch (0.224416ms)
+✔ PLAID-LINK-SYNC-01: synthetic Hosted Link persists encrypted issuer observations, applies idempotent deltas, and disconnects safely (164.589958ms)
+✔ PLAID-LINK-02: unfinished Hosted Link is a persisted state and does not create a source or consume the Item slot (75.431041ms)
+✔ PLAID-SLOT-01: session completion without an Item releases only its reservation (71.776042ms)
+✔ issuer source changes persist one owner-private review action; unchanged replay and stale refresh are idempotent (232.85225ms)
+✔ W1-CARD-DISCOVERY-HISTORY-01: product proposals require agreement across all saved account-name observations (39.845917ms)
+✔ W1-CARD-DISCOVERY-HISTORY-02: more account groups remain visible as explicit pagination state (21.676459ms)
+✔ A1-CARD-DISCOVERY-HIGH-VOLUME-01: the worker can inspect every authorized historical account group beyond the old 100-account cap (498.66375ms)
+✔ W1-CARD-DISCOVERY-IDENTITY-01: exact catalog labels never lose issuer identity or resolve to another product (730.922541ms)
+✔ A1-CARD-DISCOVERY-HIGH-VOLUME-02: 137 supported historical accounts persist in bounded worker ticks beyond the old cap (1897.362ms)
+✔ new same-product issuer evidence refreshes only the unconfirmed private card draft (70.7175ms)
+✔ a later ambiguous account name raises one review obligation without replacing the private card match (73.082042ms)
+✔ authorized posted credits and offer-window purchases are automatically persisted once, with ambiguous attribution held (90.603833ms)
+✔ an explicitly labeled exact posted issuer refund auto-links to one persisted offer purchase and replays safely (82.579125ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2328.303875

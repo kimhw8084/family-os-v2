@@ -108,14 +108,16 @@ export async function listPlaidTransactions(runtime: Runtime, request: Request) 
     const url = new URL(request.url);
     const summaries = url.searchParams.getAll("summary");
     const limits = url.searchParams.getAll("limit");
+    const offsets = url.searchParams.getAll("offset");
     const cursors = url.searchParams.getAll("cursor");
     const observationRefs = url.searchParams.getAll("observationRef");
     if (summaries.length > 0) {
       const limit = limits.length ? Number(limits[0]) : 20;
-      if (summaries.length !== 1 || summaries[0] !== "card_accounts" || limits.length > 1 || cursors.length > 0 || observationRefs.length > 0 ||
-          !Number.isInteger(limit) || limit < 1 || limit > 100) return response(400, { error: "invalid_query" });
+      const offset = offsets.length ? Number(offsets[0]) : 0;
+      if (summaries.length !== 1 || summaries[0] !== "card_accounts" || limits.length > 1 || offsets.length > 1 || cursors.length > 0 || observationRefs.length > 0 ||
+          !Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0 || offset > 25_000) return response(400, { error: "invalid_query" });
       const history = listIssuerObservationHistory(runtime.plaidTransactionsService, principal);
-      const discovery = discoverIssuerCardAccounts(history.observations, { limit });
+      const discovery = discoverIssuerCardAccounts(history.observations, { limit, offset });
       const authorizedCount = history.observations.reduce((count, item) => count + Number(item?.sourceAuthorized === true), 0);
       return response(200, {
         ...discovery,

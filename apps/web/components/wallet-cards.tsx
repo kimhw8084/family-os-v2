@@ -119,6 +119,102 @@ export function WalletCards() {
     });
   }
 
+  async function confirmDiscoveredCard(candidate: CardIssuerCandidate, record: WalletRecord) {
+    if (saving) return;
+    if (record.data.issuerAccountRef !== candidate.issuerAccountRef || record.data.catalogProductId !== candidate.product.id) {
+      setMessage("The issuer match changed since this draft was prepared. Refresh and review the current account match.");
+      return;
+    }
+    const provenance = {
+      sourceId: candidate.sourceLabel,
+      evidenceRef: candidate.observationRef,
+      capturedAt: candidate.observedAt,
+      asOf: candidate.observedAt?.slice(0, 10) ?? null,
+      policyVersion: "issuer-observation-owner-confirmed-v1",
+    };
+    const data = {
+      ...record.data,
+      sourceNamespace: "owner-confirmed-issuer-observation",
+      lifecycle: "active",
+      issuer: { status: "owner_confirmed", value: candidate.product.issuer, provenance,
+        reason: "The owner confirmed this exact issuer account match; personalized account terms remain unverified." },
+      product: { status: "owner_confirmed", value: candidate.product.name, provenance,
+        reason: "The owner confirmed this exact product match; issuer benefits and personalized eligibility remain unverified." },
+      issuerDiscoveryObservationRef: candidate.observationRef,
+      issuerDiscoverySourceLabel: candidate.sourceLabel,
+      issuerDiscoveryObservedAt: candidate.observedAt,
+      issuerDiscoveryMatch: candidate.match ?? record.data.issuerDiscoveryMatch,
+      catalogSnapshotVersion: candidate.catalogVersion,
+      catalogProductProvenance: {
+        sourceId: `opencard-db@${candidate.catalogVersion.split("@").at(-1)}`,
+        evidenceRef: candidate.product.id,
+        capturedAt: new Date().toISOString(),
+        asOf: candidate.product.lastVerified,
+        policyVersion: "public-product-hint-v1",
+      },
+      catalogProductId: candidate.product.id,
+      catalogLastVerified: candidate.product.lastVerified,
+      catalogOfficialUrl: candidate.product.officialUrl,
+      catalogOfficialUrlWithheld: candidate.product.officialUrlWithheld,
+      catalogSources: candidate.product.sources,
+      catalogSourceCount: candidate.product.sourceCount,
+      catalogSourceOmissionCount: candidate.product.sourceOmissionCount,
+      catalogBenefitOutlines: candidate.product.benefits,
+      catalogSignupBonusHint: candidate.product.signupBonus,
+    };
+
+    setSaving(true);
+    setMessage("");
+    try {
+      const response = await fetch(`/api/v1/wallet/records/${record.recordRef}`, {
+        method: "PATCH", credentials: "same-origin", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ expectedVersion: record.version, clientActionId: crypto.randomUUID(), data,
+        }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error === "version_conflict"
+        ? "This card draft changed in another session. Refresh the wallet and review it again."
+        : "The private card draft could not be updated.");
+      let benefitSummary = "";
+      try {
+        const draftResponse = await fetch("/api/v1/wallet/benefits/catalog-drafts", {
+          method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ accountRef: record.recordRef }),
+        });
+        const draftBody = await draftResponse.json();
+        if (!draftResponse.ok) throw new Error("catalog_drafts_unavailable");
+        benefitSummary = draftBody.createdCount > 0
+          ? ` ${draftBody.createdCount} private benefit review drafts are ready; applicability and your account terms remain unknown.`
+          : draftBody.alreadyPreparedCount > 0
+            ? " Benefit review drafts are already prepared; applicability and your account terms remain unknown."
+            : " No benefit outlines are available in this catalog snapshot.";
+      } catch { benefitSummary = " Benefit preparation will retry in the background."; }
+      await refresh();
+      setMessage(`Card confirmed. Public benefit review is prepared automatically.${benefitSummary}`);
+    } catch (error) { setMessage(error instanceof Error ? error.message : "The private card draft could not be updated."); }
+    finally { setSaving(false); }
+  }
+
+  async function dismissDiscoveredCard(record: WalletRecord) {
+    if (saving) return;
+    setSaving(true);
+    setMessage("");
+    try {
+      const response = await fetch(`/api/v1/wallet/records/${record.recordRef}`, {
+        method: "PATCH", credentials: "same-origin", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ expectedVersion: record.version, clientActionId: crypto.randomUUID(),
+          data: { ...record.data, lifecycle: "not_held" }, status: "archived" }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error === "version_conflict"
+        ? "This card draft changed in another session. Refresh the wallet and review it again."
+        : "The private card draft could not be updated.");
+      await refresh();
+      setMessage("Card marked not held and removed from active wallet workflows.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "The private card draft could not be updated."); }
+    finally { setSaving(false); }
+  }
+
   async function saveCard(input: {
     issuer: string;
     product: string;
@@ -140,7 +236,7 @@ export function WalletCards() {
     const source = input.source;
     const provenance = source
       ? { sourceId: source.sourceLabel, evidenceRef: source.observationRef, capturedAt: source.observedAt,
-          asOf: source.observedAt.slice(0, 10), policyVersion: "issuer-observation-owner-confirmed-v1" }
+          asOf: source.observedAt?.slice(0, 10) ?? null, policyVersion: "issuer-observation-owner-confirmed-v1" }
       : { sourceId: "owner-manual-entry", evidenceRef: recordRef, capturedAt, asOf: capturedAt.slice(0, 10), policyVersion: "owner-entry-v1" };
     const sourced = (value: unknown, reason: string) => value === null || value === "" ?
       { status: "unknown", value: null, provenance, reason } :
@@ -148,7 +244,7 @@ export function WalletCards() {
         ? "The owner confirmed this held card from an exact catalog match to a private provider account name; issuer records were not independently checked."
         : "Entered by the owner; not independently verified against issuer records." };
     const catalogProvenance = input.selectedProduct ? {
-      sourceId: "opencard-db@0.4.2",
+      sourceId: input.source?.catalogVersion ?? "opencard-db@0.4.2",
       evidenceRef: input.selectedProduct.id,
       capturedAt,
       asOf: input.selectedProduct.lastVerified,
@@ -185,7 +281,8 @@ export function WalletCards() {
       } : {}),
       ...(input.selectedProduct ? {
         catalogProductId: input.selectedProduct.id,
-        catalogSnapshotVersion: "opencard-db@0.4.2",
+        catalogSnapshotVersion: input.source?.catalogVersion ?? "opencard-db@0.4.2",
+        catalogProductProvenance: catalogProvenance,
         catalogLastVerified: input.selectedProduct.lastVerified,
         catalogOfficialUrl: input.selectedProduct.officialUrl,
         catalogOfficialUrlWithheld: input.selectedProduct.officialUrlWithheld,
@@ -238,7 +335,9 @@ export function WalletCards() {
     <section className="card section-card">
       <h2>Add a held card</h2>
       <p>Choose a public product or enter one manually. Confirm account terms with your issuer.</p>
-      <CardIssuerDiscovery records={records} onAdd={(candidate) => void addDiscoveredCard(candidate)} saving={saving} />
+      <CardIssuerDiscovery records={records} onAdd={(candidate) => void addDiscoveredCard(candidate)}
+        onConfirm={(candidate, record) => void confirmDiscoveredCard(candidate, record)}
+        onDismiss={(record) => void dismissDiscoveredCard(record)} saving={saving} />
       <CardCatalogPicker selectedProductId={selectedCatalogProduct?.id ?? null} onSelect={(candidate) => {
         setSelectedCatalogProduct(candidate);
         if (issuerInput.current) issuerInput.current.value = candidate.issuer;
@@ -261,6 +360,8 @@ export function WalletCards() {
       {loading ? <p role="status">Loading wallet…</p> : records.length === 0 ? <div className="empty-box"><h3 className="empty-title">No card accounts</h3><p className="empty-copy">Add the first card with the owner form. No eligibility or rewards are inferred.</p></div> :
         <div className="wallet-card-list">{records.map((record) => <article className="wallet-card-row" key={record.recordRef}>
           <div className="wallet-card-title"><strong>{String(factValue(record.data, "product") ?? record.data.productId ?? "Card product not entered")}</strong><span>{String(factValue(record.data, "issuer") ?? record.data.issuerId ?? "Issuer not entered")}{typeof record.data.lastFour === "string" ? ` · ···· ${record.data.lastFour}` : ""}</span></div>
+          {record.data.lifecycle === "discovered" && <p className="muted-small">Private source match. Confirm the account before treating personal terms or eligibility as known.</p>}
+          {record.data.lifecycle === "not_held" && <p className="muted-small">Owner marked this source account as not held; it is excluded from active wallet workflows.</p>}
           <dl><div><dt>Status</dt><dd>{String(record.data.lifecycle ?? "unknown").replaceAll("_", " ")}</dd></div><div><dt>Annual fee</dt><dd>{feeLabel(record.data)}</dd></div><div><dt>Renewal</dt><dd>{dateLabel(factValue(record.data, "renewalDate"))}</dd></div><div><dt>Eligibility</dt><dd>Unknown · source rules and application coverage unavailable</dd></div></dl>
           {Array.isArray(record.data.catalogBenefitOutlines) && record.data.catalogBenefitOutlines.length > 0 && <details className="wallet-card-catalog-outline">
             <summary>Public catalog outline · {record.data.catalogBenefitOutlines.length} benefit descriptions</summary>

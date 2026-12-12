@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createKeyResolver, createPayloadCryptor, destroyKeyResolver } from '../../packages/platform/crypto/index.mjs';
+import { createWalletRepository } from '../../packages/modules/wallet/persistence.mjs';
+import { createIssuerBenefitIntelligenceWorker } from '../../packages/modules/wallet/issuer-benefit-worker.mjs';
+import { createIssuerTransactionReconciler } from '../../packages/modules/wallet/issuer-transaction-reconciler.mjs';
+import { getCardCatalogProductById } from '../../packages/modules/wallet/card-catalog.mjs';
+import { issuerBenefitSourceCandidates } from '../../packages/modules/wallet/issuer-benefit-intelligence.mjs';
 import {
   collectPlaidSyncPages,
   classifyPlaidReviewSignal,
@@ -188,7 +193,7 @@ test('PLAID-LINK-SYNC-01: synthetic Hosted Link persists encrypted issuer observ
   const { db, principal, close } = fixture();
   const { cryptor, close: closeCrypto } = createCryptor();
   const pages = [
-    { accounts: [{ account_id: 'account_synthetic_01', name: 'Synthetic Rewards', official_name: 'Synthetic Rewards Visa', mask: '1234', type: 'credit', subtype: 'credit card' }],
+    { accounts: [{ account_id: 'account_synthetic_01', name: 'Chase Sapphire Preferred', official_name: 'Chase Sapphire Preferred', mask: '1234', type: 'credit', subtype: 'credit card' }],
       added: [
         { transaction_id: 'txn_pending_01', account_id: 'account_synthetic_01', amount: 19.99, iso_currency_code: 'USD', name: 'Synthetic retailer order', merchant_name: 'Synthetic Market', date: '2026-11-24', authorized_date: '2026-11-23', pending: true },
         { transaction_id: 'txn_annual_fee_01', account_id: 'account_synthetic_01', amount: 95.00, iso_currency_code: 'USD', name: 'ANNUAL MEMBERSHIP FEE', merchant_name: 'Synthetic Bank', date: '2026-11-12', authorized_date: '2026-11-11', pending: false },
@@ -287,13 +292,91 @@ test('PLAID-LINK-SYNC-01: synthetic Hosted Link persists encrypted issuer observ
     assert.equal(incrementalFee.accountMask, '1234', 'only the provider-masked account suffix is retained');
     assert.equal(incrementalFee.reviewSignal.kind, 'possible_annual_fee');
 
-    const disconnected = service.revokeConnector(owner, connected.connection.connectorId, { confirmed: true, now: '2026-11-26T12:07:00.000Z' });
+    const walletRepository = createWalletRepository(db, cryptor);
+    const reconciler = createIssuerTransactionReconciler(db, { walletRepository, plaidTransactionsService: service });
+    const discovery = reconciler.runOneTick({ now: '2026-11-26T12:07:00.000Z' });
+    assert.equal(discovery.cardDiscovery.created, 1, 'one exact authorized account becomes a persisted private draft without routine card entry');
+    assert.equal(discovery.cardDiscovery.ambiguousOrUnsupported, 0);
+    const discoveredCard = walletRepository.listWalletRecords(owner, { recordType: 'card_account', limit: 10 })
+      .find((record) => record.data.issuerAccountRef === annualFee.issuerAccountRef);
+    assert.ok(discoveredCard);
+    assert.equal(discoveredCard.data.lifecycle, 'discovered');
+    assert.equal(discoveredCard.data.product.status, 'observed_unconfirmed');
+    assert.equal(discoveredCard.data.catalogProductId, 'us-chase-sapphire-preferred');
+    assert.equal(discoveredCard.data.annualFee.status, 'unknown');
+    assert.equal(discoveredCard.data.renewalDate.status, 'unknown');
+    assert.equal(discoveredCard.data.eligibility.status, 'unknown');
+    assert.equal(discoveredCard.data.bonus.status, 'unknown');
+    assert.equal(discoveredCard.data.lastFour, '1234');
+    assert.throws(() => walletRepository.readWalletRecord(member, discoveredCard.recordRef), { code: 'not_found' },
+      'the automatically prepared card draft remains private to its owner');
+
+    let unexpectedNetworkReads = 0;
+    const benefitWorker = createIssuerBenefitIntelligenceWorker(db, { walletRepository, fetchImpl: async () => {
+      unexpectedNetworkReads += 1;
+      throw new Error('network_fetch_not_part_of_this_fixture');
+    } });
+    const benefitPreparation = await benefitWorker.runOneTick({ now: '2026-11-26T12:07:01.000Z' });
+    const product = getCardCatalogProductById('us-chase-sapphire-preferred');
+    assert.equal(benefitPreparation.kind, 'catalog_benefit_preparation');
+    assert.equal(benefitPreparation.cardRef, discoveredCard.recordRef);
+    assert.ok(benefitPreparation.createdCount > 0);
+    assert.equal(unexpectedNetworkReads, 0, 'initial benefit catalog drafts are persisted before any external source read');
+    const benefitDrafts = walletRepository.listWalletRecords(owner, { recordType: 'benefit', limit: 1000 })
+      .filter((record) => record.data.accountId === discoveredCard.recordRef);
+    assert.equal(benefitDrafts.length, benefitPreparation.createdCount);
+    assert.ok(benefitDrafts.every((record) => record.data.status !== 'confirmed' && record.data.ownerConfirmedTerms !== true));
+    assert.ok(product.benefits.length >= benefitDrafts.length);
+
+    const [officialProductPage] = issuerBenefitSourceCandidates(product);
+    const syntheticIssuerPage = `<html><body><h1>${product.name}</h1><h2>${product.benefits[0].title}</h2>
+      <p>Synthetic source fixture only: trip cancellation coverage is limited to USD 12345 per covered traveler and USD 23456 per trip.
+      Coverage requires the full eligible prepaid fare to be charged to this product. Primary cardmembers and immediate family members are eligible.
+      Enrollment is not required. Third-party travel arrangements are excluded. The limit renews each calendar year; unused coverage does not carry over.
+      The synthetic fixture states this example is effective from 2026-01-01 through 2026-12-31.</p></body></html>`;
+    const sourceWorker = createIssuerBenefitIntelligenceWorker(db, { walletRepository, fetchImpl: async (url) => {
+      assert.equal(String(url), officialProductPage);
+      return new Response(syntheticIssuerPage, { status: 200, headers: { 'content-type': 'text/html' } });
+    } });
+    const sourceAcquisition = await sourceWorker.runOneTick({ now: '2026-11-26T12:07:02.000Z' });
+    assert.equal(sourceAcquisition.success, true);
+    assert.equal(sourceAcquisition.coverage, 'partial', 'one synthetic official-product-page fixture does not claim product-wide source coverage');
+    const sourceSnapshot = db.prepare(`SELECT source_url AS sourceUrl, content_sha256 AS contentSha256, structured_terms_json AS termsJson
+      FROM issuer_benefit_term_snapshots WHERE source_url = ? ORDER BY captured_at DESC LIMIT 1`).get(officialProductPage);
+    assert.equal(sourceSnapshot.sourceUrl, officialProductPage);
+    assert.match(sourceSnapshot.contentSha256, /^[a-f0-9]{64}$/);
+    const extracted = JSON.parse(sourceSnapshot.termsJson).candidates.find((candidate) => candidate.benefitId === product.benefits[0].id);
+    assert.ok(extracted?.matchedPassageCount > 0, 'the persistent worker extracts only the synthetic fixture passage linked to this catalog benefit');
+    assert.equal(sourceAcquisition.propagatedCount > 0, true, 'structured terms propagate to the matching private benefit drafts');
+    const propagated = walletRepository.listWalletRecords(owner, { recordType: 'benefit', limit: 1000 })
+      .find((record) => record.data.accountId === discoveredCard.recordRef && record.data.catalogHint?.benefitId === product.benefits[0].id);
+    assert.equal(propagated.data.catalogHint.issuerTerms.state, 'source_candidates_unconfirmed');
+    assert.equal(propagated.data.catalogHint.issuerTerms.applicability.state, 'unknown');
+    assert.ok(propagated.data.catalogHint.issuerTerms.terms.eligibility.evidence.length > 0);
+    assert.ok(propagated.data.catalogHint.issuerTerms.terms.exclusions.evidence.length > 0);
+    assert.ok(propagated.data.catalogHint.issuerTerms.terms.renewal.evidence.length > 0);
+    assert.ok(propagated.data.catalogHint.issuerTerms.terms.effectiveFrom.evidence.length > 0);
+    assert.ok(propagated.data.catalogHint.issuerTerms.terms.effectiveTo.evidence.length > 0);
+    assert.equal(propagated.data.catalogHint.issuerTerms.terms.coverageLimits.state, 'unknown',
+      'a non-exact monetary amount is left unknown instead of expanding parser confidence');
+    assert.equal(propagated.data.ownerConfirmedTerms, false,
+      'source candidates remain unconfirmed until the owner reviews them against this account');
+    assert.equal(unexpectedNetworkReads, 0, 'no external network or paid source is used in fixture qualification');
+
+    const replayDiscovery = reconciler.runOneTick({ now: '2026-11-26T12:08:01.000Z' });
+    assert.equal(replayDiscovery.cardDiscovery.created, 0);
+    assert.equal(replayDiscovery.cardDiscovery.alreadyPresent, 1);
+    assert.equal(walletRepository.listWalletRecords(owner, { recordType: 'card_account', limit: 10 })
+      .filter((record) => record.data.issuerAccountRef === annualFee.issuerAccountRef).length, 1,
+    'worker replay does not duplicate an automatically discovered household card');
+
+    const disconnected = service.revokeConnector(owner, connected.connection.connectorId, { confirmed: true, now: '2026-11-26T12:09:00.000Z' });
     assert.equal(disconnected.pollingStopped, true);
     assert.equal(service.listTransactions(owner, { limit: 10 }).items.find((item) => item.sourceTransactionId === 'txn_annual_fee_01').sourceAuthorized,
       false, 'historical observations remain readable but cease to authorize automated card discovery after revocation');
     assert.equal(db.prepare('SELECT status FROM plaid_connector_credentials WHERE connector_id = ?').get(connected.connection.connectorId).status, 'revocation_pending');
-    assert.equal((await service.syncOneConnectedAccount({ workerId: 'synthetic-worker-02', now: '2026-11-26T12:08:00.000Z' })).processed, false);
-    const cleanup = await service.runOneWorkerTask({ workerId: 'synthetic-worker-03', now: '2026-11-26T12:09:00.000Z' });
+    assert.equal((await service.syncOneConnectedAccount({ workerId: 'synthetic-worker-02', now: '2026-11-26T12:10:00.000Z' })).processed, false);
+    const cleanup = await service.runOneWorkerTask({ workerId: 'synthetic-worker-03', now: '2026-11-26T12:11:00.000Z' });
     assert.deepEqual(cleanup, { task: 'revocation', processed: true });
     assert.equal(calls.some((call) => call.path === 'removeItem'), true);
     assert.deepEqual(db.prepare('SELECT status, encrypted_token_bundle_json AS encrypted FROM plaid_connector_credentials WHERE connector_id = ?')

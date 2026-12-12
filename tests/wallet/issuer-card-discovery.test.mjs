@@ -61,6 +61,25 @@ test('W1-CARD-DISCOVERY-HISTORY-02: more account groups remain visible as explic
   assert.equal(result.totalAccountCount, 3);
   assert.equal(result.accounts.length, 2);
   assert.equal(result.moreAccounts, true);
+  assert.equal(result.offset, 0);
+  assert.equal(result.nextOffset, 2);
+  const lastPage = discoverIssuerCardAccounts(rows, { limit: 2, offset: result.nextOffset, matchName: matchCardCatalogAccountName });
+  assert.equal(lastPage.accounts.length, 1);
+  assert.equal(lastPage.offset, 2);
+  assert.equal(lastPage.nextOffset, null);
+  assert.equal(lastPage.moreAccounts, false);
+});
+
+test('A1-CARD-DISCOVERY-HIGH-VOLUME-01: the worker can inspect every authorized historical account group beyond the old 100-account cap', () => {
+  const rows = Array.from({ length: 137 }, (_, index) => observation({
+    ref: `high-volume-${index}`, account: (index + 1).toString(16).padStart(64, '0'),
+    name: 'Chase Sapphire Preferred', observedAt: `2026-12-${String((index % 28) + 1).padStart(2, '0')}T00:00:00.000Z`,
+  }));
+  const result = discoverIssuerCardAccounts(rows, { limit: 25_000, matchName: matchCardCatalogAccountName });
+  assert.equal(result.accounts.length, 137);
+  assert.equal(result.totalAccountCount, 137);
+  assert.equal(result.moreAccounts, false);
+  assert.equal(result.nextOffset, null);
 });
 
 test('W1-CARD-DISCOVERY-IDENTITY-01: exact catalog labels never lose issuer identity or resolve to another product', () => {

@@ -80,6 +80,20 @@
   white-space: nowrap;
 }
 
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.actions button {
+  min-height: 40px;
+  white-space: nowrap;
+}
+
 .added {
   color: var(--text);
   font-weight: 620;
@@ -106,10 +120,12 @@
   line-height: 1.45;
 }
 
-@media (max-width: 560px) {
+@media (max-width: 760px) {
   .heading { align-items: flex-start; }
   .rows li { grid-template-columns: minmax(0, 1fr); gap: 7px; padding: 10px 0; }
   .rows li > button { width: 100%; min-height: 44px; }
-  .added, .review { min-height: 36px; }
+  .actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; justify-content: stretch; }
+  .actions .added, .actions .review { grid-column: 1 / -1; min-height: auto; }
+  .actions button { min-height: 44px; }
   .matchInfo summary { min-height: 44px; }
 }
