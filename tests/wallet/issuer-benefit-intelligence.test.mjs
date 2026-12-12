@@ -824,6 +824,14 @@ test("Sapphire Preferred's official shared terms page is exact-product scoped an
     "only the exact official reward-agreement redirect is approved");
   assert.equal(isIssuerBenefitSourceRedirectAllowed(product.id, rewardsAgreementUrl, "https://asset.chase.com/other.pdf"), false,
     "an unrelated cross-host redirect remains blocked");
+  const preferredSources = issuerBenefitSourceCandidates(product);
+  assert.equal(preferredSources.filter((url) => url === "https://www.chase.com/sapphire-cards/personal/preferred").length, 1,
+    "the retired community product path resolves to the current issuer page without creating duplicate acquisition work");
+  assert.equal(preferredSources.includes("https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred"), false);
+  assert.equal(preferredSources.includes("https://www.chase.com/personal/credit-cards/sapphire/preferred"), false,
+    "the retired Chase official-product route resolves to the current product page");
+  assert.equal(preferredSources.includes("https://www.chase.com/sapphire-cards/personal/preferred/"), false,
+    "slash and no-slash forms of the same current page share one stable source identity");
 
   const sourceText = htmlToIssuerText(`<html><body>
     <h2>Chase Sapphire Reserve</h2><h3>Complimentary DashPass</h3><p>Reserve-only $15 monthly promotion applies to one restaurant order.</p>
@@ -872,6 +880,33 @@ test("Sapphire Preferred's official shared terms page is exact-product scoped an
   const lyft = byId.get("lyft-points-boost");
   assert.ok(lyft.effectiveTo.candidates.includes("2027-09-30"));
   assert.ok(lyft.sourceClauses.candidates.every((clause) => !clause.includes("Reserve-only")));
+});
+
+test("Sapphire Reserve retired catalog paths canonicalize to current issuer pages and its exact official agreement redirect", () => {
+  const product = getCardCatalogProductById("us-chase-sapphire-reserve");
+  const currentProductPage = "https://www.chase.com/sapphire-cards/personal/reserve";
+  const retiredCatalogPaths = [
+    "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+    "https://www.chase.com/personal/credit-cards/sapphire/reserve",
+  ];
+  const sources = issuerBenefitSourceCandidates(product);
+  assert.equal(sources.filter((url) => url === currentProductPage).length, 1,
+    "both exact retired catalog paths resolve to one currently linked issuer page");
+  assert.ok(retiredCatalogPaths.every((url) => !sources.includes(url)));
+
+  const agreementUrl = "https://www.chase.com/sapphirereserve/rewardsagreement";
+  const agreementPdf = "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0550_Web.pdf";
+  assert.equal(isIssuerBenefitSourceRedirectAllowed(product.id, agreementUrl, agreementPdf), true,
+    "the issuer-linked Reserve rewards agreement is allowed for its exact product");
+  assert.equal(isIssuerBenefitSourceRedirectAllowed("us-chase-sapphire-preferred", agreementUrl, agreementPdf), false,
+    "Reserve disclosure cannot be attached to Preferred");
+  assert.equal(isIssuerBenefitSourceRedirectAllowed(product.id, agreementUrl, "https://asset.chase.com/other.pdf"), false,
+    "an arbitrary cross-host destination remains denied");
+  assert.deepEqual(issuerBenefitLinkedTermCandidates(
+    `<a href="/sapphirereserve/rewardsagreement">Rewards Program Agreement</a>`,
+    currentProductPage, "chase", { product }), [
+    { url: agreementUrl, label: "Rewards Program Agreement" },
+  ], "the linked Reserve terms document enters acquisition from its official product page");
 });
 
 test("punctuated benefit labels bound neighboring insurance terms and retain deductibles separately", () => {
@@ -1514,14 +1549,13 @@ test("issuer-disclosed co-brand pages expand source acquisition only for their m
     assert.equal(isIssuerBenefitSourceUrl(source, "chase"), false);
   }
   const reserve = issuerBenefitSourceCandidates(getCardCatalogProductById("us-chase-sapphire-reserve"));
-  assert.deepEqual(reserve.slice(0, 3), [
-    "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+  assert.deepEqual(reserve.slice(0, 2), [
     "https://www.chase.com/sapphire-cards/personal/reserve",
     "https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf",
   ], "the detailed official card terms page is acquired before marketing copy and the dated guide");
   assert.equal(isIssuerBenefitSourceUrl(reserve[0], "chase"), true);
   assert.equal(isIssuerBenefitSourceUrl(reserve[1], "chase"), true);
-  assert.equal(reserve[2], "https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf",
+  assert.equal(reserve[1], "https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf",
     "the issuer's dated Guide to Benefits remains available as an independent source");
   const reserveProduct = getCardCatalogProductById("us-chase-sapphire-reserve");
   const ritzProduct = getCardCatalogProductById("us-chase-ritz-carlton-rewards");
@@ -1563,7 +1597,7 @@ test("issuer-disclosed co-brand pages expand source acquisition only for their m
     <a href="/personal/credit-cards/cardmember-agreement">Cardmember Agreement</a>
     <a href="https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf">Guide to Benefits</a>`,
   reserve[0], "chase", { product: reserveProduct }), [
-    { url: "https://creditcards.chase.com/sapphire-cards/personal/reserve/benefits-guide", label: "Reserve benefits guide" },
+    { url: "https://www.chase.com/sapphire-cards/personal/reserve/benefits-guide", label: "Reserve benefits guide" },
     { url: "https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf", label: "Guide to Benefits" },
   ], "only product-specific pages and explicitly curated issuer sources enter the automatic source chain");
   const citi = issuerBenefitSourceCandidates(getCardCatalogProductById("us-citi-strata-premier"));
@@ -2004,6 +2038,15 @@ test("A1-ISSUER-SOURCE-EXACT-PRODUCT-01: newly curated benefit pages cannot cros
   assert.equal(isIssuerBenefitSourceProductRelevant(preferred, preferredPage), true);
   assert.equal(isIssuerBenefitSourceProductRelevant(getCardCatalogProductById("us-chase-sapphire-reserve"), preferredPage), false);
   assert.equal(isIssuerBenefitSourceUrl("https://www.chase.com/sapphire-cards/personal/preferred", "chase", preferred.id), true);
+});
+
+test("current Bilt Card 2.0 issuer terms cannot be attached to the legacy Wells Fargo Bilt catalog product", () => {
+  const legacyProduct = getCardCatalogProductById("us-wells-fargo-bilt");
+  const currentBiltTerms = "https://www.biltrewards.com/terms/bilt-card-offer-terms";
+  assert.equal(isIssuerBenefitSourceUrl(currentBiltTerms, legacyProduct.issuerId, legacyProduct.id), false);
+  assert.equal(isIssuerBenefitSourceProductRelevant(legacyProduct, currentBiltTerms), false);
+  assert.deepEqual(issuerBenefitSourceCandidates(legacyProduct), [],
+    "new Bilt product terms must not cross-seed historical Wells Fargo card terms");
 });
 
 test("pinned benefit-catalog source coverage remains explicit and measurable", () => {

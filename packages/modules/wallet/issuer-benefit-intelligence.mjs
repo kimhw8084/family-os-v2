@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@43";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@44";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -71,7 +71,6 @@ const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
     "https://www.americanexpress.com/en-us/account/get-started/gold/explore-benefits",
   ]),
   "us-chase-sapphire-reserve": Object.freeze([
-    "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
     "https://www.chase.com/sapphire-cards/personal/reserve",
     "https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf",
   ]),
@@ -156,6 +155,9 @@ const PRODUCT_SOURCE_REDIRECTS = Object.freeze({
   "us-chase-sapphire-preferred": Object.freeze({
     "https://www.chase.com/sapphirepreferred/rewardsagreement": "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0551_0560_Web.pdf",
   }),
+  "us-chase-sapphire-reserve": Object.freeze({
+    "https://www.chase.com/sapphirereserve/rewardsagreement": "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0550_Web.pdf",
+  }),
   "us-cb2-visa-signature": Object.freeze({
     "https://cb2.imprint.co/credit/legal/rewards-terms/en-us": "https://media-assets.imprint.co/partners/cb2/legal/rewards-terms-en",
   }),
@@ -169,6 +171,17 @@ const MAX_BENEFITS = 40;
 const MAX_EVIDENCE_PER_FIELD = 5;
 const MAX_EXCLUSION_EVIDENCE = 16;
 export const MAX_DISCOVERED_ISSUER_TERM_SOURCES = 8;
+const PRODUCT_SOURCE_CANONICAL_URLS = Object.freeze({
+  "us-chase-sapphire-preferred": Object.freeze({
+    "https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred": "https://www.chase.com/sapphire-cards/personal/preferred",
+    "https://www.chase.com/personal/credit-cards/sapphire/preferred": "https://www.chase.com/sapphire-cards/personal/preferred",
+    "https://www.chase.com/sapphire-cards/personal/preferred/": "https://www.chase.com/sapphire-cards/personal/preferred",
+  }),
+  "us-chase-sapphire-reserve": Object.freeze({
+    "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve": "https://www.chase.com/sapphire-cards/personal/reserve",
+    "https://www.chase.com/personal/credit-cards/sapphire/reserve": "https://www.chase.com/sapphire-cards/personal/reserve",
+  }),
+});
 const CURATED_BENEFIT_HEADING_ALIASES = Object.freeze({
   "us-chase-ritz-carlton-rewards": Object.freeze({
     "club-level-upgrade": [/^the ritz-carlton club level\b/i],
@@ -398,6 +411,13 @@ function normalizedSourceCandidate(value, productId = null) {
   let url;
   try { url = new URL(value); } catch { return null; }
   if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
+  // Community snapshots contain retired Chase paths. Canonicalize only these
+  // exact product-scoped URLs to current issuer pages, avoiding duplicate
+  // failed fetches and stale source identities.
+  const canonical = typeof productId === "string" ? PRODUCT_SOURCE_CANONICAL_URLS[productId]?.[url.toString()] : null;
+  if (canonical) {
+    try { url = new URL(canonical); } catch { return null; }
+  }
   if (url.hash) {
     // Fragments are never sent to the server. A root-page fragment may be an
     // application route, so keep that URL out of server-side acquisition.

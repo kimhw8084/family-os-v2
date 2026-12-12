@@ -461,3 +461,20 @@ The final full-suite and release evidence is `a1-w1-unit-v43-2026-12-12.log`, `a
 ### v41 issuer benefit source qualification — isolated candidate
 
 Use Node 26.13.0 for the representative public-source persistence run. Keep its raw JSON output in `/tmp` because it contains captured source excerpts; the committed v41 summary at `evidence/logs/a1-w1-issuer-source-representative-v41-2026-12-12.json` contains aggregate coverage only. It covers 19 synthetic product accounts and does not establish household source authorization, account applicability, parser precision, or savings. Re-run the parser and persisted date-scope tests with `/Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types --test --test-name-pattern='rule-specific date|separate eligibility clause' tests/wallet/issuer-benefit-intelligence.test.mjs`. Do not treat candidate URLs or passage matches as confirmed financial terms.
+
+
+### v49 Chase source and broad issuer coverage — isolated candidate only
+
+Parser is `issuer-benefit-intelligence@44`. Run the complete representative source sweep only with synthetic product accounts, keeping the raw output (which includes public-source passages) outside the checkout:
+
+```sh
+rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node tools/qualification/issuer-benefit-representative-sources.mjs > /tmp/familyos-issuer-broad-v49-raw.json
+```
+
+The sanitized aggregate is `evidence/logs/a1-w1-issuer-benefit-broad-v49-2026-12-12.json`. Focused source/parser tests:
+
+```sh
+rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types --test tests/wallet/issuer-benefit-intelligence.test.mjs
+```
+
+This 21-product run closes/reopens all 21 encrypted temporary databases before readback. It recorded 42/42 successful source attempts and persisted all 130 prepared benefit drafts. It has candidate values in 408/2,730 benefit-field slots; only 5/42 snapshots carry an explicit edition date. Seven catalog benefit products have no allowlisted source candidate. The 42 comparable reward-rate candidates remain undated and household applicability is unknown; no calculations may use them. The 0 manual creation actions and 0 owner interactions describe preseeded synthetic cards only; elapsed time saved is not measured. The runner attributes outcomes from persisted worker source-state rows, not raw redirect-request indexes. The full Node 26.13 suite passes 623/623 with zero skips, the optimized build and post-build typecheck pass (`evidence/logs/a1-w1-unit-v44-2026-12-12.log`, `evidence/logs/a1-w1-build-v44-2026-12-12.log`, `evidence/logs/a1-w1-typecheck-v44-2026-12-12.log`); frozen-bundle verification and the 971 release-scope map pass (`evidence/logs/a1-w1-bundle-v44-2026-12-12.log`, `evidence/logs/a1-w1-release-scope-v44-2026-12-12.log`). These checks do not qualify real household automation or production use; stable production and R0 remain unchanged.

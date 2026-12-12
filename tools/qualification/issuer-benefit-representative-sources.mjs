@@ -13,8 +13,10 @@ import { isIssuerBenefitSourceProductRelevant, issuerBenefitSourceCandidates, re
 
 const REPRESENTATIVE_PRODUCT_IDS = [
   "us-chase-sapphire-reserve",
+  "us-chase-sapphire-preferred",
   "us-chase-ritz-carlton-rewards",
   "us-icbc-us-premier-visa-signature",
+  "us-amex-gold",
   "us-amex-platinum",
   "us-citi-strata-premier",
   "us-capital-one-venture-x",
@@ -123,7 +125,12 @@ async function qualifyProduct(productId) {
       const tickAt = new Date(Date.parse(capturedAt) + tick).toISOString();
       const acquisition = await worker.runOneTick({ now: tickAt });
       if (!acquisition.attempted) break;
-      acquisitions.push(acquisition);
+      // HTTP redirects can add requests to fetchedUrls, so request-index
+      // alignment does not identify the source row the worker attempted.
+      // Read the worker's persisted attempt row at this unique tick instead.
+      const attemptedSource = db.prepare(`SELECT source_url AS url FROM issuer_benefit_source_state
+        WHERE issuer_id = ? AND product_id = ? AND last_attempt_at = ?`).get(product.issuerId, product.id, tickAt);
+      acquisitions.push({ ...acquisition, sourceUrl: attemptedSource?.url ?? null });
     }
 
     // Prove SQLCipher file persistence and repository decryption across a real
@@ -274,9 +281,12 @@ async function qualifyProduct(productId) {
       applicabilityUnknownCount: benefits.filter((record) => record.data.catalogHint.issuerTerms?.applicability?.state === "unknown").length,
       sourceCandidateCount: catalogSourceCount,
       fetchedUrlCount: fetchedUrls.length,
+      sourceAttemptUrlAttribution: "persisted source-state row at each worker tick; redirect HTTP requests are not treated as separate source attempts",
+      sourceAttempts: acquisitions.map((item) => ({ url: item.sourceUrl, success: item.success,
+        errorCode: item.success ? null : item.errorCode ?? "unknown" })),
       successfulAcquisitions: acquisitions.filter((item) => item.success).length,
       failedAcquisitions: acquisitions.filter((item) => !item.success).length,
-      failedSources: acquisitions.flatMap((item, index) => item.success ? [] : [{ url: fetchedUrls[index] ?? null, code: item.errorCode ?? "unknown" }]),
+      failedSources: acquisitions.flatMap((item) => item.success ? [] : [{ url: item.sourceUrl, code: item.errorCode ?? "unknown" }]),
       propagatedDraftUpdates: acquisitions.reduce((sum, item) => sum + (item.propagatedCount ?? 0), 0),
       walletProjectionWriteFailures: walletUpdateFailures.map((failure) => ({
         benefitId: benefits.find((record) => record.recordRef === failure.recordRef)?.data.catalogHint?.benefitId ?? null,
