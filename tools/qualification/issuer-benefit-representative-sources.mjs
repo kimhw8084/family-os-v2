@@ -35,15 +35,21 @@ const REPRESENTATIVE_PRODUCT_IDS = [
   "us-usaa-rewards-visa-signature",
 ];
 // Optional product IDs keep a focused source qualification reproducible without
-// repeating the full public-source sweep: node tools/qualification/issuer-benefit-representative-sources.mjs <product-id> [...].
+// repeating the full public-source sweep. --all-in-scope runs every projected
+// product with source-backed benefit outlines.
 const requestedProductIds = process.argv.slice(2);
-if (new Set(requestedProductIds).size !== requestedProductIds.length) throw new TypeError("duplicate_issuer_qualification_product_id");
-for (const productId of requestedProductIds) {
+const allInScopeRequested = requestedProductIds[0] === "--all-in-scope";
+const selectedProductIds = allInScopeRequested ? requestedProductIds.slice(1) : requestedProductIds;
+if (allInScopeRequested && selectedProductIds.length > 0) throw new TypeError("all_scope_qualification_does_not_accept_product_ids");
+if (new Set(selectedProductIds).size !== selectedProductIds.length) throw new TypeError("duplicate_issuer_qualification_product_id");
+const catalogSnapshot = JSON.parse(readFileSync(new URL("../../packages/modules/wallet/catalog/us-credit-products-opencard-db-0.4.2.json", import.meta.url), "utf8"));
+for (const productId of selectedProductIds) {
   if (!getCardCatalogProductById(productId)?.benefits.length) throw new TypeError("issuer_qualification_product_unavailable");
 }
-const PRODUCT_IDS = requestedProductIds.length ? requestedProductIds : REPRESENTATIVE_PRODUCT_IDS;
+const PRODUCT_IDS = allInScopeRequested
+  ? catalogSnapshot.products.map(({ id }) => getCardCatalogProductById(id)).filter((product) => product?.benefits.length > 0).map((product) => product.id)
+  : selectedProductIds.length ? selectedProductIds : REPRESENTATIVE_PRODUCT_IDS;
 const capturedAt = new Date().toISOString();
-const catalogSnapshot = JSON.parse(readFileSync(new URL("../../packages/modules/wallet/catalog/us-credit-products-opencard-db-0.4.2.json", import.meta.url), "utf8"));
 const fieldNames = ["amountKind", "amountMinor", "amountSchedule", "rewardRate", "rewardUnits", "discountRate", "benefitUnits", "sourceClauses", "coverageLimits", "deductibles",
   "currency", "cadence", "enrollmentRequirement", "merchantConstraints", "eligibility", "exclusions", "renewal",
   "expiration", "reversalConditions", "effectiveFrom", "effectiveTo"];
@@ -101,7 +107,7 @@ async function qualifyProduct(productId) {
     db = openDatabase(databasePath, { encryptionKey: databaseKey });
     const household = createHousehold(db, { ownerUserId: "user_synthetic_issuer_owner", displayName: "Synthetic Issuer Home", now: capturedAt });
     const owner = resolvePrincipal(db, { userId: "user_synthetic_issuer_owner", householdId: household.householdId });
-    const cryptor = createPayloadCryptor({ activeKeyId: `issuer-source-${productId}`, resolveKey: () => Buffer.alloc(32, 0x6d) });
+    const cryptor = createPayloadCryptor({ activeKeyId: "issuer-source-qualification-v1", resolveKey: () => Buffer.alloc(32, 0x6d) });
     let walletRepository = captureWalletUpdateFailures(createWalletRepository(db, cryptor), walletUpdateFailures);
     walletRepository.createWalletRecord(owner, {
       recordRef: cardRef, recordType: "card_account", schemaVersion: 1, status: "active",
@@ -320,17 +326,26 @@ async function qualifyProduct(productId) {
 
 const results = [];
 for (const productId of PRODUCT_IDS) results.push(await qualifyProduct(productId));
-const benefitProducts = catalogSnapshot.products.map(({ id }) => getCardCatalogProductById(id)).filter((product) => product?.benefits.length > 0);
+const projectedProducts = catalogSnapshot.products.map(({ id }) => getCardCatalogProductById(id));
+const benefitProducts = projectedProducts.filter((product) => product?.benefits.length > 0);
+const sourceScopeExclusions = projectedProducts.flatMap((product) => {
+  if (!product?.sourceScopeNote) return [];
+  const rawProduct = catalogSnapshot.products.find((candidate) => candidate.id === product.id);
+  return [{ productId: product.id, rawCommunityBenefitCount: rawProduct?.benefits?.length ?? 0, note: product.sourceScopeNote }];
+});
 const productsWithoutSourceCandidate = benefitProducts.filter((product) => issuerBenefitSourceCandidates(product).length === 0);
 const catalogSourceCandidateCoverage = {
   catalogVersion: catalogSnapshot.catalogVersion,
   catalogProducts: catalogSnapshot.products.length,
+  rawCommunityBenefitProducts: catalogSnapshot.products.filter((product) => product.benefits.length > 0).length,
   benefitProducts: benefitProducts.length,
+  sourceScopeExcludedProductCount: sourceScopeExclusions.length,
+  sourceScopeExclusions,
   productsWithAtLeastOneAllowlistedSource: benefitProducts.length - productsWithoutSourceCandidate.length,
   productsWithoutSourceCandidate: productsWithoutSourceCandidate.length,
   candidateUrlCount: benefitProducts.reduce((sum, product) => sum + issuerBenefitSourceCandidates(product).length, 0),
   missingProductIds: productsWithoutSourceCandidate.map((product) => product.id).sort(),
-  qualificationLimit: "URL-candidate inventory only; it does not establish URL reachability, source acquisition, term coverage, or applicability.",
+  qualificationLimit: "Projected-candidate inventory excludes products with known source/version scope mismatches. URL-candidate inventory does not establish URL reachability, source acquisition, term coverage, or applicability.",
 };
 const structuredFieldCoverage = results.reduce((totals, product) => {
   for (const field of Object.values(product.structuredFields)) {

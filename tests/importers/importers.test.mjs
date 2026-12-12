@@ -11,6 +11,7 @@ import {
   parseEml,
   parseOfxStatement,
   parsePdfStatement,
+  extractPublicPdfText,
   normalizeAmazonGmailCandidate,
   normalizeAmazonMicrosoftGraphCandidate,
   inspectEmailArtifactRetention,
@@ -35,8 +36,8 @@ function jpegFromPng(pngBytes, quality = 96) {
   finally { raster.data.fill(0); }
 }
 
-function pdfWithLines(lines) {
-  const operations = lines.map((line, index) => `BT /F1 12 Tf 72 ${720 - index * 18} Td (${line}) Tj ET`).join("\n");
+function pdfWithPositionedLines(lines) {
+  const operations = lines.map(({ text, x, y }) => `BT /F1 12 Tf ${x} ${y} Td (${text}) Tj ET`).join("\n");
   const stream = Buffer.from(operations, "ascii");
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
@@ -56,6 +57,10 @@ function pdfWithLines(lines) {
   for (const offset of offsets.slice(1)) document += `${String(offset).padStart(10, "0")} 00000 n \n`;
   document += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
   return bytes(document);
+}
+
+function pdfWithLines(lines) {
+  return pdfWithPositionedLines(lines.map((text, index) => ({ text, x: 72, y: 720 - index * 18 })));
 }
 
 test("T-PL-FI-001: CSV rows use explicit column mappings, exact minor units, row provenance, and unknown coverage", () => {
@@ -1266,6 +1271,22 @@ test("T-PL-FI-009: PDF text rows need explicit interpretation and produce source
   assert.equal(result.observations[0].amount.provenance.extraction, "pdf_text_amount_with_owner_currency_mapping");
   assert.equal(result.coverage.status, "unknown");
   assert.ok(result.warnings.some((warning) => warning.includes("does_not_verify_statement_completeness")));
+});
+
+test("public issuer PDF extraction preserves independent column reading order", async () => {
+  const sourceText = await extractPublicPdfText(pdfWithPositionedLines([
+    { x: 72, y: 740, text: "Rewards Program Agreement" },
+    { x: 72, y: 700, text: "LEFT first line." },
+    { x: 340, y: 700, text: "RIGHT first line." },
+    { x: 72, y: 682, text: "LEFT ends here." },
+    { x: 340, y: 682, text: "RIGHT ends here." },
+  ]));
+  const columns = sourceText.split("\n\n");
+  assert.equal(columns.length, 2, sourceText);
+  assert.match(columns[0], /Rewards Program Agreement[\s\S]*LEFT first line[\s\S]*LEFT ends here/);
+  assert.doesNotMatch(columns[0], /RIGHT first line|RIGHT ends here/);
+  assert.match(columns[1], /RIGHT first line[\s\S]*RIGHT ends here/);
+  assert.doesNotMatch(columns[1], /LEFT first line|LEFT ends here/);
 });
 
 test("T-PL-FI-010: scanned or unfamiliar PDFs remain review-only instead of becoming empty confirmed statements", async () => {

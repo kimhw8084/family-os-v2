@@ -484,3 +484,41 @@ This 21-product run closes/reopens all 21 encrypted temporary databases before r
 Products with archived-only issuer pages or a successor-generation mismatch remain searchable, but their benefit/fee/reward/bonus hints and current snapshot dates are withheld. Seven such rows are source-scoped out; the remaining 240 benefit-bearing catalog products have at least one allowlisted candidate URL. This is candidate inventory, not acquired coverage. Current 21-product sample: 408/2,730 structured fields have candidates, 67 stale, only 5/42 sources have edition dates, and all 42 comparable reward candidates lack effective dates and applicability. Do not use them in household calculations. The sanitized report and limitations are `evidence/logs/a1-w1-issuer-benefit-broad-v51-2026-12-12.json` and `evidence/implementation/a1-w1-catalog-source-scope-v51-2026-12-12.md`.
 
 The final local engineering checks for this candidate are recorded in `a1-w1-unit-v53-2026-12-12.log` (625/625), `a1-w1-build-v53-2026-12-12.log`, `a1-w1-typecheck-v53-2026-12-12.log`, `a1-w1-bundle-v53-2026-12-12.log` (638 wallet / 971 total), and `a1-w1-release-scope-v53-2026-12-12.log` (R1=794, R2=142, R3=35). Card-catalog browser results are 32/32 and focused source-scope cases 8/8 across Chromium/WebKit desktop/mobile. These synthetic/public-source checks do not establish household usability or benefit accuracy. Keep stable production unchanged and wait for owner recovery/source authorization before staged real-data qualification.
+
+### v59 exact issuer redirect verification — isolated candidate
+
+Re-run the worker's tracking-redirect and product-scope cases:
+
+```sh
+rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types --test --test-name-pattern='verified issuer tracking redirects|exact USAA tracking redirect|source redirects follow only the pinned' tests/wallet/issuer-benefit-intelligence.test.mjs
+```
+
+For the all-product engineering run, keep the raw JSON outside the checkout because it contains captured public-source excerpts:
+
+```sh
+umask 077
+rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node tools/qualification/issuer-benefit-representative-sources.mjs --all-in-scope > /tmp/familyos-issuer-all-in-scope-raw.json
+```
+
+The sanitized committed result is `evidence/logs/a1-w1-issuer-benefit-all-in-scope-v59-2026-12-12.json`. It covers synthetic cards only. Current metrics are 289/332 source attempts, 1,766/1,766 draft records persisted across 240 encrypted database reopen/readbacks, 1,049 passage candidates (not precision), and 2,699/37,086 structured fields with candidates. Only 1/258 fresh comparable reward-rate candidates is explicitly dated; 257 are undated, four source variants unresolved, and applicability remains unknown. Remove the raw `/tmp` file after inspection. Never represent this run as authorized household coverage or live financial advice.
+
+The date-conflict browser regression runs all four mobile/desktop Chromium/WebKit profiles:
+
+```sh
+rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node tools/run-e2e.mjs tests/e2e/purchase-returns.spec.mjs --grep='refreshed source conflict clears stale prefilled evidence' --project=chromium-desktop --project=webkit-desktop --project=chromium-mobile --project=webkit-mobile
+```
+
+Results are in `evidence/logs/a1-w1-return-conflict-e2e-v58-2026-12-12.log`. Exact merchant payment matching is covered by `tests/purchases/payment-suggestion.test.mjs`; direct return candidate state tests are in `tests/purchases/return-date-draft.test.mjs`. Full final verification: `a1-w1-unit-v59-2026-12-12.log`, `a1-w1-build-v58-2026-12-12.log`, `a1-w1-typecheck-v58-2026-12-12.log`, `a1-w1-bundle-v58-2026-12-12.log`, and `a1-w1-release-scope-v58-2026-12-12.log`. Stable production and R0 statuses remain unchanged; continue staged real-data qualification only after owner recovery and source authorization.
+
+### v60 current issuer source qualification — isolated candidate only
+
+Re-run all currently in-scope benefit products using only public official sources and synthetic cards. Raw output contains public-source excerpts; keep it under a private temporary directory and remove it after review:
+
+```sh
+umask 077
+rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node tools/qualification/issuer-benefit-representative-sources.mjs --all-in-scope > /tmp/familyos-issuer-all-in-scope-raw.json
+```
+
+The committed sanitized report is `evidence/logs/a1-w1-issuer-benefit-all-in-scope-v60-2026-12-12.json`. It measures 291/331 source attempts, 1,766 benefit drafts persisted through 240 encrypted database close/reopens, and 2,729/37,086 structured fields with candidates (7.36%). Passage candidates are not adjudicated accuracy. Six of 291 sources have an edition date; one has an explicit effective date. Only 2/257 fresh comparable earning rates are dated; four source variants remain unresolved, and all personal applicability is unknown. The sanitized report lists the per-product failure codes without storing source URLs or excerpts.
+
+The three exact Bank of America alias tests run in the v60 unit suite (`a1-w1-unit-v60-2026-12-12.log`). Final build/type/bundle/scope logs are `a1-w1-build-v60-2026-12-12.log`, `a1-w1-typecheck-v60-2026-12-12.log`, `a1-w1-bundle-v60-2026-12-12.log`, and `a1-w1-release-scope-v60-2026-12-12.log`. Keep stable production unchanged; actual household source authorization, backup recovery and owner qualification are still required before live financial data is used.

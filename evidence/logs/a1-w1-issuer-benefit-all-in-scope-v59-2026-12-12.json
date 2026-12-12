@@ -1,0 +1,82 @@
+{
+  "capturedAt": "2026-12-12T18:55:35.170Z",
+  "qualification": "engineering_only_synthetic_households_public_official_sources",
+  "catalog": {
+    "version": "opencard-db@0.4.2",
+    "products": 428,
+    "rawBenefitProducts": 247,
+    "inScopeBenefitProducts": 240,
+    "excludedForSourceScope": 7,
+    "allowlistedSourceProducts": 240,
+    "candidateUrls": 298
+  },
+  "persistence": {
+    "productScenarios": 240,
+    "encryptedDatabasesReopened": 240,
+    "benefitDraftsPrepared": 1766,
+    "benefitDraftsPersisted": 1766,
+    "passageMatchCandidates": 1049,
+    "personalApplicabilityUnknown": 1766
+  },
+  "acquisition": {
+    "attempts": 332,
+    "successes": 289,
+    "failuresByCode": [
+      {
+        "code": "issuer_source_http_status",
+        "count": 11
+      },
+      {
+        "code": "issuer_source_product_mismatch",
+        "count": 15
+      },
+      {
+        "code": "issuer_source_redirect_blocked",
+        "count": 12
+      },
+      {
+        "code": "issuer_source_size_limit",
+        "count": 4
+      },
+      {
+        "code": "issuer_source_type_unsupported",
+        "count": 1
+      }
+    ]
+  },
+  "structuredFieldCoverage": {
+    "candidateValues": 5910,
+    "observedOrDisputedSlots": 1334,
+    "staleSlots": 46,
+    "unknownWithCandidates": 1319,
+    "unknownWithoutCandidates": 34387,
+    "totalSlots": 37086,
+    "slotsWithCandidates": 2699,
+    "slotsWithCandidatesPercent": 7.28
+  },
+  "rewardCoverage": {
+    "acquiredProductSources": 289,
+    "acquiredSourcesWithRateCandidates": 113,
+    "acquiredSourceCandidateRates": 389,
+    "acquiredSourcePromotionCandidates": 2,
+    "freshComparableCandidateRates": 258,
+    "freshExplicitlyEffectiveDatedRates": 1,
+    "freshUndatedRates": 257,
+    "applicabilityUnknownSources": 289,
+    "sourceDisagreements": 0,
+    "productsWithSourceDisagreements": 0,
+    "unresolvedSourceVariantGroups": 4,
+    "corroboratedRuleGroups": 0,
+    "nonCurrentRewardSourcesExcluded": 87,
+    "qualificationLimit": "Reward rates and time-bound promotion candidates are source-backed parsing outputs persisted through encrypted database close/reopen. No rate is considered current or household-applicable without explicit evidence and owner qualification."
+  },
+  "ownerEffort": {
+    "catalogCardScenarios": 240,
+    "automaticBenefitDrafts": 1766,
+    "manualRecordCreationActions": 0,
+    "qualificationOwnerInteractions": 0,
+    "personalizedApplicabilityDecisionsRemaining": 1766,
+    "elapsedTimeSavingsBaseline": "not measured"
+  },
+  "precisionCaveat": "No independent human adjudication of every public-source passage was performed; candidate matches are not verified issuer applicability."
+}

@@ -5,7 +5,7 @@ import { extractPublicPdfText } from "../../platform/importers/index.mjs";
 import { getCardCatalogMetadata, getCardCatalogProductById } from "./card-catalog.mjs";
 import { catalogBenefitDraftCommands } from "./src/catalog-benefit-drafts.ts";
 import { catalogBonusDraftCommand } from "./src/catalog-bonus-drafts.ts";
-import { ISSUER_BENEFIT_INTELLIGENCE_VERSION, resolveIssuerBenefitField } from "./issuer-benefit-intelligence.mjs";
+import { canonicalIssuerBenefitSourceUrl, ISSUER_BENEFIT_INTELLIGENCE_VERSION, resolveIssuerBenefitField } from "./issuer-benefit-intelligence.mjs";
 import { issuerBenefitReviewObligation } from "./issuer-benefit-review.mjs";
 import { extractIssuerBenefitIntelligence, htmlToIssuerText, isIssuerBenefitSourceUrl, isIssuerBenefitSourceRedirectAllowed, issuerBenefitLinkedTermCandidates,
   isIssuerBenefitSourceProductRelevant, issuerBenefitSourceCandidates, MAX_DISCOVERED_ISSUER_TERM_SOURCES } from "./issuer-benefit-intelligence.mjs";
@@ -83,9 +83,13 @@ function redirectUrl(response, currentUrl, product) {
   const target = new URL(location, currentUrl).toString();
   const sameHost = new URL(target).hostname === new URL(currentUrl).hostname;
   const productRedirect = isIssuerBenefitSourceRedirectAllowed(product.id, currentUrl, target);
-  if ((!sameHost && !productRedirect) || !isIssuerBenefitSourceUrl(target, product.issuerId, product.id)) {
+  const canonicalTarget = canonicalIssuerBenefitSourceUrl(target, product.id);
+  if ((!sameHost && !productRedirect) || !canonicalTarget || !isIssuerBenefitSourceUrl(canonicalTarget, product.issuerId, product.id)) {
     throw new Error("issuer_source_redirect_blocked");
   }
+  // Some issuers redirect back to the clean route when the approved query is
+  // removed from the request. Fetch only the exact pinned target, then persist
+  // the canonical query-free URL as the evidence identity below.
   return target;
 }
 
@@ -108,15 +112,16 @@ async function fetchPublicDocument(fetchImpl, initialUrl, issuerId, product) {
   }
   if (!response || response.status !== 200) throw new Error("issuer_source_http_status");
   const bytes = await boundedBody(response);
+  const finalUrl = canonicalIssuerBenefitSourceUrl(url, product.id) ?? url;
   const contentType = (response.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
   const pdfSignature = bytes.subarray(0, 1024).toString("latin1").includes("%PDF-");
   if (pdfSignature && (contentType === "application/pdf" || contentType === "application/octet-stream")) {
-    return { bytes, mediaType: "application/pdf", text: await extractPublicPdfText(bytes), finalUrl: url };
+    return { bytes, mediaType: "application/pdf", text: await extractPublicPdfText(bytes), finalUrl };
   }
   if (!["text/html", "application/xhtml+xml", "text/plain"].includes(contentType)) throw new Error("issuer_source_type_unsupported");
   const raw = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
-  return { bytes, mediaType: contentType, text: htmlToIssuerText(raw), finalUrl: url,
-    linkedTermCandidates: issuerBenefitLinkedTermCandidates(raw, url, issuerId, { product }) };
+  return { bytes, mediaType: contentType, text: htmlToIssuerText(raw), finalUrl,
+    linkedTermCandidates: issuerBenefitLinkedTermCandidates(raw, finalUrl, issuerId, { product }) };
 }
 
 function sourceRows(db) {

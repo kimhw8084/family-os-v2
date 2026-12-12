@@ -1670,7 +1670,65 @@ function parsePdfRows(lines, context, settings) {
   if (skipped > 0) context.envelope.warnings.push(`pdf_rows_skipped_without_explicit_date_format:${skipped}`);
 }
 
-async function extractPdfLines(context) {
+function issuerPdfPageLines(grouped, pageWidth) {
+  const rows = [...grouped.entries()].sort((left, right) => right[0] - left[0])
+    .map(([y, items]) => ({ y, items: items.sort((left, right) => left.x - right.x) }));
+  const gapThreshold = Math.max(48, pageWidth * 0.1);
+  const gaps = rows.flatMap((row) => row.items.slice(1).flatMap((item, index) => {
+    const previous = row.items[index];
+    const gap = item.x - previous.x;
+    return gap > gapThreshold ? [{ y: row.y, leftStart: previous.x, rightStart: item.x }] : [];
+  }));
+  const starts = new Map();
+  for (const gap of gaps) {
+    const bin = Math.round(gap.rightStart / 18);
+    const group = starts.get(bin) ?? [];
+    group.push(gap);
+    starts.set(bin, group);
+  }
+  const column = [...starts.values()].sort((left, right) => right.length - left.length)[0];
+  if (!column || new Set(column.map((item) => item.y)).size < 2) {
+    return rows.map((row) => row.items.map((item) => item.text).join(" ").trim());
+  }
+  const splitX = column.map((item) => (item.leftStart + item.rightStart) / 2)
+    .sort((left, right) => left - right)[Math.floor(column.length / 2)];
+  const fullWidthMargin = Math.max(20, pageWidth * 0.035);
+  const body = [];
+  const output = [];
+  const flushColumns = () => {
+    if (body.length === 0) return;
+    const left = [];
+    const right = [];
+    for (const row of body) {
+      const leftText = row.items.filter((item) => item.x <= splitX)
+        .map((item) => item.text).join(" ").trim();
+      const rightText = row.items.filter((item) => item.x > splitX)
+        .map((item) => item.text).join(" ").trim();
+      if (leftText) left.push(leftText);
+      if (rightText) right.push(rightText);
+    }
+    output.push(...left);
+    if (left.length && right.length) output.push("");
+    output.push(...right);
+    body.length = 0;
+  };
+  for (const row of rows) {
+    const minX = Math.min(...row.items.map((item) => item.x));
+    const maxX = Math.max(...row.items.map((item) => item.x + Math.max(0, item.width ?? 0)));
+    const hasColumnGap = row.items.slice(1).some((item, index) =>
+      item.x - row.items[index].x > gapThreshold);
+    if (!hasColumnGap && minX < splitX - fullWidthMargin && maxX > splitX + fullWidthMargin) {
+      flushColumns();
+      output.push(row.items.map((item) => item.text).join(" ").trim());
+      continue;
+    }
+    body.push(row);
+  }
+  flushColumns();
+  return output;
+}
+
+async function extractPdfLines(context, { issuerLayout = false } = {}) {
   const prefix = context.bytes.subarray(0, 1024).toString("latin1");
   if (!prefix.includes("%PDF-")) throw new ImportError("pdf_signature_missing");
   let task;
@@ -1701,11 +1759,16 @@ async function extractPdfLines(context) {
         const y = Math.round(item.transform?.[5] ?? 0);
         const x = item.transform?.[4] ?? 0;
         const line = grouped.get(y) ?? [];
-        line.push({ x, text: item.str });
+        line.push({ x, width: Number.isFinite(item.width) ? item.width : 0, text: item.str });
         grouped.set(y, line);
       }
-      for (const [, items] of [...grouped.entries()].sort((left, right) => right[0] - left[0])) {
-        lines.push(items.sort((left, right) => left.x - right.x).map((item) => item.text).join(" ").trim());
+      if (issuerLayout) {
+        if (pageNumber > 1) lines.push("");
+        lines.push(...issuerPdfPageLines(grouped, page.view[2] - page.view[0]));
+      } else {
+        for (const [, items] of [...grouped.entries()].sort((left, right) => right[0] - left[0])) {
+          lines.push(items.sort((left, right) => left.x - right.x).map((item) => item.text).join(" ").trim());
+        }
       }
       page.cleanup();
     }
@@ -1721,7 +1784,7 @@ async function extractPdfLines(context) {
 /** Extract bounded, text-based PDF content for other allowlisted local import pipelines. */
 export async function extractPublicPdfText(input) {
   const bytes = inputBytes(input);
-  return (await extractPdfLines({ bytes })).join("\n");
+  return (await extractPdfLines({ bytes }, { issuerLayout: true })).join("\n");
 }
 
 export async function parsePdfStatement(input) {

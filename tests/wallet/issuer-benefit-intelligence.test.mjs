@@ -9,6 +9,7 @@ import { createIssuerBenefitIntelligenceWorker } from "../../packages/modules/wa
 import { catalogBenefitDraftCommands } from "../../packages/modules/wallet/src/catalog-benefit-drafts.ts";
 import {
   ISSUER_BENEFIT_INTELLIGENCE_VERSION,
+  canonicalIssuerBenefitSourceUrl,
   extractIssuerBenefitIntelligence,
   htmlToIssuerText,
   isIssuerBenefitSourceRedirectAllowed,
@@ -880,6 +881,44 @@ test("Sapphire Preferred's official shared terms page is exact-product scoped an
   const lyft = byId.get("lyft-points-boost");
   assert.ok(lyft.effectiveTo.candidates.includes("2027-09-30"));
   assert.ok(lyft.sourceClauses.candidates.every((clause) => !clause.includes("Reserve-only")));
+});
+
+test("source redirects follow only verified exact routes for the matching card product", () => {
+  const routes = [
+    ["us-bank-of-america-platinum-plus", "https://www.bankofamerica.com/smallbusiness/credit-cards/products/platinum-plus-business-credit-card/", "https://business.bankofamerica.com/en/credit-cards/platinum-plus"],
+    ["us-chase-aeroplan", "https://www.chase.com/aeroplancard/rewardsagreement", "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0538_Web.pdf"],
+    ["us-chase-doordash-rewards-mastercard", "https://www.chase.com/doordash/rewardsagreement", "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0542_Web.pdf"],
+    ["us-chase-freedom-flex", "https://www.chase.com/freedomflex/rewardsagreement", "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0534_Web.pdf"],
+    ["us-chase-freedom-rise", "https://chase.com/freedomrise/rewardsagreement", "https://www.chase.com/freedomrise/rewardsagreement"],
+    ["us-chase-freedom-rise", "https://www.chase.com/freedomrise/rewardsagreement", "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0540_Web.pdf"],
+    ["us-chase-iberia-signature", "https://www.chase.com/iberiacard/rewardsagreement", "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0527_Web.pdf"],
+    ["us-chase-freedom-unlimited", "https://chase.com/freedomunlimited/rewardsagreement", "https://www.chase.com/freedomunlimited/rewardsagreement"],
+    ["us-chase-freedom-unlimited", "https://www.chase.com/freedomunlimited/rewardsagreement", "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0509_Web.pdf"],
+    ["us-chase-united-business", "https://www.chase.com/unitedbusinesscard/rewardsagreement", "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0303_Web.pdf"],
+    ["us-chase-united-club-business", "https://www.chase.com/unitedclubbusinesscard/rewardsagreement", "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0479_Web.pdf"],
+    ["us-chase-united-explorer", "https://www.chase.com/unitedexplorercard/rewardsagreement", "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0480_Web.pdf"],
+    ["us-chase-united-gateway", "https://www.chase.com/unitedgatewaycard/rewardsagreement", "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0261_0262_Web.pdf"],
+    ["us-chase-united-quest", "https://www.chase.com/unitedquestcard/rewardsagreement", "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0278_Web.pdf"],
+    ["us-chase-world-of-hyatt", "https://www.chase.com/worldofhyattcard/rewardsagreement", "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0456_Web.pdf"],
+    ["us-column-bilt-blue", "https://www.biltrewards.com/terms/blue-card-guide-to-benefits", "https://www.bilt.com/terms/blue-card-guide-to-benefits"],
+    ["us-column-bilt-obsidian", "https://www.biltrewards.com/terms/obsidian-card-guide-to-benefits", "https://www.bilt.com/terms/obsidian-card-guide-to-benefits"],
+    ["us-column-bilt-palladium", "https://www.biltrewards.com/terms/palladium-card-guide-to-benefits", "https://www.bilt.com/terms/palladium-card-guide-to-benefits"],
+  ];
+  for (const [productId, sourceUrl, targetUrl, productRelevant = true] of routes) {
+    const product = getCardCatalogProductById(productId);
+    assert.equal(isIssuerBenefitSourceRedirectAllowed(productId, sourceUrl, targetUrl), true, productId);
+    assert.equal(isIssuerBenefitSourceUrl(targetUrl, product.issuerId, productId), true, productId);
+    assert.equal(isIssuerBenefitSourceProductRelevant(product, targetUrl), productRelevant, productId);
+    assert.equal(isIssuerBenefitSourceRedirectAllowed(productId, sourceUrl, `${targetUrl}?other=1`), false, productId);
+  }
+  const unrelated = "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0510_Web.pdf";
+  assert.equal(isIssuerBenefitSourceRedirectAllowed("us-chase-freedom-unlimited",
+    "https://www.chase.com/freedomunlimited/rewardsagreement", unrelated), false);
+  assert.equal(isIssuerBenefitSourceProductRelevant(getCardCatalogProductById("us-chase-freedom-unlimited"), unrelated), false,
+    "an unrelated agreement document cannot borrow the exact redirect's product relevance");
+  assert.equal(isIssuerBenefitSourceProductRelevant(getCardCatalogProductById("us-first-latam-airlines"),
+    "https://latampass.latam.com/us/en"), false,
+  "a redirect that loses the product path stays blocked even when the host is approved");
 });
 
 test("Sapphire Reserve retired catalog paths canonicalize to current issuer pages and its exact official agreement redirect", () => {
@@ -2065,6 +2104,109 @@ test("pinned benefit-catalog source coverage remains explicit and measurable", (
   ], "seven raw catalog benefit products are excluded for unavailable, historical, or version-mismatched term sources");
 });
 
+test("verified issuer tracking redirects are fetched and persisted without their query identifiers", () => {
+  const routes = [
+    ["us-bank-of-america-business-advantage-customized-cash", "https://www.bankofamerica.com/smallbusiness/credit-cards/products/cash-rewards-business-credit-card", "https://business.bankofamerica.com/en/credit-cards/business-advantage-customized-cash-rewards"],
+    ["us-bank-of-america-business-advantage-travel-rewards", "https://www.bankofamerica.com/smallbusiness/credit-cards/products/travel-rewards-business-credit-card", "https://business.bankofamerica.com/en/credit-cards/business-advantage-travel-rewards"],
+    ["us-bank-of-america-business-advantage-unlimited-cash", "https://www.bankofamerica.com/smallbusiness/credit-cards/products/unlimited-cash-rewards-business-credit-card", "https://business.bankofamerica.com/en/credit-cards/business-advantage-unlimited-cash-rewards"],
+    ["us-usaa-eagle-navigator-visa-signature", "https://www.usaa.com/banking/credit-cards-public/rewards/travel-eagle-navigator/?akredirect=true", "https://www.usaa.com/banking/credit-cards-public/rewards/travel-eagle-navigator/"],
+    ["us-wells-fargo-active-cash", "https://creditcards.wellsfargo.com/active-cash-credit-card/?sub_channel=WEB&vendor_code=WF", "https://creditcards.wellsfargo.com/active-cash-credit-card/"],
+    ["us-wells-fargo-signify-business-cash", "https://creditcards.wellsfargo.com/business-credit-cards/signify-business-cash-credit-card?sub_channel=WEB&vendor_code=WF", "https://creditcards.wellsfargo.com/business-credit-cards/signify-business-cash-credit-card"],
+  ];
+  for (const [productId, redirectTarget, canonicalUrl] of routes) {
+    assert.equal(canonicalIssuerBenefitSourceUrl(redirectTarget, productId), canonicalUrl, productId);
+    assert.equal(canonicalIssuerBenefitSourceUrl(`${canonicalUrl}?unexpected=1`, productId), null,
+      `${productId} does not accept unrecognized source query parameters`);
+  }
+  assert.equal(canonicalIssuerBenefitSourceUrl(
+    "https://www.usaa.com/banking/credit-cards-public/rewards/travel-eagle-navigator/?akredirect=false",
+    "us-usaa-eagle-navigator-visa-signature"), null, "the USAA redirect parameter value is exact-pinned");
+});
+
+test("Bank of America business source aliases canonicalize only to their exact current product pages", async () => {
+  const cases = [
+    ["us-bank-of-america-business-advantage-customized-cash", "https://business.bankofamerica.com/en/credit-cards/business-advantage-customized-cash-rewards"],
+    ["us-bank-of-america-business-advantage-travel-rewards", "https://business.bankofamerica.com/en/credit-cards/business-advantage-travel-rewards"],
+    ["us-bank-of-america-business-advantage-unlimited-cash", "https://business.bankofamerica.com/en/credit-cards/business-advantage-unlimited-cash-rewards"],
+  ];
+  for (const [productId, sourceUrl] of cases) {
+    const product = getCardCatalogProductById(productId);
+    assert.deepEqual(issuerBenefitSourceCandidates(product), [sourceUrl], `${productId} deduplicates to its current official product page`);
+    assert.equal(isIssuerBenefitSourceProductRelevant(product, sourceUrl), true, productId);
+    assert.equal(canonicalIssuerBenefitSourceUrl(`${sourceUrl}?unexpected=1`, productId), null,
+      `${productId} rejects unrelated source queries`);
+  }
+
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "issuer-bofa-business-canonical-test", resolveKey: () => Buffer.alloc(32, 0x62) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const product = getCardCatalogProductById(cases[0][0]);
+  const sourceUrl = cases[0][1];
+  const cardRef = randomUUID();
+  try {
+    walletRepository.createWalletRecord(owner, {
+      recordRef: cardRef, recordType: "card_account", schemaVersion: 1, status: "active",
+      data: { id: cardRef, lifecycle: "active", catalogProductId: product.id,
+        catalogSnapshotVersion: getCardCatalogMetadata().version }, clientActionId: randomUUID(), now: NOW,
+    });
+    const worker = createIssuerBenefitIntelligenceWorker(db, {
+      walletRepository,
+      fetchImpl: async (url) => {
+        assert.equal(String(url), sourceUrl, "the stale catalog alias is fetched through its exact current official page");
+        return new Response(`<html><body><h2>${product.benefits[0].title}</h2><p>Current public card terms require review for each account.</p></body></html>`, {
+          status: 200, headers: { "content-type": "text/html" },
+        });
+      },
+    });
+    assert.equal((await worker.runOneTick({ now: NOW })).kind, "catalog_benefit_preparation");
+    assert.equal((await worker.runOneTick({ now: NOW })).success, true);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE product_id = ? AND source_url = ?")
+      .get(product.id, sourceUrl).count, 1, "the encrypted worker snapshot retains only the verified current product route");
+  } finally {
+    close();
+  }
+});
+
+test("issuer benefit worker persists the clean URL after fetching the exact USAA tracking redirect", async () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "issuer-tracking-redirect-test", resolveKey: () => Buffer.alloc(32, 0x61) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const product = getCardCatalogProductById("us-usaa-eagle-navigator-visa-signature");
+  const sourceUrl = issuerBenefitSourceCandidates(product)[0];
+  const cardRef = randomUUID();
+  const requested = [];
+  try {
+    walletRepository.createWalletRecord(owner, {
+      recordRef: cardRef, recordType: "card_account", schemaVersion: 1, status: "active",
+      data: { id: cardRef, lifecycle: "active", catalogProductId: product.id,
+        catalogSnapshotVersion: getCardCatalogMetadata().version }, clientActionId: randomUUID(), now: NOW,
+    });
+    const worker = createIssuerBenefitIntelligenceWorker(db, {
+      walletRepository,
+      fetchImpl: async (url) => {
+        requested.push(String(url));
+        if (requested.length === 1) return new Response(null, { status: 302, headers: { location: `${sourceUrl}?akredirect=true` } });
+        assert.equal(String(url), `${sourceUrl}?akredirect=true`, "only the issuer's exact verified redirect target is requested");
+        return new Response(`<html><body><h2>${product.benefits[0].title}</h2><p>Public benefit terms remain unconfirmed for this cardholder.</p></body></html>`, {
+          status: 200, headers: { "content-type": "text/html" },
+        });
+      },
+    });
+    assert.equal((await worker.runOneTick({ now: NOW })).kind, "catalog_benefit_preparation");
+    const acquired = await worker.runOneTick({ now: NOW });
+    assert.equal(acquired.success, true, JSON.stringify(acquired));
+    assert.deepEqual(requested, [sourceUrl, `${sourceUrl}?akredirect=true`]);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE product_id = ? AND source_url = ?")
+      .get(product.id, sourceUrl).count, 1, "the canonical query-free URL is persisted as the source identity");
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE product_id = ? AND source_url LIKE '%?%'")
+      .get(product.id).count, 0, "redirect tracking parameters never enter evidence provenance");
+  } finally {
+    close();
+  }
+});
+
 test("persisted cross-card issuer snapshots are excluded and counted instead of contaminating benefit terms", async () => {
   const { db, principal, close } = fixture();
   const owner = principal();
@@ -2557,6 +2699,57 @@ test("reward-only catalog products still acquire official reward evidence withou
   } finally {
     close();
   }
+});
+
+test("reward extraction keeps total multipliers and cashback rewards separate from explanatory base rates", () => {
+  const united = getCardCatalogProductById("us-chase-united-explorer");
+  const unitedSource = issuerBenefitSourceCandidates(united)[0];
+  const unitedResult = extractIssuerBenefitIntelligence({
+    sourceText: [
+      "How to earn miles",
+      "You will earn:",
+      "2 miles total for each $1 spent (1 additional mile on top of the 1 mile per $1 earned on each purchase) on qualifying United purchases.",
+    ].join("\n"),
+    sourceUrl: unitedSource, issuerId: united.issuerId, productId: united.id,
+    benefits: united.benefits, rewards: united.rewards, capturedAt: NOW,
+  });
+  assert.deepEqual(unitedResult.cardRewardProgram.terms.rewardRate.value.map((rate) => rate.rewardUnits), ["2"],
+    "the headline total multiplier takes precedence over the explanatory incremental base rate");
+
+  const doordash = getCardCatalogProductById("us-chase-doordash-rewards-mastercard");
+  const doordashSource = issuerBenefitSourceCandidates(doordash)[0];
+  const doordashResult = extractIssuerBenefitIntelligence({
+    sourceText: [
+      "How to earn Cash Back rewards",
+      "4% Cash Back rewards for each $1 spent on qualifying purchases made directly through DoorDash.",
+      "1% cash back on all other purchases.",
+    ].join("\n"),
+    sourceUrl: doordashSource, issuerId: doordash.issuerId, productId: doordash.id,
+    benefits: doordash.benefits, rewards: doordash.rewards, capturedAt: NOW,
+  });
+  assert.deepEqual(doordashResult.cardRewardProgram.terms.rewardRate.value.map((rate) => rate.percentBps).sort(), ["100", "400"],
+    "percentage back expressed as rewards for each dollar preserves its actual basis points");
+  assert.equal(doordashResult.cardRewardProgram.applicability.state, "unknown");
+});
+
+test("official Chase agreement footer dates identify document editions without dating rewards terms", () => {
+  const product = getCardCatalogProductById("us-chase-world-of-hyatt");
+  const sourceUrl = "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0456_Web.pdf";
+  const result = extractIssuerBenefitIntelligence({
+    sourceText: [
+      "World of Hyatt Card Rewards Program Agreement",
+      "How you can earn Bonus Points",
+      "You will earn 4 Bonus Points for each $1 USD spent on qualifying purchases made at Hyatt hotels.",
+      "RPA0456",
+      "01/15/2026",
+    ].join("\n"),
+    sourceUrl, issuerId: product.issuerId, productId: product.id,
+    benefits: product.benefits, rewards: product.rewards, capturedAt: NOW, mediaType: "application/pdf",
+  });
+  assert.equal(result.source.sourceAsOf, "2026-01-15");
+  assert.equal(result.source.sourceAsOfPrecision, "day");
+  assert.equal(result.source.sourceEffectiveFrom, null, "a document edition stamp does not establish when any personalized earning rate took effect");
+  assert.equal(result.cardRewardProgram.terms.rewardRate.value[0].effectiveFrom, null);
 });
 
 test("worker persists stale-edition benefit evidence as historical candidates in the encrypted wallet draft", async () => {

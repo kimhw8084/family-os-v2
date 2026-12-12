@@ -152,17 +152,67 @@ const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
 // These partner legal routes redirect to one immutable, product-specific
 // Imprint PDF. Permit only the observed source-to-document pairs.
 const PRODUCT_SOURCE_REDIRECTS = Object.freeze({
+  "us-bank-of-america-platinum-plus": Object.freeze({
+    "https://www.bankofamerica.com/smallbusiness/credit-cards/products/platinum-plus-business-credit-card/": "https://business.bankofamerica.com/en/credit-cards/platinum-plus",
+  }),
+  "us-chase-freedom-unlimited": Object.freeze({
+    "https://chase.com/freedomunlimited/rewardsagreement": "https://www.chase.com/freedomunlimited/rewardsagreement",
+    "https://www.chase.com/freedomunlimited/rewardsagreement": "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0509_Web.pdf",
+  }),
+  "us-chase-aeroplan": Object.freeze({
+    "https://www.chase.com/aeroplancard/rewardsagreement": "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0538_Web.pdf",
+  }),
+  "us-chase-doordash-rewards-mastercard": Object.freeze({
+    "https://www.chase.com/doordash/rewardsagreement": "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0542_Web.pdf",
+  }),
+  "us-chase-freedom-flex": Object.freeze({
+    "https://www.chase.com/freedomflex/rewardsagreement": "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0534_Web.pdf",
+  }),
+  "us-chase-freedom-rise": Object.freeze({
+    "https://chase.com/freedomrise/rewardsagreement": "https://www.chase.com/freedomrise/rewardsagreement",
+    "https://www.chase.com/freedomrise/rewardsagreement": "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0540_Web.pdf",
+  }),
+  "us-chase-iberia-signature": Object.freeze({
+    "https://www.chase.com/iberiacard/rewardsagreement": "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0527_Web.pdf",
+  }),
   "us-chase-sapphire-preferred": Object.freeze({
     "https://www.chase.com/sapphirepreferred/rewardsagreement": "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0551_0560_Web.pdf",
   }),
   "us-chase-sapphire-reserve": Object.freeze({
     "https://www.chase.com/sapphirereserve/rewardsagreement": "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0550_Web.pdf",
   }),
+  "us-chase-united-business": Object.freeze({
+    "https://www.chase.com/unitedbusinesscard/rewardsagreement": "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0303_Web.pdf",
+  }),
+  "us-chase-united-club-business": Object.freeze({
+    "https://www.chase.com/unitedclubbusinesscard/rewardsagreement": "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0479_Web.pdf",
+  }),
+  "us-chase-united-explorer": Object.freeze({
+    "https://www.chase.com/unitedexplorercard/rewardsagreement": "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0480_Web.pdf",
+  }),
+  "us-chase-united-gateway": Object.freeze({
+    "https://www.chase.com/unitedgatewaycard/rewardsagreement": "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0261_0262_Web.pdf",
+  }),
+  "us-chase-united-quest": Object.freeze({
+    "https://www.chase.com/unitedquestcard/rewardsagreement": "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0278_Web.pdf",
+  }),
+  "us-chase-world-of-hyatt": Object.freeze({
+    "https://www.chase.com/worldofhyattcard/rewardsagreement": "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0456_Web.pdf",
+  }),
   "us-cb2-visa-signature": Object.freeze({
     "https://cb2.imprint.co/credit/legal/rewards-terms/en-us": "https://media-assets.imprint.co/partners/cb2/legal/rewards-terms-en",
   }),
   "us-crate-and-barrel-visa-signature": Object.freeze({
     "https://crate.imprint.co/credit/legal/rewards-terms/en-us": "https://media-assets.imprint.co/partners/cbh/legal/rewards-terms-en",
+  }),
+  "us-column-bilt-blue": Object.freeze({
+    "https://www.biltrewards.com/terms/blue-card-guide-to-benefits": "https://www.bilt.com/terms/blue-card-guide-to-benefits",
+  }),
+  "us-column-bilt-obsidian": Object.freeze({
+    "https://www.biltrewards.com/terms/obsidian-card-guide-to-benefits": "https://www.bilt.com/terms/obsidian-card-guide-to-benefits",
+  }),
+  "us-column-bilt-palladium": Object.freeze({
+    "https://www.biltrewards.com/terms/palladium-card-guide-to-benefits": "https://www.bilt.com/terms/palladium-card-guide-to-benefits",
   }),
 });
 const STOP_WORDS = new Set(["the", "and", "with", "for", "from", "your", "you", "are", "this", "that", "card", "credit", "benefit", "benefits", "annual", "year", "per", "up", "to", "on", "at", "in", "of", "a", "an", "is", "be", "will", "may", "can", "when", "if", "each", "all", "or", "plus", "statement", "fee", "reward"]);
@@ -172,6 +222,56 @@ const MAX_EVIDENCE_PER_FIELD = 5;
 const MAX_EXCLUSION_EVIDENCE = 16;
 export const MAX_DISCOVERED_ISSUER_TERM_SOURCES = 8;
 const PRODUCT_SOURCE_CANONICAL_URLS = Object.freeze({
+  "us-bank-of-america-business-advantage-customized-cash": Object.freeze({
+    "https://www.bankofamerica.com/smallbusiness/credit-cards/products/cash-rewards-business-credit-card": "https://business.bankofamerica.com/en/credit-cards/business-advantage-customized-cash-rewards",
+    "https://www.bankofamerica.com/smallbusiness/credit-cards/products/cash-rewards-business-credit-card/": "https://business.bankofamerica.com/en/credit-cards/business-advantage-customized-cash-rewards",
+  }),
+  "us-bank-of-america-business-advantage-travel-rewards": Object.freeze({
+    "https://www.bankofamerica.com/smallbusiness/credit-cards/products/travel-rewards-business-credit-card": "https://business.bankofamerica.com/en/credit-cards/business-advantage-travel-rewards",
+    "https://www.bankofamerica.com/smallbusiness/credit-cards/products/travel-rewards-business-credit-card/": "https://business.bankofamerica.com/en/credit-cards/business-advantage-travel-rewards",
+  }),
+  "us-bank-of-america-business-advantage-unlimited-cash": Object.freeze({
+    "https://www.bankofamerica.com/smallbusiness/credit-cards/products/unlimited-cash-rewards-business-credit-card": "https://business.bankofamerica.com/en/credit-cards/business-advantage-unlimited-cash-rewards",
+    "https://www.bankofamerica.com/smallbusiness/credit-cards/products/unlimited-cash-rewards-business-credit-card/": "https://business.bankofamerica.com/en/credit-cards/business-advantage-unlimited-cash-rewards",
+  }),
+  "us-usaa-cashback-rewards-plus-amex": Object.freeze({
+    "https://www.usaa.com/banking/credit-cards-public/cash-back/rewards-plus/?akredirect=true": "https://www.usaa.com/banking/credit-cards-public/cash-back/rewards-plus/",
+  }),
+  "us-usaa-eagle-adapt-visa": Object.freeze({
+    "https://www.usaa.com/banking/credit-cards-public/cash-back/eagle-adapt/?akredirect=true": "https://www.usaa.com/banking/credit-cards-public/cash-back/eagle-adapt/",
+    "https://www.usaa.com/banking/credit-cards-public/cash-back/eagle-adapt/rates-and-fees/?akredirect=true": "https://www.usaa.com/banking/credit-cards-public/cash-back/eagle-adapt/rates-and-fees/",
+  }),
+  "us-usaa-eagle-ascend-amex": Object.freeze({
+    "https://www.usaa.com/banking/credit-cards-public/build-credit/eagle-ascend/?akredirect=true": "https://www.usaa.com/banking/credit-cards-public/build-credit/eagle-ascend/",
+    "https://www.usaa.com/banking/credit-cards-public/build-credit/eagle-ascend/rates-and-fees/?akredirect=true": "https://www.usaa.com/banking/credit-cards-public/build-credit/eagle-ascend/rates-and-fees/",
+  }),
+  "us-usaa-eagle-navigator-visa-signature": Object.freeze({
+    "https://www.usaa.com/banking/credit-cards-public/rewards/travel-eagle-navigator/?akredirect=true": "https://www.usaa.com/banking/credit-cards-public/rewards/travel-eagle-navigator/",
+  }),
+  "us-usaa-preferred-cash-rewards-visa-signature": Object.freeze({
+    "https://www.usaa.com/banking/credit-cards-public/cash-back/preferred-cash/?akredirect=true": "https://www.usaa.com/banking/credit-cards-public/cash-back/preferred-cash/",
+  }),
+  "us-usaa-rate-advantage-visa-platinum": Object.freeze({
+    "https://www.usaa.com/banking/credit-cards-public/low-interest/rate-advantage/?akredirect=true": "https://www.usaa.com/banking/credit-cards-public/low-interest/rate-advantage/",
+  }),
+  "us-usaa-secured-amex": Object.freeze({
+    "https://www.usaa.com/banking/credit-cards-public/build-credit/secured-american-express/?akredirect=true": "https://www.usaa.com/banking/credit-cards-public/build-credit/secured-american-express/",
+  }),
+  "us-wells-fargo-active-cash": Object.freeze({
+    "https://creditcards.wellsfargo.com/active-cash-credit-card/?sub_channel=WEB&vendor_code=WF": "https://creditcards.wellsfargo.com/active-cash-credit-card/",
+  }),
+  "us-wells-fargo-autograph-journey": Object.freeze({
+    "https://creditcards.wellsfargo.com/autograph-journey-visa-credit-card?sub_channel=WEB&vendor_code=WF": "https://creditcards.wellsfargo.com/autograph-journey-visa-credit-card",
+  }),
+  "us-wells-fargo-expedia-one-key": Object.freeze({
+    "https://creditcards.wellsfargo.com/one-key-credit-card/?sub_channel=WEB&vendor_code=WF": "https://creditcards.wellsfargo.com/one-key-credit-card/",
+  }),
+  "us-wells-fargo-reflect": Object.freeze({
+    "https://creditcards.wellsfargo.com/reflect-visa-credit-card/?sub_channel=WEB&vendor_code=WF": "https://creditcards.wellsfargo.com/reflect-visa-credit-card/",
+  }),
+  "us-wells-fargo-signify-business-cash": Object.freeze({
+    "https://creditcards.wellsfargo.com/business-credit-cards/signify-business-cash-credit-card?sub_channel=WEB&vendor_code=WF": "https://creditcards.wellsfargo.com/business-credit-cards/signify-business-cash-credit-card",
+  }),
   "us-chase-sapphire-preferred": Object.freeze({
     "https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred": "https://www.chase.com/sapphire-cards/personal/preferred",
     "https://www.chase.com/personal/credit-cards/sapphire/preferred": "https://www.chase.com/sapphire-cards/personal/preferred",
@@ -411,9 +511,9 @@ function normalizedSourceCandidate(value, productId = null) {
   let url;
   try { url = new URL(value); } catch { return null; }
   if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
-  // Community snapshots contain retired Chase paths. Canonicalize only these
-  // exact product-scoped URLs to current issuer pages, avoiding duplicate
-  // failed fetches and stale source identities.
+  // Canonicalize only exact product-scoped source aliases and observed tracking
+  // redirects to current issuer pages, avoiding duplicate fetches and stale
+  // or query-bearing source identities.
   const canonical = typeof productId === "string" ? PRODUCT_SOURCE_CANONICAL_URLS[productId]?.[url.toString()] : null;
   if (canonical) {
     try { url = new URL(canonical); } catch { return null; }
@@ -440,6 +540,11 @@ function normalizedSourceCandidate(value, productId = null) {
   return url;
 }
 
+/** Normalize a verified issuer redirect target before fetching or persisting its source identity. */
+export function canonicalIssuerBenefitSourceUrl(value, productId) {
+  return typeof productId === "string" ? normalizedSourceCandidate(value, productId)?.toString() ?? null : null;
+}
+
 const GENERIC_PRODUCT_IDENTITY_WORDS = new Set([
   "us", "the", "from", "and", "with", "for", "card", "credit", "bank", "banking", "visa", "mastercard",
   "amex", "american", "express", "rewards",
@@ -464,7 +569,7 @@ export function isIssuerBenefitSourceProductRelevant(product, value) {
   if (!product || !url || !isIssuerBenefitSourceUrl(url.toString(), product.issuerId, product.id)) return false;
   const explicit = [...(ISSUER_TERM_SOURCE_OVERRIDES[product.id] ?? []), product.officialUrl]
     .map((candidate) => normalizedSourceCandidate(candidate, product.id)?.toString()).filter(Boolean);
-  if (explicit.includes(url.toString())) return true;
+  if (explicit.includes(url.toString()) || Object.values(PRODUCT_SOURCE_REDIRECTS[product.id] ?? {}).includes(url.toString())) return true;
   const identity = issuerProductIdentityTokens(product);
   if (identity.length === 0) return false;
   let path;
@@ -828,7 +933,7 @@ function pdfBenefitHeading(value, productId, benefits) {
 }
 
 function issuerSourceLines(sourceText, mediaType, productId, benefits) {
-  const sourceLines = sourceText.split(/\r?\n/).map((line) => cleanText(line, 1800)).filter(Boolean);
+  const sourceLines = sourceText.split(/\r?\n/).map((line) => cleanText(line, 1800));
   if (mediaType !== "application/pdf") return sourceLines;
   const lines = [];
   let paragraph = [];
@@ -842,6 +947,7 @@ function issuerSourceLines(sourceText, mediaType, productId, benefits) {
   };
   for (let index = 0; index < sourceLines.length; index += 1) {
     const line = sourceLines[index];
+    if (!line) { flushParagraph(); continue; }
     if (/^\d{1,3}$/.test(line)) { flushParagraph(); continue; }
     let heading = pdfBenefitHeading(line, productId, benefits);
     if (!heading) {
@@ -936,6 +1042,18 @@ function sourceAsOfField(sourceText, sourceUrl, contentSha256, capturedAt) {
     const start = Math.max(0, accurateAsOf.index ?? 0);
     const quote = cleanText(sourceText.slice(start, start + accurateAsOf[0].length), 500);
     return result(accurateDate, "day", [evidenceRef(sourceUrl, contentSha256, capturedAt, quote)]);
+  }
+  let officialChaseSource = false;
+  try {
+    const hostname = new URL(sourceUrl).hostname;
+    officialChaseSource = hostname === "chase.com" || hostname.endsWith(".chase.com");
+  } catch { /* Invalid source URLs cannot establish an edition date. */ }
+  if (officialChaseSource) {
+    const legalAgreementEdition = /(?:^|\n)\s*RPA\d{4}(?:_\d{4})?\s*\n\s*(\d{1,2}\/\d{1,2}\/20\d{2})\b/i.exec(sourceText.slice(-12_000));
+    const legalEditionDate = legalAgreementEdition ? explicitDate(legalAgreementEdition[1]) : null;
+    if (legalEditionDate && legalAgreementEdition) {
+      return result(legalEditionDate, "day", [evidenceRef(sourceUrl, contentSha256, capturedAt, cleanText(legalAgreementEdition[0], 500))]);
+    }
   }
   return result(null, null, []);
 }
@@ -1170,9 +1288,9 @@ function minorUnitsFromDecimal(value) {
 
 function rewardRateCandidates(sentences) {
   const values = [];
-  const unitRate = /\b(\d{1,6}(?:,\d{3})*(?:\.\d{1,4})?)\s*x?\s+(Asia Miles|Status Points|Verizon Dollars|points?|miles?)\s+(?:for\s+)?(?:every|each|per)\s+(?:US\$|\$|USD\s*)(\d{1,6}(?:,\d{3})*(?:\.\d{1,2})?)(?:\s*(?:U\.?S\.?\s*)?(?:dollars?|USD))?\b/i;
-  const dollarRate = /\b(\d{1,6}(?:,\d{3})*(?:\.\d{1,4})?)\s*x?\s+(Asia Miles|Status Points|Verizon Dollars|points?|miles?)\s+(?:for\s+)?(?:every|each|per)\s+(?:U\.?S\.?\s+)?(?:dollar|USD)\b/i;
-  const percentRate = /\b(\d{1,3}(?:\.\d{1,2})?)%\s+(?:in\s+)?(Verizon Dollars|cash back|cashback)\s+(?:for|on|at|with)\b/i;
+  const unitRate = /\b(\d{1,6}(?:,\d{3})*(?:\.\d{1,4})?)\s*x?\s+(Asia Miles|Status Points|Verizon Dollars|Bonus Points?|points?|miles?)(?:\s+total)?\s+(?:for\s+)?(?:every|each|per)\s+(?:US\$|\$|USD\s*)(\d{1,6}(?:,\d{3})*(?:\.\d{1,2})?)(?:\s*(?:U\.?S\.?\s*)?(?:dollars?|USD))?\b/i;
+  const dollarRate = /\b(\d{1,6}(?:,\d{3})*(?:\.\d{1,4})?)\s*x?\s+(Asia Miles|Status Points|Verizon Dollars|Bonus Points?|points?|miles?)(?:\s+total)?\s+(?:for\s+)?(?:every|each|per)\s+(?:U\.?S\.?\s+)?(?:dollar|USD)\b/i;
+  const percentRate = /\b(\d{1,3}(?:\.\d{1,2})?)%\s+(?:in\s+)?(Verizon Dollars|cash back|cashback)(?:\s+rewards?)?\s+(?:for|on|at|with)\b/i;
   for (const sentence of sentences) {
     // Issuers often explain a headline multiplier as “10 Points (1 base and
     // 9 bonus Points) for every $1”. The parenthetical is explanatory, not a
