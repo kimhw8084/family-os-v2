@@ -1,0 +1,17 @@
+(node:67338) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/haewonkim/.codex/worktrees/r0-automation-release-audit/family-os/apps/web/lib/purchase-refund-http.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/haewonkim/.codex/worktrees/r0-automation-release-audit/family-os/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ A1/W1 — independent Amazon order fixtures persist and replay without creating duplicate orders (113.288875ms)
+ℹ {"dataClass":"synthetic","orderFixtures":7,"automaticallyPersisted":4,"heldForReview":3,"heldIds":["ambiguous-order-conflict","sparse-order-confirmation-missing-facts","unrecognized-order-template"],"sameSourceReplayAttempts":4,"sameSourceReplayDuplicates":4,"crossProviderExactDuplicates":1,"duplicateOrderRowsCreated":0}
+✔ A1/W1 — exact Amazon order updates enrich only unknown facts, trigger deadline review, and preserve conflicts (96.064708ms)
+ℹ {"dataClass":"synthetic","lifecycle":"exact_second_email","orderFactsEnriched":3,"itemUnitsEnriched":3,"deadlineReviewQueued":1,"replayDuplicates":1,"conflictingSourcesHeldForReview":2,"falseCanonicalOverwrites":0}
+✔ A1/W1 — automatic Amazon source enrichment survives real AES-GCM persistence (76.945917ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 504.147917

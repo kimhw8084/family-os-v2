@@ -14,6 +14,7 @@ import { createGmailOAuthService, GMAIL_DISCLOSURE_VERSION, GMAIL_READONLY_SCOPE
 import { createMicrosoftGraphOAuthService, MICROSOFT_GRAPH_DISCLOSURE_VERSION } from '../../packages/platform/connectors/microsoft-graph-oauth.mjs';
 import { NotFoundError, resolvePrincipal } from '../../packages/platform/authz/index.mjs';
 import { createHousehold } from '../../packages/platform/household/index.mjs';
+import { openDatabase } from '../../packages/platform/db/index.mjs';
 import { createEncryptedArtifactStore } from '../../packages/platform/artifacts/index.mjs';
 import { registerConnector, createSourceAccount, createImportBatch } from '../../packages/platform/sources/index.mjs';
 import { createPurchaseRepository } from '../../packages/modules/purchases/repository.mjs';
@@ -1060,23 +1061,25 @@ test('A1-GMAIL-LIFECYCLE-FIXTURE-DB-01: representative synthetic orders and life
     },
   };
 
-  const { db, principal, close } = fixture();
-  const { cryptor, close: closeCrypto } = createTestCryptor();
   const root = privateTempDirectory();
-  const artifactStore = createEncryptedArtifactStore(db, { directory: join(root, 'artifacts'), cryptor });
-  const purchaseRepository = createPurchaseRepository(db, cryptor);
+  const databasePath = join(root, 'family-os.sqlite3');
+  const databaseKey = Buffer.alloc(32, 0x6d);
+  const { cryptor, close: closeCrypto } = createTestCryptor();
+  let db;
+  let service;
+  let owner;
   let scanCount = 0;
-  const { service } = buildService(db, cryptor, {
-    gmailClient,
-    artifactStore,
-    purchaseRepository,
-    scanArtifact: async () => {
-      scanCount += 1;
-      return { engineId: 'test-av', engineVersion: '1.0', signatureVersion: 'synthetic-1', verdict: 'clean', detailCode: 'no_detection' };
-    },
-  });
+  const scanArtifact = async () => {
+    scanCount += 1;
+    return { engineId: 'test-av', engineVersion: '1.0', signatureVersion: 'synthetic-1', verdict: 'clean', detailCode: 'no_detection' };
+  };
   try {
-    const owner = principal();
+    db = openDatabase(databasePath, { encryptionKey: databaseKey });
+    const household = createHousehold(db, { ownerUserId: 'user_owner_001', displayName: 'Synthetic Home', now: NOW });
+    owner = resolvePrincipal(db, { userId: 'user_owner_001', householdId: household.householdId });
+    const artifactStore = createEncryptedArtifactStore(db, { directory: join(root, 'artifacts'), cryptor });
+    const purchaseRepository = createPurchaseRepository(db, cryptor);
+    service = buildService(db, cryptor, { gmailClient, artifactStore, purchaseRepository, scanArtifact }).service;
     const { result } = await connect(service, owner, {
       automaticPurchaseReviews: true,
       automaticEventObservations: true,
@@ -1116,6 +1119,16 @@ test('A1-GMAIL-LIFECYCLE-FIXTURE-DB-01: representative synthetic orders and life
     assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_return_intents WHERE household_id = ?').get(owner.householdId).count, 0,
       'evidence ingestion does not make a return or merchant commitment');
 
+    assert.notEqual(readFileSync(databasePath).subarray(0, 15).toString('utf8'), 'SQLite format 3',
+      'the persisted fixture uses an encrypted SQLCipher database file');
+    db.close();
+    db = openDatabase(databasePath, { encryptionKey: databaseKey });
+    owner = resolvePrincipal(db, { userId: owner.userId, householdId: owner.householdId });
+    const resumedArtifactStore = createEncryptedArtifactStore(db, { directory: join(root, 'artifacts'), cryptor });
+    const resumedPurchaseRepository = createPurchaseRepository(db, cryptor);
+    service = buildService(db, cryptor, {
+      gmailClient, artifactStore: resumedArtifactStore, purchaseRepository: resumedPurchaseRepository, scanArtifact,
+    }).service;
     const replayFirst = await service.pollOneConnectedAccount({ now: new Date(Date.parse(NOW) + 2_000).toISOString(), maxMessages: 20 });
     const replaySecond = await service.pollOneConnectedAccount({ now: new Date(Date.parse(NOW) + 3_000).toISOString(), maxMessages: 20 });
     assert.equal(replayFirst.duplicates + replaySecond.duplicates, cases.length,
@@ -1141,8 +1154,9 @@ test('A1-GMAIL-LIFECYCLE-FIXTURE-DB-01: representative synthetic orders and life
       returnIntentsCreated: 0,
     }));
   } finally {
+    if (db?.open) db.close();
+    databaseKey.fill(0);
     closeCrypto();
-    close();
     removeTempDirectory(root);
   }
 });
