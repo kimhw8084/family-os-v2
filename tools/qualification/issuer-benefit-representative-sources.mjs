@@ -1,10 +1,15 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
+import { chmodSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createPayloadCryptor } from "../../packages/platform/crypto/index.mjs";
+import { resolvePrincipal } from "../../packages/platform/authz/index.mjs";
+import { openDatabase } from "../../packages/platform/db/index.mjs";
+import { createHousehold } from "../../packages/platform/household/index.mjs";
 import { createWalletRepository } from "../../packages/modules/wallet/persistence.mjs";
 import { getCardCatalogMetadata, getCardCatalogProductById } from "../../packages/modules/wallet/card-catalog.mjs";
 import { createIssuerBenefitIntelligenceWorker } from "../../packages/modules/wallet/issuer-benefit-worker.mjs";
 import { isIssuerBenefitSourceProductRelevant, issuerBenefitSourceCandidates } from "../../packages/modules/wallet/issuer-benefit-intelligence.mjs";
-import { fixture } from "../../tests/platform/helpers.mjs";
 
 const PRODUCT_IDS = [
   "us-chase-sapphire-reserve",
@@ -22,12 +27,18 @@ const fieldNames = ["amountKind", "amountMinor", "amountSchedule", "rewardRate",
 async function qualifyProduct(productId) {
   const product = getCardCatalogProductById(productId);
   if (!product?.benefits.length) throw new Error(`representative_product_unavailable:${productId}`);
-  const { db, principal, close } = fixture();
-  const owner = principal();
-  const cryptor = createPayloadCryptor({ activeKeyId: `issuer-source-${productId}`, resolveKey: () => Buffer.alloc(32, 0x6d) });
-  const walletRepository = createWalletRepository(db, cryptor);
+  const directory = mkdtempSync(join(realpathSync(tmpdir()), "family-os-issuer-source-"));
+  chmodSync(directory, 0o700);
+  const databasePath = join(directory, "qualification.db");
+  const databaseKey = randomBytes(32);
+  let db = null;
   const cardRef = randomUUID();
   try {
+    db = openDatabase(databasePath, { encryptionKey: databaseKey });
+    const household = createHousehold(db, { ownerUserId: "user_synthetic_issuer_owner", displayName: "Synthetic Issuer Home", now: capturedAt });
+    const owner = resolvePrincipal(db, { userId: "user_synthetic_issuer_owner", householdId: household.householdId });
+    const cryptor = createPayloadCryptor({ activeKeyId: `issuer-source-${productId}`, resolveKey: () => Buffer.alloc(32, 0x6d) });
+    let walletRepository = createWalletRepository(db, cryptor);
     walletRepository.createWalletRecord(owner, {
       recordRef: cardRef, recordType: "card_account", schemaVersion: 1, status: "active",
       data: { id: cardRef, lifecycle: "active", issuer: product.issuer, product: product.name,
@@ -53,13 +64,20 @@ async function qualifyProduct(productId) {
       acquisitions.push(acquisition);
     }
 
+    // Prove SQLCipher file persistence and repository decryption across a real
+    // close/reopen boundary before measuring any prepared benefit records.
+    db.close();
+    db = openDatabase(databasePath, { encryptionKey: databaseKey });
+    walletRepository = createWalletRepository(db, cryptor);
     const benefits = walletRepository.listWalletRecords(owner, { recordType: "benefit", limit: 200 })
       .filter((record) => record.data.accountId === cardRef && record.data.catalogHint?.productId === product.id);
     const snapshots = db.prepare(`SELECT snapshot_id AS snapshotRef, source_id AS sourceId, source_url AS sourceUrl,
+      content_sha256 AS contentSha256,
       source_as_of AS sourceAsOf, parser_version AS parserVersion, structured_terms_json AS termsJson
       FROM issuer_benefit_term_snapshots WHERE product_id = ? ORDER BY captured_at DESC`).all(product.id);
     const sources = snapshots.map((snapshot) => ({
       url: snapshot.sourceUrl,
+      contentSha256: snapshot.contentSha256,
       sourceAsOf: snapshot.sourceAsOf,
       parserVersion: snapshot.parserVersion,
       matchedBenefits: JSON.parse(snapshot.termsJson).coverage?.matchedBenefits ?? 0,
@@ -104,6 +122,8 @@ async function qualifyProduct(productId) {
     return {
       productId: product.id,
       issuer: product.issuer,
+      databaseQualification: "encrypted_file_backed_sqlite_reopened_before_readback",
+      databaseReopenedBeforeReadback: true,
       catalogBenefits: product.benefits.length,
       preparedDrafts: benefits.length,
       persistedDrafts: benefits.filter((record) => record.data.catalogHint.issuerTerms).length,
@@ -127,7 +147,9 @@ async function qualifyProduct(productId) {
       },
     };
   } finally {
-    close();
+    if (db?.open) db.close();
+    databaseKey.fill(0);
+    rmSync(directory, { recursive: true, force: true });
   }
 }
 
@@ -135,6 +157,7 @@ const results = [];
 for (const productId of PRODUCT_IDS) results.push(await qualifyProduct(productId));
 const output = {
   qualification: "engineering_only_synthetic_households_public_official_sources",
+  databaseQualification: "six_encrypted_file_backed_sqlite_databases_closed_reopened_and_read_back",
   capturedAt,
   credentialsOmitted: true,
   noFinancialOrMerchantActionsSubmitted: true,

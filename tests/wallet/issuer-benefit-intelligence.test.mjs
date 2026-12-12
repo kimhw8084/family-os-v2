@@ -787,6 +787,51 @@ test("exact unmarked benefit labels remain isolated evidence boundaries on pages
   assert.ok(result.candidates[1].terms.amountMinor.evidence.every((item) => !item.quote?.includes("$8.25")));
 });
 
+test("sibling benefit enrollment and expiry clauses do not leak into another benefit candidate", () => {
+  const sourceText = htmlToIssuerText([
+    "<h2>Hotel Credit</h2>",
+    "<p>Receive up to $200 in statement credits each calendar year for prepaid stays.</p>",
+    "<p>Enrollment is required for the Streaming Credit, which expires 90 days after activation.</p>",
+    "<p>Only primary cardmembers are eligible for the Streaming Credit.</p>",
+    "<p>Purchases made directly with StreamCo qualify for the Streaming Credit.</p>",
+    "<p>Streaming Credit purchases through third-party platforms do not qualify.</p>",
+    "<p>The Streaming Credit renews each calendar year.</p>",
+    "<p>A refund of the Streaming Credit may cause us to reverse the benefit.</p>",
+    "<h2>Streaming Credit</h2>",
+    "<p>Receive up to $10 in statement credits each month for eligible streaming services.</p>",
+    "<p>Enrollment is required for the Streaming Credit; it expires 90 days after activation.</p>",
+    "<p>Only primary cardmembers are eligible for the Streaming Credit.</p>",
+    "<p>Purchases made directly with StreamCo qualify for the Streaming Credit.</p>",
+    "<p>Streaming Credit purchases through third-party platforms do not qualify.</p>",
+    "<p>The Streaming Credit renews each calendar year.</p>",
+    "<p>A refund of the Streaming Credit may cause us to reverse the benefit.</p>",
+  ].join(""));
+  const result = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl: HOST, issuerId: "chase", productId: "sibling-benefit-term-fixture",
+    benefits: [
+      { id: "hotel-credit", title: "Hotel Credit", description: "Prepaid hotel statement credit" },
+      { id: "streaming-credit", title: "Streaming Credit", description: "Streaming subscription statement credit" },
+    ],
+    capturedAt: NOW,
+  });
+  const hotel = result.candidates.find((candidate) => candidate.benefitId === "hotel-credit");
+  const streaming = result.candidates.find((candidate) => candidate.benefitId === "streaming-credit");
+  assert.equal(hotel.terms.enrollmentRequirement.state, "unknown");
+  assert.equal(hotel.terms.expiration.state, "unknown");
+  for (const field of ["merchantConstraints", "eligibility", "exclusions", "renewal", "reversalConditions"]) {
+    assert.equal(hotel.terms[field].state, "unknown", `${field} must not inherit Streaming Credit evidence`);
+  }
+  assert.equal(streaming.terms.enrollmentRequirement.value, "required");
+  assert.equal(streaming.terms.expiration.state, "observed_unconfirmed");
+  assert.equal(streaming.terms.merchantConstraints.state, "observed_unconfirmed");
+  assert.equal(streaming.terms.eligibility.state, "observed_unconfirmed");
+  assert.equal(streaming.terms.exclusions.state, "observed_unconfirmed");
+  assert.equal(streaming.terms.renewal.state, "observed_unconfirmed");
+  assert.equal(streaming.terms.reversalConditions.state, "observed_unconfirmed");
+  assert.ok(streaming.terms.enrollmentRequirement.evidence.every((item) => item.quote.includes("Streaming Credit")));
+  assert.ok(streaming.terms.expiration.evidence.every((item) => item.quote.includes("Streaming Credit")));
+});
+
 test("conflicting exact term candidates are disputed and malformed evidence is not accepted", () => {
   const sourceText = htmlToIssuerText("<h2>Streaming Credits</h2><p>Receive up to $7.00 in statement credits each month for eligible streaming subscriptions.</p>") + "\n" +
     htmlToIssuerText("<h2>Streaming Credits</h2><p>Receive up to $9.00 in statement credits each month for eligible streaming subscriptions.</p>");
