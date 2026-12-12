@@ -1,5 +1,14 @@
 # Decisions
 
+## ADR-153: Bind dated Comenity reward evidence to the NFL card and retain stale terms safely
+
+- Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.
+- Decision: pin the exact official NFL Extra Points Rewards Terms URL only to `us-comenity-nfl-extra-points`. Parse the source's `As of` line as a day-precision source edition even when the title contains a parenthetical and the date omits a space after its comma. Keep this source edition separate from account-specific or rate effective dates. Extract its points-per-dollar tiers, eligible-purchase/refund treatment, payment-method exclusions, point expiry, and closure forfeiture as source evidence. Extend the card-reward refund/expiry matchers for `Net Eligible Purchases` and `forfeited` language. Reparse identical retained bytes under the new parser version.
+- Safety: the fetched 2023-12-21 edition is stale at current capture time; all three rate candidates are excluded from current reconciliation, and account applicability stays unknown. Public terms are not treated as an account's current personalized terms. No cash valuation is inferred from point rates.
+- Reason: the catalog contained an active NFL card but no allowed product-specific source candidate; the official page was reachable and disclosed an edition date and lifecycle terms. The page also demonstrated that the parser missed a date format, refund wording, and closure-forfeiture wording used in real issuer terms.
+- Verification: exact-product and cross-Comenity source-bound tests; parser regression on the official clause structure; one-source SQLCipher acquisition/readback after close/reopen (2/2 benefit drafts persisted, zero benefit-outline matches, 3 rates parsed, zero current rates); 19-product final source qualification (97/97 drafts, 59/97 outline passages, 37 successful acquisitions, 2 failed Chase requests); 171 focused lifecycle tests, 16/16 four-profile browser cases, full suite 603/603, typecheck, optimized build, frozen bundle (638/971 IDs), and 971-ID scope verification.
+- Evidence: `packages/modules/wallet/issuer-benefit-intelligence.mjs`, `tests/wallet/issuer-benefit-intelligence.test.mjs`, `tools/qualification/issuer-benefit-representative-sources.mjs`, and `evidence/implementation/a1-w1-issuer-benefit-intelligence-v32-source-follow-up-2026-12-12.md`.
+
 ## ADR-152: Persist exact issuer card discovery as an owner-private unconfirmed draft
 
 - Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.

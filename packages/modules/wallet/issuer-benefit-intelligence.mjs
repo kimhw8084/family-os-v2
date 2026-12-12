@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@26";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@32";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -64,7 +64,7 @@ const PRODUCT_SOURCE_HOSTS = Object.freeze({
   "us-barclays-priceline-vip-rewards-visa": Object.freeze(["www.pricelinevisa.com"]),
   "us-barclays-rci-elite-rewards-world-mastercard": Object.freeze(["www.rcimastercard.com"]),
 });
-// Product-scoped official issuer terms pages pinned by the application.
+// Product-scoped official issuer benefit pages pinned by the application.
 // Community URLs cannot extend source acquisition.
 const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
   "us-chase-sapphire-reserve": Object.freeze([
@@ -77,6 +77,13 @@ const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
   ]),
   "us-chase-ritz-carlton-rewards": Object.freeze([
     "https://marriott.chase.com/ritz-carlton/benefits",
+  ]),
+  "us-capital-one-venture-x": Object.freeze([
+    "https://www.capitalone.com/learn-grow/more-than-money/all-about-venture-x/",
+    "https://www.capitalone.com/learn-grow/money-management/credit-cards-rewards-benefits/",
+  ]),
+  "us-comenity-nfl-extra-points": Object.freeze([
+    "https://d.comenity.net/nflvisa/common/legal/rewardstermsandconditionsdisclosure.xhtml",
   ]),
   "us-icbc-us-premier-visa-signature": Object.freeze([
     "https://www.icbc-us.com/en/column/1438058793715253373.html",
@@ -152,6 +159,13 @@ const MAX_EVIDENCE_PER_FIELD = 5;
 const MAX_EXCLUSION_EVIDENCE = 16;
 export const MAX_DISCOVERED_ISSUER_TERM_SOURCES = 8;
 const CURATED_BENEFIT_HEADING_ALIASES = Object.freeze({
+  "us-chase-ritz-carlton-rewards": Object.freeze({
+    "club-level-upgrade": [/^the ritz-carlton club level\b/i],
+    "hotel-credit": [/^\$\s*100 hotel credit\b/i],
+    "airport-lounge-access": [/^access airport lounges worldwide\b/i],
+    "no-foreign-transaction-fees": [/^\$\s*0 foreign transaction fees\b/i],
+    "platinum-elite-status": [/^path to platinum elite status\b/i],
+  }),
   "us-chase-sapphire-reserve": Object.freeze({
     "edit-hotel-credit": [/^\s*\$\s*500\s+credit for stays with the edit\b/i],
     "lounge-network": [/\b(?:chase sapphire lounge|priority pass lounge)\b/i],
@@ -170,6 +184,11 @@ const CURATED_BENEFIT_HEADING_ALIASES = Object.freeze({
   "us-capital-one-venture-x": Object.freeze({
     "priority-pass": [/\bpriority pass.{0,8}lounges?\b/i],
     "capital-one-lounges": [/\bcapital one lounges?\b/i],
+    "annual-travel-credit": [/\btravel credits?:\s*\$\s*300 annual credit to use through capital one travel\b/i,
+      /\breceive a \$\s*300 annual travel credit for bookings through capital one travel\b/i],
+    "anniversary-miles": [/\banniversary bonus:\s*10,000 bonus miles every year, starting on your first anniversary\b/i],
+    "tsa-global-entry": [/\bglobal entry or tsa precheck(?:\s*®)? reimbursement:\s*up to a \$\s*120 statement credit on your application fee\b/i,
+      /\breceive up to a \$\s*120 credit for global entry or tsa precheck(?:\s*®)? application fees?\b/i],
   }),
   "us-citi-strata-premier": Object.freeze({
     "hotel-credit": [/^\s*annual hotel credit\b/i],
@@ -216,6 +235,13 @@ const CURATED_PRODUCT_SECTION_BOUNDARIES = Object.freeze({
     /^travel and emergency assistance services$/i,
   ]),
 });
+const CURATED_PRODUCT_VARIANT_SOURCE_SCOPES = Object.freeze({
+  "us-capital-one-venture-x": Object.freeze({
+    sourceUrl: "https://www.capitalone.com/learn-grow/money-management/credit-cards-rewards-benefits/",
+    begin: /^venture\s+x\s*:?$/i,
+    end: /^venture(?:\s*one)?\s*:?$/i,
+  }),
+});
 const CURATED_PRODUCT_SHARED_TERMS = Object.freeze({
   // These official clauses explicitly apply to OnePay products or the
   // CashRewards Card. Keep them scoped to this catalog product so nearby
@@ -241,6 +267,27 @@ const CURATED_PRODUCT_SHARED_TERM_BENEFIT_IDS = Object.freeze({
   // outlines (fees, credit-score tools, or card controls) creates false matches.
   "us-synchrony-walmart-onepay-cashrewards": Object.freeze(["cashrewards-program"]),
 });
+const CURATED_PRODUCT_BENEFIT_SHARED_TERMS = Object.freeze({
+  // Capital One's current public benefit summary puts complete card-specific
+  // credit conditions in the document footer rather than beside its product
+  // bullets. These clauses are bound only to the exact matching Venture X item.
+  "us-capital-one-venture-x": Object.freeze({
+    "annual-travel-credit": Object.freeze([
+      /^annually, eligible venture x primary account holders will receive a \$300 capital one travel credit\b/i,
+      /^each annual credit will expire on the next account open date anniversary\b/i,
+      /^if the purchase using the credit is canceled, the credit will be restored if it is not expired\b/i,
+      /^a venture x card account must be open and in good standing to receive or use the credit\b/i,
+    ]),
+    "tsa-global-entry": Object.freeze([
+      /^to receive a statement credit, you must use your eligible capital one credit card to complete the application and pay the application fee for either global entry or tsa precheck/i,
+      /^to receive a statement credit up to \$120, you must use your venture or venture x card to either complete the global entry application and pay the current application fee/i,
+      /^one statement credit will be processed per account every 4 years, and the credit will apply to the application fee that is charged to your card first\b/i,
+      /^your eligible card account must be open and in good standing at the time of statement credit fulfillment\b/i,
+      /^statement credits will be reversed if an eligible purchase is returned, refunded, canceled, or modified\b/i,
+      /^fees charged to a ventureone card are not eligible\b/i,
+    ]),
+  }),
+});
 
 function cleanText(value, maximum = 2000) {
   if (typeof value !== "string") return "";
@@ -250,7 +297,7 @@ function cleanText(value, maximum = 2000) {
 
 function splitSourceSentences(value) {
   const protectedDot = "\uE001";
-  return value.replace(/\b(?:e\.g|i\.e|u\.s|u\.k)\./gi, (abbreviation) => abbreviation.replaceAll(".", protectedDot))
+  return value.replace(/\b(?:e\.g|i\.e|u\.s|u\.k|st)\./gi, (abbreviation) => abbreviation.replaceAll(".", protectedDot))
     .split(/(?<=[.!?])\s+(?=[A-Z0-9$])/)
     .map((sentence) => sentence.replaceAll(protectedDot, "."));
 }
@@ -456,14 +503,26 @@ function words(value) {
     .filter((word) => word.length > 2 && !STOP_WORDS.has(word)))];
 }
 
-function benefitEvidenceBlocks(lines, benefit, productId, allBenefits = [benefit]) {
+function benefitEvidenceBlocks(lines, benefit, productId, allBenefits = [benefit], sourceUrl = null) {
   const title = cleanText(benefit?.title, 200);
   if (!title || words(title).length === 0) return [];
-  const rows = lines.map((raw) => ({
+  const allRows = lines.map((raw) => ({
     markedHeading: raw.startsWith("\uE000"),
     headingLevel: raw.startsWith("\uE000") ? Number(raw[1]) : 6,
     text: cleanText(raw.replace(/^\uE000[1-6]/, ""), 1800),
   }));
+  const variantScope = CURATED_PRODUCT_VARIANT_SOURCE_SCOPES[productId];
+  let rows = allRows;
+  if (variantScope && sourceUrl === variantScope.sourceUrl) {
+    let inProductSection = false;
+    const scopedRows = [];
+    for (const row of allRows) {
+      if (variantScope.begin.test(row.text)) { inProductSection = true; continue; }
+      if (variantScope.end.test(row.text)) { inProductSection = false; continue; }
+      if (inProductSection) scopedRows.push(row);
+    }
+    rows = scopedRows;
+  }
   const hasSemanticHeadings = rows.some((row) => row.markedHeading);
   const sentenceText = (value) => value.replace(/(?:\s*[†‡*]+)+\s*$/u, "").trim();
   const heading = (row) => row.markedHeading || (row.text.length <= 180 && !/[.!?]$/.test(sentenceText(row.text)) &&
@@ -551,9 +610,16 @@ function benefitEvidenceBlocks(lines, benefit, productId, allBenefits = [benefit
       ? [{ ...firstBody, text: `${row.text} ${firstBody.text}`, markedHeading: false }] : [];
     const retainedBodyRows = amountHeadingAppliesToBody
       ? bodyRows.filter((_item, bodyIndex) => bodyIndex !== firstBodyIndex) : bodyRows;
-    const section = [...(inlineBody ? [{ ...row, text: inlineBody }] : []), ...amountAndContext, ...retainedBodyRows]
+    const headingContext = row.markedHeading && titleMatches(row) && firstBody && !amountHeadingAppliesToBody
+      ? [{ ...firstBody, text: `${row.text}. ${firstBody.text}`, markedHeading: false, preserveHeadingContext: true }] : [];
+    const retainedSectionBodyRows = headingContext.length || amountHeadingAppliesToBody
+      ? bodyRows.filter((_item, bodyIndex) => bodyIndex !== firstBodyIndex) : retainedBodyRows;
+    const section = [...(headingContext.length ? headingContext
+      : row.markedHeading && titleMatches(row) ? [{ ...row, markedHeading: false }] : []),
+      ...(inlineBody ? [{ ...row, text: inlineBody }] : []), ...amountAndContext, ...retainedSectionBodyRows]
       .filter((item) => !item.markedHeading)
-      .flatMap((item) => item.text.length > 180 && isProductBenefitLabel(item)
+      .flatMap((item) => item.preserveHeadingContext ? [item.text]
+        : item.text.length > 180 && isProductBenefitLabel(item)
         ? startsWithBenefitLabel(item) ? [removeTitleLead(item.text)]
           : splitSourceSentences(item.text).map((sentence) => cleanText(sentence, 500))
           .filter((sentence) => titleMatchesFor({ ...item, text: sentence }, benefit))
@@ -575,9 +641,13 @@ function benefitEvidenceBlocks(lines, benefit, productId, allBenefits = [benefit
     if (termBody && !blocks.includes(termBody)) blocks.push(termBody);
     if (blocks.length >= 40) break;
   }
-  for (const row of rows) {
-    if ((CURATED_PRODUCT_SHARED_TERM_BENEFIT_IDS[productId] ?? []).includes(benefit.id) &&
-        (CURATED_PRODUCT_SHARED_TERMS[productId] ?? []).some((pattern) => pattern.test(row.text)) && !blocks.includes(row.text)) {
+  const sharedTermPatterns = [
+    ...((CURATED_PRODUCT_SHARED_TERM_BENEFIT_IDS[productId] ?? []).includes(benefit.id)
+      ? CURATED_PRODUCT_SHARED_TERMS[productId] ?? [] : []),
+    ...(CURATED_PRODUCT_BENEFIT_SHARED_TERMS[productId]?.[benefit.id] ?? []),
+  ];
+  for (const row of allRows) {
+    if (sharedTermPatterns.some((pattern) => pattern.test(row.text)) && !blocks.includes(row.text)) {
       blocks.push(row.text);
     }
   }
@@ -712,9 +782,9 @@ function sourceAsOfField(sourceText, sourceUrl, contentSha256, capturedAt) {
     return result(value, "month", [evidenceRef(sourceUrl, contentSha256, capturedAt, quote)]);
   }
   // Some public program terms publish their edition date directly below the
-  // terms title rather than in a benefit-guide heading. Keep it as source
-  // edition provenance only; it does not set a benefit's effective dates.
-  const termsEdition = /(?:^|\n)[^\n]{0,120}\bterms\b\s*\n\s*effective\s+as\s+of\s+([^\n.!?]{1,60})/i.exec(sourceText.slice(0, 12_000));
+  // terms title. Keep it as source edition provenance only; it does not set a
+  // benefit or reward rule's effective dates.
+  const termsEdition = /(?:^|\n)[^\n]{0,120}\b(?:program\s+)?terms\b[^\n]{0,100}\n\s*(?:effective\s+)?as\s+of\s+([^\n.!?]{1,60})/i.exec(sourceText.slice(0, 12_000));
   const editionDate = termsEdition ? explicitDate(termsEdition[1]) : null;
   if (editionDate && termsEdition) {
     const start = Math.max(0, termsEdition.index ?? 0);
@@ -802,7 +872,7 @@ function explicitDate(value) {
   const iso = /\b(20\d{2})-(\d{2})-(\d{2})\b/.exec(text);
   const us = /\b(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\/(20\d{2})\b/.exec(text);
   const usShort = /\b(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\/(\d{2})\b/.exec(text);
-  const named = /\b(January|February|March|April|May|June|July|August|September|October|November|December|Jan\.?|Feb\.?|Mar\.?|Apr\.?|Jun\.?|Jul\.?|Aug\.?|Sep\.?|Sept\.?|Oct\.?|Nov\.?|Dec\.?)\s+(0?[1-9]|[12]\d|3[01]),?\s+(20\d{2})\b/i.exec(text);
+  const named = /\b(January|February|March|April|May|June|July|August|September|October|November|December|Jan\.?|Feb\.?|Mar\.?|Apr\.?|Jun\.?|Jul\.?|Aug\.?|Sep\.?|Sept\.?|Oct\.?|Nov\.?|Dec\.?)\s+(0?[1-9]|[12]\d|3[01])(?:,\s*|\s+)(20\d{2})\b/i.exec(text);
   if (iso) return Number.isFinite(Date.parse(iso[0] + "T00:00:00Z")) ? iso[0] : null;
   if (us) {
     const date = new Date(Date.UTC(Number(us[3]), Number(us[1]) - 1, Number(us[2])));
@@ -842,10 +912,10 @@ function isPurchaseThresholdAmount(block, match) {
     /^\s*(?:or\s+more|and\s+up|or\s+greater|at\s+least|minimum)\b/i.test(after);
 }
 
-function amountCandidates(block, inheritedKind = "unknown") {
+function amountCandidates(block, inheritedKind = "unknown", allowUnclassified = false) {
   const classified = amountKind(block);
   const kind = inheritedKind === "insurance_limit" ? inheritedKind : classified === "unknown" ? inheritedKind : classified;
-  if (!new Set(["statement_credit", "fee_reimbursement", "closed_loop_cash", "merchant_credit", "service_discount"]).has(kind)) return [];
+  if (!allowUnclassified && !new Set(["statement_credit", "fee_reimbursement", "closed_loop_cash", "merchant_credit", "service_discount"]).has(kind)) return [];
   return [...block.matchAll(/(?:up to\s*)?\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)(?![\d,])/gi)].flatMap((match) => {
     if (isPurchaseThresholdAmount(block, match)) return [];
     const [whole, fraction = ""] = match[1].replaceAll(",", "").split(".");
@@ -876,7 +946,7 @@ function cadenceCandidate(block) {
   if (/\b(?:per|each|every)\s+quarter|quarterly\b/.test(text)) matches.push("quarterly");
   if (/\b(?:per|each|every)\s+six months|semi[- ]annual(?:ly)?\b/.test(text)) matches.push("semiannual");
   if (/\b(?:per|each|every)\s+calendar\s+year|\bcalendar\s+yearly\b/.test(text)) matches.push("calendar_annual");
-  if (/\b(?:per|each|every)\s+year|(?<!semi-)(?<!semi )\bannually\b|\byearly\b|\bonce\s+(?:per|a)\s+year\b|\bon\s+an\s+annual\s+basis\b/.test(text)) matches.push("annual_unspecified");
+  if (/\b(?:per|each|every)\s+year|(?<!semi-)(?<!semi )\bannually\b|\byearly\b|\bannual(?:\s+\w+){0,2}\s+(?:credits?|allowances?|benefits?|bonuses?|reimbursements?)\b|\bonce\s+(?:per|a)\s+year\b|\bon\s+an\s+annual\s+basis\b/.test(text)) matches.push("annual_unspecified");
   if (/\b(?:per|each)\s+(?:cardmember|account)\s+anniversary\s+year|\bevery\s+account\s+anniversary\s+year\b|\baccount\s+anniversary\b/.test(text)) matches.push("anniversary");
   if (/\b(?:per|each|every)\s+card\s+anniversary\s+year\b/.test(text)) matches.push("anniversary");
   const years = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
@@ -1027,12 +1097,23 @@ function rewardRateCandidates(sentences) {
   return values.filter((value, index, all) => all.findIndex((candidate) => JSON.stringify(candidate) === JSON.stringify(value)) === index);
 }
 
-function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha256, capturedAt, rewards) {
+function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha256, capturedAt, rewards, productId) {
   if (!rewards || typeof rewards !== "object" || !Array.isArray(rewards.categories)) return null;
-  const rows = lines.map((line) => ({
+  const allRows = lines.map((line) => ({
     heading: line.startsWith("\uE000"),
     text: cleanText(line.replace(/^\uE000[1-6]/, ""), 1800),
   }));
+  const variantScope = CURATED_PRODUCT_VARIANT_SOURCE_SCOPES[productId];
+  let rows = allRows;
+  if (variantScope && sourceUrl === variantScope.sourceUrl) {
+    let inProductSection = false;
+    rows = [];
+    for (const row of allRows) {
+      if (variantScope.begin.test(row.text)) { inProductSection = true; continue; }
+      if (variantScope.end.test(row.text)) { inProductSection = false; continue; }
+      if (inProductSection) rows.push(row);
+    }
+  }
   const earningHeading = /\b(?:earning|earn|how to earn|earnings?)\b.{0,60}\b(?:points?|miles?|rewards?|cash back|cashback)\b|\b(?:rewards?|points?|miles?)\s+(?:program|earning|earnings?)\b/i;
   const begins = rows.flatMap((row, index) => row.heading && earningHeading.test(row.text) ? [index] : []);
   const sectionRows = [];
@@ -1084,9 +1165,9 @@ function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha2
     sourceUrl, contentSha256, capturedAt);
   const exclusions = evidenceField(sentenceCandidates(sentences, /\b(?:will not be awarded|will not earn|do not earn|does not earn|not eligible to earn|excluded from earning|points? are not awarded)\b/i),
     sourceUrl, contentSha256, capturedAt);
-  const refundTreatment = evidenceField(sentenceCandidates(sentences, /\b(?:returns?|credits?|refunds?|reversals?|adjustments?)\b.{0,160}\b(?:net purchases?|points?|miles?|rewards?|subtract|deduct|reverse|adjust|earn|awarded)\b|\b(?:net purchases?|net spend)\b.{0,160}\b(?:returns?|credits?|refunds?|rewards?|points?)\b/i),
+  const refundTreatment = evidenceField(sentenceCandidates(sentences, /\b(?:returns?|credits?|refunds?|reversals?|adjustments?)\b.{0,160}\b(?:net\s+(?:eligible\s+)?purchases?|points?|miles?|rewards?|subtract|deduct|reverse|adjust|earn|awarded)\b|\bnet\s+(?:eligible\s+)?purchases?\b.{0,160}\b(?:returns?|credits?|refunds?|rewards?|points?)\b/i),
     sourceUrl, contentSha256, capturedAt);
-  const expiration = evidenceField(sentenceCandidates(sentences, /\b(?:points?|miles?|rewards?)\b.{0,100}\b(?:do not expire|never expire|will not expire|expire|expiration|forfeit|lose all)\b/i),
+  const expiration = evidenceField(sentenceCandidates(sentences, /\b(?:points?|miles?|rewards?)\b.{0,100}\b(?:do not expire|never expire|will not expire|expire|expiration|forfeit(?:ed|ure)?|lose all)\b/i),
     sourceUrl, contentSha256, capturedAt);
   const stacking = evidenceField(sentenceCandidates(sentences, /\b(?:hierarchy|only be awarded for one|not awarded for both|cannot be combined|will not receive both|in combination with)\b/i),
     sourceUrl, contentSha256, capturedAt);
@@ -1157,7 +1238,8 @@ function effectiveDateField(blocks, kind, sourceUrl, contentSha256, capturedAt) 
 }
 
 function hasExplicitScheduleCue(sentence) {
-  return /\b(?:up\s+to|maximum\s+(?:annual\s+)?(?:accumulation|cap|limit)(?:\s+of)?|(?:get|receive|earn|provide|provides|apply|applied|reimburse\w*)\b.{0,80}\b(?:statement\s+)?(?:credits?|cash|discount|reimbursement))\b/i.test(sentence) ||
+  return /\b(?:up\s+to|maximum\s+(?:annual\s+)?(?:accumulation|cap|limit)(?:\s+of)?|(?:get|receive|earn|provide|provides|apply|applied|reimburse\w*|enjoy)\b.{0,80}\b(?:statement\s+)?(?:credits?|cash|discount|reimbursement))\b/i.test(sentence) ||
+    /\bannual\b.{0,40}\b(?:statement\s+)?credits?\b/i.test(sentence) ||
     /\b(?:credits?|cash|discount|reimbursement)\b.{0,50}\b(?:of|per|each|monthly|quarterly|annually)\b/i.test(sentence) ||
     /\$\s*\d[\d,.]*\s*(?:\/\s*(?:month|mo|year|yr)\b|off\b|per\s+|each\s+)/i.test(sentence);
 }
@@ -1205,7 +1287,8 @@ function amountKindForMatch(sentence, matches, index, benefit) {
   const clause = amountClause(sentence, matches, index);
   let localKinds = explicitAmountKinds(clause);
   const statementCreditReimbursement = localKinds.includes("statement_credit") && localKinds.includes("fee_reimbursement") &&
-    /\bstatement credits?\b[\s\S]{0,120}\bas (?:a )?reimbursement\b/i.test(clause);
+    (/\bstatement credits?\b[\s\S]{0,120}\bas (?:a )?reimbursement\b/i.test(clause) ||
+      /\breimburse\w*\b[\s\S]{0,120}\bstatement credits?\b/i.test(clause));
   if (statementCreditReimbursement) localKinds = localKinds.filter((kind) => kind !== "fee_reimbursement");
   const insuranceLimitContext = benefit?.category === "insurance" && /\$\s*\d/.test(sentence) &&
     /\b(?:coverage|covered (?:traveler|person|trip|loss|expense|reason)|theft|collision damage|medical (?:services|expenses?)|emergency evacuation|baggage delay|lost luggage|per (?:trip|occurrence|claim|incident)|prepaid non-refundable travel expenses?)\b/i.test(sentence);
@@ -1269,16 +1352,18 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
     for (const [index, match] of matches.entries()) {
       const clause = amountClause(sentence, matches, index);
       const kind = amountKindForMatch(sentence, matches, index, benefit);
-      if (kind === "unknown") continue;
-      amountKindValues.push(kind);
-      amountKindEvidence.push([evidenceRef(sourceUrl, contentSha256, capturedAt, clause)]);
-      for (const value of amountCandidates(clause, kind)) {
+      const unclassifiedBenefitHeadingAmount = kind === "unknown" && benefitLabelMentioned(sentence, benefit, productId);
+      if (kind !== "unknown") {
+        amountKindValues.push(kind);
+        amountKindEvidence.push([evidenceRef(sourceUrl, contentSha256, capturedAt, clause)]);
+      }
+      for (const value of amountCandidates(clause, kind, unclassifiedBenefitHeadingAmount)) {
         amountCandidateValues.push(value);
         amountCandidateEvidence.push([evidenceRef(sourceUrl, contentSha256, capturedAt, clause)]);
       }
     }
   }
-  const amountKinds = componentKindField(valueField(amountKindValues, amountKindEvidence));
+  let amountKinds = componentKindField(valueField(amountKindValues, amountKindEvidence));
   const amountCandidatesField = valueField(amountCandidateValues, amountCandidateEvidence);
   const amountScheduleValues = [];
   const amountScheduleEvidence = [];
@@ -1368,6 +1453,31 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
       }
     }
   }
+  // Some issuer summaries place the exact allowance on the product bullet and
+  // its accounting type/period in a separate, product-scoped footnote. Join
+  // those facts only when the benefit has one unambiguous amount, one exact
+  // source-stated type, and one exact account cadence across its scoped clauses.
+  if (amountScheduleValues.length === 0) {
+    const distinctAmounts = [...new Set(amountCandidateValues)];
+    const typedCadenceSentences = benefitSpecificSentences.filter((sentence) => {
+      const kinds = explicitAmountKinds(sentence).filter((kind) => supportedScheduleKinds.has(kind));
+      return kinds.length === 1 && cadenceCandidate(sentence).length === 1 && /\bper account\b/i.test(sentence);
+    });
+    const types = [...new Set(typedCadenceSentences.flatMap((sentence) =>
+      explicitAmountKinds(sentence).filter((kind) => supportedScheduleKinds.has(kind))))];
+    const cadences = [...new Set(typedCadenceSentences.flatMap(cadenceCandidate))];
+    if (distinctAmounts.length === 1 && types.length === 1 && cadences.length === 1) {
+      const schedule = { amountMinor: distinctAmounts[0], currency: "USD", kind: types[0], cadence: cadences[0], scope: "per account" };
+      const amountEvidence = amountCandidateEvidence.flatMap((references, index) =>
+        amountCandidateValues[index] === distinctAmounts[0] ? references : []);
+      const termEvidence = typedCadenceSentences.map((sentence) => evidenceRef(sourceUrl, contentSha256, capturedAt, sentence));
+      const evidence = [...amountEvidence, ...termEvidence].filter((item, index, all) => all.findIndex((candidate) =>
+        candidate.sourceUrl === item.sourceUrl && candidate.contentSha256 === item.contentSha256 && candidate.quote === item.quote) === index);
+      amountScheduleValues.push(schedule);
+      amountScheduleEvidence.push(evidence);
+      if (amountKinds.state === "unknown") amountKinds = valueField([schedule.kind], [evidence]);
+    }
+  }
   const amountSchedule = amountScheduleValues.length === 0
     ? { state: "unknown", value: null, candidates: [], evidence: [], reason: "No exact monetary credit or cash schedule was found in the matched passage." }
     : { state: "observed_unconfirmed", value: amountScheduleValues, candidates: amountScheduleValues,
@@ -1433,13 +1543,13 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
     if (/\b(?:must|need to|requires?)\b.{0,100}\b(?:register|enroll|activate|apply)\b|\b(?:registration|enrollment|activation|application)\b.{0,100}\brequired\b/.test(text)) return ["required"];
     return [];
   });
-  const merchantConstraints = sentenceCandidates(benefitSpecificSentences, /\b(?:for purposes of this program, ["“]?walmart["”]? means|walmart does not include|participating|eligible merchants?|(?:select|participating)\s+restaurants?|at participating|book(?:ed|ing)? through|made through|using [A-Z].{0,90} card|account or line|eligible (?:Fios )?service|device purchases?.{0,80}active (?:phone )?lines?|(?:qualifying )?(?:purchases?|bookings?)\s+(?:made|booked|paid)?\s*(?:directly\s+)?(?:with|through|via|at|from)\s+[^,.;]{1,120}|purchases?\s+must\s+be\s+identifiable[^.;]{0,160})\b/i);
+  const merchantConstraints = sentenceCandidates(benefitSpecificSentences, /\b(?:for purposes of this program, ["“]?walmart["”]? means|walmart does not include|participating|eligible merchants?|(?:select|participating)\s+restaurants?|at participating|book(?:ed|ing)? through|made through|using [A-Z].{0,90} card|account or line|eligible (?:Fios )?service|device purchases?.{0,80}active (?:phone )?lines?|(?:qualifying )?(?:purchases?|bookings?)\s+(?:made|booked|paid)?\s*(?:directly\s+)?(?:with|through|via|at|from)\s+[^,.;]{1,120}|qualifying\s+(?:dining|spa|hotel|resort|airline)\b[^.;]{0,160}|purchases?\s+must\s+be\s+identifiable[^.;]{0,160})\b/i);
   const reversalPattern = /\b(?:revers(?:e|es|ed|al|als|ing)|claw\s*back|forfeit\w*|take\w*\s+back)\b/i;
   const reversalConditions = [...new Set([
     ...sentenceCandidates(benefitSpecificSentences, reversalPattern),
     ...sentenceCandidates(benefitSpecificSentences, /\b(?:minus|less|net of|adjusted for|reduced by)\b[^.;]{0,140}\b(?:returns?|refunds?|cancellations?|reversals?|adjustments?)\b/i),
   ])];
-  const eligibility = sentenceCandidates(benefitSpecificSentences, /\b(?:primary cardmembers?|eligible cardmembers?|eligible accounts?|cardmembers? in good standing|account must be open|product must be open and in good standing|not in default|U\.S\.\s*(?:consumers?|residents?)|business cardmembers?|authorized users?|additional cardmembers?|new enrollees?|Verizon (?:Wireless )?Account (?:Owners?|Managers?)|eligible purchases?|qualifying purchases? are|prepaid Pay Now|\d+ nights? or more|minimum (?:stay|night)s?|you must be\b.{0,100}\b(?:member|linked|enrolled)|membership\s+must\s+be\s+linked|your Walmart\+ membership must be linked to your Account)\b/i)
+  const eligibility = sentenceCandidates(benefitSpecificSentences, /\b(?:primary cardmembers?|eligible cardmembers?|eligible accounts?|cardmembers? in good standing|account must be open|product must be open and in good standing|not in default|U\.S\.\s*(?:consumers?|residents?)|business cardmembers?|authorized users?|additional cardmembers?|new enrollees?|Verizon (?:Wireless )?Account (?:Owners?|Managers?)|eligible purchases?|qualifying purchases? are|prepaid Pay Now|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) nights? or more|minimum (?:stay|night)s?|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) guests? per visit|you must be\b.{0,100}\b(?:member|linked|enrolled)|membership\s+must\s+be\s+linked|your Walmart\+ membership must be linked to your Account)\b/i)
     .filter((sentence) => !reversalPattern.test(sentence));
   const exclusions = sentenceCandidates(benefitSpecificSentences, /\b(?:not eligible|(?:do|does) not (?:qualify|include|apply|count)|not\s+treated\s+as|not\s+considered|excluding|excluded|exclusions?|cannot be combined|balance transfers?|cash advances?|cash-like transactions?|cash substitutes?|lottery tickets|casino gaming chips|racetrack wagers|similar betting transactions|checks that access your account|unauthorized or fraudulent charges|atm withdrawals|uses of atm services)\b/i);
   const rewardExclusions = sentenceCandidates(benefitSpecificSentences, /\b(?:will not earn|won't earn|does not earn|doesn't earn|do not earn|don't earn|not earn)\b[^.;]{0,160}\b(?:points?|miles?|cash back|rewards?|units?)\b/i);
@@ -1499,10 +1609,10 @@ export function extractIssuerBenefitIntelligence({
   if (typeof sha256 !== "string" || !/^[a-f0-9]{64}$/.test(sha256)) throw new TypeError("issuer_content_hash_invalid");
   const sourceAsOf = sourceAsOfField(normalized, url.toString(), sha256, capturedAt);
   const lines = issuerSourceLines(normalized, mediaType, productId, benefits);
-  const cardRewards = cardRewardProgramIntelligence(normalized, lines, url.toString(), sha256, capturedAt, rewards);
+  const cardRewards = cardRewardProgramIntelligence(normalized, lines, url.toString(), sha256, capturedAt, rewards, productId);
   const candidates = benefits.flatMap((benefit) => {
     if (!benefit || typeof benefit.id !== "string" || typeof benefit.title !== "string") return [];
-      const blocks = benefitEvidenceBlocks(lines, benefit, productId, benefits);
+      const blocks = benefitEvidenceBlocks(lines, benefit, productId, benefits, url.toString());
     return [{
       benefitId: cleanText(benefit.id, 100),
       title: cleanText(benefit.title, 200),

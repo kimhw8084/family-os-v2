@@ -396,7 +396,8 @@ test("Amex source wording maps the Uber One credit to its exact catalog benefit 
     issuerId: "amex", productId: product.id, benefits: [benefit], capturedAt: NOW,
   }).candidates[0];
 
-  assert.equal(candidate.matchedPassageCount, 1);
+  assert.equal(candidate.matchedPassageCount, 2,
+    "the source's matched heading and its following official paragraph remain independently counted");
   assert.equal(candidate.terms.amountSchedule.state, "observed_unconfirmed");
   assert.deepEqual(candidate.terms.amountSchedule.value, [
     { amountMinor: "12000", currency: "USD", kind: "statement_credit", cadence: "calendar_annual" },
@@ -1437,6 +1438,141 @@ test("source clause candidates redact long numeric identifiers without discardin
   assert.equal(field.evidence[0].quoteOmitted, "long_numeric_identifier_guard");
 });
 
+test("Ritz-Carlton issuer headings reconcile product-specific benefits without inventing current account terms", () => {
+  const product = getCardCatalogProductById("us-chase-ritz-carlton-rewards");
+  const sourceUrl = "https://marriott.chase.com/ritz-carlton/benefits";
+  const sourceText = htmlToIssuerText(`<h3>$300 Annual Travel Credit</h3><p>Use for eligible airline purchases.</p>
+    <h3>The Ritz-Carlton Club Level</h3><p>Three club upgrade certificates are available each year.</p>
+    <h3>$100 Hotel Credit</h3><p>Enjoy a complimentary $100 credit for qualifying dining, spa, or other hotel activities.</p><p>Use the credit with any paid stay at The Ritz-Carlton or St. Regis of two nights or more.</p>
+    <h3>Automatic Gold Elite Status</h3><p>Automatic Gold status applies each calendar year.</p>
+    <h3>Path to Platinum Elite Status</h3><p>Spend $75,000 on eligible purchases each calendar year.</p>
+    <h3>$0 Foreign Transaction Fees</h3><p>Purchases abroad have no foreign transaction fees.</p>
+    <h3>Access Airport Lounges Worldwide</h3><p>Priority Pass Select membership permits up to two guests per visit.</p>`);
+  const result = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl, issuerId: product.issuerId, productId: product.id,
+    benefits: product.benefits, capturedAt: NOW,
+  });
+  const byId = new Map(result.candidates.map((candidate) => [candidate.benefitId, candidate]));
+  assert.equal(result.coverage.matchedBenefits, 7,
+    "official heading variants map to the exact supported catalog benefits, while two absent historical outlines stay unmatched");
+  for (const id of ["club-level-upgrade", "hotel-credit", "annual-travel-credit", "gold-elite-status",
+    "platinum-elite-status", "no-foreign-transaction-fees", "airport-lounge-access"]) {
+    assert.ok(byId.get(id).matchedPassageCount > 0, `${id} has its product-specific official passage`);
+    assert.equal(byId.get(id).terms.applicability.state, "unknown");
+    assert.equal(byId.get(id).terms.effectiveFrom.state, "unknown");
+  }
+  assert.ok(byId.get("hotel-credit").terms.eligibility.candidates.some((value) => value.includes("two nights or more")),
+    "the source-stated paid-stay condition is retained on the matching hotel credit");
+  assert.ok(byId.get("hotel-credit").terms.eligibility.candidates.some((value) => value.startsWith("Use the credit with any paid stay at The Ritz-Carlton or St. Regis")),
+    "sentence splitting preserves the St. Regis property with the two-night restriction");
+  assert.ok(byId.get("hotel-credit").terms.amountMinor.candidates.includes("10000"),
+    "the exact $100 amount is extracted from the official credit passage");
+  assert.equal(byId.get("hotel-credit").terms.amountSchedule.state, "unknown",
+    "a generic hotel credit is not silently classified as a merchant or statement credit");
+  assert.equal(byId.get("hotel-credit").terms.amountMinor.value, "10000",
+    "the exact $100 amount is retained independently from its unspecified accounting type");
+  assert.ok(byId.get("platinum-elite-status").terms.eligibility.candidates.some((value) => value.includes("$75,000")),
+    "the separate calendar-year spend threshold remains an eligibility candidate");
+  assert.ok(byId.get("annual-travel-credit").terms.amountMinor.candidates.includes("30000"),
+    "the source heading supplies the $300 amount without relying on the community catalog copy");
+  assert.equal(byId.get("annual-travel-credit").terms.amountSchedule.state, "unknown",
+    "a source heading without an explicit accounting type is not synthesized into a classified schedule");
+  assert.equal(byId.get("annual-travel-credit").terms.cadence.value, "annual_unspecified",
+    "the explicit Annual source heading supplies annual cadence without inventing a calendar or account-anniversary reset");
+  assert.ok(byId.get("airport-lounge-access").terms.eligibility.candidates.some((value) => value.includes("two guests per visit")),
+    "word-number guest limits remain structured source evidence");
+  assert.equal(result.source.sourceAsOf, null, "a current fetch does not become a source edition date");
+});
+
+test("Capital One official benefit summaries keep Venture X terms out of neighboring card variants", () => {
+  const product = getCardCatalogProductById("us-capital-one-venture-x");
+  const sourceUrl = "https://www.capitalone.com/learn-grow/money-management/credit-cards-rewards-benefits/";
+  assert.ok(issuerBenefitSourceCandidates(product).includes(sourceUrl), "the exact official issuer page is pinned for Venture X only");
+  assert.equal(isIssuerBenefitSourceProductRelevant(product, sourceUrl), true);
+  const sourceText = htmlToIssuerText(`<h3>Capital One travel credit cards</h3>
+    <p>Venture X:</p><ul>
+      <li>Earn 10X miles on hotels and rental cars booked through Capital One Travel.</li>
+      <li>Receive a $300 annual travel credit for bookings through Capital One Travel.</li>
+      <li>Receive up to a $120 credit for Global Entry or TSA PreCheck® application fees.</li>
+      <li>$395 annual fee.</li>
+    </ul>
+    <p>Venture:</p><ul>
+      <li>Earn 75,000 bonus miles once you spend $4,000 within the first three months of opening an account.</li>
+      <li>Receive up to a $120 credit for Global Entry or TSA PreCheck application fees.</li>
+    </ul>
+    <p>VentureOne:</p><ul>
+      <li>Earn 20,000 bonus miles once you spend $500 within three months of opening an account.</li>
+    </ul>
+    <p>Annually, eligible Venture X primary account holders will receive a $300 Capital One Travel credit ("Credit") to use toward purchases made through Capital One Travel. Each annual Credit will expire on the next account open date anniversary. The Credit may be used in whole for a single purchase or in part over multiple purchases. A Venture X card account must be open and in good standing to receive or use the Credit.</p>
+    <p>To receive a statement credit, you must use your eligible Capital One credit card to complete the application and pay the application fee for either Global Entry or TSA PreCheck®. One statement credit will be processed per account every 4 years, and the credit will apply to the application fee that is charged to your card first. Your eligible card account must be open and in good standing at the time of statement credit fulfillment. Statement credits will be reversed if an eligible purchase is returned, refunded, canceled, or modified. Fees charged to a VentureOne card are not eligible.</p>`);
+  const result = extractIssuerBenefitIntelligence({ sourceText, sourceUrl, issuerId: product.issuerId,
+    productId: product.id, benefits: product.benefits, rewards: product.rewards, capturedAt: NOW });
+  const byId = new Map(result.candidates.map((candidate) => [candidate.benefitId, candidate]));
+  const travel = byId.get("annual-travel-credit").terms;
+  assert.equal(byId.get("annual-travel-credit").matchedPassageCount, 2);
+  assert.equal(travel.amountMinor.value, "30000");
+  assert.equal(travel.cadence.value, "annual_unspecified");
+  assert.equal(travel.amountSchedule.state, "unknown", "the issuer page does not say how the travel credit posts");
+  assert.ok(travel.expiration.value.some((clause) => clause.includes("next account open date anniversary")));
+  assert.ok(travel.eligibility.value.some((clause) => clause.includes("open and in good standing")));
+  assert.equal(travel.effectiveFrom.state, "unknown", "the article publication/capture date is not a program effective date");
+
+  const globalEntryCandidate = byId.get("tsa-global-entry");
+  const globalEntry = globalEntryCandidate.terms;
+  assert.ok(globalEntryCandidate.matchedPassageCount > 0);
+  assert.equal(globalEntry.amountKind.value, "statement_credit");
+  assert.deepEqual(globalEntry.amountSchedule.value, [{
+    amountMinor: "12000", currency: "USD", kind: "statement_credit", cadence: "every_4_years", scope: "per account",
+  }], "one explicitly stated amount, type, per-account scope, and cadence reconcile across the exact Venture X bullet and its issuer footnote");
+  assert.ok(globalEntry.eligibility.value.some((clause) => clause.includes("open and in good standing")));
+  assert.ok(globalEntry.reversalConditions.value.some((clause) => clause.includes("returned, refunded, canceled, or modified")));
+  assert.ok(globalEntry.exclusions.value.some((clause) => clause.includes("VentureOne card are not eligible")));
+  assert.equal(globalEntry.applicability.state, "unknown");
+  assert.equal(globalEntry.effectiveFrom.state, "unknown");
+  assert.equal(globalEntry.effectiveTo.state, "unknown");
+  assert.doesNotMatch(JSON.stringify(globalEntry), /75,000|20,000/,
+    "neighboring Venture and VentureOne welcome bonuses never enter the Venture X benefit draft");
+  assert.equal(result.cardRewardProgram.coverage.matchedRateCount, 0,
+    "multipliers on neighboring card variants do not become Venture X rates without an explicit unit statement");
+  assert.deepEqual(result.cardRewardProgram.terms.rewardRate.candidates, []);
+  assert.equal(result.source.sourceAsOf, null);
+});
+
+test("Comenity NFL Extra Points terms retain dated reward and refund clauses as stale product-bound evidence", () => {
+  const product = getCardCatalogProductById("us-comenity-nfl-extra-points");
+  const sourceUrl = "https://d.comenity.net/nflvisa/common/legal/rewardstermsandconditionsdisclosure.xhtml";
+  assert.ok(issuerBenefitSourceCandidates(product).includes(sourceUrl));
+  assert.equal(isIssuerBenefitSourceProductRelevant(product, sourceUrl), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(getCardCatalogProductById("us-comenity-bread-rewards-amex"), sourceUrl), false,
+    "the NFL rewards URL cannot seed another Comenity product");
+  const sourceText = [
+    'NFL Extra Points Rewards Program Terms ("Program Terms")',
+    "As of December 21,2023",
+    "Earning Points",
+    "Using your NFL Extra Points Visa Credit Card you will earn:",
+    "3% back in Rewards for each $1 of Net Eligible Purchases made at NFLShop.com, NFL Team Retail Stores, NFL Team Online Stores, NFL Team Stadiums and qualifying NFL Game Ticket Purchases made at NFL Team Ticket Offices, Ticketmaster, SeatGeek and Sports Illustrated Tickets. 3% back earned is equal to 3 points per $1 spent.",
+    "2% back in Rewards for each $1 of Net Eligible Purchases made at bars and restaurants, and on groceries, food delivery and fitness purchases such as memberships and gyms, as identified by Merchant Classification Codes. 2% back earned is equal to 2 points per $1 spent.",
+    "1% back in Rewards for each $1 of Net Eligible Purchases made everywhere Visa is accepted. 1% back earned is equal to 1 point per $1 spent.",
+    "Net Eligible Purchases means purchases minus any returns, refunds or credit adjustments.",
+    "Purchases made with third-party payment accounts, including PayPal and Venmo, will not earn additional points.",
+    "Points will expire 5 years after the date that they are posted to your Points balance.",
+    "Points will be forfeited if your Account is closed.",
+  ].join("\n");
+  const result = extractIssuerBenefitIntelligence({ sourceText, sourceUrl, issuerId: product.issuerId,
+    productId: product.id, benefits: product.benefits, rewards: product.rewards, capturedAt: NOW });
+  assert.equal(result.source.sourceAsOf, "2023-12-21");
+  assert.equal(result.source.sourceAsOfPrecision, "day");
+  assert.equal(result.source.sourceEffectiveFrom, null,
+    "a source edition does not become the card's personalized reward effective period");
+  const program = result.cardRewardProgram;
+  assert.deepEqual(program.terms.rewardRate.value.map((rate) => rate.rewardUnits).sort(), ["1", "2", "3"]);
+  assert.ok(program.terms.refundTreatment.value.some((clause) => clause.includes("returns, refunds or credit adjustments")));
+  assert.ok(program.terms.exclusions.value.some((clause) => clause.includes("third-party payment accounts")));
+  assert.ok(program.terms.expiration.value.some((clause) => clause.includes("expire 5 years")));
+  assert.ok(program.terms.expiration.value.some((clause) => clause.includes("Account is closed")));
+  assert.equal(program.applicability.state, "unknown");
+});
+
 test("known issuer referral parameters are removed while unknown queries and root application routes fail closed", () => {
   const aarp = getCardCatalogProductById("us-barclays-aarp-essential-rewards");
   assert.equal(aarp.officialUrlWithheld, false, "only this pinned public card-product route is exempted from the numeric-identifier false positive");
@@ -1490,9 +1626,9 @@ test("pinned benefit-catalog source coverage remains explicit and measurable", (
   const products = catalog.products.map((raw) => getCardCatalogProductById(raw.id)).filter((product) => product?.benefits.length);
   const candidates = products.filter((product) => issuerBenefitSourceCandidates(product).length > 0);
   assert.equal(products.length, 247);
-  assert.equal(candidates.length, 239);
-  assert.equal(products.length - candidates.length, 8,
-    "8 benefit products still have no currently allowlisted product-specific source candidate");
+  assert.equal(candidates.length, 240);
+  assert.equal(products.length - candidates.length, 7,
+    "7 benefit products still have no currently allowlisted product-specific source candidate");
 });
 
 test("persisted cross-card issuer snapshots are excluded and counted instead of contaminating benefit terms", async () => {
