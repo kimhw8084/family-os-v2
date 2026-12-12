@@ -581,3 +581,14 @@ rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node tools/run-e2e.mj
 ```
 
 Logs are `evidence/logs/a1-w1-issuer-benefit-unit-v83-2026-12-12.log`, `evidence/logs/a1-w1-wallet-benefit-e2e-v89-2026-12-12.log`, `evidence/logs/a1-w1-unit-v91-2026-12-12.log`, `evidence/logs/a1-w1-typecheck-v90-2026-12-12.log`, `evidence/logs/a1-w1-build-v91-2026-12-12.log`, `evidence/logs/a1-w1-bundle-v90-2026-12-12.log`, and `evidence/logs/a1-w1-release-scope-v90-2026-12-12.log`. The sanitized v76 summary (`evidence/logs/a1-w1-issuer-benefit-coverage-summary-v76-2026-12-12.json`) reports only 7.33% candidate-bearing structured benefit fields; it is public-source synthetic evidence, not an actual household qualification. Stable production and R0 statuses are unchanged; controlled use remains disallowed until the actual owner recovery, source, household, return/refund, device, notification, and private-boundary checks pass.
+
+### v92 freshness regression
+
+The issuer worker's multi-account test now also verifies that an unavailable refresh after the 45-day freshness window retains historical evidence while projecting `stale` to each held-card account. Re-run with:
+
+```sh
+rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types --test tests/wallet/issuer-benefit-intelligence.test.mjs
+rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types --test
+```
+
+Evidence: `evidence/logs/a1-w1-issuer-benefit-unit-v92-2026-12-12.log` and `evidence/logs/a1-w1-unit-v92-2026-12-12.log`. The full suite passed 645/645, zero skipped. No live mailbox, issuer-account, Amazon, backup, phone, or notification qualification is implied.

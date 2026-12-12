@@ -1876,6 +1876,7 @@ test("issuer snapshots fan out to every held account and cached snapshots popula
     "Uber One Credit",
     "Receive a $120 statement credit each calendar year after purchase of an auto-renewing Uber One membership. Enrollment required. Only primary cardmembers are eligible. Purchases made directly from Uber are eligible. Effective as of 2026-01-01 and expires on 2027-12-31.",
   ].join("\n");
+  let failFetch = false;
   const accountRefs = [randomUUID(), randomUUID()];
   const createCard = (recordRef, now) => walletRepository.createWalletRecord(owner, {
     recordRef, recordType: "card_account", schemaVersion: 1, status: "active",
@@ -1889,6 +1890,7 @@ test("issuer snapshots fan out to every held account and cached snapshots popula
       walletRepository,
       fetchImpl: async (url) => {
         assert.equal(String(url), sourceUrl);
+        if (failFetch) return new Response("temporarily unavailable", { status: 503, headers: { "content-type": "text/plain" } });
         return new Response(sourceText, { status: 200, headers: { "content-type": "text/plain" } });
       },
     });
@@ -1919,6 +1921,17 @@ test("issuer snapshots fan out to every held account and cached snapshots popula
       "a new account reuses the encrypted product snapshot rather than waiting for the next issuer refresh");
     assert.equal(laterBenefit.data.catalogHint.issuerTerms.terms.amountSchedule.value[0].amountMinor, "12000");
     assert.equal(laterBenefit.data.catalogHint.issuerTerms.applicability.state, "unknown");
+
+    failFetch = true;
+    const failedRefresh = await worker.runOneTick({ now: "2027-02-12T12:00:00.000Z" });
+    assert.equal(failedRefresh.success, false, "a due refresh failure is recorded without deleting historical evidence");
+    for (const accountRef of [...accountRefs, laterAccountRef]) {
+      const benefit = uberBenefit(accountRef);
+      assert.equal(benefit.data.catalogHint.issuerTerms.sources.some((source) => source.freshness === "stale"), true,
+        "the same persisted source is explicitly stale on each matching account after its freshness window");
+      assert.equal(benefit.data.catalogHint.issuerTerms.terms.amountSchedule.state, "stale",
+        "stale issuer candidates cannot remain presented as current on another holder's card");
+    }
   } finally {
     close();
   }
