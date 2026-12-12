@@ -1162,11 +1162,10 @@ test('A1-GMAIL-LIFECYCLE-FIXTURE-DB-01: representative synthetic orders and life
 });
 
 test('A1-GMAIL-HTML-ASIN-RETURN-01: HTML product evidence persists and exact return evidence follows the owner-controlled item decision', async (t) => {
-  const { db, principal, close } = fixture();
   const { cryptor, close: closeCrypto } = createTestCryptor();
   const root = privateTempDirectory();
-  const artifactStore = createEncryptedArtifactStore(db, { directory: join(root, 'artifacts'), cryptor });
-  const purchaseRepository = createPurchaseRepository(db, cryptor);
+  const databasePath = join(root, 'family-os.sqlite3');
+  const databaseKey = Buffer.alloc(32, 0x6d);
   const lifecycleFixture = JSON.parse(readFileSync(new URL('../fixtures/amazon-order-update-lifecycle-v1.json', import.meta.url), 'utf8'));
   assert.equal(lifecycleFixture.dataClass, 'synthetic');
   assert.equal(lifecycleFixture.sourceCoverage, 'unknown');
@@ -1175,24 +1174,46 @@ test('A1-GMAIL-HTML-ASIN-RETURN-01: HTML product evidence persists and exact ret
   const orderId = orderCase.messageId;
   const orderUpdateId = updateCase.messageId;
   const returnId = returnCase.messageId;
+  const returnQrId = 'synthetic-amazon-return-qr-04';
   const messages = [orderId];
   const htmlOrder = Buffer.from(orderCase.eml, 'utf8');
   const orderUpdate = Buffer.from(updateCase.eml, 'utf8');
   const returnEmail = Buffer.from(returnCase.eml, 'utf8');
+  const qrPayload = 'SYNTHETIC-QR-AUTHORIZATION-NEVER-STORE-OR-LOG';
+  const returnQrPng = await QRCode.toBuffer(qrPayload, { type: 'png', width: 384, margin: 4 });
+  const returnQrEmail = amazonReturnQrLabelEmail(returnQrPng, { orderReference: orderCase.expected.orderReference });
+  const rawById = { [orderId]: htmlOrder, [orderUpdateId]: orderUpdate, [returnId]: returnEmail, [returnQrId]: returnQrEmail };
+  const stubOptions = { messages, rawById };
+  let db;
+  let owner;
+  let service;
+  let purchaseRepository;
   let scanCount = 0;
-  const { service } = buildService(db, cryptor, {
-    artifactStore,
-    purchaseRepository,
-    scanArtifact: async () => {
-      scanCount += 1;
-      return { engineId: 'test-av', engineVersion: '1.0', signatureVersion: 'synthetic-1', verdict: 'clean', detailCode: 'no_detection' };
-    },
-    stubOptions: { messages, rawById: { [orderId]: htmlOrder, [orderUpdateId]: orderUpdate, [returnId]: returnEmail } },
-  });
+  let qrScanCount = 0;
+  const scanArtifact = async (bytes) => {
+    scanCount += 1;
+    if (bytes.equals(returnQrPng)) {
+      qrScanCount += 1;
+      assert.deepEqual(bytes, returnQrPng, 'the malware scanner receives the original QR label bytes');
+    }
+    return { engineId: 'test-av', engineVersion: '1.0', signatureVersion: 'synthetic-1', verdict: 'clean', detailCode: 'no_detection' };
+  };
+  const reopen = () => {
+    db = openDatabase(databasePath, { encryptionKey: databaseKey });
+    owner = resolvePrincipal(db, { userId: 'user_owner_001', householdId: owner.householdId });
+    const artifactStore = createEncryptedArtifactStore(db, { directory: join(root, 'artifacts'), cryptor });
+    purchaseRepository = createPurchaseRepository(db, cryptor);
+    service = buildService(db, cryptor, { artifactStore, purchaseRepository, scanArtifact, stubOptions }).service;
+  };
   try {
-    const owner = principal();
+    db = openDatabase(databasePath, { encryptionKey: databaseKey });
+    const household = createHousehold(db, { ownerUserId: 'user_owner_001', displayName: 'Synthetic Home', now: NOW });
+    owner = resolvePrincipal(db, { userId: 'user_owner_001', householdId: household.householdId });
+    const artifactStore = createEncryptedArtifactStore(db, { directory: join(root, 'artifacts'), cryptor });
+    purchaseRepository = createPurchaseRepository(db, cryptor);
+    service = buildService(db, cryptor, { artifactStore, purchaseRepository, scanArtifact, stubOptions }).service;
     const { result } = await connect(service, owner, {
-      automaticPurchaseReviews: true, automaticEventObservations: true,
+      automaticPurchaseReviews: true, automaticEventObservations: true, automaticReturnQrImages: true,
     });
     service.setAmazonAccountMapping(owner, result.connectorId, {
       confirmed: true, accountLabel: 'Household Amazon', now: NOW,
@@ -1235,17 +1256,55 @@ test('A1-GMAIL-HTML-ASIN-RETURN-01: HTML product evidence persists and exact ret
     messages.push(returnId);
     const returnPoll = await service.pollOneConnectedAccount({ now: '2026-11-28T12:01:00.000Z', maxMessages: 5 });
     assert.equal(returnPoll.processed, 1);
+    messages.push(returnQrId);
+    const returnQrPoll = await service.pollOneConnectedAccount({ now: '2026-11-28T12:02:00.000Z', maxMessages: 5 });
+    assert.equal(returnQrPoll.processed, 1, 'the exact-order QR return label is acquired through the authorized mailbox worker');
+    const preRestartQrImport = db.prepare('SELECT import_batch_id FROM gmail_message_imports WHERE source_message_id = ?').get(returnQrId);
+    const preRestartQrEvent = preRestartQrImport && db.prepare(`SELECT state, detail_code, source_artifact_id
+      FROM gmail_automatic_event_observations WHERE import_batch_id = ?`).get(preRestartQrImport.import_batch_id);
+    assert.equal(preRestartQrEvent.state, 'captured_unverified');
+    assert.equal(preRestartQrEvent.detail_code, null);
+    assert.equal(qrScanCount, 1, 'the original private return label is screened once before retention');
+    assert.equal(scanCount, 4, 'each retained source artifact is screened before persistence');
+
+    assert.notEqual(readFileSync(databasePath).subarray(0, 15).toString('utf8'), 'SQLite format 3',
+      'source imports, canonical order facts, and lifecycle evidence are stored in an encrypted SQLCipher database');
+    const householdId = owner.householdId;
+    db.close();
+    db = undefined;
+    reopen();
+
     const returnImport = db.prepare('SELECT import_batch_id FROM gmail_message_imports WHERE source_message_id = ?').get(returnId);
     const persistedEvent = db.prepare(`SELECT state, correlation_state, matched_order_ref
       FROM gmail_automatic_event_observations WHERE import_batch_id = ?`).get(returnImport.import_batch_id);
     assert.equal(persistedEvent.state, 'captured_unverified');
     assert.equal(persistedEvent.correlation_state, returnCase.expected.returnEventState);
     assert.equal(persistedEvent.matched_order_ref, order.orderRef);
+    assert.equal(owner.householdId, householdId);
     const correlatedOrder = (await purchaseRepository.listOrders(owner, automaticOrder.review_ref))[0];
-    const returnLifecycle = correlatedOrder.lifecycleObservations.find((event) => event.eventType.value === 'return');
+    const returnLifecycle = correlatedOrder.lifecycleObservations.find((event) =>
+      event.eventType.value === 'return' && event.itemReference.value === 'B012345678');
     assert.ok(returnLifecycle);
     assert.equal(returnLifecycle.canonicalEffects, returnCase.expected.canonicalReturnEffect);
     assert.equal(returnLifecycle.itemReference.value, 'B012345678');
+    const returnQrImport = db.prepare('SELECT import_batch_id FROM gmail_message_imports WHERE source_message_id = ?').get(returnQrId);
+    const returnQrEvent = db.prepare(`SELECT state, correlation_state, matched_order_ref, source_artifact_id
+      FROM gmail_automatic_event_observations WHERE import_batch_id = ?`).get(returnQrImport.import_batch_id);
+    assert.equal(returnQrEvent.state, 'captured_unverified');
+    assert.equal(returnQrEvent.correlation_state, 'matched_unverified', 'order identity is correlated without promoting unverified sender or payload facts');
+    assert.equal(returnQrEvent.matched_order_ref, order.orderRef);
+    assert.ok(returnQrEvent.source_artifact_id);
+    const artifactMetadata = db.prepare(`SELECT mime_type, byte_size, malware_scan_status, retention_state
+      FROM source_artifacts WHERE artifact_id = ?`).get(returnQrEvent.source_artifact_id);
+    assert.deepEqual(artifactMetadata, {
+      mime_type: 'image/png', byte_size: returnQrPng.byteLength, malware_scan_status: 'clean', retention_state: 'active',
+    });
+    const openedQr = await createEncryptedArtifactStore(db, { directory: join(root, 'artifacts'), cryptor })
+      .read(owner, returnQrEvent.source_artifact_id);
+    assert.deepEqual(openedQr.bytes, returnQrPng, 'the encrypted exact-order evidence retains the original imported QR label');
+    openedQr.bytes.fill(0);
+    assert.equal(JSON.stringify([returnQrEvent, artifactMetadata]).includes(qrPayload), false,
+      'the decoded authorization payload never enters plaintext event or artifact metadata');
 
     const decision = await purchaseRepository.decideItem(owner, {
       itemRef: item.itemRef, expectedVersion: item.version,
@@ -1255,31 +1314,46 @@ test('A1-GMAIL-HTML-ASIN-RETURN-01: HTML product evidence persists and exact ret
     const workspace = await purchaseRepository.returnWorkspace(owner);
     const intent = workspace.intents.find((entry) => entry.itemRef === item.itemRef);
     assert.ok(intent);
+    assert.ok(workspace.evidenceArtifacts.some((entry) => entry.artifactId === returnQrEvent.source_artifact_id));
     assert.equal(intent.returnDateCandidates.length, 2);
     assert.ok(intent.returnDateCandidates.every((candidate) => candidate.matchScope === 'exact_order_reference_unique_item_asin'));
     assert.deepEqual(intent.returnDateCandidates.map((candidate) => candidate.date).sort(), ['2026-11-28', '2026-12-12']);
     assert.ok(intent.returnDateCandidates.every((candidate) => candidate.status === 'unverified' && candidate.evidenceArtifactRef));
     assert.equal(workspace.externalActionsSubmitted, false);
 
+    db.close();
+    db = undefined;
+    reopen();
+    const restoredOrder = (await purchaseRepository.listOrders(owner, automaticOrder.review_ref))[0];
+    const [restoredItem] = await purchaseRepository.listItems(owner, restoredOrder.orderRef);
+    assert.equal(restoredItem.decisionState, 'return', 'the owner disposition survives a second database restart');
+    const restoredWorkspace = await purchaseRepository.returnWorkspace(owner);
+    const restoredIntent = restoredWorkspace.intents.find((entry) => entry.itemRef === restoredItem.itemRef);
+    assert.ok(restoredIntent);
+    assert.equal(restoredIntent.returnDateCandidates.length, 2);
+
     const replay = await service.pollOneConnectedAccount({ now: '2026-11-28T12:03:00.000Z', maxMessages: 5 });
-    assert.equal(replay.duplicates, 3);
-    assert.equal(scanCount, 3);
+    assert.equal(replay.duplicates, 4);
+    assert.equal(scanCount, 4, 'restart replay reuses previously scanned artifacts and does not duplicate or rescan them');
+    assert.equal(qrScanCount, 1);
     assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_import_reviews').get().count, 1);
-    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM gmail_automatic_event_observations').get().count, 3,
-      'the initial confirmation, exact order update, and later return event remain single idempotent observations');
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM gmail_automatic_event_observations').get().count, 4,
+      'the initial confirmation, exact order update, return event, and QR label remain single idempotent observations');
     assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_return_cases').get().count, 0);
     t.diagnostic(JSON.stringify({
       dataClass: 'synthetic', sourceCoverage: lifecycleFixture.sourceCoverage,
-      emailMessages: lifecycleFixture.cases.length, cleanScans: scanCount,
+      fixtureMessages: lifecycleFixture.cases.length, exactOrderQrMessages: 1, cleanScans: scanCount,
       canonicalOrdersPersisted: 1, exactOrderSourceUpdatesPersisted: 1,
       additionalOrderAndItemFactsPersisted: enrichedFactCount,
-      returnEvidenceMatchedUnverified: true, ownerDataEntryActions: 0,
+      returnEvidenceMatchedUnverified: true, privateQrArtifactPersisted: true, ownerDataEntryActions: 0,
       ownerDispositionDecisions: 1, duplicateMessagesSuppressedOnReplay: replay.duplicates,
+      encryptedDatabaseRestarts: 2,
       externalMerchantActionsSubmitted: false,
     }));
   } finally {
+    if (db?.open) db.close();
+    databaseKey.fill(0);
     closeCrypto();
-    close();
     removeTempDirectory(root);
   }
 });

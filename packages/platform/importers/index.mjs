@@ -597,7 +597,9 @@ export async function inspectReturnLabelPngContent(bytes) {
   let raster = null;
   let luminance = null;
   try {
-    const [{ PNG }, zxing] = await Promise.all([import('pngjs'), import('@zxing/library')]);
+    const [pngModule, zxingModule] = await Promise.all([import('pngjs'), import('@zxing/library')]);
+    const { PNG } = pngModule;
+    const zxing = zxingModule.default ?? zxingModule;
     raster = PNG.sync.read(image, { checkCRC: true });
     if (raster.width !== width || raster.height !== height || raster.data.byteLength !== width * height * 4) {
       throw new ImportError('return_qr_image_invalid');
@@ -642,8 +644,9 @@ export async function inspectReturnLabelJpegContent(bytes) {
   let raster = null;
   let luminance = null;
   try {
-    const [jpegModule, zxing] = await Promise.all([import('jpeg-js'), import('@zxing/library')]);
+    const [jpegModule, zxingModule] = await Promise.all([import('jpeg-js'), import('@zxing/library')]);
     const jpeg = jpegModule.default ?? jpegModule;
+    const zxing = zxingModule.default ?? zxingModule;
     raster = jpeg.decode(image, {
       useTArray: true,
       formatAsRGBA: true,

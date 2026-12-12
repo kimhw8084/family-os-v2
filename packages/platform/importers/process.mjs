@@ -154,7 +154,6 @@ export function createIsolatedParserRunner({ spawnChild = spawn, readRss = readR
           } finally { checkingRss = false; }
         }, limits.rssCheckIntervalMs);
         rssMonitor.unref?.();
-        timeout.unref?.();
 
         child.on('error', () => failAndStop(new ParserProcessError('parser_process_start_failed', 503)));
         child.stdout.on('data', (chunk) => {

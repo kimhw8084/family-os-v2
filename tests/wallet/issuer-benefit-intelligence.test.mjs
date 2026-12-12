@@ -87,6 +87,32 @@ test("official benefit extraction preserves field evidence, explicit effective d
   assert.ok(candidate.terms.exclusions.evidence[0].quote.includes("third-party app stores"));
 });
 
+test("issuer effective dates must be real calendar dates before they enter the term timeline", () => {
+  const extract = (sourceText) => extractIssuerBenefitIntelligence({
+    sourceText,
+    sourceUrl: HOST,
+    issuerId: "chase",
+    productId: "product-fixture",
+    benefits: [{ id: "streaming-credit", title: "Streaming Credits", description: "Streaming subscription statement credit" }],
+    capturedAt: NOW,
+    contentSha256: createHash("sha256").update(sourceText).digest("hex"),
+  }).candidates[0].terms;
+
+  const impossible = extract([
+    "Streaming Credits",
+    "Receive up to $7 in statement credits each month. Effective as of 2026-02-31 and expires on 2026-13-01.",
+  ].join("\n"));
+  assert.equal(impossible.effectiveFrom.state, "unknown", "February 31 cannot enter an effective-from timeline");
+  assert.equal(impossible.effectiveTo.state, "unknown", "month 13 cannot enter an effective-to timeline");
+
+  const leapDay = extract([
+    "Streaming Credits",
+    "Receive up to $7 in statement credits each month. Effective as of 2024-02-29 and expires on 2024-03-01.",
+  ].join("\n"));
+  assert.equal(leapDay.effectiveFrom.value, "2024-02-29", "a real leap day remains valid evidence");
+  assert.equal(leapDay.effectiveTo.value, "2024-03-01");
+});
+
 test("official card pages separate a time-bound relative reward promotion from base rates and preserve partial statement-cycle dates", () => {
   const product = getCardCatalogProductById("us-barclays-hawaiian-airlines-world-elite");
   const sourceUrl = "https://www.boh.com/personal/credit-card/benefits";

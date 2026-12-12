@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@35";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@36";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -902,7 +902,13 @@ function explicitDate(value) {
   const us = /\b(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\/(20\d{2})\b/.exec(text);
   const usShort = /\b(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\/(\d{2})\b/.exec(text);
   const named = /\b(January|February|March|April|May|June|July|August|September|October|November|December|Jan\.?|Feb\.?|Mar\.?|Apr\.?|Jun\.?|Jul\.?|Aug\.?|Sep\.?|Sept\.?|Oct\.?|Nov\.?|Dec\.?)\s+(0?[1-9]|[12]\d|3[01])(?:,\s*|\s+)(20\d{2})\b/i.exec(text);
-  if (iso) return Number.isFinite(Date.parse(iso[0] + "T00:00:00Z")) ? iso[0] : null;
+  if (iso) {
+    const year = Number(iso[1]);
+    const month = Number(iso[2]) - 1;
+    const day = Number(iso[3]);
+    const date = new Date(Date.UTC(year, month, day));
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month && date.getUTCDate() === day ? iso[0] : null;
+  }
   if (us) {
     const date = new Date(Date.UTC(Number(us[3]), Number(us[1]) - 1, Number(us[2])));
     if (date.getUTCFullYear() !== Number(us[3]) || date.getUTCMonth() !== Number(us[1]) - 1 || date.getUTCDate() !== Number(us[2])) return null;
