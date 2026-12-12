@@ -26,6 +26,7 @@ Preparation required **zero manual benefit-record creation actions** and **zero 
 
 - Issuer parser, persistence, replay, conflict, and freshness suite: **37/37** passed, zero skipped.
 - Full Node 26.13 unit suite: **573/573** passed, zero skipped.
+- The direct cross-module purchase/issuer/refund/bonus persistence and matcher subset passed **46/46**, covering automatic order observations, source revision, exact merchant-backed payment suggestions, refund and bonus reversals, closure blockers, and replay (`evidence/logs/a1-w1-cross-module-automation-persistence-2026-12-11.log`).
 - TypeScript typecheck and optimized build: passed.
 - Bundle verifier: passed; **638 wallet IDs / 971 total requirement IDs** preserved.
 - Release scope checker: passed; **971 mappings** preserved and R1/R2/R3 remain 794/142/35.
