@@ -4,6 +4,7 @@ import { createAction } from "../../platform/actions/index.mjs";
 import { extractPublicPdfText } from "../../platform/importers/index.mjs";
 import { getCardCatalogMetadata, getCardCatalogProductById } from "./card-catalog.mjs";
 import { catalogBenefitDraftCommands } from "./src/catalog-benefit-drafts.ts";
+import { catalogBonusDraftCommand } from "./src/catalog-bonus-drafts.ts";
 import { ISSUER_BENEFIT_INTELLIGENCE_VERSION, resolveIssuerBenefitField } from "./issuer-benefit-intelligence.mjs";
 import { issuerBenefitReviewObligation } from "./issuer-benefit-review.mjs";
 import { extractIssuerBenefitIntelligence, htmlToIssuerText, isIssuerBenefitSourceUrl, isIssuerBenefitSourceRedirectAllowed, issuerBenefitLinkedTermCandidates,
@@ -130,6 +131,7 @@ function sourceRows(db) {
 /** Prepare unknown private benefit drafts automatically after an owner-authorized catalog card appears. */
 function prepareOneCardBenefitCatalog(db, walletRepository, now) {
   const catalogVersion = getCardCatalogMetadata().version;
+  const welcomeAccountsByOwner = new Map();
   for (const row of sourceRows(db)) {
     let principal;
     let card;
@@ -144,7 +146,7 @@ function prepareOneCardBenefitCatalog(db, walletRepository, now) {
     // Catalog application status does not describe a household's held account.
     // Source terms for any known product with an active account, while freshness
     // and effective dates determine whether the terms are current.
-    if (!product || product.benefits.length === 0) continue;
+    if (!product) continue;
     const benefitRefs = db.prepare(`SELECT record_ref AS recordRef FROM wallet_records
       WHERE household_id = ? AND owner_id = ? AND record_type = 'benefit' AND status = 'active'
       ORDER BY record_ref`).all(principal.householdId, principal.userId);
@@ -175,7 +177,47 @@ function prepareOneCardBenefitCatalog(db, walletRepository, now) {
       });
       createdCount += 1;
     }
-    if (createdCount > 0) return { attempted: true, success: true, cardRef: card.recordRef, createdCount, alreadyPreparedCount: result.alreadyPreparedCount, unsupportedCount: result.unsupportedCount };
+    let bonusDraftCreatedCount = 0;
+    const bonusDraft = catalogBonusDraftCommand(card, now);
+    if (bonusDraft) {
+      const ownerKey = `${principal.householdId}\u0000${principal.userId}`;
+      if (!welcomeAccountsByOwner.has(ownerKey)) {
+        const accounts = new Set();
+        const contractRows = db.prepare(`SELECT record_ref AS recordRef FROM wallet_records
+          WHERE household_id = ? AND owner_id = ? AND record_type = 'bonus_contract' AND status = 'active'
+          ORDER BY record_ref`).all(principal.householdId, principal.userId);
+        for (const contractRow of contractRows) {
+          try {
+            const contract = walletRepository.readWalletRecord(principal, contractRow.recordRef);
+            if (contract?.recordType === "bonus_contract" && contract.status === "active" &&
+                contract.data.offerType === "welcome" && typeof contract.data.accountRef === "string") {
+              accounts.add(contract.data.accountRef);
+            }
+          } catch { /* Inaccessible records do not count as evidence of a tracked offer. */ }
+        }
+        welcomeAccountsByOwner.set(ownerKey, accounts);
+      }
+      const activeWelcomeAccounts = welcomeAccountsByOwner.get(ownerKey);
+      const activeWelcomeOfferExists = activeWelcomeAccounts.has(card.recordRef);
+      let existingDraft = false;
+      try { existingDraft = Boolean(walletRepository.readWalletRecord(principal, bonusDraft.recordRef)); }
+      catch { /* Missing deterministic draft is created below. */ }
+      if (!activeWelcomeOfferExists && !existingDraft) {
+        walletRepository.createWalletRecord(principal, {
+          recordRef: bonusDraft.recordRef,
+          recordType: "bonus_contract",
+          schemaVersion: 1,
+          status: "active",
+          data: bonusDraft.data,
+          clientActionId: bonusDraft.clientActionId,
+          now,
+        });
+        activeWelcomeAccounts.add(card.recordRef);
+        bonusDraftCreatedCount = 1;
+      }
+    }
+    if (createdCount > 0 || bonusDraftCreatedCount > 0) return { attempted: true, success: true, cardRef: card.recordRef, createdCount,
+      alreadyPreparedCount: result.alreadyPreparedCount, unsupportedCount: result.unsupportedCount, bonusDraftCreatedCount };
   }
   return { attempted: false, reason: "no_catalog_benefit_drafts_missing" };
 }

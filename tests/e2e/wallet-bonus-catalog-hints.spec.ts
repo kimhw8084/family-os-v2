@@ -77,9 +77,9 @@ test("W1 bonus hint: prefill public fields, keep account dates and terms unconfi
   await expect(form.locator('[name="accountRef"]')).toHaveValue(cardRef);
   await expect(form.locator('[name="startsOn"]')).toHaveValue("");
   await expect(form.locator('[name="endsOn"]')).toHaveValue("");
-  await expect(form.locator('[name="sourceLabel"]')).toHaveValue("OpenCard DB opencard-db@0.4.2");
-  await expect(form.locator('[name="sourceEvidenceRef"]')).toHaveValue("https://issuer.example/chase-card");
-  await expect(form.locator('[name="sourceAsOf"]')).toHaveValue("2026-07-24");
+  await expect(form.locator('[name="sourceLabel"]')).toHaveValue("Community catalog hint · opencard-db@0.4.2");
+  await expect(form.locator('[name="sourceEvidenceRef"]')).toHaveValue("");
+  await expect(form.locator('[name="sourceAsOf"]')).toHaveValue("");
   await expect(form.getByRole("checkbox", { name: /verified my account accepted this offer/ })).not.toBeChecked();
   await expect(disclosure).toContainText("Confirm the offer and exact dates in your issuer account");
   await expect(page.getByRole("status")).toContainText("Draft ready for review");
@@ -141,6 +141,113 @@ test("W1 reward-unit alias: preserve a loyalty program's public reward unit in t
   const screenshotDirectory = resolve(process.cwd(), "evidence/screens");
   await mkdir(screenshotDirectory, { recursive: true });
   await page.screenshot({ path: join(screenshotDirectory, `wallet-bonus-catalog-unit-alias-${testInfo.project.name}.png`), fullPage: false });
+});
+
+test("persisted catalog candidate is visible as unconfirmed and opens the minimal owner offer review", async ({ page }, testInfo) => {
+  const offerRef = "77777777-2222-4333-8444-555555555555";
+  const catalogHint = {
+    kind: "community_signup_bonus_reference",
+    source: "OpenCard DB",
+    catalogVersion: "opencard-db@0.4.2",
+    productId: "us-chase-sapphire-preferred",
+    catalogAsOf: "2026-07-24",
+    windowMonths: 3,
+    description: catalogCard.data.catalogSignupBonusHint.description,
+    officialProductUrl: "https://issuer.example/chase-card",
+    ownerOfferVerified: false,
+  };
+  await page.route("**/api/v1/wallet/bonus-progress*", (route) => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({
+      offers: [{
+        contract: {
+          recordRef: offerRef, title: "75000 points welcome offer", offerType: "welcome",
+          reward: { kind: "points", value: "75000", currency: null }, accountRef: cardRef,
+          currency: "USD", thresholdMinor: 500_000, startsOn: null, endsOn: null, status: "estimated",
+          sourceLabel: "Community catalog hint · opencard-db@0.4.2", sourceEvidenceRef: null, sourceAsOf: null,
+          ownerConfirmedTerms: false, catalogHint,
+        },
+        progress: {
+          status: "unknown", confirmedSpend: null, pendingSpend: null, unresolvedActivityMinor: 0,
+          threshold: { minor: 500_000, currency: "USD" }, remainingConfirmed: null,
+          explanation: "Owner review required before eligible spend can be calculated.",
+        },
+        activities: [], returnForecast: null, issuerActivityCandidates: [],
+      }],
+      liveSource: "not_connected", sourceCoverage: "unknown",
+      issuerCoverage: { state: "not_connected", checkedCount: 0, authorizedCount: 0, moreAvailable: false },
+    }),
+  }));
+  await page.route("**/api/v1/wallet/records*", (route) => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify({ records: [catalogCard], nextCursor: null }),
+  }));
+
+  await page.goto("/wallet/bonuses");
+  const offer = page.locator("article.bonus-offer");
+  await expect(offer).toContainText("estimated terms");
+  await expect(offer).toContainText("Community catalog reference · not account-specific");
+  await expect(offer).toContainText("Snapshot as of 2026-07-24");
+  await expect(offer).toContainText("3-month duration is a hint, not your account deadline");
+  await expect(offer).toContainText("Source terms period: unknown through unknown");
+  await expect(offer).toContainText("no evidence reference");
+  await expect(page.locator("details.bonus-catalog-hints")).toHaveCount(0,
+    "a persisted candidate replaces the duplicate form-prefill hint");
+  if (testInfo.project.name.includes("mobile")) {
+    const button = offer.getByRole("button", { name: "Review accepted offer" });
+    expect((await button.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  }
+  const screenshotDirectory = resolve(process.cwd(), "evidence/screens");
+  await mkdir(screenshotDirectory, { recursive: true });
+  await page.screenshot({ path: join(screenshotDirectory, `wallet-bonus-persisted-candidate-${testInfo.project.name}.png`), fullPage: false });
+  await offer.getByRole("button", { name: "Review accepted offer" }).click();
+  const form = page.locator("details.bonus-manual-entry").nth(0).locator("form.wallet-form");
+  await expect(form.locator('[name="rewardValue"]')).toHaveValue("75000");
+  await expect(form.locator('[name="minimumSpend"]')).toHaveValue("5000.00");
+  await expect(form.locator('[name="startsOn"]')).toHaveValue("");
+  await expect(form.locator('[name="endsOn"]')).toHaveValue("");
+  await expect(form.locator('[name="sourceEvidenceRef"]')).toHaveValue("");
+  await expect(form.locator('[name="sourceAsOf"]')).toHaveValue("");
+  await expect(form.getByRole("checkbox", { name: /verified my account accepted this offer/ })).not.toBeChecked();
+});
+
+test("a reference without an issuer URL remains explicit and actionable without a broken link", async ({ page }) => {
+  const offerRef = "77777777-3333-4333-8444-555555555555";
+  await page.route("**/api/v1/wallet/bonus-progress*", (route) => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify({
+      offers: [{ contract: {
+        recordRef: offerRef, title: "60000 points welcome offer", offerType: "welcome",
+        reward: { kind: "points", value: "60000", currency: null }, accountRef: cardRef,
+        currency: "USD", thresholdMinor: 300_000, startsOn: null, endsOn: null, status: "estimated",
+        sourceLabel: "Community catalog hint · opencard-db@0.4.2", sourceEvidenceRef: null, sourceAsOf: null,
+        ownerConfirmedTerms: false, catalogHint: { kind: "community_signup_bonus_reference", source: "OpenCard DB",
+          catalogVersion: "opencard-db@0.4.2", productId: "us-barclays-arrival", catalogAsOf: null,
+          windowMonths: 3, description: "Synthetic hint with no official product link", officialProductUrl: null, ownerOfferVerified: false },
+      }, progress: { status: "unknown", confirmedSpend: null, pendingSpend: null, unresolvedActivityMinor: 0,
+        threshold: { minor: 300_000, currency: "USD" }, remainingConfirmed: null,
+        explanation: "Owner review required before eligible spend can be calculated." }, activities: [], returnForecast: null,
+      }], liveSource: "not_connected", sourceCoverage: "unknown", issuerCoverage: { state: "not_connected", checkedCount: 0, authorizedCount: 0, moreAvailable: false },
+    }),
+  }));
+  await page.route("**/api/v1/wallet/records*", (route) => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify({ records: [{ ...catalogCard, data: {
+      ...catalogCard.data,
+      issuer: { status: "observed_unconfirmed", value: "Barclays" },
+      catalogProductId: "us-barclays-arrival",
+      catalogOfficialUrl: null,
+      product: { status: "observed_unconfirmed", value: "Barclays Arrival World Mastercard" },
+      catalogSignupBonusHint: { amount: 60_000, unit: "points", spendRequired: 3_000,
+        spendCurrency: "USD", months: 3, description: "Synthetic Barclays Arrival hint", asOf: null },
+    } }], nextCursor: null }),
+  }));
+  await page.goto("/wallet/bonuses");
+  const offer = page.locator("article.bonus-offer");
+  await expect(offer).toContainText("Community catalog reference · not account-specific");
+  await expect(offer).toContainText("Linked account · Barclays Arrival World Mastercard");
+  await expect(offer).toContainText("No issuer product link in the catalog");
+  await expect(offer.getByRole("link")).toHaveCount(0);
+  await expect(offer.getByRole("button", { name: "Review accepted offer" })).toBeVisible();
+  await page.screenshot({ path: join(process.cwd(), "evidence/screens", `wallet-bonus-reference-no-issuer-url-${test.info().project.name}.png`) });
 });
 
 async function activatePrefill(page: import("@playwright/test").Page) {

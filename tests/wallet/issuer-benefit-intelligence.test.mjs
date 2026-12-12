@@ -2389,6 +2389,7 @@ test("worker persists issuer snapshots, disputes overlapping source terms, and r
       createdCount: product.benefits.length - 1,
       alreadyPreparedCount: 1,
       unsupportedCount: 0,
+      bonusDraftCreatedCount: 0,
       kind: "catalog_benefit_preparation",
     }, "new catalog-linked held cards automatically prepare each missing benefit review draft");
     const firstPass = [];

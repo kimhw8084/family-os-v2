@@ -20,6 +20,17 @@ type WalletBonusContract = {
   sourceEvidenceRef: string | null;
   sourceAsOf: string | null;
   ownerConfirmedTerms: boolean;
+  catalogHint?: {
+    kind: "community_signup_bonus_reference";
+    source: "OpenCard DB";
+    catalogVersion: string;
+    productId: string;
+    catalogAsOf: string | null;
+    windowMonths: number | null;
+    description: string;
+    officialProductUrl: string;
+    ownerOfferVerified: false;
+  };
 };
 
 type WalletBonusActivity = {
@@ -97,6 +108,11 @@ function factValue(data: Record<string, unknown>, key: string) {
 function cardLabel(card: Card) {
   const product = factValue(card.data, "product") ?? card.data.productId;
   const issuer = factValue(card.data, "issuer") ?? card.data.issuerId;
+  if (typeof product === "string" && typeof issuer === "string") {
+    const normalizedProduct = product.normalize("NFKC").toLocaleLowerCase("en-US").trim();
+    const normalizedIssuer = issuer.normalize("NFKC").toLocaleLowerCase("en-US").trim();
+    if (normalizedIssuer && (normalizedProduct.startsWith(`${normalizedIssuer} `) || normalizedProduct.endsWith(` from ${normalizedIssuer}`))) return product;
+  }
   return `${typeof issuer === "string" ? issuer : "Issuer unknown"} · ${typeof product === "string" ? product : "Card unknown"}`;
 }
 
@@ -346,14 +362,20 @@ export function WalletBonusCenter() {
 
   const catalogBonusHints = cards.flatMap((card) => {
     const hint = walletBonusCatalogPrefill(card);
-    return hint ? [hint] : [];
+    const alreadyPrepared = offers.some((offer) => offer.contract.accountRef === card.recordRef &&
+      offer.contract.catalogHint?.kind === "community_signup_bonus_reference");
+    const ownerOfferExists = offers.some((offer) => offer.contract.accountRef === card.recordRef &&
+      offer.contract.offerType === "welcome" && offer.contract.ownerConfirmedTerms);
+    return hint && !alreadyPrepared && !ownerOfferExists ? [hint] : [];
   });
   const unsupportedCatalogBonusHintCount = cards.filter((card) =>
     Boolean(card.data.catalogSignupBonusHint) && !walletBonusCatalogPrefill(card)).length;
+  const hasCatalogReferences = catalogBonusHints.length > 0 || offers.some((offer) =>
+    offer.contract.catalogHint?.kind === "community_signup_bonus_reference");
 
   const manualEntry = (
     <section className="bonus-manual-tools span-12" aria-labelledby="bonus-manual-title">
-      <div className="section-heading"><div><h2 id="bonus-manual-title">Offer setup</h2><p>Start with a held-card hint or enter the offer you accepted.</p></div></div>
+      <div className="section-heading"><div><h2 id="bonus-manual-title">Offer setup</h2><p>{hasCatalogReferences ? "Confirm a public reference against the offer in your issuer account." : "Record the offer terms you verified with your issuer."}</p></div></div>
       {catalogBonusHints.length > 0 && <details className="bonus-catalog-hints">
         <summary><span>Welcome offer hints from held cards</span><span>{catalogBonusHints.length} ready to prefill</span></summary>
         <div className="bonus-catalog-hints-body">
@@ -363,14 +385,15 @@ export function WalletBonusCenter() {
               <strong>{hint.productName}</strong>
               <span>Public offer hint · {hint.rewardValue} {hint.rewardUnitLabel}{hint.windowMonths ? ` · ${hint.windowMonths}-month window in snapshot` : ""} · {hint.catalogAsOf ? `snapshot ${hint.catalogAsOf}` : "snapshot date unknown"}</span>
               <p>{hint.description}</p>
-              <a href={hint.officialUrl} target="_blank" rel="noopener noreferrer">Open issuer product page</a>
+              {hint.officialUrl ? <a href={hint.officialUrl} target="_blank" rel="noopener noreferrer">Open issuer product page</a>
+                : <span className="muted-small">No issuer product link in the catalog</span>}
             </div>
             <button className="button" type="button" onClick={() => prefillCatalogOffer(hint)}>Prefill review</button>
           </li>)}</ul>
-          {unsupportedCatalogBonusHintCount > 0 && <p className="bonus-catalog-hints-limit">{unsupportedCatalogBonusHintCount} other saved-card hint{unsupportedCatalogBonusHintCount === 1 ? " does" : "s do"} not have complete, supported reward or source fields, so they remain unprefilled.</p>}
+          {unsupportedCatalogBonusHintCount > 0 && <p className="bonus-catalog-hints-limit">{unsupportedCatalogBonusHintCount} other saved-card hint{unsupportedCatalogBonusHintCount === 1 ? " does" : "s do"} lack a complete supported reward or USD spend value, so no estimate was prepared.</p>}
         </div>
       </details>}
-      {catalogBonusHints.length === 0 && unsupportedCatalogBonusHintCount > 0 && <p className="bonus-catalog-hints-limit">A public signup-bonus hint is saved on {unsupportedCatalogBonusHintCount} card{unsupportedCatalogBonusHintCount === 1 ? "" : "s"}, but its reward or source fields do not normalize safely. Review it from the card source before entering terms.</p>}
+      {catalogBonusHints.length === 0 && unsupportedCatalogBonusHintCount > 0 && <p className="bonus-catalog-hints-limit">A public signup-bonus hint is saved on {unsupportedCatalogBonusHintCount} card{unsupportedCatalogBonusHintCount === 1 ? "" : "s"}, but it lacks a complete supported reward or USD spend value. Review the source before entering terms.</p>}
       <details ref={bonusOfferDisclosure} className="bonus-manual-entry">
         <summary>Record owner-reviewed offer terms</summary>
         <div className="bonus-manual-entry-body">
@@ -423,7 +446,9 @@ export function WalletBonusCenter() {
       }} disabled={refreshing}>{refreshing ? "Refreshing…" : "Refresh"}</button></div>
       {loadError && offers.length > 0 && <p className="bonus-load-error" role="alert">Refresh failed. Showing the last loaded records, which may be stale. {loadError}</p>}
       {loading ? <p role="status">Loading private offers…</p> : loadError && offers.length === 0 ? <div className="empty-box bonus-load-empty" role="alert"><h3 className="empty-title">Bonus records unavailable</h3><p className="empty-copy">{loadError}</p><button className="button" type="button" onClick={() => void refresh()} disabled={refreshing}>{refreshing ? "Retrying…" : "Retry bonus records"}</button></div> : offers.length === 0 ? <div className="empty-box"><h3 className="empty-title">No offers imported</h3><p className="empty-copy">{liveSource === "not_connected" ? "No issuer offer feed is connected. Gmail can import Amazon order and return messages; it does not import issuer bonus terms or prove transaction eligibility." : liveSource === "unknown" ? "Issuer connection status could not be checked. Source coverage remains unknown; review the saved integrations before relying on this empty view." : liveSource === "no_authorized_observations" ? "An issuer connection is active, but no authorized transactions have been captured yet. Source coverage remains unknown." : "No bonus offers are available in the current source snapshot."}</p><Link className="button" href="/integrations">Review available sources</Link></div> :
-        <div className="order-list">{offers.map(({ contract, progress, activities, returnForecast, issuerActivityCandidates = [] }) => {
+        <div className="order-list">{offers.filter(({ contract }) => !(contract.catalogHint?.kind === "community_signup_bonus_reference" &&
+          offers.some((other) => other.contract.accountRef === contract.accountRef && other.contract.offerType === "welcome" && other.contract.ownerConfirmedTerms)))
+          .map(({ contract, progress, activities, returnForecast, issuerActivityCandidates = [] }) => {
           const confirmed = progress.confirmedSpend?.minor ?? null;
           const threshold = progress.threshold?.minor ?? null;
           const percentage = confirmed !== null && threshold !== null && threshold > 0 ? Number(BigInt(confirmed) * 100n / BigInt(threshold)) : null;
@@ -432,6 +457,17 @@ export function WalletBonusCenter() {
             <div className="order-card-heading"><div><h3>{contract.title}</h3><p className="muted-small">{contract.offerType.replaceAll("_", " ")} · {rewardLabel(contract.reward)} · {contract.thresholdMinor === null ? "minimum spend unknown" : formatUsdMinor(contract.thresholdMinor)}</p></div>
               <span className={`state-chip ${contract.ownerConfirmedTerms ? "state-clean" : ""}`}>{contract.ownerConfirmedTerms ? "owner-confirmed terms" : "estimated terms"}</span></div>
             {contract.accountRef && cards.some((card) => card.recordRef === contract.accountRef) && <p className="muted-small">Linked account · {cardLabel(cards.find((card) => card.recordRef === contract.accountRef)!)}</p>}
+            {contract.catalogHint?.kind === "community_signup_bonus_reference" && <div className="bonus-catalog-reference" role="note">
+              <p>Community catalog reference · not account-specific. Amount and eligibility are unverified. {contract.catalogHint.catalogAsOf ? `Snapshot as of ${contract.catalogHint.catalogAsOf}.` : "Snapshot date unknown."} {contract.catalogHint.windowMonths ? `Its ${contract.catalogHint.windowMonths}-month duration is a hint, not your account deadline.` : "No account deadline is known."}</p>
+              {contract.catalogHint.officialProductUrl
+                ? <a href={contract.catalogHint.officialProductUrl} target="_blank" rel="noopener noreferrer">Open general issuer product page</a>
+                : <span className="muted-small">No issuer product link in the catalog</span>}
+              {(() => {
+                const card = cards.find((candidate) => candidate.recordRef === contract.accountRef);
+                const prefill = card ? walletBonusCatalogPrefill(card) : null;
+                return prefill ? <button className="button" type="button" onClick={() => prefillCatalogOffer(prefill)}>Review accepted offer</button> : null;
+              })()}
+            </div>}
             <div className="bonus-progress-grid"><div><span>Confirmed eligible spend</span><strong>{progress.confirmedSpend ? formatUsdMinor(progress.confirmedSpend.minor) : "Unknown"}</strong></div>
               <div><span>Pending eligible spend</span><strong>{progress.pendingSpend ? formatUsdMinor(progress.pendingSpend.minor) : "Unknown"}</strong></div>
               <div><span>Unresolved activity</span><strong>{progress.unresolvedActivityMinor === null ? "Unknown" : formatUsdMinor(progress.unresolvedActivityMinor)}</strong></div>
@@ -449,7 +485,9 @@ export function WalletBonusCenter() {
             </div>}
             <div className="muted-small">Source terms period: {contract.startsOn ?? "unknown"} through {contract.endsOn ?? "unknown"} · account-relative completion deadline unknown.</div>
             <div className="muted-small">Terms source: {contract.sourceLabel ?? "not provided"} · {contract.sourceEvidenceRef ?? "no evidence reference"} · as of {contract.sourceAsOf ?? "unknown"} · source coverage unknown</div>
-            <div className="muted-small">{activities.length} activity record{activities.length === 1 ? "" : "s"}. Exact issuer refunds can link automatically; owner review is still required before treatment changes confirmed spend.</div>
+            <div className="muted-small">{contract.ownerConfirmedTerms
+              ? `${activities.length} activity record${activities.length === 1 ? "" : "s"}. Exact issuer refunds can link automatically; owner review is still required before treatment changes confirmed spend.`
+              : `${activities.length} activity records. Automatic transaction matching waits for owner-confirmed offer terms and exact dates.`}</div>
             {activities.filter((activity) => activity.kind === "purchase" && activity.eligibility === "unknown" &&
               activity.sourceEvidenceRef?.startsWith("familyos://issuer-observation/")).map((activity) => <details className="refund-treatment" key={`issuer-purchase-${activity.recordRef}`}>
               <summary>Review issuer match · {formatUsdMinor(activity.amountMinor)} · {activity.date ?? "date unknown"}</summary>

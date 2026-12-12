@@ -867,6 +867,10 @@ button { color: inherit; }
 .bonus-bar progress::-moz-progress-bar { background: var(--text); }
 .bonus-offer .state-chip { justify-self: start; width: fit-content; border: 0; border-left: 2px solid var(--border-strong); border-radius: 0; padding: 0 0 0 7px; color: var(--muted); line-height: 1.4; }
 .bonus-offer .state-chip.state-clean { border-left-color: var(--text); color: var(--text); }
+.bonus-catalog-reference { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px 14px; border-left: 2px solid var(--border-strong); padding: 6px 0 6px 10px; }
+.bonus-catalog-reference > p { grid-column: 1 / -1; max-width: 76ch; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+.bonus-catalog-reference > a { width: fit-content; min-height: 34px; display: inline-flex; align-items: center; color: var(--text); font-size: 11px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.bonus-catalog-reference > .button { min-height: 36px; white-space: nowrap; }
 .mobile-nav { display: none; }
 .menu-backdrop { display: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
@@ -1180,6 +1184,8 @@ button { color: inherit; }
   .bonus-progress-grid > div:nth-child(n + 3) { border-top: 1px solid var(--border); margin-top: 2px; padding-top: 12px; }
   .bonus-catalog-hints-body li { grid-template-columns: minmax(0, 1fr); gap: 7px; }
   .bonus-catalog-hints-body li > .button { min-height: 44px; width: fit-content; }
+  .bonus-catalog-reference { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .bonus-catalog-reference > .button { min-height: 44px; width: fit-content; }
   .bonus-issuer-review-list > li { grid-template-columns: minmax(0, 1fr); gap: 9px; padding: 13px 0; }
   .bonus-issuer-decision { width: 100%; min-width: 0; }
   .bonus-issuer-decision label { min-height: 42px; }
