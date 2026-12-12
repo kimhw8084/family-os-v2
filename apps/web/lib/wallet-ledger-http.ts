@@ -4,6 +4,7 @@ import { ConflictError, NotFoundError, UnauthorizedError } from "@platform/authz
 import { summarizeLedger, type LedgerEntry } from "@wallet/src/ledger.ts";
 import { validateWalletLedgerRecord, type WalletLedgerRecord } from "@wallet/src/ledger-workflow.ts";
 import type { WalletPurchasePayment } from "@purchases/payment-allocations.ts";
+import { listWalletPurchasePaymentCandidates as buildWalletPurchasePaymentCandidates } from "../../../packages/modules/wallet/payment-candidates.mjs";
 import { getRouteSession } from "./auth-http";
 import type { getRuntime } from "./runtime.mjs";
 
@@ -193,48 +194,7 @@ export function resolveWalletPurchasePayment(runtime: Runtime, principal: Princi
 }
 
 export function listWalletPurchasePaymentCandidates(runtime: Runtime, principal: Principal & { role?: string }) {
-  if (principal.role !== "owner") return [];
-  const members = new Map(memberRows(runtime, principal).map((member) => [member.userId, member.name]));
-  const accounts = new Map<string, { issuerId: string; productId: string; lastFour: string | null; active: boolean }>();
-  const accountPartyRecords = loadAllWalletRecords(runtime, principal, "account_party");
-  const cleanEvidenceCache = new Map<string, boolean>();
-  const records = loadAllLedgerRecords(runtime, principal).filter((record) => record.status === "active");
-  const candidates = [];
-  for (const record of records) {
-    const entry = toLedgerEntry(record);
-    try {
-      if (!entry.accountId || !members.has(entry.memberId) || entry.kind !== "purchase_principal" || entry.status !== "posted" ||
-          !entry.ownerConfirmed || entry.evidenceState !== "confirmed" || !privateCleanArtifactExists(runtime, principal, entry.sourceEvidenceRef)) continue;
-      const cardholderEvidence = resolveOwnerCardholderEvidence(runtime, principal, accountPartyRecords, entry.accountId, entry.memberId, entry.date, cleanEvidenceCache);
-      if (!cardholderEvidence) continue;
-      if (!accounts.has(entry.accountId)) {
-        const account = runtime.walletRepository.readWalletRecord(principal, entry.accountId, { access: "full" }) as Stored & { access?: string };
-        accounts.set(entry.accountId, {
-          issuerId: typeof account.data.issuerId === "string" ? account.data.issuerId : "Card",
-          productId: typeof account.data.productId === "string" ? account.data.productId : "account",
-          lastFour: typeof account.data.lastFour === "string" && /^\d{4}$/.test(account.data.lastFour) ? account.data.lastFour : null,
-          active: account.access === "full" && account.recordType === "card_account" && account.status === "active" && account.data.lifecycle === "active",
-        });
-      }
-      const account = accounts.get(entry.accountId)!;
-      if (!account.active) continue;
-      candidates.push({
-        ledgerEntryRef: entry.id,
-        accountRef: entry.accountId,
-        accountLabel: `${account.issuerId} · ${account.productId}`,
-        lastFour: account.lastFour,
-        memberId: entry.memberId,
-        memberName: members.get(entry.memberId) ?? "Household member",
-        cardholderRole: cardholderEvidence.role,
-        cardholderEvidenceRef: cardholderEvidence.evidenceRef,
-        amountMinor: Math.abs(entry.amountMinor),
-        currency: entry.currency,
-        date: entry.date,
-        merchantName: entry.merchantName ?? null,
-      });
-    } catch { /* Unqualified or inaccessible Wallet entries remain unavailable for linking. */ }
-  }
-  return candidates;
+  return buildWalletPurchasePaymentCandidates(runtime.db, runtime.walletRepository, principal);
 }
 
 function summaries(entries: LedgerEntry[]) {

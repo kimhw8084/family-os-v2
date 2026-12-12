@@ -536,3 +536,16 @@ rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --test --test-name-pat
 The 26-case parser evaluation is in `evidence/logs/a1-w1-amazon-automation-evaluation-v61-2026-12-12.json`; it is synthetic and explicitly reports unknown source coverage. It records 8/12 automatic order candidates, 4 exception orders, 41.73% value population (all unverified), 3 expected order confirmations and 15 owner keep/return decisions. The database worker fixture verifies 26/26 replay deduplication; the exact-order lifecycle fixture separately verifies one order update, six additional fields, unverified return evidence, encrypted QR retention and two encrypted DB restarts. Do not combine these fixtures into a claim of live household accuracy or coverage.
 
 Final v61 verification logs: `a1-w1-unit-v61-2026-12-12.log`, `a1-w1-build-v61-2026-12-12.log`, `a1-w1-typecheck-v61-2026-12-12.log`, `a1-w1-bundle-v61-2026-12-12.log`, and `a1-w1-release-scope-v61-2026-12-12.log`. Stable production and R0 gate status are unchanged; actual-source authorization and recovery qualification remain necessary.
+
+### v62 worker-prepared payment recommendations — candidate only
+
+Run the persisted qualification and rendered flow with isolated synthetic data:
+
+```sh
+rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types --test --test-name-pattern='A1-AUTOMATION-PAYMENT-01' tests/purchases/payment-allocation-repository.test.mjs
+rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node tools/run-e2e.mjs tests/e2e/purchase-returns.spec.mjs --grep='T-PL042 / CX001 / CX002' --project=chromium-desktop --project=chromium-mobile
+```
+
+The encrypted repository test covers exact unique persistence, owner-only reads, a second matching order changing both recommendations to ambiguity, no auto-created allocation, replay no-op and a date-bounded cardholder evidence change withdrawing both recommendations. The UI captures the prepared recommendation before the owner attestation, then verifies the confirmed link does not create another Wallet ledger entry. Screens: `evidence/screens/purchase-payment-links-worker-prepared-chromium-desktop.png` and `...-chromium-mobile.png`. Logs: `a1-w1-payment-match-e2e-v62-2026-12-12.log`, `a1-w1-unit-v62-2026-12-12.log`, `a1-w1-build-v62-2026-12-12.log`, `a1-w1-typecheck-v62-2026-12-12.log`, `a1-w1-bundle-v62-2026-12-12.log`, and `a1-w1-release-scope-v62-2026-12-12.log`.
+
+This removes manual exact-card selection and amount entry in a synthetic exact-match case; it still requires order confirmation and the owner's payment/cardholder attestation. It does not qualify a real mailbox or financial source, establish matching precision, or measure household time saved. The latest broad issuer-source limits are recorded in the v60 source report; do not use the undated/unadjudicated benefit candidates as account terms or calculations. Keep the candidate separate from production and R0 remains open.

@@ -17,6 +17,8 @@ import { confirmRefundAllocation, proposeRefundMatches, reconcileRefunds } from 
 import { planReturnTrip } from './trips.ts';
 import { matchLifecycleItemReference, reconcileCoverage } from './ingestion.ts';
 import { summarizeOrderPaymentReconciliation, validatePurchasePaymentAllocation, validateWalletPurchasePayment } from './payment-allocations.ts';
+import { exactCandidateMatchKey, exactPurchasePaymentMatchKey, exactPurchasePaymentMatches, suggestExactPurchasePayment } from './payment-suggestion.mjs';
+import { listWalletPurchasePaymentCandidates, walletPaymentCandidateFingerprint } from '../wallet/payment-candidates.mjs';
 
 const SCHEMA_VERSION = 1;
 const MAX_JSON_BYTES = 2 * 1024 * 1024;
@@ -1744,6 +1746,8 @@ export async function listPurchaseOrders(db, session, crypto, reviewRef) {
       .all(row.order_ref, principal.householdId, principal.userId, principal.householdId, principal.userId);
     const observation = await openPayloadJson(crypto, row.encrypted_observation_json, principal, row.order_ref, 'purchase_order_observation');
     const lifecycleObservations = await listMatchedMailboxLifecycleObservations(db, principal, crypto, row.order_ref, observation);
+    const preparedPaymentRecommendation = row.review_state === 'confirmed'
+      ? await getPurchasePaymentRecommendation(db, principal, crypto, row.order_ref) : null;
     return {
       orderRef: row.order_ref,
       version: row.version,
@@ -1754,6 +1758,14 @@ export async function listPurchaseOrders(db, session, crypto, reviewRef) {
       automaticSourceObservedAt: row.automatic_source_observed_at,
       ownerConfirmationRequired: row.review_state === 'pending_review' && row.automatic_source_observed_at === null,
       observation,
+      paymentRecommendation: preparedPaymentRecommendation ? {
+        state: preparedPaymentRecommendation.state,
+        candidateCount: preparedPaymentRecommendation.suggestion?.state === 'ambiguous' ? preparedPaymentRecommendation.suggestion.candidateCount : null,
+        reason: preparedPaymentRecommendation.suggestion?.reason ?? null,
+        evaluatedAt: preparedPaymentRecommendation.evaluatedAt,
+        currentness: preparedPaymentRecommendation.orderVersion === row.version ? 'worker_snapshot' : 'order_changed',
+        ownerConfirmationRequired: preparedPaymentRecommendation.ownerConfirmationRequired,
+      } : null,
       sourceCount: sourceEvidence.length,
       sourceEvidence: sourceEvidence.map((source) => ({ artifactId: source.source_artifact_id, matchState: source.match_state, capturedAt: source.captured_at })),
       lifecycleObservations,
@@ -2271,6 +2283,8 @@ export async function listPurchaseOrderPage(db, session, crypto, reviewRef, { li
         a.captured_at, sr.source_ref_id`)
       .all(row.order_ref, principal.householdId, principal.userId, principal.householdId, principal.userId);
     const observation = await openPayloadJson(crypto, row.encrypted_observation_json, principal, row.order_ref, 'purchase_order_observation');
+    const preparedPaymentRecommendation = row.review_state === 'confirmed'
+      ? await getPurchasePaymentRecommendation(db, principal, crypto, row.order_ref) : null;
     return {
       orderRef: row.order_ref,
       version: row.version,
@@ -2281,6 +2295,14 @@ export async function listPurchaseOrderPage(db, session, crypto, reviewRef, { li
       automaticSourceObservedAt: row.automatic_source_observed_at,
       ownerConfirmationRequired: row.review_state === 'pending_review' && row.automatic_source_observed_at === null,
       observation,
+      paymentRecommendation: preparedPaymentRecommendation ? {
+        state: preparedPaymentRecommendation.state,
+        candidateCount: preparedPaymentRecommendation.suggestion?.state === 'ambiguous' ? preparedPaymentRecommendation.suggestion.candidateCount : null,
+        reason: preparedPaymentRecommendation.suggestion?.reason ?? null,
+        evaluatedAt: preparedPaymentRecommendation.evaluatedAt,
+        currentness: preparedPaymentRecommendation.orderVersion === row.version ? 'worker_snapshot' : 'order_changed',
+        ownerConfirmationRequired: preparedPaymentRecommendation.ownerConfirmationRequired,
+      } : null,
       sourceCount: sourceEvidence.length,
       sourceEvidence: sourceEvidence.map((source) => ({ artifactId: source.source_artifact_id, matchState: source.match_state, capturedAt: source.captured_at })),
       lifecycleObservations: await listMatchedMailboxLifecycleObservations(db, principal, crypto, row.order_ref, observation),
@@ -4096,6 +4118,145 @@ async function currentPaymentAllocationDetails(db, principal, crypto, { orderRef
   }));
 }
 
+function paymentRecommendationFingerprint({ orderVersion, observation, allocations, candidateFingerprint, suggestion }) {
+  return createHash('sha256').update(canonicalJson({
+    orderVersion,
+    paymentReference: observation?.paymentReference ?? null,
+    orderDate: observation?.orderDate ?? null,
+    merchant: observation?.merchant ?? null,
+    orderTotalMinor: observation?.orderTotalMinor ?? null,
+    currency: observation?.currency ?? null,
+    allocations: allocations.map(({ ledgerEntryRef, amountMinor, currency, sourceEvidenceCurrent }) =>
+      ({ ledgerEntryRef, amountMinor, currency, sourceEvidenceCurrent })),
+    candidateFingerprint,
+    suggestion,
+  })).digest('hex');
+}
+
+async function preparePurchasePaymentRecommendations(db, crypto, walletRepository, { now = new Date().toISOString(), limit = 10_000 } = {}) {
+  assertCrypto(crypto);
+  assertTime(now);
+  if (!walletRepository?.listWalletRecordsPage || !walletRepository?.readWalletRecord || !Number.isInteger(limit) || limit < 1 || limit > 10_000) {
+    throw new TypeError('purchase_payment_recommendation_worker_invalid');
+  }
+  const rows = db.prepare(`SELECT o.order_ref AS orderRef, o.household_id AS householdId, o.owner_id AS ownerId,
+      o.encrypted_observation_json AS encryptedObservation, e.version AS orderVersion
+    FROM purchase_orders o JOIN entity_registry e ON e.entity_ref = o.order_ref
+    JOIN household_memberships m ON m.household_id = o.household_id AND m.user_id = o.owner_id AND m.status = 'active'
+    WHERE o.review_state = 'confirmed' AND e.share_scope = 'private' AND e.deleted_at IS NULL
+    ORDER BY o.updated_at, o.order_ref LIMIT ?`).all(limit);
+  const candidatesByOwner = new Map();
+  const allocatedLedgerHashesByOwner = new Map();
+  const preparedRows = [];
+  for (const row of rows) {
+    const principal = resolvePrincipal(db, { householdId: row.householdId, userId: row.ownerId });
+    const ownerKey = `${row.householdId}\u0000${row.ownerId}`;
+    if (!candidatesByOwner.has(ownerKey)) {
+      candidatesByOwner.set(ownerKey, listWalletPurchasePaymentCandidates(db, walletRepository, principal));
+      allocatedLedgerHashesByOwner.set(ownerKey, new Set(db.prepare(`SELECT ledger_entry_ref_sha256 AS ledgerHash
+        FROM purchase_payment_current_allocations WHERE household_id = ? AND owner_id = ?`).all(row.householdId, row.ownerId)
+        .map((allocation) => allocation.ledgerHash)));
+    }
+    const candidates = candidatesByOwner.get(ownerKey);
+    const observation = await openPayloadJson(crypto, row.encryptedObservation, principal, row.orderRef, 'purchase_order_observation');
+    const allocations = await currentPaymentAllocationDetails(db, principal, crypto, { orderRef: row.orderRef });
+    const { orderTotalMinor, orderCurrency } = paymentOrderTotal(observation);
+    const matchInput = {
+      paymentReference: observation?.paymentReference ?? null,
+      orderDate: observation?.orderDate ?? null,
+      merchant: observation?.merchant ?? null,
+      orderTotalMinor, orderCurrency, allocations,
+    };
+    preparedRows.push({ row, principal, ownerKey, candidates, observation, allocations, matchInput });
+  }
+  const candidateIndexesByOwner = new Map();
+  const candidateFingerprintsByOwner = new Map();
+  for (const [ownerKey, candidates] of candidatesByOwner) {
+    const allocatedHashes = allocatedLedgerHashesByOwner.get(ownerKey);
+    const availableCandidates = candidates.filter((candidate) => !allocatedHashes.has(paymentLedgerHash(candidate.ledgerEntryRef)));
+    const index = new Map();
+    for (const candidate of availableCandidates) {
+      const key = exactCandidateMatchKey(candidate);
+      if (!key) continue;
+      const values = index.get(key) ?? [];
+      values.push(candidate);
+      index.set(key, values);
+    }
+    candidateIndexesByOwner.set(ownerKey, index);
+    candidateFingerprintsByOwner.set(ownerKey, createHash('sha256').update(canonicalJson(walletPaymentCandidateFingerprint(availableCandidates))).digest('hex'));
+  }
+
+  const crossOrderMatchCounts = new Map();
+  for (const prepared of preparedRows) {
+    const matchKey = exactPurchasePaymentMatchKey(prepared.matchInput);
+    const matches = matchKey ? candidateIndexesByOwner.get(prepared.ownerKey).get(matchKey) ?? [] : [];
+    prepared.availableCandidates = matchKey ? matches : [];
+    prepared.candidateFingerprint = candidateFingerprintsByOwner.get(prepared.ownerKey);
+    prepared.matches = exactPurchasePaymentMatches(prepared.matchInput, prepared.availableCandidates);
+    for (const match of prepared.matches) crossOrderMatchCounts.set(match.ledgerEntryRef, (crossOrderMatchCounts.get(match.ledgerEntryRef) ?? 0) + 1);
+  }
+
+  let updated = 0;
+  let unchanged = 0;
+  const states = { unique_exact_match: 0, ambiguous: 0, none: 0, unavailable: 0 };
+  for (const prepared of preparedRows) {
+    const { row, principal, observation, allocations, availableCandidates, matches, matchInput } = prepared;
+    let suggestion = suggestExactPurchasePayment(matchInput, availableCandidates);
+    if (matches.some((candidate) => (crossOrderMatchCounts.get(candidate.ledgerEntryRef) ?? 0) > 1)) {
+      suggestion = { state: 'ambiguous', candidateCount: matches.length, reason: 'posted_purchase_matches_multiple_orders' };
+    }
+    const state = suggestion.state;
+    const fingerprint = paymentRecommendationFingerprint({ orderVersion: row.orderVersion, observation, allocations, candidateFingerprint: prepared.candidateFingerprint, suggestion });
+    states[state] += 1;
+    const existing = db.prepare(`SELECT input_fingerprint_sha256 AS fingerprint FROM purchase_payment_recommendations
+      WHERE order_ref = ? AND household_id = ? AND owner_id = ?`).get(row.orderRef, row.householdId, row.ownerId);
+    if (existing?.fingerprint === fingerprint) { unchanged += 1; continue; }
+    const encrypted = await sealPayloadJson(crypto, {
+      schemaVersion: 1,
+      orderRef: row.orderRef,
+      orderVersion: row.orderVersion,
+      state,
+      suggestion,
+      sourceCoverage: 'owner_confirmed_private_wallet_records_only',
+      ownerConfirmationRequired: state === 'unique_exact_match',
+      automaticAllocationCreated: false,
+      evaluatedAt: now,
+    }, principal, row.orderRef, 'purchase_payment_recommendation');
+    db.prepare(`INSERT INTO purchase_payment_recommendations
+      (order_ref, household_id, owner_id, order_version, status, input_fingerprint_sha256,
+       encrypted_recommendation_json, evaluated_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(order_ref) DO UPDATE SET order_version = excluded.order_version, status = excluded.status,
+        input_fingerprint_sha256 = excluded.input_fingerprint_sha256,
+        encrypted_recommendation_json = excluded.encrypted_recommendation_json,
+        evaluated_at = excluded.evaluated_at, updated_at = excluded.updated_at
+      WHERE purchase_payment_recommendations.household_id = excluded.household_id
+        AND purchase_payment_recommendations.owner_id = excluded.owner_id`)
+      .run(row.orderRef, row.householdId, row.ownerId, row.orderVersion, state, fingerprint, encrypted, now, now);
+    updated += 1;
+  }
+  return { considered: rows.length, updated, unchanged, states, sourceCoverage: 'owner_confirmed_private_wallet_records_only', externalActionsSubmitted: false };
+}
+
+async function getPurchasePaymentRecommendation(db, session, crypto, orderRef) {
+  assertCrypto(crypto);
+  const principal = principalFor(db, session);
+  requireOwnedEntity(db, principal, orderRef);
+  const row = db.prepare(`SELECT r.order_version AS orderVersion, r.status, r.input_fingerprint_sha256 AS fingerprint,
+      r.encrypted_recommendation_json AS encryptedRecommendation, r.evaluated_at AS evaluatedAt
+    FROM purchase_payment_recommendations r JOIN entity_registry e ON e.entity_ref = r.order_ref
+    WHERE r.order_ref = ? AND r.household_id = ? AND r.owner_id = ? AND e.deleted_at IS NULL`)
+    .get(orderRef, principal.householdId, principal.userId);
+  if (!row) return null;
+  const value = await openPayloadJson(crypto, row.encryptedRecommendation, principal, orderRef, 'purchase_payment_recommendation');
+  if (value?.schemaVersion !== 1 || value.orderRef !== orderRef || value.orderVersion !== row.orderVersion || value.state !== row.status ||
+      !['unique_exact_match', 'ambiguous', 'none', 'unavailable'].includes(row.status) ||
+      !/^[a-f0-9]{64}$/.test(row.fingerprint) || value.evaluatedAt !== row.evaluatedAt || value.automaticAllocationCreated !== false) {
+    throw new Error('Stored purchase payment recommendation failed integrity checks');
+  }
+  return { ...value, prepared: true, currentness: 'worker_snapshot', inputFingerprint: row.fingerprint };
+}
+
 export async function getPurchaseOrderPaymentWorkspace(db, session, crypto, orderRef, resolveWalletPayment = null) {
   assertCrypto(crypto);
   const principal = principalFor(db, session);
@@ -4285,6 +4446,8 @@ export function createPurchaseRepository(db, payloadCryptor) {
     confirmOrder: (session, input) => confirmPurchaseOrder(db, session, input),
     scheduleDecisionReminders: (options) => schedulePurchaseReturnDecisionReminders(db, options),
     orderPaymentWorkspace: (session, orderRef, resolveWalletPayment = null) => getPurchaseOrderPaymentWorkspace(db, session, payloadCryptor, orderRef, resolveWalletPayment),
+    preparePaymentRecommendations: (walletRepository, options) => preparePurchasePaymentRecommendations(db, payloadCryptor, walletRepository, options),
+    paymentRecommendation: (session, orderRef) => getPurchasePaymentRecommendation(db, session, payloadCryptor, orderRef),
     allocateOrderPayment: (session, input, resolveWalletPayment) => allocatePurchaseOrderPayment(db, session, payloadCryptor, input, resolveWalletPayment),
     rejectOrder: (session, input) => rejectPurchaseOrder(db, session, payloadCryptor, input),
     decideItem: (session, input) => recordPurchaseItemDecision(db, session, payloadCryptor, input),

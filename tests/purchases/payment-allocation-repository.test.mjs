@@ -7,6 +7,7 @@ import { createArtifactMetadata, createImportBatch } from '../../packages/platfo
 import { createKeyResolver, createPayloadCryptor, destroyKeyResolver } from '../../packages/platform/crypto/index.mjs';
 import { createPurchaseRepository } from '../../packages/modules/purchases/repository.mjs';
 import { createWalletRepository } from '../../packages/modules/wallet/persistence.mjs';
+import { listWalletPurchasePaymentCandidates } from '../../packages/modules/wallet/payment-candidates.mjs';
 import { validateWalletLedgerRecord } from '../../packages/modules/wallet/src/ledger-workflow.ts';
 import { summarizeLedger } from '../../packages/modules/wallet/src/ledger.ts';
 import { validateWalletPurchasePayment } from '../../packages/modules/purchases/payment-allocations.ts';
@@ -114,6 +115,57 @@ async function seedPayments(f) {
     paymentRefs.push(ledgerEntryRef);
   }
   return { paymentCrypto, cryptor, purchases, wallet, paymentEvidence, orders, paymentRefs, accountRef };
+}
+
+async function createExactPaymentOrder(f, purchases, label) {
+  const orderEvidence = cleanArtifact(f.db, f.owner, label, 'text/csv');
+  const provenance = { sourceId: `synthetic.${label}`, evidenceId: orderEvidence.artifactId, capturedAt: NOW };
+  const observed = (value) => ({ value, status: 'unverified', reason: null, provenance });
+  const review = await purchases.createImportReview(f.owner, {
+    importBatchId: orderEvidence.batchId, sourceArtifactId: orderEvidence.artifactId,
+    normalizedObservations: { source: { evidenceId: orderEvidence.artifactId, contentSha256: orderEvidence.contentSha256, capturedAt: NOW }, coverage: { status: 'unknown', reason: 'Synthetic fixture is incomplete.' } },
+    orders: [{ payload: {
+      sourceOrderId: observed(`SYN-${label}`), orderDate: observed('2026-11-20'), orderTotalMinor: observed(3_000),
+      currency: observed('USD'), merchant: observed('Amazon.com'), paymentReference: observed('Visa •••• 1234'),
+    }, items: [] }], now: NOW,
+  });
+  const [order] = await purchases.listOrders(f.owner, review.reviewRef);
+  purchases.confirmOrder(f.owner, { orderRef: order.orderRef, expectedVersion: order.version, clientActionId: `pay-confirm-${randomUUID()}`, now: NOW });
+  return order.orderRef;
+}
+
+async function seedExactPaymentRecommendation(f) {
+  for (const [id, name] of [[OWNER_ID, 'Synthetic owner'], [MEMBER_ID, 'Synthetic cardholder']]) {
+    f.db.prepare(`INSERT OR IGNORE INTO user (id, name, email, emailVerified, createdAt, updatedAt) VALUES (?, ?, ?, 0, ?, ?)`).run(id, name, `${id}@example.test`, NOW, NOW);
+  }
+  const { cryptor, resolver } = cryptoFixture();
+  const purchases = createPurchaseRepository(f.db, cryptor);
+  const wallet = createWalletRepository(f.db, cryptor);
+  const paymentEvidence = cleanArtifact(f.db, f.owner, 'exact-payment-source');
+  const accountRef = randomUUID();
+  wallet.createWalletRecord(f.owner, {
+    recordRef: accountRef, recordType: 'card_account', schemaVersion: 1, status: 'active', clientActionId: `pay-card-${randomUUID()}`, now: NOW,
+    data: { issuerId: 'synthetic_issuer', productId: 'synthetic_card', ownerId: f.owner.userId, lifecycle: 'active', openedOn: '2026-01-01', lastFour: '1234' },
+  });
+  const partyRef = randomUUID();
+  wallet.createWalletRecord(f.owner, {
+    recordRef: partyRef, recordType: 'account_party', schemaVersion: 1, status: 'active', clientActionId: `pay-party-${randomUUID()}`, now: NOW,
+    data: { accountId: accountRef, memberId: MEMBER_ID, role: 'authorized_user', validFrom: '2026-01-01', validTo: null,
+      sourceEvidenceRef: paymentEvidence.artifactId, ownerConfirmed: true, evidenceState: 'confirmed' },
+  });
+  const ledgerEntryRef = randomUUID();
+  const data = validateWalletLedgerRecord(ledgerEntryRef, {
+    accountRef, memberId: MEMBER_ID, kind: 'purchase_principal', amount: '30.00', merchantName: 'Amazon.com',
+    currency: 'USD', posting: 'posted', date: '2026-11-20', reversalOf: null,
+    sourceEvidenceRef: paymentEvidence.artifactId, sourceLabel: 'Synthetic owner-imported statement', sourceAsOf: '2026-11-21',
+    evidenceState: 'confirmed', ownerConfirmed: true,
+  }, { now: NOW, evidenceAvailable: true, existingEntries: [], economicKey: 'recommendation-payment', sourceIdentity: 'recommendation-payment' });
+  wallet.createWalletRecord(f.owner, {
+    recordRef: ledgerEntryRef, recordType: 'ledger_entry', schemaVersion: 1, status: 'active', data,
+    clientActionId: `pay-ledger-${randomUUID()}`, now: NOW,
+  });
+  const orderRefs = [await createExactPaymentOrder(f, purchases, 'SYN-ORDER-EXACT-001')];
+  return { cryptor, resolver, purchases, wallet, paymentEvidence, accountRef, partyRef, ledgerEntryRef, orderRefs };
 }
 
 function resolvePaymentForTest(db, wallet, owner, ledgerEntryRef) {
@@ -270,6 +322,72 @@ test('T-CX002: a posted payment link becomes unknown when its owner-confirmed ca
     assert.equal(after.reconciliation.status, 'unknown', 'the encrypted allocation does not keep asserting cardholder status after its current Wallet party record is archived');
   } finally {
     if (paymentCrypto) destroyKeyResolver(paymentCrypto.resolver);
+    f.close();
+  }
+});
+
+test('A1-AUTOMATION-PAYMENT-01: worker persists exact order matches, withholds cross-order collisions, replays idempotently, and follows evidence freshness', async () => {
+  const f = fixture();
+  let seed;
+  try {
+    seed = await seedExactPaymentRecommendation(f);
+    let cleanEvidenceReads = 0;
+    const instrumentedDb = { prepare(sql) {
+      if (sql.includes('FROM source_artifacts a JOIN entity_registry e')) cleanEvidenceReads += 1;
+      return f.db.prepare(sql);
+    } };
+    const directCandidates = listWalletPurchasePaymentCandidates(instrumentedDb, seed.wallet, f.owner);
+    assert.equal(directCandidates.length, 1, JSON.stringify(directCandidates));
+    assert.equal(cleanEvidenceReads, 1, 'the same clean evidence artifact is qualified once for both the ledger entry and cardholder record');
+    const first = await seed.purchases.preparePaymentRecommendations(seed.wallet, { now: NOW, limit: 500 });
+    assert.deepEqual(first, {
+      considered: 1, updated: 1, unchanged: 0,
+      states: { unique_exact_match: 1, ambiguous: 0, none: 0, unavailable: 0 },
+      sourceCoverage: 'owner_confirmed_private_wallet_records_only', externalActionsSubmitted: false,
+    });
+    const prepared = await seed.purchases.paymentRecommendation(f.owner, seed.orderRefs[0]);
+    assert.equal(prepared.state, 'unique_exact_match');
+    assert.equal(prepared.suggestion.ledgerEntryRef, seed.ledgerEntryRef);
+    assert.equal(prepared.ownerConfirmationRequired, true);
+    assert.equal(prepared.automaticAllocationCreated, false);
+    const firstReviewRef = f.db.prepare('SELECT review_ref AS reviewRef FROM purchase_orders WHERE order_ref = ?').get(seed.orderRefs[0]).reviewRef;
+    const firstOrderPage = await seed.purchases.listOrderPage(f.owner, firstReviewRef, { limit: 10 });
+    assert.equal(firstOrderPage.orders[0].paymentRecommendation.state, 'unique_exact_match', 'the private order workspace exposes the worker-prepared match without another manual lookup');
+    const firstRow = f.db.prepare(`SELECT status, encrypted_recommendation_json FROM purchase_payment_recommendations WHERE order_ref = ?`).get(seed.orderRefs[0]);
+    assert.equal(firstRow.status, 'unique_exact_match');
+    assert.equal(firstRow.encrypted_recommendation_json.includes(seed.ledgerEntryRef), false, 'cross-module candidate references are encrypted at rest');
+
+    const secondOrderRef = await createExactPaymentOrder(f, seed.purchases, 'SYN-ORDER-EXACT-002');
+    seed.orderRefs.push(secondOrderRef);
+    const collision = await seed.purchases.preparePaymentRecommendations(seed.wallet, { now: '2026-11-26T12:00:05.000Z', limit: 500 });
+    assert.equal(collision.considered, 2);
+    assert.equal(collision.updated, 2, 'the first recommendation is revised when another exact order arrives');
+    assert.equal(collision.states.ambiguous, 2, 'a single card purchase is never proposed against two matching Amazon orders');
+    for (const orderRef of seed.orderRefs) {
+      const recommendation = await seed.purchases.paymentRecommendation(f.owner, orderRef);
+      assert.equal(recommendation.state, 'ambiguous');
+      assert.equal(recommendation.suggestion.reason, 'posted_purchase_matches_multiple_orders');
+      assert.equal(recommendation.automaticAllocationCreated, false);
+    }
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS count FROM purchase_payment_allocations').get().count, 0, 'recommendations never create owner assertions');
+
+    const replay = await seed.purchases.preparePaymentRecommendations(seed.wallet, { now: '2026-11-26T12:00:10.000Z', limit: 500 });
+    assert.equal(replay.updated, 0);
+    assert.equal(replay.unchanged, 2, 'replaying unchanged evidence does not rewrite the encrypted recommendation');
+    await assert.rejects(() => seed.purchases.paymentRecommendation(f.member, seed.orderRefs[0]), { name: 'NotFoundError' },
+      'a household member cannot read the owner-private payment recommendation');
+
+    const party = seed.wallet.readWalletRecord(f.owner, seed.partyRef);
+    seed.wallet.updateWalletRecord(f.owner, seed.partyRef, {
+      expectedVersion: party.version, clientActionId: `party-stale-${randomUUID()}`, status: party.status,
+      data: { ...party.data, validTo: '2026-11-19' }, now: '2026-11-26T12:00:15.000Z',
+    });
+    const stale = await seed.purchases.preparePaymentRecommendations(seed.wallet, { now: '2026-11-26T12:00:20.000Z', limit: 500 });
+    assert.equal(stale.updated, 2, 'changed date-bound cardholder evidence invalidates both prepared links');
+    assert.equal(stale.states.none, 2);
+    for (const orderRef of seed.orderRefs) assert.equal((await seed.purchases.paymentRecommendation(f.owner, orderRef)).state, 'none');
+  } finally {
+    if (seed) destroyKeyResolver(seed.resolver);
     f.close();
   }
 });

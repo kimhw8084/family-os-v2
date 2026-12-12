@@ -343,6 +343,26 @@ async function seedPaymentCandidate(projectName) {
   }
 }
 
+async function preparePaymentRecommendation() {
+  const dataDirectory = process.env.FAMILY_OS_E2E_DATA_DIR;
+  const payloadCrypto = createPayloadCryptoFromEnvironment();
+  const databaseKey = payloadCrypto.databaseKey();
+  let db;
+  try { db = openDatabase(join(dataDirectory, 'family-os.sqlite3'), { encryptionKey: databaseKey }); }
+  finally { databaseKey.fill(0); }
+  try {
+    const membership = db.prepare(`SELECT user_id AS userId, household_id AS householdId
+      FROM household_memberships WHERE role = 'owner' AND status = 'active' ORDER BY created_at LIMIT 1`).get();
+    if (!membership) throw new Error('Synthetic owner bootstrap is required to prepare the payment review');
+    const repository = createPurchaseRepository(db, payloadCrypto.cryptor);
+    const wallet = createWalletRepository(db, payloadCrypto.cryptor);
+    return await repository.preparePaymentRecommendations(wallet, { now: NOW, limit: 10_000 });
+  } finally {
+    db.close();
+    payloadCrypto.close();
+  }
+}
+
 async function seedTripPackage(projectName, { withLabel = false } = {}) {
   const fixture = await seedReturnJourney(projectName);
   const dataDirectory = process.env.FAMILY_OS_E2E_DATA_DIR;
@@ -507,34 +527,43 @@ test('T-PL042 / CX001 / CX002: owner reviews purchase provenance and links a con
   const confirmResponse = page.waitForResponse((response) => response.url().endsWith(`/api/v1/purchases/orders/${fixture.orderRef}/confirm`));
   await activate(order.getByRole('button', { name: 'Confirm imported order' }), testInfo.project.name);
   expect((await confirmResponse).status()).toBe(200);
-  const paymentPanel = order.getByRole('region', { name: 'Payment and card links' });
-  await activate(paymentPanel.getByRole('button', { name: 'Load payment links' }), testInfo.project.name);
-  await expect(paymentPanel).toContainText('USD 30.00');
-  await expect(paymentPanel).toContainText('Issuer verification: not_connected');
-  await expect(paymentPanel.getByRole('status')).toContainText('One exact candidate matches the merchant, masked card suffix, amount, currency and order date.');
-  await expect(paymentPanel.getByLabel('Posted Wallet purchase')).toHaveValue(fixture.ledgerEntryRef);
-  await expect(paymentPanel.getByLabel('Allocated amount in minor units')).toHaveValue('3000');
-  await expect(paymentPanel.getByLabel(/I confirm the current owner-provided cardholder evidence/)).not.toBeChecked();
-  await activateControl(page, paymentPanel.getByLabel(/I confirm the current owner-provided cardholder evidence/), testInfo.project.name, 'check');
+  const prepared = await preparePaymentRecommendation();
+  expect(prepared.states.unique_exact_match).toBe(1);
+  await page.reload();
+  const refreshedReview = page.locator(`.import-card[data-review-ref="${fixture.reviewRef}"]`);
+  await activate(refreshedReview.getByRole('button', { name: 'Open orders' }), testInfo.project.name);
+  const refreshedOrder = refreshedReview.locator('.order-card').filter({ hasText: fixture.orderId });
+  await expect(refreshedOrder).toContainText('The background worker prepared one exact card purchase match');
+  const refreshedPaymentPanel = refreshedOrder.getByRole('region', { name: 'Payment and card links' });
+  await activate(refreshedPaymentPanel.getByRole('button', { name: 'Review prepared match' }), testInfo.project.name);
+  await expect(refreshedPaymentPanel).toContainText('The background worker prepared one exact card purchase match');
+  await expect(refreshedPaymentPanel).toContainText('USD 30.00');
+  await expect(refreshedPaymentPanel).toContainText('Issuer verification: not_connected');
+  await expect(refreshedPaymentPanel.getByText('One exact candidate matches the merchant, masked card suffix, amount, currency and order date. Review it and confirm before linking.', { exact: true })).toBeVisible();
+  await expect(refreshedPaymentPanel.getByLabel('Posted Wallet purchase')).toHaveValue(fixture.ledgerEntryRef);
+  await expect(refreshedPaymentPanel.getByLabel('Allocated amount in minor units')).toHaveValue('3000');
+  await expect(refreshedPaymentPanel.getByLabel(/I confirm the current owner-provided cardholder evidence/)).not.toBeChecked();
+  const screenshotDirectory = join(process.cwd(), 'evidence', 'screens');
+  await mkdir(screenshotDirectory, { recursive: true });
+  await page.screenshot({ path: join(screenshotDirectory, `purchase-payment-links-worker-prepared-${testInfo.project.name}.png`), fullPage: !testInfo.project.name.endsWith("mobile") });
+  await activateControl(page, refreshedPaymentPanel.getByLabel(/I confirm the current owner-provided cardholder evidence/), testInfo.project.name, 'check');
   const linkResponse = page.waitForResponse((response) => response.url().endsWith(`/api/v1/purchases/orders/${fixture.orderRef}/payments`) && response.request().method() === 'POST');
-  await activate(paymentPanel.getByRole('button', { name: 'Link payment' }), testInfo.project.name);
+  await activate(refreshedPaymentPanel.getByRole('button', { name: 'Link payment' }), testInfo.project.name);
   const result = await linkResponse;
   expect(result.status(), await result.text()).toBe(200);
-  await expect(paymentPanel).toContainText('owner asserted match');
-  await expect(paymentPanel).toContainText('USD 30.00 · owner asserted');
-  await expect(paymentPanel.getByText('One exact candidate matches the merchant, masked card suffix, amount, currency and order date. Review it and confirm before linking.')).toHaveCount(0);
-  await expect(paymentPanel.locator('form.workspace-form')).toHaveCount(0);
-  await expect(paymentPanel.getByRole('status')).toContainText('The order total is fully allocated. Existing links remain available above.');
-  await expect(paymentPanel.getByRole('button', { name: 'Correct link' })).toBeVisible();
+  await expect(refreshedPaymentPanel).toContainText('owner asserted match');
+  await expect(refreshedPaymentPanel).toContainText('USD 30.00 · owner asserted');
+  await expect(refreshedPaymentPanel.getByText('One exact candidate matches the merchant, masked card suffix, amount, currency and order date. Review it and confirm before linking.')).toHaveCount(0);
+  await expect(refreshedPaymentPanel.locator('form.workspace-form')).toHaveCount(0);
+  await expect(refreshedPaymentPanel.getByText('The order total is fully allocated. Existing links remain available above.', { exact: true })).toBeVisible();
+  await expect(refreshedPaymentPanel.getByRole('button', { name: 'Correct link' })).toBeVisible();
   await expect(page.locator('.form-message')).toContainText('Saved an owner-confirmed link. It did not add a second Wallet ledger entry');
   const afterResponse = await request.get('/api/v1/wallet/ledger');
   expect(afterResponse.status()).toBe(200);
   const after = await afterResponse.json();
   expect(after.entries).toHaveLength(before.entries.length);
   expect(after.summaries).toEqual(before.summaries);
-  const screenshotDirectory = join(process.cwd(), 'evidence', 'screens');
-  await mkdir(screenshotDirectory, { recursive: true });
-  await page.screenshot({ path: join(screenshotDirectory, `purchase-payment-links-${testInfo.project.name}.png`), fullPage: !testInfo.project.name.endsWith("mobile") });
+  await page.screenshot({ path: join(screenshotDirectory, `purchase-payment-links-owner-linked-${testInfo.project.name}.png`), fullPage: !testInfo.project.name.endsWith("mobile") });
 });
 
 test('T-PR011-ITEM-DETAILS-UI-01 / T-PR007/PR008/PR009 plus PR033, PR034, PR035, PR038, PR042, PR044, PR055, PR056, PR057, PR063, PR064: sourced product details and order identity stay distinct while timing tasks surface', async ({ page }, testInfo) => {

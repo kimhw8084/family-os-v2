@@ -233,6 +233,16 @@ test('A1-AUTOMATION-FANOUT-01: new authorized source evidence reaches reconcilia
         },
       },
       purchaseRepository: {
+        async preparePaymentRecommendations(walletRepository, { now, limit }) {
+          assert.ok(walletRepository, 'payment matching receives the shared Wallet repository');
+          assert.equal(now, NOW);
+          assert.equal(limit, 10_000);
+          assert.equal(db.prepare("SELECT setting_value FROM system_settings WHERE setting_key = 'automation_fanout_issuer'").get()?.setting_value, 'ready',
+            'purchase payment matching runs after new issuer transactions have been reconciled');
+          calls.push('payment_recommendations');
+          putSetting('automation_fanout_payment_recommendations');
+          return { considered: 1, updated: 1, sourceCoverage: 'synthetic_fixture' };
+        },
         scheduleDecisionReminders() {
           assert.equal(db.prepare("SELECT setting_value FROM system_settings WHERE setting_key = 'automation_fanout_gmail'").get()?.setting_value, connectorId,
             'purchase reminders run after a mailbox source poll in the same tick');
@@ -240,6 +250,7 @@ test('A1-AUTOMATION-FANOUT-01: new authorized source evidence reaches reconcilia
           return { considered: 0, created: 0 };
         },
       },
+      walletRepository: {},
       issuerTransactionReconciler: {
         runOneTick() {
           assert.equal(db.prepare("SELECT setting_value FROM system_settings WHERE setting_key = 'automation_fanout_plaid'").get()?.setting_value, 'ready',
@@ -277,7 +288,7 @@ test('A1-AUTOMATION-FANOUT-01: new authorized source evidence reaches reconcilia
     });
 
     assert.deepEqual(result, { stopped: true, failedJobs: 0 });
-    assert.deepEqual(calls, ['gmail_source', 'plaid_source', 'issuer_reconciliation', 'benefit_preparation', 'purchase_followup', 'inbox_projection', 'notifications']);
+    assert.deepEqual(calls, ['gmail_source', 'plaid_source', 'issuer_reconciliation', 'payment_recommendations', 'benefit_preparation', 'purchase_followup', 'inbox_projection', 'notifications']);
   } finally { close(); }
 });
 

@@ -26,6 +26,7 @@ const SERVICE_ID = 'family-os-worker';
 const MAX_POLL_INTERVAL_MS = 60_000;
 const PRODUCTION_IDLE_POLL_INTERVAL_MS = 5_000;
 const ACTION_CENTER_BATCH_SIZE = 500;
+const PAYMENT_RECOMMENDATION_LIMIT = 10_000;
 const GMAIL_POLL_INTERVAL_MS = 60_000;
 const GMAIL_MAX_MESSAGES = 20;
 const GMAIL_MAX_BYTES = 25 * 1024 * 1024;
@@ -268,6 +269,7 @@ export async function runWorker({
   microsoftGraphOAuthService = null,
   plaidTransactionsService = null,
   purchaseRepository = null,
+  walletRepository = null,
   purchaseWalletEffects = null,
   issuerBenefitIntelligenceService = null,
   issuerTransactionReconciler = null,
@@ -283,6 +285,7 @@ export async function runWorker({
   let outlookPollErrorCode = null;
   let plaidPollErrorCode = null;
   let purchaseReminderErrorCode = null;
+  let purchasePaymentRecommendationErrorCode = null;
   let pushNotificationErrorCode = null;
   let artifactCleanupErrorCode = null;
   let issuerBenefitErrorCode = null;
@@ -339,6 +342,14 @@ export async function runWorker({
           issuerReconcileErrorCode = 'issuer_transaction_reconciliation_failed';
         }
       }
+      if (purchaseRepository && walletRepository && typeof purchaseRepository.preparePaymentRecommendations === 'function') {
+        try {
+          await purchaseRepository.preparePaymentRecommendations(walletRepository, { now: clock(), limit: PAYMENT_RECOMMENDATION_LIMIT });
+          purchasePaymentRecommendationErrorCode = null;
+        } catch {
+          purchasePaymentRecommendationErrorCode = 'purchase_payment_recommendation_worker_failed';
+        }
+      }
       if (issuerBenefitIntelligenceService) {
         try {
           const result = await issuerBenefitIntelligenceService.runOneTick({ now: clock() });
@@ -366,12 +377,12 @@ export async function runWorker({
       }
       const result = runJobOnce(db, workerId, handlers, { now: clock(), clock });
       if (result.failed || result.retry) failedJobs += 1;
-      updateHealth(db, 'healthy', clock(), purchaseReminderErrorCode ?? pushNotificationErrorCode ?? gmailPollErrorCode ?? outlookPollErrorCode ?? plaidPollErrorCode ?? artifactCleanupErrorCode ?? issuerBenefitErrorCode ?? issuerReconcileErrorCode);
+      updateHealth(db, 'healthy', clock(), purchasePaymentRecommendationErrorCode ?? purchaseReminderErrorCode ?? pushNotificationErrorCode ?? gmailPollErrorCode ?? outlookPollErrorCode ?? plaidPollErrorCode ?? artifactCleanupErrorCode ?? issuerBenefitErrorCode ?? issuerReconcileErrorCode);
       if (!result.claimed && !signal?.aborted) await delay(pollIntervalMs, signal);
     }
     return { stopped: true, failedJobs };
   } finally {
-    updateHealth(db, 'stopped', clock(), purchaseReminderErrorCode ?? pushNotificationErrorCode ?? gmailPollErrorCode ?? outlookPollErrorCode ?? plaidPollErrorCode ?? artifactCleanupErrorCode ?? issuerBenefitErrorCode ?? issuerReconcileErrorCode);
+    updateHealth(db, 'stopped', clock(), purchasePaymentRecommendationErrorCode ?? purchaseReminderErrorCode ?? pushNotificationErrorCode ?? gmailPollErrorCode ?? outlookPollErrorCode ?? plaidPollErrorCode ?? artifactCleanupErrorCode ?? issuerBenefitErrorCode ?? issuerReconcileErrorCode);
   }
 }
 
@@ -420,7 +431,7 @@ export function startWorkerFromEnvironment(environment = process.env) {
   const issuerTransactionReconciler = plaidTransactionsService
     ? createIssuerTransactionReconciler(db, { walletRepository, plaidTransactionsService }) : null;
   const pushNotificationService = createWorkerWebPushNotificationService(db, payloadCrypto.cryptor, environment);
-  return runWorker({ db, signal: controller.signal, artifactStore, gmailOAuthService, microsoftGraphOAuthService, plaidTransactionsService, purchaseRepository, purchaseWalletEffects, issuerBenefitIntelligenceService, issuerTransactionReconciler, pushNotificationService,
+  return runWorker({ db, signal: controller.signal, artifactStore, gmailOAuthService, microsoftGraphOAuthService, plaidTransactionsService, purchaseRepository, walletRepository, purchaseWalletEffects, issuerBenefitIntelligenceService, issuerTransactionReconciler, pushNotificationService,
     pollIntervalMs: PRODUCTION_IDLE_POLL_INTERVAL_MS }).finally(() => {
     closeDatabase(db);
     payloadCrypto.close();
