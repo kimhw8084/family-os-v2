@@ -2,6 +2,12 @@
 
 Last updated: 2026-12-11 (America/Chicago)
 
+## 2026-12-11 — v23 source projection privacy correction and Ritz product coverage
+
+The isolated candidate now pins the official Ritz-Carlton benefits page only to the Ritz-Carlton card and rejects applying it to Sapphire Reserve. The 18-product public-source run prepared, encrypted, closed/reopened, read back, and projected **96/96** synthetic benefit drafts. **50/96** benefit outlines had at least one passage match; this is not independent precision/recall. Two Chase source requests still failed. Source URL candidates exist for **238/247** catalog products, leaving nine without a product-relevant candidate; only 18 products were fetched. Across 1,728 benefit-term slots, **159 (9.20%)** have candidate values and **1,569** have none. All **96** personal applicability decisions remain unknown; source-edition/effective-date uncertainty remains explicit.
+
+A live source exposed a concrete persistence guard interaction: an issuer phone number inside a merchant clause caused the whole benefit projection to be rejected. Parser v23 redacts long numeric sequences inside clause candidates, preserves explicit dates, withholds the original quote, and reparses retained v22 snapshots without inventing a new source revision. Projection write failures fell from one to zero in the measured run. The full Node suite passes **590/590** with zero skips; typecheck, optimized build, frozen 638-wallet/971-ID bundle, and R1/R2/R3 scope checks pass. This does not qualify household records, actual source coverage, precision/recall, owner effort, or savings. The broad Amazon fixture remains 4/7 with 41.7% field population. Stable production and all nine R0 gates are unchanged; R1–R3 remain deferred. Evidence: `evidence/implementation/a1-w1-issuer-benefit-intelligence-v23-2026-12-11.md`.
+
 ## 2026-12-11 — v22 source-bound issuer benefit intelligence and durable readback
 
 The issuer worker prepares private unknown-term drafts automatically after a private held-card record appears, then polls only product-relevant allowlisted sources. A representative run across 17 synthetic cards prepared, encrypted, reopened, and read back **87/87** benefit drafts, with **87/87** source projections and no missing projections. **48/87** catalog benefit outlines received a public passage match; this is coverage, not independently adjudicated precision or recall. Two Chase source attempts remain failed.

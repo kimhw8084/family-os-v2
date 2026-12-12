@@ -13,6 +13,7 @@ import { isIssuerBenefitSourceProductRelevant, issuerBenefitSourceCandidates } f
 
 const PRODUCT_IDS = [
   "us-chase-sapphire-reserve",
+  "us-chase-ritz-carlton-rewards",
   "us-amex-platinum",
   "us-citi-strata-premier",
   "us-capital-one-venture-x",
@@ -36,6 +37,23 @@ const fieldNames = ["amountKind", "amountMinor", "amountSchedule", "rewardRate",
   "currency", "cadence", "enrollmentRequirement", "merchantConstraints", "eligibility", "exclusions", "renewal",
   "expiration", "reversalConditions", "effectiveFrom", "effectiveTo"];
 
+function captureWalletUpdateFailures(repository, failures) {
+  const updateWalletRecord = repository.updateWalletRecord;
+  return {
+    ...repository,
+    updateWalletRecord(...args) {
+      try { return updateWalletRecord(...args); }
+      catch (error) {
+        const code = typeof error?.code === "string" && /^[a-z0-9_]+$/.test(error.code) ? error.code
+          : error?.message === "Full account identifiers are forbidden" ? "full_account_identifier_guard"
+            : "unclassified_wallet_update_failure";
+        failures.push({ recordRef: args[1], code });
+        throw error;
+      }
+    },
+  };
+}
+
 async function qualifyProduct(productId) {
   const product = getCardCatalogProductById(productId);
   if (!product?.benefits.length) throw new Error(`representative_product_unavailable:${productId}`);
@@ -44,13 +62,14 @@ async function qualifyProduct(productId) {
   const databasePath = join(directory, "qualification.db");
   const databaseKey = randomBytes(32);
   let db = null;
+  const walletUpdateFailures = [];
   const cardRef = randomUUID();
   try {
     db = openDatabase(databasePath, { encryptionKey: databaseKey });
     const household = createHousehold(db, { ownerUserId: "user_synthetic_issuer_owner", displayName: "Synthetic Issuer Home", now: capturedAt });
     const owner = resolvePrincipal(db, { userId: "user_synthetic_issuer_owner", householdId: household.householdId });
     const cryptor = createPayloadCryptor({ activeKeyId: `issuer-source-${productId}`, resolveKey: () => Buffer.alloc(32, 0x6d) });
-    let walletRepository = createWalletRepository(db, cryptor);
+    let walletRepository = captureWalletUpdateFailures(createWalletRepository(db, cryptor), walletUpdateFailures);
     walletRepository.createWalletRecord(owner, {
       recordRef: cardRef, recordType: "card_account", schemaVersion: 1, status: "active",
       data: { id: cardRef, lifecycle: "active", issuer: product.issuer, product: product.name,
@@ -80,7 +99,7 @@ async function qualifyProduct(productId) {
     // close/reopen boundary before measuring any prepared benefit records.
     db.close();
     db = openDatabase(databasePath, { encryptionKey: databaseKey });
-    walletRepository = createWalletRepository(db, cryptor);
+    walletRepository = captureWalletUpdateFailures(createWalletRepository(db, cryptor), walletUpdateFailures);
     const benefits = walletRepository.listWalletRecords(owner, { recordType: "benefit", limit: 200 })
       .filter((record) => record.data.accountId === cardRef && record.data.catalogHint?.productId === product.id);
     const snapshots = db.prepare(`SELECT snapshot_id AS snapshotRef, source_id AS sourceId, source_url AS sourceUrl,
@@ -165,6 +184,10 @@ async function qualifyProduct(productId) {
       failedAcquisitions: acquisitions.filter((item) => !item.success).length,
       failedSources: acquisitions.flatMap((item, index) => item.success ? [] : [{ url: fetchedUrls[index] ?? null, code: item.errorCode ?? "unknown" }]),
       propagatedDraftUpdates: acquisitions.reduce((sum, item) => sum + (item.propagatedCount ?? 0), 0),
+      walletProjectionWriteFailures: walletUpdateFailures.map((failure) => ({
+        benefitId: benefits.find((record) => record.recordRef === failure.recordRef)?.data.catalogHint?.benefitId ?? null,
+        code: failure.code,
+      })),
       sources,
       sourceFreshness: issuerTermSources.map((source) => ({
         url: source.url, sourceAsOf: source.sourceAsOf, sourceAsOfPrecision: source.sourceAsOfPrecision ?? null,

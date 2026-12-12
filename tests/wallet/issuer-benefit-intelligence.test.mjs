@@ -969,6 +969,7 @@ test("issuer-disclosed co-brand pages expand source acquisition only for their m
   const sources = [
     ["us-barclays-hawaiian-airlines-world-elite", "barclays", "www.boh.com"],
     ["us-booking-com-genius-rewards-visa-signature", "first-electronic-bank", "www.booking.com"],
+    ["us-chase-ritz-carlton-rewards", "chase", "marriott.chase.com"],
     ["us-comenity-playstation-visa", "comenity", "www.playstation.com"],
     ["us-first-ana-card-usa-plus", "fnbo", "www.anacardusa.com"],
     ["us-synchrony-verizon-visa", "synchrony", "www.verizon.com"],
@@ -1005,6 +1006,13 @@ test("issuer-disclosed co-brand pages expand source acquisition only for their m
   assert.equal(reserve[2], "https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf",
     "the issuer's dated Guide to Benefits remains available as an independent source");
   const reserveProduct = getCardCatalogProductById("us-chase-sapphire-reserve");
+  const ritzProduct = getCardCatalogProductById("us-chase-ritz-carlton-rewards");
+  const ritzSources = issuerBenefitSourceCandidates(ritzProduct);
+  assert.equal(ritzSources[0], "https://marriott.chase.com/ritz-carlton/benefits",
+    "the official Ritz-Carlton card benefit page is pinned only to that product");
+  assert.equal(isIssuerBenefitSourceProductRelevant(ritzProduct, ritzSources[0]), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(reserveProduct, ritzSources[0]), false,
+    "the product-specific Ritz-Carlton page cannot be applied to Sapphire Reserve");
   assert.equal(isIssuerBenefitSourceProductRelevant(reserveProduct,
     "https://www.chase.com/sapphire-cards/personal/preferred"), false,
   "issuer domain membership alone cannot make Preferred terms applicable to Sapphire Reserve");
@@ -1244,6 +1252,23 @@ test("redacted official quote metadata keeps verified source amount provenance a
   }
 });
 
+test("source clause candidates redact long numeric identifiers without discarding explicit dates", () => {
+  const product = getCardCatalogProductById("us-chase-ritz-carlton-rewards");
+  const sourceUrl = "https://marriott.chase.com/ritz-carlton/benefits";
+  const sourceText = htmlToIssuerText(`<h2>$300 Annual Travel Credit</h2><p>The Annual Travel Credit provides up to $300 each calendar year for qualifying purchases made directly with your card; to request it, call 1-855-896-2222, and submit eligible purchases by January 31, 2027.</p>`);
+  const result = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl, issuerId: product.issuerId, productId: product.id, benefits: product.benefits, capturedAt: NOW,
+  });
+  const benefit = result.candidates.find((item) => item.benefitId === "annual-travel-credit");
+  const field = benefit.terms.merchantConstraints;
+  assert.equal(field.state, "observed_unconfirmed");
+  assert.ok(field.value[0].includes("[redacted numeric sequence]"));
+  assert.ok(!field.value[0].includes("1-855-896-2222"), "phone-like numbers never enter encrypted clause candidates");
+  assert.ok(field.value[0].includes("January 31, 2027"), "explicit date evidence remains intact beside a redacted number");
+  assert.equal(field.evidence[0].quote, null, "the original quote remains withheld when it contains a long number");
+  assert.equal(field.evidence[0].quoteOmitted, "long_numeric_identifier_guard");
+});
+
 test("known issuer referral parameters are removed while unknown queries and root application routes fail closed", () => {
   const aarp = getCardCatalogProductById("us-barclays-aarp-essential-rewards");
   assert.equal(aarp.officialUrlWithheld, false, "only this pinned public card-product route is exempted from the numeric-identifier false positive");
@@ -1297,9 +1322,9 @@ test("pinned benefit-catalog source coverage remains explicit and measurable", (
   const products = catalog.products.map((raw) => getCardCatalogProductById(raw.id)).filter((product) => product?.benefits.length);
   const candidates = products.filter((product) => issuerBenefitSourceCandidates(product).length > 0);
   assert.equal(products.length, 247);
-  assert.equal(candidates.length, 237);
-  assert.equal(products.length - candidates.length, 10,
-    "10 benefit products still have no currently allowlisted product-specific source candidate");
+  assert.equal(candidates.length, 238);
+  assert.equal(products.length - candidates.length, 9,
+    "9 benefit products still have no currently allowlisted product-specific source candidate");
 });
 
 test("persisted cross-card issuer snapshots are excluded and counted instead of contaminating benefit terms", async () => {

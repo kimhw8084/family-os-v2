@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@22";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@23";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -74,6 +74,9 @@ const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
   ]),
   "us-citi-strata-premier": Object.freeze([
     "https://www.citi.com/credit-cards/credit-card-rewards/citi-strata-premier-benefits",
+  ]),
+  "us-chase-ritz-carlton-rewards": Object.freeze([
+    "https://marriott.chase.com/ritz-carlton/benefits",
   ]),
   "us-synchrony-cathay-pacific": Object.freeze([
     "https://credit.syf.com/essimages/cs/groups/ess_webasset/dualcard/@cathay/en/html/ess011383.html",
@@ -652,6 +655,21 @@ function evidenceRef(sourceUrl, contentSha256, capturedAt, quote) {
     quoteOmitted: containsLongNumericIdentifier ? "long_numeric_identifier_guard" : null };
 }
 
+function redactLongNumericSequences(value) {
+  const cleanValue = cleanText(value, 500);
+  const dates = [];
+  const protectDate = (date) => {
+    const token = String.fromCharCode(0xe100 + dates.length);
+    dates.push([token, date]);
+    return token;
+  };
+  let safe = cleanValue.replace(/\b\d{4}-\d{2}-\d{2}\b/g, protectDate)
+    .replace(/\b\d{1,2}\/\d{1,2}\/20\d{2}\b/g, protectDate)
+    .replace(/(?:\d[ -]?){8,34}/g, "[redacted numeric sequence]");
+  for (const [token, date] of dates) safe = safe.replaceAll(token, date);
+  return safe;
+}
+
 function sourceAsOfField(sourceText, sourceUrl, contentSha256, capturedAt) {
   const effectiveMarker = /\b(?:these\s+)?(?:programs?|coverages?)\b[^.!?]{0,160}\beffective\s+(?:on|from)\s+/i.exec(sourceText.slice(0, 12_000));
   const effectiveFromDate = effectiveMarker
@@ -904,11 +922,12 @@ function sentenceCandidates(blocks, predicate) {
 }
 
 function evidenceField(items, sourceUrl, contentSha256, capturedAt, maximum = MAX_EVIDENCE_PER_FIELD) {
-  const unique = [...new Set(items)].slice(0, maximum);
+  const sourceClauses = [...new Set(items)].slice(0, maximum);
+  const unique = [...new Set(sourceClauses.map(redactLongNumericSequences))];
   return unique.length === 0
     ? { state: "unknown", value: null, candidates: [], evidence: [], reason: "No exact matching clause was found in the current public source text." }
     : { state: "observed_unconfirmed", value: unique, candidates: unique,
-      evidence: unique.map((quote) => evidenceRef(sourceUrl, contentSha256, capturedAt, quote)),
+      evidence: sourceClauses.map((quote) => evidenceRef(sourceUrl, contentSha256, capturedAt, quote)),
       reason: "Exact source clauses are retained for review; personal eligibility and applicability are unverified." };
 }
 
