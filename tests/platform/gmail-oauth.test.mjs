@@ -1147,42 +1147,24 @@ test('A1-GMAIL-LIFECYCLE-FIXTURE-DB-01: representative synthetic orders and life
   }
 });
 
-test('A1-GMAIL-HTML-ASIN-RETURN-01: HTML product evidence persists and exact return evidence follows the owner-controlled item decision', async () => {
+test('A1-GMAIL-HTML-ASIN-RETURN-01: HTML product evidence persists and exact return evidence follows the owner-controlled item decision', async (t) => {
   const { db, principal, close } = fixture();
   const { cryptor, close: closeCrypto } = createTestCryptor();
   const root = privateTempDirectory();
   const artifactStore = createEncryptedArtifactStore(db, { directory: join(root, 'artifacts'), cryptor });
   const purchaseRepository = createPurchaseRepository(db, cryptor);
-  const orderId = 'synthetic-amazon-html-product-order-01';
-  const returnId = 'synthetic-amazon-return-deadline-01';
+  const lifecycleFixture = JSON.parse(readFileSync(new URL('../fixtures/amazon-order-update-lifecycle-v1.json', import.meta.url), 'utf8'));
+  assert.equal(lifecycleFixture.dataClass, 'synthetic');
+  assert.equal(lifecycleFixture.sourceCoverage, 'unknown');
+  assert.equal(lifecycleFixture.cases.length, 3);
+  const [orderCase, updateCase, returnCase] = lifecycleFixture.cases;
+  const orderId = orderCase.messageId;
+  const orderUpdateId = updateCase.messageId;
+  const returnId = returnCase.messageId;
   const messages = [orderId];
-  const boundary = 'family-os-html-order';
-  const htmlOrder = Buffer.from([
-    'From: attacker.invalid', 'To: synthetic-owner@example.test',
-    'Subject: Amazon.com order confirmation', 'Date: Thu, 26 Nov 2026 12:00:00 +0000',
-    'MIME-Version: 1.0', `Content-Type: multipart/alternative; boundary="${boundary}"`, '',
-    `--${boundary}`, 'Content-Type: text/plain; charset=utf-8', '',
-    'Amazon.com order confirmation', 'Order # 123-4545454-5454545', 'Order Date: 11/25/2026',
-    'Order Total: USD 18.50', 'Item: Synthetic HDMI adapter', 'Quantity: 1', 'Line total: USD 18.50',
-    `--${boundary}`, 'Content-Type: text/html; charset=utf-8', '',
-    '<html><body><p>Amazon.com order confirmation</p><p>Order # 123-4545454-5454545</p>',
-    '<table><tr><td>Product title: <a href="https://www.amazon.com/dp/B012345678?ref_=email_order_detail">Synthetic HDMI adapter</a></td></tr>',
-    '<tr><td>Quantity: 1</td></tr><tr><td>Line total: USD 18.50</td></tr></table></body></html>',
-    `--${boundary}--`, '',
-  ].join('\r\n'));
-  const returnEmail = Buffer.from([
-    'From: attacker.invalid', 'To: synthetic-owner@example.test',
-    'Subject: Amazon.com return started', 'Date: Sat, 28 Nov 2026 12:00:00 +0000',
-    'MIME-Version: 1.0', 'Content-Type: multipart/alternative; boundary="family-os-html-return"', '',
-    '--family-os-html-return', 'Content-Type: text/plain; charset=utf-8', '',
-    'Amazon.com return requested on: 2026-11-28', 'Return authorization date: 2026-11-28',
-    'Return by: 2026-12-12', 'Order # 123-4545454-5454545', 'Item: Synthetic HDMI adapter',
-    '--family-os-html-return', 'Content-Type: text/html; charset=utf-8', '',
-    '<html><body><p>Amazon.com return started</p><p>Order # 123-4545454-5454545</p>',
-    '<p>Return authorization date: 2026-11-28</p><p>Return by: 2026-12-12</p>',
-    '<p>Item: <a href="https://www.amazon.com/gp/aw/d/B012345678?ref_=return_detail">Synthetic HDMI adapter</a></p>',
-    '</body></html>', '--family-os-html-return--', '',
-  ].join('\r\n'));
+  const htmlOrder = Buffer.from(orderCase.eml, 'utf8');
+  const orderUpdate = Buffer.from(updateCase.eml, 'utf8');
+  const returnEmail = Buffer.from(returnCase.eml, 'utf8');
   let scanCount = 0;
   const { service } = buildService(db, cryptor, {
     artifactStore,
@@ -1191,7 +1173,7 @@ test('A1-GMAIL-HTML-ASIN-RETURN-01: HTML product evidence persists and exact ret
       scanCount += 1;
       return { engineId: 'test-av', engineVersion: '1.0', signatureVersion: 'synthetic-1', verdict: 'clean', detailCode: 'no_detection' };
     },
-    stubOptions: { messages, rawById: { [orderId]: htmlOrder, [returnId]: returnEmail } },
+    stubOptions: { messages, rawById: { [orderId]: htmlOrder, [orderUpdateId]: orderUpdate, [returnId]: returnEmail } },
   });
   try {
     const owner = principal();
@@ -1207,10 +1189,34 @@ test('A1-GMAIL-HTML-ASIN-RETURN-01: HTML product evidence persists and exact ret
     const automaticOrder = db.prepare('SELECT review_ref, state FROM gmail_automatic_purchase_reviews WHERE import_batch_id = ?').get(orderImport.import_batch_id);
     assert.equal(automaticOrder.state, 'created_pending_review');
     const [order] = await purchaseRepository.listOrders(owner, automaticOrder.review_ref);
-    const [item] = await purchaseRepository.listItems(owner, order.orderRef);
-    assert.equal(item.observation.asin.value, 'B012345678');
+    assert.equal(order.observation.sourceOrderId.value, orderCase.expected.orderReference);
+    assert.equal(order.observation.orderDate.status, orderCase.expected.initialOrderDate, 'the first source may omit date and price fields');
+    assert.equal(order.observation.orderTotalMinor.status, orderCase.expected.initialOrderTotalMinor);
+    assert.equal(order.observation.sourceCoverage.status, lifecycleFixture.sourceCoverage);
+    let [item] = await purchaseRepository.listItems(owner, order.orderRef);
+    assert.equal(item.observation.asin.value, orderCase.expected.asin);
     assert.equal(item.observation.asin.status, 'unverified');
     assert.equal(item.observation.asin.provenance.extraction, 'amazon_html_product_link_path');
+
+    messages.push(orderUpdateId);
+    const updatePoll = await service.pollOneConnectedAccount({ now: '2026-11-27T12:01:00.000Z', maxMessages: 5 });
+    assert.equal(updatePoll.processed, 1, 'the later mailbox message is independently fetched, scanned, and reconciled');
+    const afterUpdate = (await purchaseRepository.listOrders(owner, automaticOrder.review_ref))[0];
+    assert.equal(afterUpdate.orderRef, order.orderRef);
+    assert.equal(afterUpdate.observation.orderDate.value, updateCase.expected.orderDate);
+    assert.equal(afterUpdate.observation.orderTotalMinor.value, updateCase.expected.orderTotalMinor);
+    assert.equal(afterUpdate.version, order.version + 1);
+    assert.equal(afterUpdate.sourceCount, 2);
+    [item] = await purchaseRepository.listItems(owner, order.orderRef);
+    assert.equal(item.observation.amountMinor.value, updateCase.expected.amountMinor);
+    assert.equal(item.observation.asin.value, orderCase.expected.asin, 'earlier exact HTML product evidence is retained during enrichment');
+    const enrichmentEvents = db.prepare(`SELECT payload_json FROM event_outbox
+      WHERE event_type IN ('purchases.order.observation_enriched', 'purchases.item.observation_enriched')
+        AND subject_ref IN (?, ?)`).all(order.orderRef, item.itemRef);
+    const enrichedFactCount = enrichmentEvents.reduce((sum, row) => sum + JSON.parse(row.payload_json).enriched_field_count, 0);
+    assert.ok(enrichedFactCount >= 6, 'date, total, currency, and per-unit amount evidence are independently recorded');
+    assert.deepEqual(purchaseRepository.returnIntents(owner, item.itemRef), [],
+      'mail evidence alone does not record a keep/return decision or create a merchant action');
 
     messages.push(returnId);
     const returnPoll = await service.pollOneConnectedAccount({ now: '2026-11-28T12:01:00.000Z', maxMessages: 5 });
@@ -1219,12 +1225,12 @@ test('A1-GMAIL-HTML-ASIN-RETURN-01: HTML product evidence persists and exact ret
     const persistedEvent = db.prepare(`SELECT state, correlation_state, matched_order_ref
       FROM gmail_automatic_event_observations WHERE import_batch_id = ?`).get(returnImport.import_batch_id);
     assert.equal(persistedEvent.state, 'captured_unverified');
-    assert.equal(persistedEvent.correlation_state, 'matched_unverified');
+    assert.equal(persistedEvent.correlation_state, returnCase.expected.returnEventState);
     assert.equal(persistedEvent.matched_order_ref, order.orderRef);
     const correlatedOrder = (await purchaseRepository.listOrders(owner, automaticOrder.review_ref))[0];
     const returnLifecycle = correlatedOrder.lifecycleObservations.find((event) => event.eventType.value === 'return');
     assert.ok(returnLifecycle);
-    assert.equal(returnLifecycle.canonicalEffects, false);
+    assert.equal(returnLifecycle.canonicalEffects, returnCase.expected.canonicalReturnEffect);
     assert.equal(returnLifecycle.itemReference.value, 'B012345678');
 
     const decision = await purchaseRepository.decideItem(owner, {
@@ -1242,12 +1248,21 @@ test('A1-GMAIL-HTML-ASIN-RETURN-01: HTML product evidence persists and exact ret
     assert.equal(workspace.externalActionsSubmitted, false);
 
     const replay = await service.pollOneConnectedAccount({ now: '2026-11-28T12:03:00.000Z', maxMessages: 5 });
-    assert.equal(replay.duplicates, 2);
-    assert.equal(scanCount, 2);
+    assert.equal(replay.duplicates, 3);
+    assert.equal(scanCount, 3);
     assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_import_reviews').get().count, 1);
-    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM gmail_automatic_event_observations').get().count, 2,
-      'the order confirmation and later return event each remain a single idempotent observation');
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM gmail_automatic_event_observations').get().count, 3,
+      'the initial confirmation, exact order update, and later return event remain single idempotent observations');
     assert.equal(db.prepare('SELECT COUNT(*) AS count FROM purchase_return_cases').get().count, 0);
+    t.diagnostic(JSON.stringify({
+      dataClass: 'synthetic', sourceCoverage: lifecycleFixture.sourceCoverage,
+      emailMessages: lifecycleFixture.cases.length, cleanScans: scanCount,
+      canonicalOrdersPersisted: 1, exactOrderSourceUpdatesPersisted: 1,
+      additionalOrderAndItemFactsPersisted: enrichedFactCount,
+      returnEvidenceMatchedUnverified: true, ownerDataEntryActions: 0,
+      ownerDispositionDecisions: 1, duplicateMessagesSuppressedOnReplay: replay.duplicates,
+      externalMerchantActionsSubmitted: false,
+    }));
   } finally {
     closeCrypto();
     close();

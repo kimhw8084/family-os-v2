@@ -171,6 +171,7 @@ async function createOne(db, principal, repository, artifactId, inputOrders = im
 
 async function createAutomaticGmailOrder(db, principal, fake = testOnlyPayloadCryptor(), {
   returnByForCable = null, omitOrderDate = false, omitOrderTotal = false, omitLineTotals = false,
+  orderReference = '123-1234567-1234567', orderTotal = '31.78', deskLampLineTotal = '20.00', cableLineTotal = '11.78',
 } = {}) {
   const lines = [
     'From: orders@amazon.com',
@@ -178,15 +179,15 @@ async function createAutomaticGmailOrder(db, principal, fake = testOnlyPayloadCr
     'Content-Type: text/plain; charset=utf-8',
     '',
     'Amazon.com order confirmation',
-    'Order # 123-1234567-1234567',
+    `Order # ${orderReference}`,
     ...(!omitOrderDate ? ['Order Date: 11/25/2026'] : []),
-    ...(!omitOrderTotal ? ['Order Total: USD 31.78'] : []),
+    ...(!omitOrderTotal ? [`Order Total: USD ${orderTotal}`] : []),
     'Item: Synthetic desk lamp',
     'Quantity: 2',
-    ...(!omitLineTotals ? ['Line total: USD 20.00'] : []),
+    ...(!omitLineTotals ? [`Line total: USD ${deskLampLineTotal}`] : []),
     'Item: Synthetic cable',
     'Quantity: 1',
-    ...(!omitLineTotals ? ['Line total: USD 11.78'] : []),
+    ...(!omitLineTotals ? [`Line total: USD ${cableLineTotal}`] : []),
   ];
   if (returnByForCable !== null) lines.push(`Return by: ${returnByForCable}`);
   const bytes = Buffer.from(lines.join('\r\n'));
@@ -258,6 +259,39 @@ test('PR022 — same clean source hash creates one owner-private import review w
     assert.equal(fake.contexts.some((context) => context.purpose === 'purchase_import_observations' && context.recordRef === first.reviewRef), true);
     assert.equal(fake.contexts.every((context) => context.householdId === owner.householdId && context.ownerId === owner.userId && context.schemaVersion === 1), true);
     await assert.rejects(repository.getImportReview(f.principal('user_member_001'), first.reviewRef), NotFoundError);
+  } finally {
+    f.close();
+  }
+});
+
+test('PR022 — a source deleted during asynchronous encryption cannot commit an import or enrichment', async () => {
+  const f = fixture();
+  try {
+    const owner = f.principal(OWNER.userId);
+    const fake = testOnlyPayloadCryptor();
+    const { batch, artifact } = sourceAndRepository(f.db, owner, SOURCE_HASH, fake);
+    let deleted = false;
+    const crypto = {
+      openJson: fake.cryptor.openJson,
+      async sealJson(value, context) {
+        if (!deleted) {
+          deleted = true;
+          markArtifactOwnerDeleted(f.db, owner, artifact.artifactId);
+        }
+        return fake.cryptor.sealJson(value, context);
+      },
+    };
+    const repository = createPurchaseRepository(f.db, crypto);
+    await assert.rejects(repository.createImportReview(owner, {
+      importBatchId: batch.importBatchId,
+      sourceArtifactId: artifact.artifactId,
+      normalizedObservations: importPayload(artifact.artifactId),
+      orders: importedOrder(),
+      now: NOW,
+    }), NotFoundError);
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS count FROM purchase_import_reviews').get().count, 0,
+      'source retention is rechecked under the write transaction after awaited payload encryption');
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS count FROM purchase_orders').get().count, 0);
   } finally {
     f.close();
   }
@@ -1233,6 +1267,125 @@ test('A1/W1 — independent Amazon order fixtures persist and replay without cre
       duplicateOrderRowsCreated: 0,
     }));
   } finally {
+    f.close();
+  }
+});
+
+test('A1/W1 — exact Amazon order updates enrich only unknown facts, trigger deadline review, and preserve conflicts', async (t) => {
+  const f = fixture();
+  try {
+    const owner = f.principal(OWNER.userId);
+    const first = await createAutomaticGmailOrder(f.db, owner, undefined, {
+      omitOrderDate: true, omitOrderTotal: true, omitLineTotals: true,
+    });
+    const [original] = await first.repository.listOrders(owner, first.review.reviewRef);
+    const originalItems = await first.repository.listItems(owner, original.orderRef);
+    assert.equal(original.observation.orderDate.status, 'unknown');
+    assert.equal(original.observation.orderTotalMinor.status, 'unknown');
+    assert.equal(originalItems.find((item) => item.observation.itemName.value === 'Synthetic cable').observation.amountMinor.status, 'unknown');
+    assert.equal(original.version, 1);
+
+    const update = await createAutomaticGmailOrder(f.db, owner, undefined, { returnByForCable: '2026-12-15' });
+    assert.equal(update.review.duplicate, true, 'an exact second source updates the existing canonical observation');
+    assert.ok(update.review.enrichedFactCount >= 8, 'new order and line facts are persisted through versioned commands');
+    const [enriched] = await update.repository.listOrders(owner, first.review.reviewRef);
+    assert.equal(enriched.orderRef, original.orderRef);
+    assert.equal(enriched.observation.orderDate.value, '2026-11-25');
+    assert.equal(enriched.observation.orderDate.status, 'unverified');
+    assert.equal(enriched.observation.orderTotalMinor.value, 3178);
+    assert.equal(enriched.observation.currency.value, 'USD');
+    assert.equal(enriched.version, original.version + 1);
+    assert.equal(enriched.sourceCount, 2, 'both source artifacts remain attached to the order');
+
+    const enrichedItems = await update.repository.listItems(owner, original.orderRef);
+    const lamp = enrichedItems.find((item) => item.observation.itemName.value === 'Synthetic desk lamp' && item.observation.unitOrdinal.value === 1);
+    const cable = enrichedItems.find((item) => item.observation.itemName.value === 'Synthetic cable');
+    assert.equal(lamp.observation.amountMinor.value, 1000);
+    assert.equal(lamp.observation.amountMinor.status, 'unverified');
+    assert.equal(cable.observation.amountMinor.value, 1178);
+    assert.equal(cable.observation.returnDeadline.value, '2026-12-15');
+    assert.equal(cable.observation.returnDeadline.status, 'unverified');
+    assert.equal(cable.deadlineClaims.length, 0, 'an unverified imported deadline is not promoted to a confirmed deadline');
+    assert.equal(f.db.prepare(`SELECT deadline_review_status FROM purchase_order_items WHERE item_ref = ?`).get(cable.itemRef).deadline_review_status, 'unverified');
+    assert.equal(f.db.prepare("SELECT COUNT(*) AS count FROM actions WHERE kind = 'purchases.deadline_review' AND subject_ref = ? AND state = 'open'")
+      .get(cable.itemRef).count, 1, 'newly discovered timing creates one owner review task');
+
+    const auditBeforeReplay = f.db.prepare("SELECT COUNT(*) AS count FROM audit_events WHERE action LIKE 'purchases.%observation_enriched'").get().count;
+    const replay = await createAutomaticGmailOrder(f.db, owner, undefined, { returnByForCable: '2026-12-15' });
+    assert.equal(replay.review.duplicate, true);
+    assert.equal(replay.review.enrichedFactCount, 0, 'replaying the same new evidence causes no second enrichment');
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS count FROM purchase_orders WHERE household_id = ? AND owner_id = ?')
+      .get(owner.householdId, owner.userId).count, 1);
+    assert.equal(f.db.prepare("SELECT COUNT(*) AS count FROM actions WHERE kind = 'purchases.deadline_review' AND subject_ref = ? AND state = 'open'")
+      .get(cable.itemRef).count, 1);
+    assert.equal(f.db.prepare("SELECT COUNT(*) AS count FROM audit_events WHERE action LIKE 'purchases.%observation_enriched'").get().count, auditBeforeReplay);
+
+    const conflict = await createAutomaticGmailOrder(f.db, owner, undefined, {
+      orderTotal: '32.78', returnByForCable: '2026-12-15',
+    });
+    assert.equal(conflict.review.duplicate, false, 'a source with conflicting exact-order money is retained as an exception');
+    assert.equal(conflict.review.automaticallyObservedOrderCount, 0, 'conflicting order evidence cannot auto-populate another canonical order');
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS count FROM purchase_orders WHERE household_id = ? AND owner_id = ?')
+      .get(owner.householdId, owner.userId).count, 2);
+    const originalAgain = (await update.repository.listOrders(owner, first.review.reviewRef))[0];
+    assert.equal(originalAgain.observation.orderTotalMinor.value, 3178, 'conflicting value never overwrites the prior evidence');
+    assert.equal(f.db.prepare("SELECT COUNT(*) AS count FROM purchase_order_source_refs WHERE source_artifact_id = ? AND match_state = 'conflicting'")
+      .get(f.db.prepare('SELECT source_artifact_id FROM purchase_import_reviews WHERE review_ref = ?').get(conflict.review.reviewRef).source_artifact_id).count, 2,
+    'conflicting source is linked to both the prior order and its separate exception observation');
+
+    const confirmedFirst = await createAutomaticGmailOrder(f.db, owner, undefined, {
+      orderReference: '123-2222222-3333333', omitOrderDate: true, omitOrderTotal: true, omitLineTotals: true,
+    });
+    const [toPreserve] = await confirmedFirst.repository.listOrders(owner, confirmedFirst.review.reviewRef);
+    confirmedFirst.repository.confirmOrder(owner, {
+      orderRef: toPreserve.orderRef, expectedVersion: toPreserve.version,
+      clientActionId: 'confirm-source-order-before-enrichment', now: NOW,
+    });
+    const postConfirmation = await createAutomaticGmailOrder(f.db, owner, undefined, {
+      orderReference: '123-2222222-3333333', returnByForCable: '2026-12-15',
+    });
+    assert.equal(postConfirmation.review.duplicate, false, 'new data after owner confirmation is held as a separate source exception');
+    assert.equal(postConfirmation.review.automaticallyObservedOrderCount, 0);
+    const [preserved] = await confirmedFirst.repository.listOrders(owner, confirmedFirst.review.reviewRef);
+    assert.equal(preserved.reviewState, 'confirmed');
+    assert.equal(preserved.observation.orderDate.status, 'unknown', 'new sources never edit a previously confirmed order');
+
+    t.diagnostic(JSON.stringify({
+      dataClass: 'synthetic', lifecycle: 'exact_second_email', orderFactsEnriched: 3,
+      itemUnitsEnriched: 3, deadlineReviewQueued: 1, replayDuplicates: 1,
+      conflictingSourcesHeldForReview: 2, falseCanonicalOverwrites: 0,
+    }));
+  } finally {
+    f.close();
+  }
+});
+
+test('A1/W1 — automatic Amazon source enrichment survives real AES-GCM persistence', async () => {
+  const f = fixture();
+  const resolver = createKeyResolver({ activeKeyId: 'amazon-enrichment-test-v1', keys: { 'amazon-enrichment-test-v1': Buffer.alloc(32, 0x57) } });
+  const crypto = createPayloadCryptor({ activeKeyId: resolver.activeKeyId, resolveKey: (keyId) => resolver.resolveKey(keyId) });
+  try {
+    const owner = f.principal(OWNER.userId);
+    const encrypted = { cryptor: crypto };
+    const first = await createAutomaticGmailOrder(f.db, owner, encrypted, {
+      omitOrderDate: true, omitOrderTotal: true, omitLineTotals: true,
+    });
+    const update = await createAutomaticGmailOrder(f.db, owner, encrypted, { returnByForCable: '2026-12-15' });
+    assert.ok(update.review.enrichedFactCount > 0);
+    const [order] = await first.repository.listOrders(owner, first.review.reviewRef);
+    const rawOrder = f.db.prepare('SELECT encrypted_observation_json FROM purchase_orders WHERE order_ref = ?').get(order.orderRef);
+    const orderEnvelope = parseEnvelope(rawOrder.encrypted_observation_json);
+    assert.equal(orderEnvelope.algorithm, 'A256GCM');
+    assert.equal(rawOrder.encrypted_observation_json.includes('123-1234567-1234567'), false);
+    assert.equal(rawOrder.encrypted_observation_json.includes('2026-11-25'), false);
+    assert.equal(order.observation.orderTotalMinor.value, 3178, 'versioned source enrichment opens with the same owner and record AAD');
+    const [item] = (await first.repository.listItems(owner, order.orderRef)).filter((entry) => entry.observation.itemName.value === 'Synthetic cable');
+    const rawItem = f.db.prepare('SELECT encrypted_observation_json FROM purchase_order_items WHERE item_ref = ?').get(item.itemRef);
+    assert.equal(parseEnvelope(rawItem.encrypted_observation_json).algorithm, 'A256GCM');
+    assert.equal(rawItem.encrypted_observation_json.includes('Synthetic cable'), false);
+    assert.equal(item.observation.returnDeadline.value, '2026-12-15');
+  } finally {
+    destroyKeyResolver(resolver);
     f.close();
   }
 });

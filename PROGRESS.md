@@ -1,6 +1,16 @@
 # Family OS v2 progress
 
-Last updated: 2026-12-08 (America/Chicago)
+Last updated: 2026-12-11 (America/Chicago)
+
+## 2026-12-11 — Persist exact Amazon order updates across the mailbox worker
+
+A demonstrated lifecycle gap is fixed on the isolated A1/W1 candidate. When a later authorized mailbox message has the same exact Amazon order reference, it can now fill empty, explicitly unknown order/item facts on the still-pending automatic observation. Matching is exact and item-scoped; the order must remain undecided and private. Existing values are never replaced. Conflicting totals, dates, currency, merchant/payment facts, ambiguous item identity, or new data arriving after confirmation stay as separate non-automatic exceptions. Exact source provenance, clean-scan/retention state, household scope and mailbox authorization are rechecked before the write. Versioned AES-GCM updates, audit/outbox events and source links replay safely. A newly explicit return date creates one owner review action but never a confirmed deadline/countdown.
+
+The new three-message Gmail worker fixture exercises sparse HTML order evidence, a later exact order update, and later return evidence through message polling, artifact scanning, encrypted storage and SQLite reconciliation. On that synthetic scenario, **3/3** messages were fetched/scanned, **one** canonical order persisted, **six** additional order/item facts were persisted, **zero** manual record-entry actions were required, **one** owner item decision remained, and **3/3** replays were suppressed. Return evidence matched as unverified and made no canonical merchant effect. A separate two-unit repository fixture tested a new deadline review cue, replay, conflicting source values, post-confirmation protection and real AES-GCM persistence. A source-deletion-during-encryption regression confirms no write commits after evidence retention is revoked. The fixture coverage is deliberately narrow and explicitly **unknown** for real Amazon mailboxes.
+
+Final Node 26.13 unit suite: **576/576**, zero skipped. Typecheck, optimized build, frozen bundle (638 wallet IDs / 971 total requirements), release scope (R1/R2/R3 = 794/142/35), and `git diff --check` pass. Full evidence: `evidence/implementation/a1-w1-amazon-order-update-reconciliation-2026-12-11.md`; test log: `evidence/logs/a1-w1-full-unit-amazon-enrichment-2026-12-11.log`.
+
+This is candidate-only engineering qualification. It does not improve the current six-product issuer run's **32/40** public passage matches or **127/680** populated structured term slots; all **40/40** personalized applicability facts remain unknown. No real mailbox, card, Amazon history, return/refund, source coverage, household effort, device notification, backup recovery, or production behavior has been qualified. The stable production release and all nine R0 statuses remain unchanged. R1–R3 remain deferred.
 
 ## 2026-12-08 — Reconcile issuer transaction source revisions
 

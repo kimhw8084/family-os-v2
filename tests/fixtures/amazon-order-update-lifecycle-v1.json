@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "dataClass": "synthetic",
+  "sourceCoverage": "unknown",
+  "description": "Three independent Amazon-like messages exercise a sparse HTML order, an exact later order update, and later return evidence. The fields are synthetic and are not evidence of Amazon template coverage.",
+  "cases": [
+    {
+      "id": "html-order-partial",
+      "messageId": "synthetic-amazon-html-product-order-01",
+      "workflow": "order_confirmation",
+      "eml": "From: attacker.invalid\r\nTo: synthetic-owner@example.test\r\nSubject: Amazon.com order confirmation\r\nDate: Thu, 26 Nov 2026 12:00:00 +0000\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"family-os-html-order\"\r\n\r\n--family-os-html-order\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nAmazon.com order confirmation\r\nOrder # 123-4545454-5454545\r\nItem: Synthetic HDMI adapter\r\nQuantity: 1\r\n--family-os-html-order\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<html><body><p>Amazon.com order confirmation</p><p>Order # 123-4545454-5454545</p><table><tr><td>Product title: <a href=\"https://www.amazon.com/dp/B012345678?ref_=email_order_detail\">Synthetic HDMI adapter</a></td></tr><tr><td>Quantity: 1</td></tr></table></body></html>\r\n--family-os-html-order--\r\n",
+      "expected": {
+        "orderReference": "123-4545454-5454545",
+        "initialOrderDate": "unknown",
+        "initialOrderTotalMinor": "unknown",
+        "asin": "B012345678",
+        "sourceCoverage": "unknown"
+      }
+    },
+    {
+      "id": "exact-order-fact-update",
+      "messageId": "synthetic-amazon-html-product-order-update-01",
+      "workflow": "order_confirmation_update",
+      "eml": "From: attacker.invalid\r\nTo: synthetic-owner@example.test\r\nSubject: Amazon.com order confirmation\r\nDate: Fri, 27 Nov 2026 12:00:00 +0000\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nAmazon.com order confirmation\r\nOrder # 123-4545454-5454545\r\nOrder Date: 11/25/2026\r\nOrder Total: USD 18.50\r\nItem: Synthetic HDMI adapter\r\nQuantity: 1\r\nLine total: USD 18.50\r\n",
+      "expected": {
+        "orderReference": "123-4545454-5454545",
+        "orderDate": "2026-11-25",
+        "orderTotalMinor": 1850,
+        "amountMinor": 1850,
+        "reviewState": "unverified"
+      }
+    },
+    {
+      "id": "exact-order-return-event",
+      "messageId": "synthetic-amazon-return-deadline-01",
+      "workflow": "return_event",
+      "eml": "From: attacker.invalid\r\nTo: synthetic-owner@example.test\r\nSubject: Amazon.com return started\r\nDate: Sat, 28 Nov 2026 12:00:00 +0000\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"family-os-html-return\"\r\n\r\n--family-os-html-return\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nAmazon.com return requested on: 2026-11-28\r\nReturn authorization date: 2026-11-28\r\nReturn by: 2026-12-12\r\nOrder # 123-4545454-5454545\r\nItem: Synthetic HDMI adapter\r\n--family-os-html-return\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<html><body><p>Amazon.com return started</p><p>Order # 123-4545454-5454545</p><p>Return authorization date: 2026-11-28</p><p>Return by: 2026-12-12</p><p>Item: <a href=\"https://www.amazon.com/gp/aw/d/B012345678?ref_=return_detail\">Synthetic HDMI adapter</a></p></body></html>\r\n--family-os-html-return--\r\n",
+      "expected": {
+        "orderReference": "123-4545454-5454545",
+        "returnEventState": "matched_unverified",
+        "canonicalReturnEffect": false,
+        "returnIntentBeforeOwnerDecision": false,
+        "sourceCoverage": "unknown"
+      }
+    }
+  ]
+}

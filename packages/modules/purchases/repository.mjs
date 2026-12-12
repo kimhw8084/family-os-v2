@@ -612,7 +612,7 @@ async function createSourceCoverageReconciliation(db, session, crypto, input) {
         new Set(result.unresolvedOrderIds).size + unresolvedImportedCount + unresolvedExpectedCount,
         unresolvedImportedCount, unresolvedExpectedCount, result.inventoryState, clientActionId,
         inputFingerprint, encrypted, now);
-    applyVersionedCommand(db, principal, {
+    const command = applyVersionedCommand(db, principal, {
       entityRef: coverageRef, expectedVersion: 1, clientActionId,
       actionType: 'purchases.source_coverage.reconciled',
       eventType: 'purchases.source_coverage.reconciled', sourceRef: inventoryArtifactId,
@@ -662,6 +662,12 @@ function ownedImportSource(db, principal, importBatchId, sourceArtifactId) {
   return { batch, artifact, sourceSha256: artifact.content_sha256.toLowerCase() };
 }
 
+function assertImportSourceStillAuthorized(db, principal, importBatchId, sourceArtifactId, sourceSha256, assertSourceAuthorization) {
+  const current = ownedImportSource(db, principal, importBatchId, sourceArtifactId);
+  if (current.sourceSha256 !== sourceSha256) throw new NotFoundError();
+  assertSourceAuthorization?.();
+}
+
 function sourceOrderReference(order) {
   const value = order?.payload?.sourceOrderId;
   const reference = value && typeof value === 'object' && Object.hasOwn(value, 'value') ? value.value : value;
@@ -673,20 +679,142 @@ function factValue(record, key) {
   return fact && typeof fact === 'object' && Object.hasOwn(fact, 'value') ? fact.value : fact ?? null;
 }
 
+function canonicalFactValue(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalFactValue).join(',')}]`;
+  if (value && typeof value === 'object') return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalFactValue(value[key])}`).join(',')}}`;
+  return JSON.stringify(value);
+}
+
 function hasConflictingOrderFacts(existing, incoming) {
-  for (const key of ['orderDate', 'orderTotalMinor', 'currency']) {
+  for (const key of ['orderDate', 'orderTotalMinor', 'currency', 'merchant', 'paymentReference']) {
     const left = factValue(existing, key);
     const right = factValue(incoming, key);
-    if (left !== null && left !== undefined && right !== null && right !== undefined && left !== right) return true;
+    if (left !== null && left !== undefined && right !== null && right !== undefined &&
+        canonicalFactValue(left) !== canonicalFactValue(right)) return true;
   }
   return false;
+}
+
+const MERGEABLE_ORDER_FACTS = ['merchantOrderId', 'orderDate', 'orderTotalMinor', 'currency', 'merchant', 'paymentReference'];
+const MERGEABLE_ITEM_FACTS = [
+  'itemName', 'seller', 'fulfillmentMethod', 'condition', 'variant', 'sku', 'asin', 'amountMinor', 'lineTotal',
+  'currency', 'sourceQuantity', 'deliveryDate', 'returnDeadline', 'returnEligibility', 'eligibleReturnMethods', 'dropOffEligibility',
+];
+
+function mergeUnknownSourceFacts(existing, incoming, keys, { artifactId, sourceSha256 }) {
+  const payload = structuredClone(existing);
+  const changedFields = [];
+  for (const key of keys) {
+    const currentFact = existing?.[key];
+    const incomingFact = incoming?.[key];
+    const currentValue = factValue(existing, key);
+    const incomingValue = factValue(incoming, key);
+    if (currentValue !== null && currentValue !== undefined && incomingValue !== null && incomingValue !== undefined &&
+        canonicalFactValue(currentValue) !== canonicalFactValue(incomingValue)) {
+      return { payload, changedFields, conflicting: true };
+    }
+    if (currentValue !== null && currentValue !== undefined) continue;
+    if (currentFact?.status !== 'unknown' || incomingFact?.status !== 'unverified' || incomingValue === null || incomingValue === undefined) continue;
+    const provenance = incomingFact?.provenance;
+    if (provenance?.evidenceId !== artifactId || typeof provenance?.contentSha256 !== 'string' ||
+        provenance.contentSha256.toLowerCase() !== sourceSha256) continue;
+    payload[key] = structuredClone(incomingFact);
+    changedFields.push(key);
+  }
+  return { payload, changedFields, conflicting: false };
+}
+
+function sameKnownUnit(a, b) {
+  const left = factValue(a, 'unitOrdinal');
+  const right = factValue(b, 'unitOrdinal');
+  return left === null || right === null || left === undefined || right === undefined || left === right;
+}
+
+function normalizedPurchaseItemName(item) {
+  const value = factValue(item, 'itemName');
+  return typeof value === 'string' ? value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('en-US') : null;
+}
+
+function samePurchaseUnitIdentity(existing, incoming) {
+  const existingAsin = factValue(existing, 'asin');
+  const incomingAsin = factValue(incoming, 'asin');
+  if (typeof existingAsin === 'string' && typeof incomingAsin === 'string' && existingAsin && incomingAsin) {
+    return existingAsin.toUpperCase() === incomingAsin.toUpperCase() && sameKnownUnit(existing, incoming);
+  }
+  const existingName = normalizedPurchaseItemName(existing);
+  const incomingName = normalizedPurchaseItemName(incoming);
+  return Boolean(existingName && incomingName && existingName === incomingName && sameKnownUnit(existing, incoming));
+}
+
+async function prepareAmazonOrderEnrichment(db, principal, crypto, candidate, incomingOrder, { artifactId, sourceSha256 }) {
+  if (hasConflictingOrderFacts(candidate.observation, incomingOrder.payload)) return { conflicting: true, orderUpdate: null, itemUpdates: [] };
+  const orderMerge = mergeUnknownSourceFacts(candidate.observation, incomingOrder.payload, MERGEABLE_ORDER_FACTS, { artifactId, sourceSha256 });
+  if (orderMerge.conflicting) return { conflicting: true, orderUpdate: null, itemUpdates: [] };
+  const itemRows = db.prepare(`SELECT i.item_ref, i.encrypted_observation_json, i.decision_state, i.deadline_review_status,
+      e.version, e.household_id, e.owner_id, e.share_scope, e.deleted_at
+    FROM purchase_order_items i JOIN entity_registry e ON e.entity_ref = i.item_ref
+    WHERE i.order_ref = ? AND i.household_id = ? AND i.owner_id = ?
+    ORDER BY i.ordinal, i.item_ref`).all(candidate.orderRef, principal.householdId, principal.userId);
+  const existingItems = await Promise.all(itemRows.map(async (row) => ({
+    ...row,
+    payload: await openPayloadJson(crypto, row.encrypted_observation_json, principal, row.item_ref, 'purchase_item_observation'),
+  })));
+  const itemUpdates = [];
+  const usedItems = new Set();
+  let conflict = false;
+  for (const incoming of incomingOrder.items) {
+    const matches = existingItems.filter((item) => samePurchaseUnitIdentity(item.payload, incoming.payload));
+    if (matches.length !== 1 || usedItems.has(matches[0]?.item_ref)) {
+      conflict = true;
+      break;
+    }
+    const current = matches[0];
+    usedItems.add(current.item_ref);
+    const merged = mergeUnknownSourceFacts(current.payload, incoming.payload, MERGEABLE_ITEM_FACTS, { artifactId, sourceSha256 });
+    if (merged.conflicting) {
+      conflict = true;
+      break;
+    }
+    const needsUpdate = merged.changedFields.length > 0;
+    if (!needsUpdate) continue;
+    if (current.decision_state !== 'undecided' || current.deleted_at !== null || current.share_scope !== 'private') {
+      conflict = true;
+      break;
+    }
+    const deadlineStatus = merged.changedFields.includes('returnDeadline') && hasExactUnverifiedReturnDeadline(merged.payload, artifactId)
+      ? 'unverified' : current.deadline_review_status;
+    itemUpdates.push({
+      itemRef: current.item_ref,
+      expectedVersion: current.version,
+      payload: merged.payload,
+      changedFields: merged.changedFields,
+      encrypted: await sealPayloadJson(crypto, merged.payload, principal, current.item_ref, 'purchase_item_observation'),
+      deadlineStatus,
+      createDeadlineReview: deadlineStatus === 'unverified' && current.deadline_review_status !== 'unverified',
+    });
+  }
+  if (conflict) return { conflicting: true, orderUpdate: null, itemUpdates: [] };
+  const orderChanged = orderMerge.changedFields.length > 0;
+  if (!orderChanged && itemUpdates.length === 0) return { conflicting: false, orderUpdate: null, itemUpdates: [] };
+  const autoPending = candidate.reviewState === 'pending_review' && AUTOMATIC_MAIL_ORDER_SOURCES.has(candidate.automaticSourceKind) &&
+    existingItems.every((item) => item.decision_state === 'undecided' && item.deleted_at === null && item.share_scope === 'private');
+  if (!autoPending) return { conflicting: true, orderUpdate: null, itemUpdates: [] };
+  const orderUpdate = orderChanged ? {
+    orderRef: candidate.orderRef,
+    expectedVersion: candidate.version,
+    payload: orderMerge.payload,
+    changedFields: orderMerge.changedFields,
+    encrypted: await sealPayloadJson(crypto, orderMerge.payload, principal, candidate.orderRef, 'purchase_order_observation'),
+  } : null;
+  return { conflicting: false, orderUpdate, itemUpdates };
 }
 
 async function findAmazonOrderMatches(db, principal, crypto, order) {
   const reference = sourceOrderReference(order);
   if (!reference) return { reference: null, hash: null, matches: [] };
   const hash = createHash('sha256').update(reference, 'utf8').digest('hex');
-  const candidates = db.prepare(`SELECT po.order_ref, po.review_ref, po.encrypted_observation_json
+  const candidates = db.prepare(`SELECT po.order_ref, po.review_ref, po.encrypted_observation_json, po.review_state,
+      po.automatic_source_kind, oe.version
     FROM purchase_orders po
     JOIN entity_registry oe ON oe.entity_ref = po.order_ref
     WHERE po.household_id = ? AND po.owner_id = ? AND po.source_order_reference_sha256 = ?
@@ -706,10 +834,61 @@ async function findAmazonOrderMatches(db, principal, crypto, order) {
   for (const row of candidates) {
     const observation = await openPayloadJson(crypto, row.encrypted_observation_json, principal, row.order_ref, 'purchase_order_observation');
     if (sourceOrderReference({ payload: observation }) === reference) {
-      matches.push({ orderRef: row.order_ref, reviewRef: row.review_ref, observation, conflicting: hasConflictingOrderFacts(observation, order.payload) });
+      matches.push({ orderRef: row.order_ref, reviewRef: row.review_ref, observation,
+        reviewState: row.review_state, automaticSourceKind: row.automatic_source_kind, version: row.version,
+        conflicting: hasConflictingOrderFacts(observation, order.payload) });
     }
   }
   return { reference, hash, matches };
+}
+
+function applyAmazonOrderEnrichment(db, principal, enrichment, { artifactId, sourceSha256, now }) {
+  let enrichedFactCount = 0;
+  const actionId = (entityRef) => `amazon-enrich-${createHash('sha256').update(`${artifactId}:${sourceSha256}:${entityRef}`).digest('hex')}`;
+  if (enrichment.orderUpdate) {
+    const update = enrichment.orderUpdate;
+    const command = applyVersionedCommand(db, principal, {
+      entityRef: update.orderRef,
+      expectedVersion: update.expectedVersion,
+      clientActionId: actionId(update.orderRef),
+      actionType: 'purchases.order.observation_enriched',
+      eventType: 'purchases.order.observation_enriched',
+      sourceRef: artifactId,
+      eventPayload: { source_ref: artifactId, enriched_field_count: update.changedFields.length },
+      now,
+    }, ({ db: tx, entity }) => {
+      const changed = tx.prepare(`UPDATE purchase_orders SET encrypted_observation_json = ?, updated_at = ?
+        WHERE order_ref = ? AND household_id = ? AND owner_id = ? AND review_state = 'pending_review'
+          AND automatic_source_kind IS NOT NULL`).run(update.encrypted, now, update.orderRef, principal.householdId, principal.userId);
+      if (changed.changes !== 1) throw new ConflictError(entity.version);
+      return { result: { orderRef: update.orderRef, enrichedFieldCount: update.changedFields.length } };
+    });
+    if (!command.replayed) enrichedFactCount += update.changedFields.length;
+  }
+  for (const update of enrichment.itemUpdates) {
+    const command = applyVersionedCommand(db, principal, {
+      entityRef: update.itemRef,
+      expectedVersion: update.expectedVersion,
+      clientActionId: actionId(update.itemRef),
+      actionType: 'purchases.item.observation_enriched',
+      eventType: 'purchases.item.observation_enriched',
+      sourceRef: artifactId,
+      eventPayload: { item_ref: update.itemRef, source_ref: artifactId, enriched_field_count: update.changedFields.length },
+      now,
+    }, ({ db: tx, entity }) => {
+      const changed = tx.prepare(`UPDATE purchase_order_items SET encrypted_observation_json = ?, deadline_review_status = ?, updated_at = ?
+        WHERE item_ref = ? AND household_id = ? AND owner_id = ? AND decision_state = 'undecided'`)
+        .run(update.encrypted, update.deadlineStatus, now, update.itemRef, principal.householdId, principal.userId);
+      if (changed.changes !== 1) throw new ConflictError(entity.version);
+      if (update.createDeadlineReview) ensurePurchaseDeadlineReviewAction(tx, principal, {
+        itemRef: update.itemRef, kind: 'unverified', evidenceArtifactRef: artifactId,
+        version: update.expectedVersion + 1, now,
+      });
+      return { result: { itemRef: update.itemRef, enrichedFieldCount: update.changedFields.length } };
+    });
+    if (!command.replayed) enrichedFactCount += update.changedFields.length;
+  }
+  return enrichedFactCount;
 }
 
 function insertPurchaseOrderSourceRef(db, principal, { orderRef, artifactId, sourceReferenceHash, matchState, now }) {
@@ -848,7 +1027,7 @@ export async function createPurchaseImportReview(db, session, crypto, {
       WHERE review_ref = ? AND household_id = ? AND owner_id = ? AND review_state IN ('pending_review', 'confirmed')`)
       .all(prior.review_ref, principal.householdId, principal.userId);
     const addSourceRefs = db.transaction(() => {
-      assertSourceAuthorization?.();
+      assertImportSourceStillAuthorized(db, principal, importBatchId, sourceArtifactId, sourceSha256, assertSourceAuthorization);
       for (const order of sourceOrders) insertPurchaseOrderSourceRef(db, principal, {
         orderRef: order.order_ref, artifactId: artifact.artifact_id,
         sourceReferenceHash: order.source_order_reference_sha256, matchState: 'duplicate', now,
@@ -897,10 +1076,17 @@ export async function createPurchaseImportReview(db, session, crypto, {
       continue;
     }
     const exactMatches = match.matches.filter((entry) => !entry.ambiguous);
+    let exactEnrichment = null;
     if (exactMatches.length === 1 && !exactMatches[0].conflicting) {
-      sourcePlans.push({ orderRef: exactMatches[0].orderRef, sourceReferenceHash: match.hash, matchState: 'duplicate' });
-      if (match.hash) seenAmazonReferences.set(match.hash, [...localMatches, { reference: match.reference, payload: order.payload, orderRef: exactMatches[0].orderRef }]);
-      continue;
+      exactEnrichment = await prepareAmazonOrderEnrichment(db, principal, crypto, exactMatches[0], order, {
+        artifactId: artifact.artifact_id, sourceSha256,
+      });
+      if (!exactEnrichment.conflicting) {
+        sourcePlans.push({ orderRef: exactMatches[0].orderRef, sourceReferenceHash: match.hash,
+          matchState: 'duplicate', enrichment: exactEnrichment });
+        if (match.hash) seenAmazonReferences.set(match.hash, [...localMatches, { reference: match.reference, payload: order.payload, orderRef: exactMatches[0].orderRef }]);
+        continue;
+      }
     }
     const orderRef = randomUUID();
     const encryptedOrder = await sealPayloadJson(crypto, order.payload, principal, orderRef, 'purchase_order_observation');
@@ -920,7 +1106,7 @@ export async function createPurchaseImportReview(db, session, crypto, {
       });
     }
     persistedItemCount += preparedItems.length;
-    const conflicting = exactMatches.some((entry) => entry.conflicting);
+    const conflicting = exactMatches.some((entry) => entry.conflicting) || exactEnrichment?.conflicting === true;
     const ambiguous = match.matches.some((entry) => entry.ambiguous) || exactMatches.length > 1;
     preparedOrders.push({
       orderRef,
@@ -950,24 +1136,31 @@ export async function createPurchaseImportReview(db, session, crypto, {
   if (preparedOrders.length === 0) {
     const existingReviewRefs = [...new Set(sourcePlans.map((plan) => db.prepare('SELECT review_ref FROM purchase_orders WHERE order_ref = ?').get(plan.orderRef)?.review_ref).filter(Boolean))];
     if (existingReviewRefs.length === 0) throw new Error('Duplicate Amazon source did not resolve to an owner-scoped order');
+    let enrichedFactCount = 0;
     const linkSource = db.transaction(() => {
-      assertSourceAuthorization?.();
-      for (const plan of sourcePlans) insertPurchaseOrderSourceRef(db, principal, {
-        orderRef: plan.orderRef, artifactId: artifact.artifact_id,
-        sourceReferenceHash: plan.sourceReferenceHash, matchState: plan.matchState, now,
-      });
+      assertImportSourceStillAuthorized(db, principal, importBatchId, sourceArtifactId, sourceSha256, assertSourceAuthorization);
+      for (const plan of sourcePlans) {
+        if (plan.enrichment) enrichedFactCount += applyAmazonOrderEnrichment(db, principal, plan.enrichment, {
+          artifactId: artifact.artifact_id, sourceSha256, now,
+        });
+        insertPurchaseOrderSourceRef(db, principal, {
+          orderRef: plan.orderRef, artifactId: artifact.artifact_id,
+          sourceReferenceHash: plan.sourceReferenceHash, matchState: plan.matchState, now,
+        });
+      }
     });
     linkSource.immediate();
     requireOwnedEntity(db, principal, existingReviewRefs[0]);
-    return { reviewRef: existingReviewRefs[0], duplicate: true, duplicateOrderCount: sourcePlans.length };
+    return { reviewRef: existingReviewRefs[0], duplicate: true, duplicateOrderCount: sourcePlans.length, enrichedFactCount };
   }
 
   const encryptedImport = await sealPayloadJson(crypto, normalizedObservations, principal, reviewRef, 'purchase_import_observations');
 
+  let enrichedFactCount = 0;
   const create = db.transaction(() => {
     // Authorization may have changed while normalized facts were encrypted.
     // Recheck while holding the SQLite write transaction before any review row is committed.
-    assertSourceAuthorization?.();
+    assertImportSourceStillAuthorized(db, principal, importBatchId, sourceArtifactId, sourceSha256, assertSourceAuthorization);
     for (const order of preparedOrders) {
       if (!order.sourceOrderReferenceSha256 || !sourcePlans.some((plan) => plan.createsOrderRef === order.orderRef && plan.matchState === 'primary')) continue;
       const racedIdentity = db.prepare(`SELECT c.order_ref
@@ -1028,10 +1221,15 @@ export async function createPurchaseImportReview(db, session, crypto, {
           .run(principal.householdId, principal.userId, order.sourceOrderReferenceSha256, order.orderRef, now);
       }
     }
-    for (const plan of sourcePlans) insertPurchaseOrderSourceRef(db, principal, {
-      orderRef: plan.orderRef, artifactId: artifact.artifact_id,
-      sourceReferenceHash: plan.sourceReferenceHash, matchState: plan.matchState, now,
-    });
+    for (const plan of sourcePlans) {
+      if (plan.enrichment) enrichedFactCount += applyAmazonOrderEnrichment(db, principal, plan.enrichment, {
+        artifactId: artifact.artifact_id, sourceSha256, now,
+      });
+      insertPurchaseOrderSourceRef(db, principal, {
+        orderRef: plan.orderRef, artifactId: artifact.artifact_id,
+        sourceReferenceHash: plan.sourceReferenceHash, matchState: plan.matchState, now,
+      });
+    }
     const reviewCommand = applyVersionedCommand(db, principal, {
       entityRef: reviewRef,
       expectedVersion: 1,
@@ -1049,7 +1247,7 @@ export async function createPurchaseImportReview(db, session, crypto, {
   try {
     created = create.immediate();
   } catch (error) {
-    if (error instanceof ConcurrentAmazonOrderIdentity && dedupRetry < 2) {
+    if ((error instanceof ConcurrentAmazonOrderIdentity || error instanceof ConflictError) && dedupRetry < 2) {
       return createPurchaseImportReview(db, session, crypto, {
         importBatchId, sourceArtifactId, normalizedObservations, orders, now,
       }, { assertSourceAuthorization, dedupRetry: dedupRetry + 1 });
@@ -1072,6 +1270,7 @@ export async function createPurchaseImportReview(db, session, crypto, {
     orderCount: created.orderCount,
     itemCount: created.itemCount,
     automaticallyObservedOrderCount: preparedOrders.filter((order) => order.automaticSourceKind).length,
+    enrichedFactCount,
     unknownFactCount: counts.unknown,
     staleFactCount: counts.stale,
     version: created.version,
