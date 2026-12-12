@@ -480,14 +480,10 @@ function mergeField(entries, fieldName, asOf) {
   }
   if (fieldName === "amountSchedule" || fieldName === "rewardRate" || fieldName === "rewardUnits" || fieldName === "discountRate" || fieldName === "benefitUnits" || fieldName === "coverageLimits" || fieldName === "deductibles") {
     const allCandidates = entries.flatMap((entry) => {
-      const from = entry.candidate.terms.effectiveFrom?.state === "observed_unconfirmed"
-        ? entry.candidate.terms.effectiveFrom.value : null;
-      const to = entry.candidate.terms.effectiveTo?.state === "observed_unconfirmed"
-        ? entry.candidate.terms.effectiveTo.value : null;
       const raw = Array.isArray(entry.field?.candidates) ? entry.field.candidates
         : Array.isArray(entry.field?.value) ? entry.field.value : [];
       return raw.filter((item) => item && typeof item === "object").map((item) => ({
-        ...item, effectiveFrom: from, effectiveTo: to, sourceUrl: entry.snapshot.sourceUrl,
+        ...item, sourceUrl: entry.snapshot.sourceUrl,
         snapshotRef: entry.snapshot.snapshotRef,
       }));
     });

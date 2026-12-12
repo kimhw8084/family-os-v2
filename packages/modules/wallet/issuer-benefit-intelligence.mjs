@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@36";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@41";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -178,6 +178,13 @@ const CURATED_BENEFIT_HEADING_ALIASES = Object.freeze({
   }),
   "us-amex-platinum": Object.freeze({
     "hotel-fine-hotels": [/\bfine hotels \+ resorts\b/i, /\bhotel collection\b/i],
+    "hotel-credit": [/^\s*(?:\$\s*600\s+)?hotel credit\b/i],
+    "clear-credit": [/^\s*(?:\$\s*219\s+)?clear\+ credit\b/i, /^clear\+ gets you to your gate faster\b/i],
+    "resy-credit": [/^\s*(?:\$\s*400\s+)?resy credit\b/i],
+    "digital-entertainment-credit": [/^\s*(?:\$\s*300\s+)?digital entertainment credit\b/i],
+    "lululemon-credit": [/^\s*(?:\$\s*300\s+)?lululemon credit\b/i],
+    "walmart-plus-credit": [/^\s*(?:\$\s*155\s+)?walmart\+ credit\b/i],
+    "oura-ring-credit": [/^\s*(?:\$\s*200\s+)?oura ring credit\b/i],
     "global-entry-tsa": [/\bfee credit for global entry or tsa precheck\b/i],
     "uber-one": [/\buber one credit\b/i],
   }),
@@ -547,9 +554,12 @@ function benefitEvidenceBlocks(lines, benefit, productId, allBenefits = [benefit
   }
   const hasSemanticHeadings = rows.some((row) => row.markedHeading);
   const sentenceText = (value) => value.replace(/(?:\s*[†‡*]+)+\s*$/u, "").trim();
-  const heading = (row) => row.markedHeading || (row.text.length <= 180 && !/[.!?]$/.test(sentenceText(row.text)) &&
+  // "Benefit Details" labels the body nested under an issuer benefit heading;
+  // treating it as a section boundary discards the actual terms immediately
+  // below it (including caps, merchant rules, and explicit effective dates).
+  const heading = (row) => !/^benefit details$/i.test(row.text) && (row.markedHeading || (row.text.length <= 180 && !/[.!?]$/.test(sentenceText(row.text)) &&
     words(row.text).length <= 20 && (!hasSemanticHeadings ||
-      /\$\s*\d|\b(?:credits?|value|membership|status|benefits?|insurance|reimbursement|cash|subscriptions?|promos?|discounts?)\b/i.test(row.text)));
+      /\$\s*\d|\b(?:credits?|value|membership|status|benefits?|insurance|reimbursement|cash|subscriptions?|promos?|discounts?)\b/i.test(row.text))));
   const normalizeTitle = (value) => cleanText(value, 500).toLocaleLowerCase("en-US").replace(/[®™©]/g, "")
     .replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
   const titleMatchesFor = (row, candidateBenefit) => {
@@ -606,15 +616,30 @@ function benefitEvidenceBlocks(lines, benefit, productId, allBenefits = [benefit
     (!row.markedHeading && row.text.length <= 180 && startsWithCatalogBenefitLabel(row) && isProductBenefitLabel(row) &&
       allBenefits.some((candidate) => normalizeTitle(row.text) === normalizeTitle(candidate.title) || Boolean(inlineBenefitBody(row, candidate))))
     ? index : -1).filter((index) => index >= 0);
-  const blocks = [];
-  for (const index of headings) {
+  const matchingSections = headings.flatMap((index) => {
     const row = rows[index];
-    if (!titleMatches(row)) continue;
+    if (!titleMatches(row)) return [];
     const nextHeading = headings.find((candidate) => candidate > index &&
       (!rows[candidate].markedHeading || rows[candidate].headingLevel <= row.headingLevel)) ?? rows.length;
     const childHeading = row.markedHeading ? headings.find((candidate) => candidate > index && candidate < nextHeading &&
       rows[candidate].markedHeading && rows[candidate].headingLevel > row.headingLevel) : null;
     const sectionEnd = childHeading ?? nextHeading;
+    const hasBenefitDetails = rows.slice(index + 1, sectionEnd).some((item) =>
+      item.markedHeading && /^benefit details$/i.test(item.text));
+    return [{ index, row, sectionEnd, hasBenefitDetails }];
+  });
+  // Issuer pages often repeat a compact benefit tile before a dedicated
+  // "Benefit Details" section. Prefer the detailed section so a page-length
+  // FAQ or repeated marketing copy cannot consume the evidence limit first.
+  const detailedSections = matchingSections.filter((section) => section.hasBenefitDetails);
+  const selectedSections = detailedSections.length ? detailedSections : matchingSections;
+  const blocks = [];
+  // Preserve the structural association separately from quoted text: a
+  // dedicated issuer detail heading scopes its following clauses to that
+  // named benefit without inventing words in the evidence quote.
+  blocks.scopedByBenefitDetailsHeading = detailedSections.length > 0;
+  blocks.amountHeadingCandidates = [];
+  for (const { index, row, sectionEnd } of selectedSections) {
     const titleOnlyRow = !row.markedHeading && normalizeTitle(row.text) === normalizeTitle(title);
     const titleHeading = !row.markedHeading && headings.includes(index) && titleMatches(row);
     const inlineBody = titleHeading ? inlineBenefitBody(row) : "";
@@ -629,10 +654,23 @@ function benefitEvidenceBlocks(lines, benefit, productId, allBenefits = [benefit
     const headingAmountAlreadyInBody = amountHeadingValues.some((value) => bodyAmountValues.has(value));
     const amountHeadingAppliesToBody = amountHeadingValues.length > 0 && !headingAmountAlreadyInBody && firstBody &&
       supportedAmountKinds.has(contextualAmountKind(firstBody.text, benefit));
-    const amountAndContext = amountHeadingAppliesToBody
-      ? [{ ...firstBody, text: `${row.text} ${firstBody.text}`, markedHeading: false }] : [];
-    const retainedBodyRows = amountHeadingAppliesToBody
-      ? bodyRows.filter((_item, bodyIndex) => bodyIndex !== firstBodyIndex) : bodyRows;
+    if (amountHeadingAppliesToBody) {
+      const standaloneCadences = cadenceCandidate(firstBody.text);
+      const explicitHeadingCadence = bodyAmountValues.size === 0 &&
+        /\b(?:statement|fee) credits?\b/i.test(firstBody.text) && standaloneCadences.length === 1
+        ? standaloneCadences[0] : null;
+      blocks.amountHeadingCandidates.push({
+        amounts: amountHeadingValues,
+        kind: contextualAmountKind(firstBody.text, benefit),
+        cadence: explicitHeadingCadence,
+        quote: row.text,
+        cadenceQuote: explicitHeadingCadence ? firstBody.text : null,
+      });
+    }
+    // A headline is evidence for an amount only. Do not concatenate it with
+    // body text, since that would transfer the body's cadence or dates.
+    const amountAndContext = [];
+    const retainedBodyRows = bodyRows;
     const headingContext = amountHeadingAppliesToBody ? []
       : row.markedHeading && titleMatches(row) && firstBody
         ? [{ ...firstBody, text: `${row.text}. ${firstBody.text}`, markedHeading: false, preserveHeadingContext: true }]
@@ -641,7 +679,7 @@ function benefitEvidenceBlocks(lines, benefit, productId, allBenefits = [benefit
           : preserveUnmarkedBenefitLabelContext && titleOnlyRow && firstBody
             ? [{ ...firstBody, text: `${row.text}. ${firstBody.text}`, markedHeading: false, preserveHeadingContext: true }]
             : [];
-    const retainedSectionBodyRows = headingContext.length || amountHeadingAppliesToBody
+    const retainedSectionBodyRows = headingContext.length
       ? bodyRows.filter((_item, bodyIndex) => bodyIndex !== firstBodyIndex) : retainedBodyRows;
     const section = [...(headingContext.length ? headingContext
       : row.markedHeading && titleMatches(row) ? [{ ...row, markedHeading: false }] : []),
@@ -951,12 +989,18 @@ function amountCandidates(block, inheritedKind = "unknown", allowUnclassified = 
   const classified = amountKind(block);
   const kind = inheritedKind === "insurance_limit" ? inheritedKind : classified === "unknown" ? inheritedKind : classified;
   if (!allowUnclassified && !new Set(["statement_credit", "fee_reimbursement", "closed_loop_cash", "merchant_credit", "service_discount"]).has(kind)) return [];
-  return [...block.matchAll(/(?:up to\s*)?\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)(?![\d,])/gi)].flatMap((match) => {
+  return sourceAmountMatches(block).flatMap((match) => {
     if (isPurchaseThresholdAmount(block, match)) return [];
     const [whole, fraction = ""] = match[1].replaceAll(",", "").split(".");
     const minor = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
     return minor > 0n && minor <= BigInt(Number.MAX_SAFE_INTEGER) ? [minor.toString()] : [];
   });
+}
+
+function sourceAmountMatches(text) {
+  // A trailing punctuation comma must not make the decimal optional group
+  // backtrack: $12.95, then is 1,295 cents, never $12 or 1,200 cents.
+  return [...String(text ?? "").matchAll(/(?:up to\s*)?\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)(?!\d|,\d|\.\d)/gi)];
 }
 
 function amountKind(block) {
@@ -1388,14 +1432,20 @@ function structuredArrayField(values, sourceUrl, contentSha256, capturedAt, fiel
 
 function effectiveDateField(blocks, kind, sourceUrl, contentSha256, capturedAt) {
   const predicate = kind === "from"
-    ? /\b(?:effective\s+(?:as\s+of|beginning|date|on|from)|available\s+(?:beginning|starting)|introduced\s+on|starting(?:\s+on)?|begins?\s+(?:on|from)?)\b/i
+    ? /\b(?:effective(?:\s+(?:as\s+of|beginning|date|on|from))?|available\s+(?:beginning|starting)|introduced\s+on|starting(?:\s+on)?|begins?\s+(?:on|from)?)\b/i
     : /\b(?:effective\s+through|ends?\s+on|expires?\s+(?:on|after)|valid\s+through|available\s+through|continues\s+through|through|until)\b/i;
   const matches = [];
   for (const block of blocks) {
     for (const trigger of block.matchAll(new RegExp(predicate.source, "gi"))) {
       const tail = block.slice(trigger.index + trigger[0].length);
       const date = explicitDate(tail);
-      if (date) { matches.push({ date, quote: block }); break; }
+      // A date attached to a narrow enrollment, merchant, or eligibility
+      // condition does not date every field on the benefit. Keep the full
+      // clause in sourceClauses for review, but do not promote it to the
+      // benefit-wide effective range used by field reconciliation.
+      const ruleScopedFrom = kind === "from" &&
+        /\b(?:requires?|must|need to|minimum|eligible|eligibility|only|excludes?|excluded|not eligible|not available|does not apply|subject to|limited to)\b/i.test(tail);
+      if (date && !ruleScopedFrom) { matches.push({ date, quote: block }); break; }
     }
   }
   return valueField(matches.map((item) => item.date), matches.map((item) => [evidenceRef(sourceUrl, contentSha256, capturedAt, item.quote)]));
@@ -1497,12 +1547,14 @@ function distinctBenefitLabelsMentioned(sentence, benefits, productId) {
 }
 
 function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, benefit, productId, allBenefits = [benefit]) {
+  const scopedByBenefitDetailsHeading = blocks.scopedByBenefitDetailsHeading === true;
   const sentences = blocks.flatMap((block) => splitSourceSentences(block).map((part) => cleanText(part, 1800)).filter(Boolean));
   // A paragraph may list terms for multiple benefits (for example, reward
   // earning exclusions for both a travel credit and a hotel credit). Keep the
   // clause as evidence, but do not use its repeated amounts to synthesize an
   // individual benefit schedule.
   const benefitSpecificSentences = sentences.filter((sentence) => {
+    if (scopedByBenefitDetailsHeading) return true;
     const mentionedBenefits = allBenefits.filter((candidate) => benefitLabelMentioned(sentence, candidate, productId));
     const namesCurrentBenefit = mentionedBenefits.some((candidate) => candidate.id === benefit.id);
     const namesOnlyOtherBenefits = mentionedBenefits.some((candidate) => candidate.id !== benefit.id) && !namesCurrentBenefit;
@@ -1513,7 +1565,7 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
   const amountCandidateValues = [];
   const amountCandidateEvidence = [];
   for (const sentence of benefitSpecificSentences) {
-    const matches = [...sentence.matchAll(/(?:up to\s*)?\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)(?![\d,])/gi)];
+    const matches = sourceAmountMatches(sentence);
     for (const [index, match] of matches.entries()) {
       const clause = amountClause(sentence, matches, index);
       const kind = amountKindForMatch(sentence, matches, index, benefit);
@@ -1535,7 +1587,7 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
   const supportedScheduleKinds = new Set(["statement_credit", "fee_reimbursement", "closed_loop_cash", "merchant_credit", "service_discount"]);
   const scheduleParts = [];
   for (const sentence of benefitSpecificSentences) {
-    const sentenceAmounts = [...sentence.matchAll(/(?:up to\s*)?\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)(?![\d,])/gi)];
+    const sentenceAmounts = sourceAmountMatches(sentence);
     const sentenceKinds = explicitAmountKinds(sentence);
     for (const [matchIndex, match] of sentenceAmounts.entries()) {
       if (isPurchaseThresholdAmount(sentence, match)) continue;
@@ -1593,14 +1645,22 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
     const start = Math.max(0, match.index - 100);
     const end = Math.min(sentence.length, match.index + match[0].length + 180);
     const support = evidenceRef(sourceUrl, contentSha256, capturedAt, sentence.slice(start, end));
+    const localEffectiveFrom = effectiveDateField([sentence], "from", sourceUrl, contentSha256, capturedAt);
+    const localEffectiveTo = effectiveDateField([sentence], "to", sourceUrl, contentSha256, capturedAt);
+    const effectiveRange = {
+      ...(localEffectiveFrom.state === "observed_unconfirmed" ? { effectiveFrom: localEffectiveFrom.value } : {}),
+      ...(localEffectiveTo.state === "observed_unconfirmed" ? { effectiveTo: localEffectiveTo.value } : {}),
+    };
     for (const cadence of assignedCadences) {
       const schedule = { amountMinor: minor.toString(), currency: "USD", kind, cadence,
         ...(scope ? { scope: cleanText(scope, 140) } : {}),
+        ...effectiveRange,
         ...(isAlternative ? { alternative: true } : {}) };
       const sameAnnualPeriod = (left, right) => left === right ||
         new Set([left, right]).size === 2 && new Set([left, right]).has("annual_unspecified") && new Set([left, right]).has("calendar_annual");
       const existingIndex = amountScheduleValues.findIndex((item) => item.amountMinor === schedule.amountMinor &&
         item.kind === schedule.kind && sameAnnualPeriod(item.cadence, schedule.cadence) && Boolean(item.alternative) === Boolean(schedule.alternative) &&
+        item.effectiveFrom === schedule.effectiveFrom && item.effectiveTo === schedule.effectiveTo &&
         (!item.scope || !schedule.scope || item.scope === schedule.scope));
       if (existingIndex < 0) {
         amountScheduleValues.push(schedule);
@@ -1622,6 +1682,20 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
   // its accounting type/period in a separate, product-scoped footnote. Join
   // those facts only when the benefit has one unambiguous amount, one exact
   // source-stated type, and one exact account cadence across its scoped clauses.
+  for (const heading of blocks.amountHeadingCandidates ?? []) {
+    if (!supportedScheduleKinds.has(heading.kind)) continue;
+    for (const amountMinor of heading.amounts ?? []) {
+      const schedule = { amountMinor, currency: "USD", kind: heading.kind, cadence: heading.cadence ?? null };
+      const duplicate = amountScheduleValues.some((item) => item.amountMinor === schedule.amountMinor &&
+        item.kind === schedule.kind && item.cadence === schedule.cadence && !item.effectiveFrom && !item.effectiveTo);
+      if (duplicate) continue;
+      amountScheduleValues.push(schedule);
+      amountScheduleEvidence.push([
+        evidenceRef(sourceUrl, contentSha256, capturedAt, heading.quote),
+        ...(heading.cadenceQuote ? [evidenceRef(sourceUrl, contentSha256, capturedAt, heading.cadenceQuote)] : []),
+      ]);
+    }
+  }
   if (amountScheduleValues.length === 0) {
     const distinctAmounts = [...new Set(amountCandidateValues)];
     const typedCadenceSentences = benefitSpecificSentences.filter((sentence) => {
@@ -1654,7 +1728,7 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
   const deductibleValues = [];
   const deductibleEvidence = [];
   for (const sentence of benefitSpecificSentences) {
-    const sentenceAmounts = [...sentence.matchAll(/(?:up to\s*)?\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)(?![\d,])/gi)];
+    const sentenceAmounts = sourceAmountMatches(sentence);
     for (const [matchIndex, match] of sentenceAmounts.entries()) {
       const clause = amountClause(sentence, sentenceAmounts, matchIndex);
       if (/\b(?:deductible|deductibles|copay|co-payment)\b/i.test(clause)) {
@@ -1708,7 +1782,14 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
     if (/\b(?:must|need to|requires?)\b.{0,100}\b(?:register|enroll|activate|apply)\b|\b(?:registration|enrollment|activation|application)\b.{0,100}\brequired\b/.test(text)) return ["required"];
     return [];
   });
-  const merchantConstraints = sentenceCandidates(benefitSpecificSentences, /\b(?:for purposes of this program, ["“]?walmart["”]? means|walmart does not include|participating|eligible merchants?|(?:select|participating)\s+restaurants?|at participating|book(?:ed|ing)? through|made through|using [A-Z].{0,90} card|account or line|eligible (?:Fios )?service|device purchases?.{0,80}active (?:phone )?lines?|(?:qualifying )?(?:purchases?|bookings?)\s+(?:made|booked|paid)?\s*(?:directly\s+)?(?:with|through|via|at|from)\s+[^,.;]{1,120}|qualifying\s+(?:dining|spa|hotel|resort|airline)\b[^.;]{0,160}|purchases?\s+must\s+be\s+identifiable[^.;]{0,160})\b/i);
+  const merchantConstraints = [...new Set([
+    ...sentenceCandidates(benefitSpecificSentences, /\b(?:for purposes of this program, ["“]?walmart["”]? means|walmart does not include|participating|eligible merchants?|(?:select|participating)\s+restaurants?|at participating|book(?:ed|ing)? through|made through|using [A-Z].{0,90} card|account or line|eligible (?:Fios )?service|device purchases?.{0,80}active (?:phone )?lines?|(?:qualifying )?(?:purchases?|bookings?)\s+(?:made|booked|paid)?\s*(?:directly\s+)?(?:with|through|via|at|from)\s+[^,.;]{1,120}|qualifying\s+(?:dining|spa|hotel|resort|airline)\b[^.;]{0,160}|purchases?\s+must\s+be\s+identifiable[^.;]{0,160})\b/i),
+    // Keep provider-specific membership constraints and exact merchant
+    // domains as source clauses so transaction-to-benefit matching can use
+    // the stated merchant boundary without guessing from the benefit title.
+    ...sentenceCandidates(benefitSpecificSentences, /\b(?:(?:for|on)\s+)?(?:one|a|an|the)\s+(?:(?:auto[- ]renewing|monthly|annual)\s+){0,2}[A-Z][\w+&.'-]*(?:\s+[A-Z][\w+&.'-]*){0,2}\s+(?:(?:monthly|annual)\s+)?(?:membership|subscription)\b/i),
+    ...sentenceCandidates(benefitSpecificSentences, /\b(?:buy\w*|purchas\w*|order\w*)\b[^.;]{0,100}\b(?:at|from|through|on)\s+(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}\b/i),
+  ])];
   const reversalPattern = /\b(?:revers(?:e|es|ed|al|als|ing)|claw\s*back|forfeit\w*|take\w*\s+back)\b/i;
   const reversalConditions = [...new Set([
     ...sentenceCandidates(benefitSpecificSentences, reversalPattern),

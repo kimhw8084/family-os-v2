@@ -121,6 +121,26 @@ test("W1-CATALOG-08: issuer Guide to Benefits adds Reserve protection candidates
     "catalog expansion does not invent monetary amounts or personal coverage");
 });
 
+test("W1-CATALOG-09: current Platinum issuer benefit headings extend the community outline without personal terms", () => {
+  const product = getCardCatalogProductById("us-amex-platinum");
+  const business = getCardCatalogProductById("us-amex-business-platinum");
+  const additions = product?.benefits.filter((benefit) => benefit.sourceUrl === "https://www.americanexpress.com/us/credit-cards/card/platinum/");
+  assert.deepEqual(additions?.map(({ id, title, source, sourceUrl }) => ({ id, title, source, sourceUrl })), [
+    { id: "hotel-credit", title: "Hotel Credit", source: "issuer", sourceUrl: "https://www.americanexpress.com/us/credit-cards/card/platinum/" },
+    { id: "clear-credit", title: "CLEAR+ Credit", source: "issuer", sourceUrl: "https://www.americanexpress.com/us/credit-cards/card/platinum/" },
+    { id: "resy-credit", title: "Resy Credit", source: "issuer", sourceUrl: "https://www.americanexpress.com/us/credit-cards/card/platinum/" },
+    { id: "digital-entertainment-credit", title: "Digital Entertainment Credit", source: "issuer", sourceUrl: "https://www.americanexpress.com/us/credit-cards/card/platinum/" },
+    { id: "lululemon-credit", title: "lululemon Credit", source: "issuer", sourceUrl: "https://www.americanexpress.com/us/credit-cards/card/platinum/" },
+    { id: "walmart-plus-credit", title: "Walmart+ Credit", source: "issuer", sourceUrl: "https://www.americanexpress.com/us/credit-cards/card/platinum/" },
+    { id: "oura-ring-credit", title: "Oura Ring Credit", source: "issuer", sourceUrl: "https://www.americanexpress.com/us/credit-cards/card/platinum/" },
+  ]);
+  assert.equal(product?.benefits.length, 13);
+  assert.equal(business?.benefits.some((benefit) => additions?.some((item) => item.id === benefit.id && item.sourceUrl === benefit.sourceUrl)), false,
+    "consumer Platinum source additions do not flow into Business Platinum");
+  assert.equal(additions?.some((benefit) => /\$\s*\d/.test(benefit.description)), false,
+    "source headings do not assert monetary allowances before term extraction");
+});
+
 test("W1-CATALOG-07: every projected product URL passes the wallet persistence identifier guard", () => {
   const snapshotPath = new URL("../../packages/modules/wallet/catalog/us-credit-products-opencard-db-0.4.2.json", import.meta.url);
   const rawProducts = JSON.parse(readFileSync(fileURLToPath(snapshotPath), "utf8")).products;

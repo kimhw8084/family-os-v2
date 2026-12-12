@@ -775,7 +775,11 @@ test('PR029 / PR071: a refreshed source conflict clears stale prefilled evidence
   await expect(item.getByLabel('Return completion deadline')).toHaveValue('2026-12-04');
   await expect(item.getByLabel('Evidence for completion deadline')).toHaveValue(fixture.evidenceArtifactId);
   await item.getByLabel('Merchant return ID, if shown').fill('SYN-RMA-EDITED-DRAFT');
-  await item.getByRole('checkbox', { name: /reviewed each date against its evidence and confirmed it applies to this item/i }).check();
+  const dateReviewCheckbox = item.getByRole('checkbox', { name: /reviewed each date against its evidence and confirmed it applies to this item/i });
+  // Emulated iPhone WebKit may lower innerHeight after fill() to model the software keyboard;
+  // advance the page scroll before the native checkbox tap to bring its real hit target onscreen.
+  await dateReviewCheckbox.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  await dateReviewCheckbox.check();
 
   refreshed = true;
   const refreshedWorkspace = page.waitForResponse((response) => response.url().endsWith('/api/v1/purchases/returns') && response.request().method() === 'GET');

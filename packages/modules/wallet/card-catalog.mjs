@@ -17,7 +17,19 @@ const ISSUER_ALIASES = Object.freeze({
 });
 const CHASE_RESERVE_BENEFIT_GUIDE_URL = 'https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf';
 const ONEPAY_REWARDS_TERMS_URL = 'https://www.onepay.com/legal/onepay-rewards-terms';
+const AMEX_PLATINUM_BENEFITS_URL = 'https://www.americanexpress.com/us/credit-cards/card/platinum/';
 const ISSUER_BENEFIT_ADDITIONS = Object.freeze({
+  'us-amex-platinum': Object.freeze([
+    ['hotel-credit', 'Hotel Credit', 'travel', 'Official card-specific hotel credit; booking and eligibility terms remain unconfirmed.'],
+    ['clear-credit', 'CLEAR+ Credit', 'travel', 'Official card-specific CLEAR+ membership credit; renewal and eligibility terms remain unconfirmed.'],
+    ['resy-credit', 'Resy Credit', 'dining', 'Official card-specific Resy credit; enrollment and eligible-purchase terms remain unconfirmed.'],
+    ['digital-entertainment-credit', 'Digital Entertainment Credit', 'entertainment', 'Official card-specific digital entertainment credit; enrollment and merchant terms remain unconfirmed.'],
+    ['lululemon-credit', 'lululemon Credit', 'shopping', 'Official card-specific lululemon credit; enrollment and eligible-purchase terms remain unconfirmed.'],
+    ['walmart-plus-credit', 'Walmart+ Credit', 'shopping', 'Official card-specific Walmart+ membership credit; renewal and eligibility terms remain unconfirmed.'],
+    ['oura-ring-credit', 'Oura Ring Credit', 'shopping', 'Official card-specific Oura Ring credit; enrollment and eligible-purchase terms remain unconfirmed.'],
+  ].map(([id, title, category, description]) => Object.freeze({
+    id, title, category, description, source: 'issuer', sourceUrl: AMEX_PLATINUM_BENEFITS_URL,
+  }))),
   'us-chase-sapphire-reserve': Object.freeze([
     ['emergency-evacuation', 'Emergency Evacuation and Transportation', 'insurance', 'Emergency evacuation and transportation benefit; personal coverage terms remain unconfirmed.'],
     ['emergency-medical-dental', 'Emergency Medical and Dental', 'insurance', 'Emergency medical and dental benefit; personal coverage terms remain unconfirmed.'],
@@ -166,7 +178,7 @@ function safeProduct(product) {
       category: plainText(benefit.category, 40),
       description: plainText(benefit.description, 500),
       source: ['issuer', 'co-brand', 'network', 'community'].includes(benefit.source) ? benefit.source : 'community',
-      sourceUrl: [CHASE_RESERVE_BENEFIT_GUIDE_URL, ONEPAY_REWARDS_TERMS_URL].includes(benefit.sourceUrl) ? benefit.sourceUrl : null,
+      sourceUrl: [AMEX_PLATINUM_BENEFITS_URL, CHASE_RESERVE_BENEFIT_GUIDE_URL, ONEPAY_REWARDS_TERMS_URL].includes(benefit.sourceUrl) ? benefit.sourceUrl : null,
     })).filter((benefit) => benefit.id && benefit.title),
     officialUrl,
     officialUrlWithheld: officialUrl === null,

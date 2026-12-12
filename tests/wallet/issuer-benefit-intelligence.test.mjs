@@ -113,6 +113,84 @@ test("issuer effective dates must be real calendar dates before they enter the t
   assert.equal(leapDay.effectiveTo.value, "2024-03-01");
 });
 
+test("issuer benefit detail sections keep a rule-specific date off the benefit-wide timeline", () => {
+  const product = getCardCatalogProductById("us-amex-platinum");
+  const sourceUrl = "https://www.americanexpress.com/us/credit-cards/card/platinum/";
+  const sourceText = htmlToIssuerText(`
+    <h1>$600 Hotel Credit</h1>
+    <h2>Benefit Details</h2>
+    <p>A statement credit of up to $300 applies semi-annually to prepaid hotel bookings through the issuer portal, with a maximum of $600 per calendar year.</p>
+    <p>From January 1, 2027, bookings at this hotel qualify for the credit only when the stay is at least two nights.</p>
+    <h4>5X Points on Flights</h4>
+    <p>Earn points on eligible flights.</p>
+  `);
+  const result = extractIssuerBenefitIntelligence({ sourceText, sourceUrl, issuerId: product.issuerId,
+    productId: product.id, benefits: product.benefits, rewards: product.rewards, capturedAt: NOW, mediaType: "text/html" });
+  const hotel = result.candidates.find((candidate) => candidate.benefitId === "hotel-credit");
+  assert.ok(hotel);
+  assert.ok(hotel.terms.amountSchedule.candidates.some((item) =>
+    item.amountMinor === "30000" && item.kind === "statement_credit" && item.cadence === "semiannual"));
+  assert.ok(hotel.terms.amountSchedule.candidates.some((item) =>
+    item.amountMinor === "60000" && item.kind === "statement_credit" && item.cadence === "calendar_annual"));
+  assert.ok(hotel.terms.amountSchedule.candidates.every((item) => !item.effectiveFrom && !item.effectiveTo),
+    "an effective date for a separate hotel-eligibility rule does not date the credit schedule");
+  assert.equal(hotel.terms.effectiveFrom.state, "unknown",
+    "a date that changes only the minimum-stay rule must not date every benefit term");
+  assert.ok(hotel.terms.sourceClauses.candidates.some((clause) =>
+    clause.includes("January 1, 2027") && clause.includes("only when the stay is at least two nights")),
+  "the dated restriction remains available as exact source text for owner review");
+  assert.equal(result.source.sourceAsOf, null, "a benefit-rule effective date is not promoted to a page edition date");
+  assert.equal(hotel.terms.applicability.state, "unknown", "public card terms never establish personalized eligibility");
+  assert.equal(hotel.terms.sourceClauses.candidates.some((clause) => clause.includes("Earn points on eligible flights")), false,
+    "the next issuer section cannot leak into the hotel benefit");
+});
+
+test("Platinum benefit candidates separate headline caps from recurring schedules and retain enrollment, merchant, and renewal clauses", () => {
+  const product = getCardCatalogProductById("us-amex-platinum");
+  const sourceUrl = "https://www.americanexpress.com/us/credit-cards/card/platinum/";
+  const sourceText = htmlToIssuerText(`
+    <section><h1>$219 CLEAR+ Credit</h1><h2>Benefit Details</h2><p>Up to $219 in statement credits each calendar year after paying for a CLEAR+ plan that is auto-renewing; taxes and service charges are excluded.</p></section>
+    <section><h1>$400 Resy Credit</h1><h2>Benefit Details</h2><p>Up to $100 in statement credits each quarter at participating U.S. Resy restaurants. Enrollment required.</p></section>
+    <section><h1>$300 Digital Entertainment Credit</h1><h2>Benefit Details</h2><p>Up to $25 in statement credits per month on qualifying purchases at participating streaming services. Enrollment required.</p></section>
+    <section><h1>$300 lululemon Credit</h1><h2>Benefit Details</h2><p>Up to $75 in statement credit each quarter at U.S. stores and the brand website; outlet purchases are excluded. Card enrollment required.</p></section>
+    <section><h1>$155 Walmart+ Credit</h1><h2>Benefit Details</h2><p>One auto-renewing monthly Walmart+ membership fee may receive a statement credit of up to $12.95, plus taxes, each month.</p></section>
+    <section><h1>$200 Oura Ring Credit</h1><h2>Benefit Details</h2><p>Statement credits of up to $200 per calendar year are available when purchasing the ring at ouraring.com. Enrollment required.</p></section>
+  `);
+  const result = extractIssuerBenefitIntelligence({ sourceText, sourceUrl, issuerId: product.issuerId,
+    productId: product.id, benefits: product.benefits, rewards: product.rewards, capturedAt: NOW, mediaType: "text/html" });
+  const byId = new Map(result.candidates.map((candidate) => [candidate.benefitId, candidate]));
+  const schedulesFor = (benefitId) => byId.get(benefitId)?.terms.amountSchedule.candidates.map((item) =>
+    ({ amountMinor: item.amountMinor, cadence: item.cadence, kind: item.kind }));
+  const containsSchedule = (benefitId, amountMinor, cadence) =>
+    schedulesFor(benefitId)?.some((item) => item.amountMinor === amountMinor && item.cadence === cadence && item.kind === "statement_credit");
+
+  assert.ok(containsSchedule("clear-credit", "21900", "calendar_annual"));
+  assert.ok(containsSchedule("resy-credit", "40000", null), "headline total stays cadence-unknown");
+  assert.ok(containsSchedule("resy-credit", "10000", "quarterly"));
+  assert.ok(containsSchedule("digital-entertainment-credit", "30000", null));
+  assert.ok(containsSchedule("digital-entertainment-credit", "2500", "monthly"));
+  assert.ok(containsSchedule("lululemon-credit", "30000", null));
+  assert.ok(containsSchedule("lululemon-credit", "7500", "quarterly"));
+  assert.ok(containsSchedule("walmart-plus-credit", "15500", null));
+  assert.ok(containsSchedule("walmart-plus-credit", "1295", "monthly"));
+  assert.ok(containsSchedule("oura-ring-credit", "20000", "calendar_annual"));
+
+  assert.deepEqual(byId.get("resy-credit")?.terms.enrollmentRequirement.candidates, ["required"]);
+  assert.deepEqual(byId.get("digital-entertainment-credit")?.terms.enrollmentRequirement.candidates, ["required"]);
+  assert.deepEqual(byId.get("lululemon-credit")?.terms.enrollmentRequirement.candidates, ["required"]);
+  assert.deepEqual(byId.get("oura-ring-credit")?.terms.enrollmentRequirement.candidates, ["required"]);
+  assert.ok(byId.get("resy-credit")?.terms.merchantConstraints.candidates.length);
+  assert.ok(byId.get("digital-entertainment-credit")?.terms.merchantConstraints.candidates.length);
+  assert.ok(byId.get("lululemon-credit")?.terms.exclusions.candidates.some((clause) => clause.includes("outlet purchases are excluded")));
+  assert.ok(byId.get("walmart-plus-credit")?.terms.merchantConstraints.candidates.some((clause) => clause.includes("Walmart+ membership")));
+  assert.ok(byId.get("clear-credit")?.terms.renewal.candidates.some((clause) => clause.includes("auto-renewing")));
+  assert.ok(byId.get("walmart-plus-credit")?.terms.renewal.candidates.some((clause) => clause.includes("auto-renewing")));
+  assert.ok(byId.get("oura-ring-credit")?.terms.merchantConstraints.candidates.some((clause) => clause.includes("ouraring.com")));
+  for (const benefitId of ["clear-credit", "resy-credit", "digital-entertainment-credit", "lululemon-credit", "walmart-plus-credit", "oura-ring-credit"]) {
+    assert.equal(byId.get(benefitId)?.terms.applicability.state, "unknown");
+  }
+});
+
 test("official card pages separate a time-bound relative reward promotion from base rates and preserve partial statement-cycle dates", () => {
   const product = getCardCatalogProductById("us-barclays-hawaiian-airlines-world-elite");
   const sourceUrl = "https://www.boh.com/personal/credit-card/benefits";
@@ -314,8 +392,10 @@ test("effective-dated benefit schedules separate a per-booking credit from its a
   assert.equal(result.candidates[0].state, "source_match_unconfirmed");
   assert.deepEqual(terms.amountSchedule.value, [
     { amountMinor: "25000", currency: "USD", kind: "statement_credit", cadence: null, scope: "each prepaid booking" },
-    { amountMinor: "50000", currency: "USD", kind: "statement_credit", cadence: "calendar_annual", scope: "total maximum accumulation" },
-  ], "transaction-sized and annual aggregate caps remain distinct schedules, not interchangeable alternatives");
+    { amountMinor: "50000", currency: "USD", kind: "statement_credit", cadence: "annual_unspecified" },
+    { amountMinor: "25000", currency: "USD", kind: "statement_credit", cadence: null, effectiveFrom: "2026-01-01" },
+    { amountMinor: "50000", currency: "USD", kind: "statement_credit", cadence: "calendar_annual", scope: "total maximum accumulation", effectiveFrom: "2026-01-01" },
+  ], "undated copy and explicitly effective schedules remain separate rather than sharing an inferred date");
   assert.equal(terms.effectiveFrom.value, "2026-01-01");
   assert.equal(terms.effectiveTo.state, "unknown", "the source does not state a benefit end date");
   assert.equal(terms.merchantConstraints.state, "observed_unconfirmed");
@@ -2058,6 +2138,60 @@ test("worker follows only the pinned co-brand legal-document redirect and persis
   }
 });
 
+test("persisted benefit schedules do not inherit an effective date from a separate eligibility clause", async () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "issuer-clause-date-scope-test", resolveKey: () => Buffer.alloc(32, 0x57) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const product = getCardCatalogProductById("us-amex-platinum");
+  const sourceUrl = "https://www.americanexpress.com/us/credit-cards/card/platinum/";
+  const cardRef = randomUUID();
+  const sourceText = `<html><body>
+    <h1>$600 Hotel Credit</h1>
+    <h2>Benefit Details</h2>
+    <p>A statement credit of up to $300 applies semi-annually to prepaid hotel bookings through the issuer portal, with a maximum of $600 per calendar year.</p>
+    <p>From January 1, 2027, bookings at this hotel qualify for the credit only when the stay is at least two nights.</p>
+    <h4>5X Points on Flights</h4><p>Earn points on eligible flights.</p>
+  </body></html>`;
+  try {
+    walletRepository.createWalletRecord(owner, {
+      recordRef: cardRef, recordType: "card_account", schemaVersion: 1, status: "active",
+      data: { id: cardRef, lifecycle: "active", catalogProductId: product.id,
+        catalogSnapshotVersion: getCardCatalogMetadata().version }, clientActionId: randomUUID(), now: NOW,
+    });
+    const worker = createIssuerBenefitIntelligenceWorker(db, { walletRepository,
+      fetchImpl: async (url) => {
+        assert.equal(String(url), sourceUrl);
+        return new Response(sourceText, { status: 200, headers: { "content-type": "text/html" } });
+      } });
+    assert.equal((await worker.runOneTick({ now: NOW })).kind, "catalog_benefit_preparation");
+    const acquired = await worker.runOneTick({ now: NOW });
+    assert.equal(acquired.success, true, JSON.stringify(acquired));
+    const stored = db.prepare(`SELECT structured_terms_json AS termsJson FROM issuer_benefit_term_snapshots
+      WHERE product_id = ? AND source_url = ?`).get(product.id, sourceUrl);
+    const captured = JSON.parse(stored.termsJson).candidates.find((item) => item.benefitId === "hotel-credit");
+    assert.equal(captured.terms.effectiveFrom.state, "unknown",
+      "the eligibility-only date must not become a persisted benefit-wide range");
+    assert.ok(captured.terms.sourceClauses.candidates.some((clause) => clause.includes("January 1, 2027")));
+    assert.ok(captured.terms.amountSchedule.candidates.every((item) => !item.effectiveFrom && !item.effectiveTo));
+    const projected = walletRepository.listWalletRecords(owner, { recordType: "benefit", limit: 50 })
+      .find((record) => record.data.accountId === cardRef && record.data.catalogHint?.benefitId === "hotel-credit");
+    assert.ok(projected);
+    assert.equal(projected.data.catalogHint.issuerTerms.terms.effectiveFrom.state, "unknown");
+    assert.ok(projected.data.catalogHint.issuerTerms.terms.sourceClauses.candidates.some((clause) =>
+      clause.includes("January 1, 2027")));
+    const projectedSchedule = projected.data.catalogHint.issuerTerms.terms.amountSchedule;
+    assert.equal(projectedSchedule.state, "unknown",
+      "an undated schedule cannot become current by borrowing the eligibility rule date");
+    assert.ok(projectedSchedule.candidates.every((item) => !item.effectiveFrom && !item.effectiveTo),
+      "source projection preserves the dated restriction in its clause, not on the credit cadence");
+    assert.equal(projectedSchedule.dated?.length ?? 0, 0,
+      "the unrelated date cannot create a persisted dated schedule version");
+  } finally {
+    close();
+  }
+});
+
 test("worker persists undated fixed-point awards on held cards and replay stays idempotent", async () => {
   const { db, principal, close } = fixture();
   const owner = principal();
@@ -2273,10 +2407,13 @@ test("worker persists stale-edition benefit evidence as historical candidates in
     assert.equal(JSON.parse(snapshot.termsJson).source.sourceAsOf, "2026-06-11");
     assert.deepEqual(captured.terms.amountSchedule.value, [
       { amountMinor: "25000", currency: "USD", kind: "statement_credit", cadence: null, scope: "each prepaid booking" },
-      { amountMinor: "50000", currency: "USD", kind: "statement_credit", cadence: "calendar_annual", scope: "total maximum accumulation" },
+      { amountMinor: "50000", currency: "USD", kind: "statement_credit", cadence: "annual_unspecified" },
+      { amountMinor: "25000", currency: "USD", kind: "statement_credit", cadence: null, effectiveFrom: "2026-01-01" },
+      { amountMinor: "50000", currency: "USD", kind: "statement_credit", cadence: "calendar_annual", scope: "total maximum accumulation", effectiveFrom: "2026-01-01" },
     ], "the product-page parser does not leak unrelated annual travel, dining, lounge, or DoorDash amounts into this benefit");
     assert.equal(captured.terms.reversalConditions.state, "observed_unconfirmed");
-    assert.equal(captured.terms.amountSchedule.value[1].cadence, "calendar_annual");
+    assert.equal(captured.terms.amountSchedule.value.find((item) => item.effectiveFrom === "2026-01-01" && item.amountMinor === "50000").cadence,
+      "calendar_annual", "effective chronology remains attached to the annual cap clause that states it");
     assert.equal(captured.terms.applicability.state, "unknown");
 
     const projected = walletRepository.readWalletRecord(owner, benefitRef);

@@ -88,6 +88,30 @@ test("an active held account can prepare catalog hints for an unavailable applic
     "the default standalone draft API continues to reject products unavailable for new applications");
 });
 
+test("recognized Platinum source additions become replay-safe unknown benefit drafts automatically", () => {
+  const productId = "us-amex-platinum";
+  const result = catalogBenefitDraftCommands({ accountRef: ACCOUNT, productId, now: NOW });
+  const addedIds = ["hotel-credit", "clear-credit", "resy-credit", "digital-entertainment-credit", "lululemon-credit", "walmart-plus-credit", "oura-ring-credit"];
+  assert.equal(result.drafts.length, 13);
+  assert.equal(result.unsupportedCount, 0);
+  for (const benefitId of addedIds) {
+    const draft = result.drafts.find((item) => item.data.catalogHint.benefitId === benefitId);
+    assert.ok(draft, `${benefitId} is prepared automatically`);
+    assert.equal(draft.data.status, "unknown");
+    assert.equal(draft.data.ownerConfirmedTerms, false);
+    assert.equal(draft.data.ownerConfirmedEnrollment, false);
+    assert.equal(draft.data.capMinor, null);
+    assert.equal(draft.data.cadence, null);
+    assert.equal(draft.data.effectiveFrom, null);
+    assert.equal(draft.data.effectiveTo, null);
+    assert.equal(draft.data.catalogHint.applicability, "unknown");
+    assert.equal(draft.data.catalogHint.attribution, "issuer");
+  }
+  const retry = catalogBenefitDraftCommands({ accountRef: ACCOUNT, productId, now: "2026-12-07T12:00:00.000Z" });
+  assert.deepEqual(retry.drafts.map(({ recordRef, clientActionId }) => ({ recordRef, clientActionId })),
+    result.drafts.map(({ recordRef, clientActionId }) => ({ recordRef, clientActionId })));
+});
+
 test("catalog drafts remain available when an official product URL is withheld", () => {
   const result = catalogBenefitDraftCommands({ accountRef: ACCOUNT, productId: "us-icbc-us-premier-visa-signature", now: NOW });
   assert.equal(result.drafts.length, 1);
