@@ -66,7 +66,7 @@ async function seedCleanEvidence() {
 }
 
 async function seedIssuerTerms(benefitRef, freshness, { matchedBenefit = true, disputedEffectiveTo = false, staleEdition = false,
-  deductibleAmountMinor = null, discountRateBps = null, benefitUnitQuantity = null } = {}) {
+  deductibleAmountMinor = null, discountRateBps = null, benefitUnitQuantity = null, activationDeadline = null } = {}) {
   const payloadCrypto = createPayloadCryptoFromEnvironment();
   const databaseKey = payloadCrypto.databaseKey();
   let db;
@@ -83,7 +83,8 @@ async function seedIssuerTerms(benefitRef, freshness, { matchedBenefit = true, d
     const record = walletRepository.readWalletRecord(principal, benefitRef);
     const sourceUrl = "https://www.americanexpress.com/us/credit-cards/card/blue-cash-everyday/";
     const snapshotRef = randomUUID();
-    const evidence = [{ sourceUrl, capturedAt: "2026-10-01T12:00:00.000Z", quote: "Synthetic statement credit clause.", snapshotRef }];
+    const capturedAt = new Date().toISOString();
+    const evidence = [{ sourceUrl, capturedAt, quote: "Synthetic statement credit clause.", snapshotRef }];
     const valueField = (value, candidates = Array.isArray(value) ? value : [value]) => freshness === "fresh"
       ? { state: "observed_unconfirmed", value, candidates, evidence, reason: "Synthetic official-source candidate; personalized terms remain unverified." }
       : { state: "stale", value: null, candidates, evidence, reason: "Synthetic source fixture older than the freshness window." };
@@ -96,10 +97,10 @@ async function seedIssuerTerms(benefitRef, freshness, { matchedBenefit = true, d
       ? [{ sourceUrl, capturedAt: "2026-10-01T12:00:00.000Z", quote: "These programs and coverages are effective on March 23, 2023.", snapshotRef }]
       : [];
     const issuerTerms = {
-      state: "source_candidates_unconfirmed", capturedAt: "2026-10-01T12:00:00.000Z", sourceAsOf: null,
+      state: "source_candidates_unconfirmed", capturedAt, sourceAsOf: null,
       explicitEffectiveDatesOnly: true, applicability: { state: "unknown", value: null },
       sources: [{ url: sourceUrl, discoveredFromUrl: "https://www.americanexpress.com/us/credit-cards/",
-        snapshotRef, capturedAt: "2026-10-01T12:00:00.000Z", sourceAsOf,
+        snapshotRef, capturedAt, sourceAsOf,
         sourceAsOfPrecision: staleEdition ? "month" : null,
         sourceAsOfEvidence: sourceDateEvidence,
         sourceEffectiveFrom: staleEdition ? "2023-03-23" : null,
@@ -121,6 +122,10 @@ async function seedIssuerTerms(benefitRef, freshness, { matchedBenefit = true, d
           evidence: [{ ...evidence[0], quote: "Synthetic policy deductible clause; policy scope is unstated." }],
         },
         currency: valueField("USD"), cadence: valueField("monthly"), enrollmentRequirement: valueField("required"),
+        enrollmentDeadline: activationDeadline === null ? unknown : {
+          ...valueField(activationDeadline),
+          evidence: [{ ...evidence[0], quote: `Synthetic source says activate by ${activationDeadline}.` }],
+        },
         merchantConstraints: unknown, eligibility: valueField(["Primary cardmembers only."]), exclusions: unknown,
         rewardExclusions: freshness === "fresh"
           ? { ...valueField(["Synthetic qualifying purchases do not earn points."]),
@@ -428,7 +433,7 @@ test("W1 benefit catalog batch review creates idempotent unknown drafts and conf
   await expect(staleEditionPanel).not.toContainText("USD 70.00", "stale monetary candidates stay out of the summary, while their dated source quotes remain reviewable");
   await activateControl(page, staleEditionPanel.locator("details summary"), testInfo.project.name);
   const staleEditionDisclosure = staleEditionPanel.locator("details");
-  await expect(staleEditionDisclosure).toContainText("amount schedule · latest fetched snapshot · captured 2026-10-01 · stale issuer edition");
+  await expect(staleEditionDisclosure).toContainText(`amount schedule · latest fetched snapshot · captured ${new Date().toISOString().slice(0, 10)} · stale issuer edition`);
   await expect(staleEditionDisclosure).toContainText("issue month 2026-09 · programs effective from 2023-03-23");
   await expect(staleEditionDisclosure).toContainText("Guide To Benefits – 09/2026");
   await expect(staleEditionDisclosure).toContainText("program effective date");
@@ -504,6 +509,20 @@ test("W1 benefit catalog batch review creates idempotent unknown drafts and conf
   await page.screenshot({ path: join("evidence/screens", `wallet-benefit-catalog-review-saved-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
 });
 
+test("A1 issuer activation deadlines render as source candidates without implying account applicability", async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  const { benefitRef } = await seedIssuerChangeAction();
+  await seedIssuerTerms(benefitRef, "fresh", { activationDeadline: "2029-12-31" });
+  await page.goto(`/wallet/benefits?benefitRef=${benefitRef}`, { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+  const terms = page.locator(`.wallet-card-row[data-benefit-ref="${benefitRef}"] .wallet-benefit-issuer-terms`);
+  await expect(terms).toBeVisible();
+  await expect(terms).toContainText("Activation deadline: Dec 31, 2029.");
+  await expect(terms).toContainText("Account applicability remains unknown.");
+  await terms.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join("evidence/screens", `wallet-benefit-activation-deadline-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
+});
+
 test("W1 issuer change action opens a source-bound card review and refuses a stale snapshot reference", async ({ page, request }, testInfo) => {
   test.setTimeout(90_000);
   const { benefitRef, accountRef, capturedAt, staleSnapshotRef, initialEffectiveFrom, initialEffectiveTo,
@@ -511,9 +530,9 @@ test("W1 issuer change action opens a source-bound card review and refuses a sta
   await page.goto("/actions", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
   await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
-  const reviewAction = page.locator(".action-center-list li, [class*=action]").filter({ hasText: "Review issuer benefit terms" }).first();
+  const reviewLink = page.locator(`ol[aria-label="Open household actions"] > li a[href="/wallet/benefits?benefitRef=${benefitRef}"]`);
+  const reviewAction = reviewLink.locator("xpath=ancestor::li[1]");
   await expect(reviewAction).toContainText("Review issuer benefit terms");
-  const reviewLink = reviewAction.getByRole("link", { name: "Review benefit terms" });
   await expect(reviewLink).toHaveAttribute("href", `/wallet/benefits?benefitRef=${benefitRef}`);
 
   const workspaceResponse = await request.get("/api/v1/wallet/benefits?limit=100");

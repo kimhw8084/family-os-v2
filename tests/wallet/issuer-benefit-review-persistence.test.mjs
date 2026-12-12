@@ -14,10 +14,11 @@ import { fixture } from "../platform/helpers.mjs";
 
 const NOW = "2026-12-07T12:00:00.000Z";
 
-function issuerText(amount, effectiveFrom, effectiveTo, conflictingAmount = null) {
+function issuerText(amount, effectiveFrom, effectiveTo, conflictingAmount = null, activationDeadline = null) {
   const dollars = amount.replace(/\.00$/, "");
+  const enrollment = activationDeadline === null ? "" : ` Activate your benefit by ${activationDeadline}.`;
   const conflict = conflictingAmount === null ? "" : `<p>Receive a $${conflictingAmount} statement credit each calendar year for the same Uber One membership. Effective as of ${effectiveFrom} and expires on ${effectiveTo}.</p>`;
-  return `<html><body><h3>Up to $${dollars} Uber One Credit</h3><p>Receive a $${dollars} statement credit each calendar year for each account after purchase of an auto-renewing Uber One membership. Enrollment required. Only primary cardmembers are eligible. Purchases made directly from Uber are eligible. Memberships purchased through third-party app stores do not qualify. The benefit renews each calendar year. Unused credits expire on account anniversary. We may reverse the credit if the membership purchase is refunded or canceled. Effective as of ${effectiveFrom} and expires on ${effectiveTo}.</p>${conflict}</body></html>`;
+  return `<html><body><h3>Up to $${dollars} Uber One Credit</h3><p>Receive a $${dollars} statement credit each calendar year for each account after purchase of an auto-renewing Uber One membership. Enrollment required.${enrollment} Only primary cardmembers are eligible. Purchases made directly from Uber are eligible. Memberships purchased through third-party app stores do not qualify. The benefit renews each calendar year. Unused credits expire on account anniversary. We may reverse the credit if the membership purchase is refunded or canceled. Effective as of ${effectiveFrom} and expires on ${effectiveTo}.</p>${conflict}</body></html>`;
 }
 
 test("issuer source changes persist one owner-private review action; unchanged replay and stale refresh are idempotent", async () => {
@@ -52,13 +53,14 @@ test("issuer source changes persist one owner-private review action; unchanged r
     let effectiveFrom = "2026-01-01";
     let effectiveTo = "2026-12-14";
     let conflictingAmount = null;
+    let activationDeadline = null;
     let failFetch = false;
     const worker = createIssuerBenefitIntelligenceWorker(db, {
       walletRepository,
       fetchImpl: async (url) => {
         assert.equal(String(url), sourceUrl);
         if (failFetch) return new Response("unavailable", { status: 503, headers: { "content-type": "text/plain" } });
-        return new Response(issuerText(amount, effectiveFrom, effectiveTo, conflictingAmount), { status: 200, headers: { "content-type": "text/html" } });
+        return new Response(issuerText(amount, effectiveFrom, effectiveTo, conflictingAmount, activationDeadline), { status: 200, headers: { "content-type": "text/html" } });
       },
     });
 
@@ -104,13 +106,30 @@ test("issuer source changes persist one owner-private review action; unchanged r
     });
     assert.equal(completed.state, "human_asserted");
 
+    activationDeadline = "2026-12-14";
+    const deadlineRefresh = await worker.runOneTick({ now: "2026-12-14T12:00:00.000Z" });
+    assert.equal(deadlineRefresh.success, true, JSON.stringify(deadlineRefresh));
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM actions WHERE kind = 'wallet.issuer_terms_review' AND subject_ref = ?").get(draft.recordRef).count, 2,
+      "a source revision that changes only its activation deadline creates an owner review");
+    const afterDeadline = walletRepository.readWalletRecord(owner, draft.recordRef);
+    assert.equal(afterDeadline.data.catalogHint.issuerTerms.terms.enrollmentDeadline.value, activationDeadline);
+    assert.equal(afterDeadline.data.catalogHint.issuerTerms.terms.enrollmentDeadline.state, "observed_unconfirmed");
+    const deadlineAction = db.prepare(`SELECT a.action_id AS actionId, e.version FROM actions a
+      JOIN entity_registry e ON e.entity_ref = a.entity_ref
+      WHERE a.kind = 'wallet.issuer_terms_review' AND a.subject_ref = ? AND a.state IN ('proposed', 'open', 'acknowledged', 'deferred', 'ready_for_owner')
+      ORDER BY a.created_at DESC LIMIT 1`).get(draft.recordRef);
+    assert.ok(deadlineAction, "the changed deadline is available in the owner action inbox");
+    assert.equal(transitionAction(db, owner, deadlineAction.actionId, {
+      expectedVersion: deadlineAction.version, clientActionId: randomUUID(), command: "complete", now: "2026-12-14T12:00:30.000Z",
+    }).state, "human_asserted");
+
     amount = "130.00";
     effectiveFrom = "2026-12-15";
     effectiveTo = "2027-12-31";
     const changed = await worker.runOneTick({ now: "2026-12-21T12:00:00.000Z" });
     assert.equal(changed.success, true);
-    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE source_url = ?").get(sourceUrl).count, 2);
-    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM actions WHERE kind = 'wallet.issuer_terms_review' AND subject_ref = ?").get(draft.recordRef).count, 2,
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE source_url = ?").get(sourceUrl).count, 3);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM actions WHERE kind = 'wallet.issuer_terms_review' AND subject_ref = ?").get(draft.recordRef).count, 3,
       "a new source revision creates a new owner review after the previous review was explicitly completed");
     const afterChange = walletRepository.readWalletRecord(owner, draft.recordRef);
     const changedSchedule = afterChange.data.catalogHint.issuerTerms.terms.amountSchedule;
@@ -140,8 +159,8 @@ test("issuer source changes persist one owner-private review action; unchanged r
     conflictingAmount = "140.00";
     const conflict = await worker.runOneTick({ now: "2026-12-28T12:00:00.000Z" });
     assert.equal(conflict.success, true, JSON.stringify(conflict));
-    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE source_url = ?").get(sourceUrl).count, 3);
-    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM actions WHERE kind = 'wallet.issuer_terms_review' AND subject_ref = ?").get(draft.recordRef).count, 3,
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE source_url = ?").get(sourceUrl).count, 4);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM actions WHERE kind = 'wallet.issuer_terms_review' AND subject_ref = ?").get(draft.recordRef).count, 4,
       "a new source-level conflict raises one fresh owner task after prior reviews are completed");
     const afterConflict = walletRepository.readWalletRecord(owner, draft.recordRef).data.catalogHint.issuerTerms;
     assert.equal(afterConflict.terms.amountSchedule.state, "disputed");
@@ -161,7 +180,7 @@ test("issuer source changes persist one owner-private review action; unchanged r
     const afterFailure = walletRepository.readWalletRecord(owner, draft.recordRef).data.catalogHint.issuerTerms;
     assert.equal(afterFailure.sources[0].freshness, "stale", "a failed refresh ages the complete current source snapshot out of freshness");
     assert.equal(afterFailure.terms.amountSchedule.state, "disputed", "historical conflicting values stay explicitly disputed after the source goes stale");
-    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM actions WHERE kind = 'wallet.issuer_terms_review' AND subject_ref = ?").get(draft.recordRef).count, 3,
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM actions WHERE kind = 'wallet.issuer_terms_review' AND subject_ref = ?").get(draft.recordRef).count, 4,
       "the existing owner exception remains sufficient when refresh freshness expires");
   } finally {
     close();

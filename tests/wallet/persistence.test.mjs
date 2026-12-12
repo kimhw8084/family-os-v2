@@ -584,6 +584,21 @@ test('W-PERSIST-011: exact pinned catalog URLs survive identifier screening only
     assert.equal(persisted.data.catalogOfficialUrl, product.officialUrl);
     assert.deepEqual(persisted.data.catalogSources, product.sources);
 
+    const nestedCatalogHint = {
+      version: getCardCatalogMetadata().version,
+      productId: product.id,
+      officialUrl: product.officialUrl,
+      sourceUrls: product.sources,
+    };
+    const benefit = repo.createWalletRecord(owner, createInput({
+      recordRef: 'wallet-pinned-catalog-nested-url-001',
+      recordType: 'benefit',
+      clientActionId: 'catalog-url-nested-01',
+      data: { id: 'benefit-public-url', accountId: 'wallet-account-synthetic-001', catalogHint: nestedCatalogHint },
+    }));
+    assert.deepEqual(repo.readWalletRecord(owner, benefit.recordRef).data.catalogHint, nestedCatalogHint,
+      'the exact same pinned public URL may be referenced from its versioned product benefit hint');
+
     for (const [suffix, changedFields] of [
       ['changed-url', { catalogOfficialUrl: product.officialUrl + '?other=12345678' }],
       ['foreign-product', { catalogProductId: 'us-amex-platinum' }],
@@ -593,6 +608,17 @@ test('W-PERSIST-011: exact pinned catalog URLs survive identifier screening only
         recordRef: `wallet-pinned-catalog-${suffix}`,
         clientActionId: `catalog-url-${suffix}`,
         data: { ...cardData(), ...catalogFields, ...changedFields },
+      })), /Full account identifiers are forbidden/, suffix);
+    }
+    for (const [suffix, hint] of [
+      ['nested-changed-url', { ...nestedCatalogHint, officialUrl: product.officialUrl + '?other=12345678' }],
+      ['nested-foreign-product', { ...nestedCatalogHint, productId: 'us-amex-platinum' }],
+    ]) {
+      assert.throws(() => repo.createWalletRecord(owner, createInput({
+        recordRef: `wallet-pinned-catalog-${suffix}`,
+        recordType: 'benefit',
+        clientActionId: `catalog-url-${suffix}`,
+        data: { id: `benefit-${suffix}`, accountId: 'wallet-account-synthetic-001', catalogHint: hint },
       })), /Full account identifiers are forbidden/, suffix);
     }
   } finally { close(); }

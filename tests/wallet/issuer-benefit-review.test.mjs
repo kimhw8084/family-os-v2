@@ -8,8 +8,9 @@ const REF = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const SNAPSHOT = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const URL = "https://www.americanexpress.com/us/credit-cards/card/platinum/";
 
-function currentTerms({ amount = "12000", cadence = "calendar_annual", state = "observed_unconfirmed", freshness = "fresh", effectiveFrom = "2026-01-01", effectiveTo = "2027-12-31", scope = undefined } = {}) {
+function currentTerms({ amount = "12000", cadence = "calendar_annual", state = "observed_unconfirmed", freshness = "fresh", effectiveFrom = "2026-01-01", effectiveTo = "2027-12-31", scope = undefined, activationDeadline = null } = {}) {
   const field = (value) => ({ state: "observed_unconfirmed", value, candidates: [value], evidence: [{ snapshotRef: SNAPSHOT }], reason: "Synthetic exact official source fixture." });
+  const unknown = { state: "unknown", value: null, candidates: [], evidence: [], reason: "Synthetic source does not state a deadline." };
   return {
     sources: [{ snapshotRef: SNAPSHOT, url: URL, matchedBenefit: true, freshness, editionFreshness: "fresh" }],
     terms: {
@@ -17,6 +18,7 @@ function currentTerms({ amount = "12000", cadence = "calendar_annual", state = "
         ? { state, value: null, candidates: [{ amountMinor: amount }, { amountMinor: "8500" }], evidence: [{ snapshotRef: SNAPSHOT }] }
         : { state, value: state === "observed_unconfirmed" ? [{ amountMinor: amount, currency: "USD", kind: "statement_credit", cadence, ...(scope ? { scope } : {}) }] : null, candidates: [], evidence: [{ snapshotRef: SNAPSHOT }] },
       effectiveFrom: field(effectiveFrom), effectiveTo: field(effectiveTo), enrollmentRequirement: field("required"),
+      enrollmentDeadline: activationDeadline === null ? unknown : field(activationDeadline),
     },
   };
 }
@@ -116,6 +118,19 @@ test("a new source revision or active conflict creates one changed-terms excepti
   assert.equal(obligation.reason, "issuer_terms_changed");
   const conflict = currentTerms({ state: "disputed" });
   assert.equal(issuerBenefitReviewObligation({ benefitRef: REF, benefit: benefit(), previousTerms: previous, currentTerms: conflict, now: NOW }).reason, "issuer_terms_changed");
+});
+
+test("an effective source change to only the activation deadline creates a distinct owner review", () => {
+  const previous = currentTerms({ activationDeadline: "2026-12-14" });
+  const changed = currentTerms({ activationDeadline: "2026-12-21" });
+  const obligation = issuerBenefitReviewObligation({ benefitRef: REF, benefit: benefit(), previousTerms: previous, currentTerms: changed, now: NOW });
+  assert.equal(obligation.reason, "issuer_terms_changed");
+  assert.equal(issuerBenefitReviewObligation({ benefitRef: REF, benefit: benefit(), previousTerms: previous, currentTerms: previous, now: NOW }), null,
+    "an unchanged deadline replay creates no task");
+  const competingDeadline = currentTerms({ activationDeadline: "2026-12-22" });
+  assert.notEqual(obligation.obligationKey,
+    issuerBenefitReviewObligation({ benefitRef: REF, benefit: benefit(), previousTerms: previous, currentTerms: competingDeadline, now: NOW }).obligationKey,
+    "a deadline-only revision gets its own replay-safe action identity");
 });
 
 test("fresh-to-stale issuer evidence raises one review instead of silently treating old terms as current", () => {

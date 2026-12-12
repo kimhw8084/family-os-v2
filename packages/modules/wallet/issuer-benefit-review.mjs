@@ -3,11 +3,11 @@ import { issuerBenefitScheduleScope } from "./issuer-benefit-intelligence.mjs";
 
 const REVIEW_FIELDS = [
   "amountKind", "amountMinor", "amountSchedule", "rewardRate", "rewardUnits", "coverageLimits", "deductibles", "currency", "cadence",
-  "enrollmentRequirement", "merchantConstraints", "eligibility", "exclusions", "rewardExclusions", "renewal",
+  "enrollmentRequirement", "enrollmentDeadline", "merchantConstraints", "eligibility", "exclusions", "rewardExclusions", "renewal",
   "expiration", "reversalConditions", "effectiveFrom", "effectiveTo",
 ];
 const INITIAL_UNMODELED_FIELDS = [
-  "amountKind", "rewardRate", "rewardUnits", "coverageLimits", "deductibles", "merchantConstraints", "eligibility", "exclusions",
+  "amountKind", "rewardRate", "rewardUnits", "coverageLimits", "deductibles", "enrollmentDeadline", "merchantConstraints", "eligibility", "exclusions",
   "rewardExclusions", "renewal", "expiration", "reversalConditions", "effectiveFrom", "effectiveTo",
 ];
 

@@ -1865,6 +1865,65 @@ test("redacted official quote metadata keeps verified source amount provenance a
   }
 });
 
+test("issuer snapshots fan out to every held account and cached snapshots populate later accounts", async () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "issuer-account-fanout-test", resolveKey: () => Buffer.alloc(32, 0x61) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const product = getCardCatalogProductById("us-amex-platinum");
+  const sourceUrl = issuerBenefitSourceCandidates(product)[0];
+  const sourceText = [
+    "Uber One Credit",
+    "Receive a $120 statement credit each calendar year after purchase of an auto-renewing Uber One membership. Enrollment required. Only primary cardmembers are eligible. Purchases made directly from Uber are eligible. Effective as of 2026-01-01 and expires on 2027-12-31.",
+  ].join("\n");
+  const accountRefs = [randomUUID(), randomUUID()];
+  const createCard = (recordRef, now) => walletRepository.createWalletRecord(owner, {
+    recordRef, recordType: "card_account", schemaVersion: 1, status: "active",
+    data: { id: recordRef, lifecycle: "active", issuer: product.issuer, product: product.name,
+      catalogProductId: product.id, catalogSnapshotVersion: getCardCatalogMetadata().version },
+    clientActionId: randomUUID(), now,
+  });
+  try {
+    for (const accountRef of accountRefs) createCard(accountRef, NOW);
+    const worker = createIssuerBenefitIntelligenceWorker(db, {
+      walletRepository,
+      fetchImpl: async (url) => {
+        assert.equal(String(url), sourceUrl);
+        return new Response(sourceText, { status: 200, headers: { "content-type": "text/plain" } });
+      },
+    });
+    assert.equal((await worker.runOneTick({ now: NOW })).kind, "catalog_benefit_preparation");
+    assert.equal((await worker.runOneTick({ now: NOW })).kind, "catalog_benefit_preparation",
+      "each newly held account gets its own private benefit draft before public terms are projected");
+    const acquisition = await worker.runOneTick({ now: NOW });
+    assert.equal(acquisition.success, true, JSON.stringify(acquisition));
+    assert.equal(acquisition.propagatedCount, product.benefits.length * accountRefs.length,
+      "one product-level issuer fetch projects into each account's private benefit records");
+
+    const uberBenefit = (accountRef) => walletRepository.listWalletRecords(owner, { recordType: "benefit", limit: 1000 })
+      .find((record) => record.data.accountId === accountRef && record.data.catalogHint?.benefitId === "uber-one");
+    for (const accountRef of accountRefs) {
+      const benefit = uberBenefit(accountRef);
+      assert.ok(benefit, `the source matcher prepares the Uber One benefit for ${accountRef}`);
+      assert.equal(benefit.data.catalogHint.issuerTerms.sources.some((source) => source.matchedBenefit && source.freshness === "fresh"), true);
+      assert.equal(benefit.data.catalogHint.issuerTerms.terms.amountSchedule.value[0].amountMinor, "12000");
+      assert.equal(benefit.data.catalogHint.issuerTerms.applicability.state, "unknown");
+    }
+
+    const laterAccountRef = randomUUID();
+    createCard(laterAccountRef, "2026-12-07T12:00:01.000Z");
+    const preparedLaterAccount = await worker.runOneTick({ now: "2026-12-07T12:00:01.000Z" });
+    assert.equal(preparedLaterAccount.kind, "catalog_benefit_preparation");
+    const laterBenefit = uberBenefit(laterAccountRef);
+    assert.ok(laterBenefit?.data.catalogHint.issuerTerms,
+      "a new account reuses the encrypted product snapshot rather than waiting for the next issuer refresh");
+    assert.equal(laterBenefit.data.catalogHint.issuerTerms.terms.amountSchedule.value[0].amountMinor, "12000");
+    assert.equal(laterBenefit.data.catalogHint.issuerTerms.applicability.state, "unknown");
+  } finally {
+    close();
+  }
+});
+
 test("source clause candidates redact long numeric identifiers without discarding explicit dates", () => {
   const product = getCardCatalogProductById("us-chase-ritz-carlton-rewards");
   const sourceUrl = "https://marriott.chase.com/ritz-carlton/benefits";
@@ -2378,6 +2437,121 @@ test("worker discovers, persists, and attributes issuer-linked benefit terms wit
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_source_state").get().count, 3);
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots").get().count, 2,
       "unchanged root and terms content refresh freshness without duplicate immutable snapshots");
+  } finally {
+    close();
+  }
+});
+
+test("Chase Sapphire Reserve current benefit sections retain separate amount, cadence, enrollment, merchant, and deadline evidence", () => {
+  const product = getCardCatalogProductById("us-chase-sapphire-reserve");
+  const sourceUrl = "https://www.chase.com/sapphire-cards/personal/reserve";
+  const sourceText = [
+    "IHG One Rewards Platinum Elite status",
+    "Hotel stays just got even better. Chase Sapphire Reserve cardmembers are rewarded with complimentary IHG ® Platinum Elite status until December 31, 2027. *",
+    "Activate your benefit by linking your IHG One Rewards membership in the Benefits section of your account on chase.com or the Chase Mobile app. *",
+    "Apple TV and Apple Music, worth $324 annually",
+    "Get complimentary subscriptions to Apple TV * and Apple Music * through June 22, 2027, a value of $324 annually.",
+    "Find the Apple TV and Apple Music offers and follow the prompts to link your Apple ID.",
+    "$540 in total value with DoorDash",
+    "Up to $420 annually in monthly DoorDash promos.",
+    "Get up to $35 each month to spend on DoorDash, which includes a $15 monthly promo to spend on any qualifying DoorDash order and two $10 promos each month to save on groceries, daily essentials and more. *",
+    "From ordering your favorite takeout to restocking your groceries, your complimentary DashPass membership, worth $120 annually, includes $0 delivery fees and reduced service fees on eligible DoorDash orders for a minimum of one year. Activate by December 31, 2029. *",
+    "Up to $300 in annual credits",
+    "Get up to $300 in annual statement credits on concert and event tickets purchased on StubHub and viagogo. *",
+    "Get up to $150 in statement credits from January 1 through June 30, and again from July 1 through December 31 for a maximum of $300 annually for purchases on StubHub.com and viagogo.com. Activation required.",
+    "$120 and 5x total points on Lyft rides",
+    "You already earn 1x points on all your purchases, but with Lyft, you’ll receive an extra 4x bonus points on eligible Lyft rides through September 30, 2027. *",
+    "Get access to up to $10 in monthly in-app credits, up to $120 annually, to use on Lyft rides through September 30, 2027. *",
+    "10x points and $120 annual credit",
+    "Earn 10x points on eligible Peloton hardware and accessory purchases, up to 50,000 total points. *",
+    "Get up to $120 in annual statement credits towards Peloton memberships, including All-Access Membership, Rental, App One, App+, Guide or Strength+. *",
+    "Activation required.",
+  ].join("\n");
+  const result = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl, issuerId: "chase", productId: product.id, benefits: product.benefits,
+    capturedAt: NOW, mediaType: "text/plain",
+  });
+  const byId = new Map(result.candidates.map((candidate) => [candidate.benefitId, candidate]));
+  const expected = [
+    "ihg-platinum-status", "apple-subscriptions", "doordash-membership", "doordash-promos",
+    "stubhub-credit", "lyft-ride-credit-points", "peloton-credit-points",
+  ];
+  for (const benefitId of expected) assert.ok(byId.get(benefitId)?.matchedPassageCount >= 1, benefitId);
+
+  const ihg = byId.get("ihg-platinum-status").terms;
+  assert.equal(ihg.effectiveTo.value, "2027-12-31");
+  assert.equal(ihg.enrollmentRequirement.value, "required");
+  assert.equal(ihg.applicability.state, "unknown");
+
+  const apple = byId.get("apple-subscriptions").terms;
+  assert.equal(apple.enrollmentRequirement.value, "required");
+  assert.equal(apple.effectiveTo.value, "2027-06-22");
+  assert.equal(apple.enrollmentDeadline.state, "unknown", "a source end date is not misreported as an activation deadline");
+
+  const doorDash = byId.get("doordash-promos").terms;
+  assert.ok(doorDash.amountSchedule.candidates.some((item) => item.amountMinor === "1500" && item.cadence === "monthly"));
+  assert.ok(doorDash.merchantConstraints.candidates.some((clause) => /qualifying DoorDash order/i.test(clause)));
+
+  const dashPass = byId.get("doordash-membership").terms;
+  assert.equal(dashPass.enrollmentRequirement.value, "required");
+  assert.equal(dashPass.enrollmentDeadline.value, "2029-12-31");
+  assert.equal(dashPass.applicability.state, "unknown");
+
+  const stubhub = byId.get("stubhub-credit").terms;
+  assert.equal(stubhub.enrollmentRequirement.value, "required");
+  assert.equal(stubhub.effectiveTo.state, "unknown", "no end date is inferred from another source or the fetch date");
+  assert.ok(stubhub.amountSchedule.candidates.some((item) => item.amountMinor === "15000" && item.cadence === "calendar_half_1"));
+
+  const lyft = byId.get("lyft-ride-credit-points").terms;
+  assert.equal(lyft.effectiveTo.value, "2027-09-30");
+  assert.ok(lyft.amountSchedule.candidates.some((item) => item.amountMinor === "1000" && item.cadence === "monthly"));
+  assert.ok(lyft.rewardRate.candidates.some((item) => item.multiplier === "5"));
+
+  const peloton = byId.get("peloton-credit-points").terms;
+  assert.equal(peloton.enrollmentRequirement.value, "required");
+  assert.equal(peloton.effectiveTo.state, "unknown");
+  assert.ok(peloton.amountSchedule.candidates.some((item) => item.amountMinor === "12000" && item.cadence === "annual_unspecified"));
+  assert.ok(peloton.rewardRate.candidates.some((item) => item.multiplier === "10" && item.capUnits === "50000"));
+  assert.ok(peloton.merchantConstraints.candidates.some((clause) => /eligible Peloton hardware/i.test(clause)));
+  assert.equal(peloton.applicability.state, "unknown");
+});
+
+test("issuer activation deadlines survive worker reconciliation into the encrypted benefit projection", async () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "issuer-enrollment-deadline-test", resolveKey: () => Buffer.alloc(32, 0x63) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const product = getCardCatalogProductById("us-chase-sapphire-reserve");
+  const sourceUrl = issuerBenefitSourceCandidates(product)[0];
+  const cardRef = randomUUID();
+  try {
+    walletRepository.createWalletRecord(owner, {
+      recordRef: cardRef, recordType: "card_account", schemaVersion: 1, status: "active",
+      data: { id: cardRef, lifecycle: "active", catalogProductId: product.id,
+        catalogSnapshotVersion: getCardCatalogMetadata().version }, clientActionId: randomUUID(), now: NOW,
+    });
+    const worker = createIssuerBenefitIntelligenceWorker(db, {
+      walletRepository,
+      fetchImpl: async (url) => {
+        assert.equal(String(url), sourceUrl);
+        return new Response(`<html><body><h2>Chase Sapphire Reserve</h2>
+          <h3>DoorDash DashPass Membership</h3>
+          <p>Activate your complimentary DashPass membership by December 31, 2029.</p>
+          </body></html>`, { status: 200, headers: { "content-type": "text/html" } });
+      },
+    });
+    assert.equal((await worker.runOneTick({ now: NOW })).kind, "catalog_benefit_preparation");
+    const acquired = await worker.runOneTick({ now: NOW });
+    assert.equal(acquired.success, true, JSON.stringify(acquired));
+    const draft = walletRepository.listWalletRecords(owner, { recordType: "benefit", limit: 50 })
+      .find((record) => record.data.accountId === cardRef && record.data.catalogHint?.benefitId === "doordash-membership");
+    assert.ok(draft, "the benefit worker reconciles the catalog outline without manual record creation");
+    const deadline = draft.data.catalogHint.issuerTerms.terms.enrollmentDeadline;
+    assert.equal(deadline.value, "2029-12-31");
+    assert.equal(deadline.state, "observed_unconfirmed");
+    assert.ok(deadline.evidence.some((item) => item.quote.includes("Activate your complimentary DashPass membership by December 31, 2029")));
+    assert.equal(draft.data.catalogHint.issuerTerms.applicability.state, "unknown",
+      "public source acquisition does not decide personalized account enrollment");
   } finally {
     close();
   }

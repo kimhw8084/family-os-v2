@@ -76,6 +76,35 @@ test("archived issuer-only listings are explicitly historical and cannot prefill
   }
 });
 
+test("catalog benefit text omits public phone numbers before private wallet persistence", () => {
+  const allways = getCardCatalogProductById("us-bank-of-america-allways-rewards");
+  const contactBenefit = allways.benefits.find((benefit) => benefit.id === "dedicated-member-services");
+  assert.ok(contactBenefit);
+  assert.doesNotMatch(contactBenefit.description, /702[ .-]800[ .-]2088/);
+  assert.match(contactBenefit.description, /\[contact number omitted\]/);
+
+  const bonus = allways.signupBonus.description;
+  assert.match(bonus, /30,000 Bonus Points/);
+  assert.match(bonus, /\$1,500/);
+  assert.doesNotMatch(bonus, /\[contact number omitted\]/,
+    "ordinary money and reward values are not treated as contact identifiers");
+});
+
+test("Chase Sapphire Reserve projects separately sourced current issuer benefits absent from the community row", () => {
+  const reserve = getCardCatalogProductById("us-chase-sapphire-reserve");
+  const expected = [
+    "ihg-platinum-status", "apple-subscriptions", "doordash-membership", "doordash-promos",
+    "stubhub-credit", "lyft-ride-credit-points", "peloton-credit-points",
+  ];
+  for (const benefitId of expected) {
+    const benefit = reserve.benefits.find((item) => item.id === benefitId);
+    assert.ok(benefit, benefitId);
+    assert.equal(benefit.source, "issuer");
+    assert.equal(benefit.sourceUrl, "https://www.chase.com/sapphire-cards/personal/reserve");
+  }
+  assert.equal(reserve.benefits.length, 25);
+});
+
 test("W1-CATALOG-02: search returns sourced product facts and excludes issuer artwork", () => {
   const products = searchCardCatalogProducts("Sapphire Preferred", { limit: 4 });
   const preferred = products.find((product) => product.id === "us-chase-sapphire-preferred");
@@ -176,7 +205,7 @@ test("A1-CATALOG-ISSUER-OUTLINES-01: Gold and Sapphire Preferred benefits are se
 
 test("W1-CATALOG-08: issuer Guide to Benefits adds Reserve protection candidates without asserting coverage", () => {
   const product = getCardCatalogProductById("us-chase-sapphire-reserve");
-  assert.equal(product?.benefits.length, 18);
+  assert.equal(product?.benefits.length, 25);
   const returnProtection = product?.benefits.find((benefit) => benefit.id === "return-protection");
   assert.deepEqual(returnProtection, {
     id: "return-protection",
@@ -186,7 +215,8 @@ test("W1-CATALOG-08: issuer Guide to Benefits adds Reserve protection candidates
     source: "issuer",
     sourceUrl: "https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf",
   });
-  const issuerGuideBenefits = product?.benefits.filter((benefit) => benefit.sourceUrl);
+  const issuerGuideBenefits = product?.benefits.filter((benefit) =>
+    benefit.sourceUrl === "https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf");
   assert.equal(issuerGuideBenefits?.length, 9);
   assert.equal(issuerGuideBenefits?.some((benefit) => /\$\s?\d/.test(benefit.description)), false,
     "catalog expansion does not invent monetary amounts or personal coverage");

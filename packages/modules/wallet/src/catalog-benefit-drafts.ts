@@ -19,7 +19,8 @@ export type CatalogBenefitHint = {
   sourceUrls: string[];
   sourceCount: number;
   sourceOmissionCount: number;
-  lastVerified: string;
+  lastVerified: string | null;
+  sourceScopeNote: string | null;
   applicability: "unknown";
   issuerTerms?: {
     version: string;
@@ -135,6 +136,7 @@ export function catalogBenefitDraftCommands(input: {
       sourceCount: product.sourceCount,
       sourceOmissionCount: product.sourceOmissionCount,
       lastVerified: product.lastVerified,
+      sourceScopeNote: product.sourceScopeNote,
       applicability: "unknown",
     };
     drafts.push({ recordRef, clientActionId, data: { ...data, catalogHint } });

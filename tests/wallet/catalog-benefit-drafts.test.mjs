@@ -1,7 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { createPayloadCryptor } from "../../packages/platform/crypto/index.mjs";
+import { createWalletRepository } from "../../packages/modules/wallet/persistence.mjs";
+import { CARD_CATALOG_SNAPSHOT, getCardCatalogProductById } from "../../packages/modules/wallet/card-catalog.mjs";
 import { catalogBenefitDraftCommands } from "../../packages/modules/wallet/src/catalog-benefit-drafts.ts";
 import { currentBenefitBalance } from "../../packages/modules/wallet/src/benefits.ts";
+import { fixture } from "../platform/helpers.mjs";
 
 const ACCOUNT = "86666666-6666-4666-8666-666666666601";
 const OTHER_ACCOUNT = "86666666-6666-4666-8666-666666666602";
@@ -124,4 +129,56 @@ test("catalog drafts remain available when an official product URL is withheld",
     assert.equal(draft.data.status, "unknown");
     assert.equal(draft.data.catalogHint.applicability, "unknown");
   }
+});
+
+test("every in-scope catalog benefit outline persists as an encrypted owner-private draft", () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const walletRepository = createWalletRepository(db, createPayloadCryptor({
+    activeKeyId: "all-catalog-benefit-test",
+    resolveKey: () => Buffer.alloc(32, 0x5c),
+  }));
+  try {
+    const products = CARD_CATALOG_SNAPSHOT.products
+      .map(({ id }) => getCardCatalogProductById(id))
+      .filter((product) => product?.benefits.length > 0);
+    assert.equal(products.length, 240);
+    let outlineCount = 0;
+    let persistedCount = 0;
+    for (const product of products) {
+      const result = catalogBenefitDraftCommands({
+        accountRef: randomUUID(), productId: product.id, allowHeldAccount: true, now: NOW,
+      });
+      assert.equal(result.unsupportedCount, 0, product.id);
+      outlineCount += product.benefits.length;
+      for (const draft of result.drafts) {
+        const created = walletRepository.createWalletRecord(owner, {
+          recordRef: draft.recordRef, recordType: "benefit", schemaVersion: 1, status: "active",
+          data: draft.data, clientActionId: draft.clientActionId, now: NOW,
+        });
+        assert.equal(created.replayed, false, `${product.id}:${draft.data.catalogHint.benefitId}`);
+        persistedCount += 1;
+      }
+    }
+    assert.equal(persistedCount, outlineCount);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM wallet_records WHERE record_type = 'benefit'").get().count, outlineCount);
+  } finally { close(); }
+});
+
+test("new current issuer outlines enter the same automatic unknown-terms draft path", () => {
+  const reserve = getCardCatalogProductById("us-chase-sapphire-reserve");
+  const result = catalogBenefitDraftCommands({ accountRef: ACCOUNT, productId: reserve.id, now: NOW });
+  const expected = [
+    "ihg-platinum-status", "apple-subscriptions", "doordash-membership", "doordash-promos",
+    "stubhub-credit", "lyft-ride-credit-points", "peloton-credit-points",
+  ];
+  for (const benefitId of expected) {
+    const draft = result.drafts.find((item) => item.data.catalogHint.benefitId === benefitId);
+    assert.ok(draft, benefitId);
+    assert.equal(draft.data.status, "unknown");
+    assert.equal(draft.data.ownerConfirmedTerms, false);
+    assert.equal(draft.data.enrollmentRequirement, "unknown");
+    assert.equal(draft.data.catalogHint.applicability, "unknown");
+  }
+  assert.equal(result.unsupportedCount, 0);
 });

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@46";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@47";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -308,6 +308,13 @@ const CURATED_BENEFIT_HEADING_ALIASES = Object.freeze({
     "platinum-elite-status": [/^path to platinum elite status\b/i],
   }),
   "us-chase-sapphire-reserve": Object.freeze({
+    "ihg-platinum-status": [/^ihg(?:®)? one rewards platinum elite status\b/i],
+    "apple-subscriptions": [/^apple tv and apple music, worth \$\s*324 annually\b/i],
+    "doordash-membership": [/^.{0,100}\bcomplimentary dashpass membership\b/i],
+    "doordash-promos": [/^up to \$\s*420 annually in monthly doordash promos\b/i],
+    "stubhub-credit": [/^up to \$\s*300 in annual credits\b/i],
+    "lyft-ride-credit-points": [/^\$\s*120 and 5x total points on lyft rides\b/i],
+    "peloton-credit-points": [/^10x points and \$\s*120 annual credit\b/i],
     "edit-hotel-credit": [/^\s*\$\s*500\s+credit for stays with the edit\b/i],
     "lounge-network": [/\b(?:chase sapphire lounge|priority pass lounge)\b/i],
     "dining-credit": [/\b(?:sapphire exclusive tables|dining credit)\b/i],
@@ -1215,6 +1222,7 @@ function amountKind(block) {
   if (/\b(?:insurance|coverage limit|maximum coverage|covered loss|per (?:trip|occurrence|claim)|reimbursement limit)\b/.test(text)) return "insurance_limit";
   if (/\b(?:estimated|annual|yearly|retail) value\b|\bvalue (?:of|with|up to)\b|\bin value\b|\bvalued at\b|\bworth\s+\$/.test(text)) return "estimated_value";
   if (/\b(?:miles?|points?|reward units?)\b/.test(text) && !/\b(?:statement|fee) credit\b/.test(text)) return "reward_units";
+  if (/\b(?:in-app|app) credits?\b|\b(?:promo|promotion)s?\b[^.;]{0,100}\b(?:to spend on|to save on)\b|\bpromo(?:tion)?s?\b[^.;]{0,100}\b(?:qualifying|any)\b[^.;]{0,80}\b(?:orders?|purchases?)\b|\$\s*\d[\d,.]*[^.;]{0,80}\bto spend on\s+(?:DoorDash|StubHub|viagogo|Lyft|Peloton)\b/i.test(text)) return "merchant_credit";
   if (/\buber cash\b|\b(?:cash|wallet) balance\b/.test(text)) return "closed_loop_cash";
   if (/\bproperty credits?\b|\bcredit\s+towards?\s+eligible charges?\b|\bcredit\s+toward\s+eligible charges?\b/i.test(text)) return "merchant_credit";
   if (/\b(?:statement credits?|fee credits?|application fee credits?|credits? applied to (?:your )?(?:card|account))\b/.test(text)) return "statement_credit";
@@ -1305,6 +1313,7 @@ function minorUnitsFromDecimal(value) {
 
 function rewardRateCandidates(sentences) {
   const values = [];
+  const inlineMultiplier = /\b(\d{1,3}(?:\.\d{1,2})?)\s*x\s+((?:total\s+)?points?)\s+(?:on|for)\s+([^.;]{5,430})/i;
   const unitRate = /\b(\d{1,6}(?:,\d{3})*(?:\.\d{1,4})?)\s*x?\s+(Asia Miles|Status Points|Verizon Dollars|Bonus Points?|points?|miles?)(?:\s+total)?\s+(?:for\s+)?(?:every|each|per)\s+(?:US\$|\$|USD\s*)(\d{1,6}(?:,\d{3})*(?:\.\d{1,2})?)(?:\s*(?:U\.?S\.?\s*)?(?:dollars?|USD))?\b/i;
   const dollarRate = /\b(\d{1,6}(?:,\d{3})*(?:\.\d{1,4})?)\s*x?\s+(Asia Miles|Status Points|Verizon Dollars|Bonus Points?|points?|miles?)(?:\s+total)?\s+(?:for\s+)?(?:every|each|per)\s+(?:U\.?S\.?\s+)?(?:dollar|USD)\b/i;
   const percentRate = /\b(\d{1,3}(?:\.\d{1,2})?)%\s+(?:in\s+)?(Verizon Dollars|cash back|cashback)(?:\s+rewards?)?\s+(?:for|on|at|with)\b/i;
@@ -1347,6 +1356,12 @@ function rewardRateCandidates(sentences) {
           scope: cleanText(sentence, 500),
         });
       }
+    }
+    const multiplier = inlineMultiplier.exec(sentence);
+    if (multiplier) {
+      const cap = /\bup to\s+(\d{1,3}(?:,\d{3})*)\s+total\s+points?\b/i.exec(sentence);
+      values.push({ basis: "issuer_multiplier", multiplier: multiplier[1], unit: cleanText(multiplier[2], 40),
+        ...(cap ? { capUnits: cap[1].replaceAll(",", "") } : {}), scope: cleanText(sentence, 500) });
     }
     const percent = percentRate.exec(sentence);
     const ratePrerequisite = /^\s*to\s+(?:receive|earn)\b[^.;]{0,120}\byou\s+must\b/i.test(sentence);
@@ -1710,6 +1725,22 @@ function effectiveDateField(blocks, kind, sourceUrl, contentSha256, capturedAt) 
   return valueField(matches.map((item) => item.date), matches.map((item) => [evidenceRef(sourceUrl, contentSha256, capturedAt, item.quote)]));
 }
 
+function enrollmentDeadlineField(blocks, sourceUrl, contentSha256, capturedAt) {
+  const dates = [];
+  const evidence = [];
+  const datePattern = "(?:20\\d{2}-\\d{2}-\\d{2}|\\d{1,2}\\/\\d{1,2}\\/\\d{2,4}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\s+\\d{1,2},?\\s+20\\d{2})";
+  const pattern = new RegExp(`\\b(?:activate(?:d|s)?|activation|enroll(?:ed|ment)?|register(?:ed|ation)?|link(?:ed|s)?)\\b[^.;]{0,120}?\\bby\\s+(${datePattern})`, "gi");
+  for (const block of blocks) {
+    for (const match of block.matchAll(pattern)) {
+      const date = explicitDate(match[1]);
+      if (!date) continue;
+      dates.push(date);
+      evidence.push([evidenceRef(sourceUrl, contentSha256, capturedAt, block)]);
+    }
+  }
+  return valueField(dates, evidence);
+}
+
 function hasExplicitScheduleCue(sentence) {
   return /\b(?:up\s+to|maximum\s+(?:annual\s+)?(?:accumulation|cap|limit)(?:\s+of)?|(?:get|receive|earn|provide|provides|apply|applied|reimburse\w*|enjoy)\b.{0,80}\b(?:statement\s+)?(?:credits?|cash|discount|reimbursement))\b/i.test(sentence) ||
     /\bannual\b.{0,40}\b(?:statement\s+)?credits?\b/i.test(sentence) ||
@@ -1732,11 +1763,11 @@ function explicitAmountKinds(text) {
   if (/\b(?:insurance|coverage limit|maximum coverage|covered loss|per (?:trip|occurrence|claim)|reimbursement limit)\b/.test(value)) kinds.push("insurance_limit");
   if (/\b(?:estimated|annual|yearly|retail) value\b|\bvalue (?:of|with|up to)\b|\bin value\b|\bvalued at\b|\bworth\s+\$/.test(value)) kinds.push("estimated_value");
   if (/\buber cash\b|\b(?:cash|wallet) balance\b/.test(value)) kinds.push("closed_loop_cash");
-  if (/\bproperty credits?\b|\bcredit\s+towards?\s+eligible charges?\b|\bcredit\s+toward\s+eligible charges?\b/i.test(value)) kinds.push("merchant_credit");
+  if (/\bproperty credits?\b|\bcredit\s+towards?\s+eligible charges?\b|\bcredit\s+toward\s+eligible charges?\b|\b(?:in-app|app) credits?\b|\b(?:promo|promotion)s?\b[^.;]{0,100}\b(?:to spend on|to save on)\b|\b(?:promo|promotion)s?\b[^.;]{0,100}\b(?:qualifying|any)\b[^.;]{0,80}\b(?:orders?|purchases?)\b|\$\s*\d[\d,.]*[^.;]{0,80}\bto spend on\s+(?:DoorDash|StubHub|viagogo|Lyft|Peloton)\b/i.test(value)) kinds.push("merchant_credit");
   if (/\b(?:statement credits?|fee credits?|application fee credits?|credits? applied to (?:your )?(?:card|account))\b/.test(value)) kinds.push("statement_credit");
   if (/\b(?:reimburse\w*|reimbursement)\b/.test(value)) kinds.push("fee_reimbursement");
-  if ((/\$\s*\d[\d,.]*\s*(?:\/\s*(?:month|mo)\b|off\b)|\b(?:monthly )?bill discount\b/.test(value)) && /\b(?:off|discount)\b/.test(value)) kinds.push("service_discount");
-  if (/\$\s*\d[\d,.]*[^.;]{0,70}\b(?:discount|off)\b/i.test(value) && !kinds.includes("service_discount")) kinds.push("service_discount");
+  if (!kinds.includes("merchant_credit") && ((/\$\s*\d[\d,.]*\s*(?:\/\s*(?:month|mo)\b|off\b)|\b(?:monthly )?bill discount\b/.test(value)) && /\b(?:off|discount)\b/.test(value))) kinds.push("service_discount");
+  if (!kinds.includes("merchant_credit") && /\$\s*\d[\d,.]*[^.;]{0,70}\b(?:discount|off)\b/i.test(value) && !kinds.includes("service_discount")) kinds.push("service_discount");
   const hasCreditKind = kinds.some((kind) => ["statement_credit", "fee_reimbursement", "merchant_credit", "service_discount", "closed_loop_cash"].includes(kind));
   if (!hasCreditKind && /\b(?:miles?|points?|reward units?)\b/.test(value)) kinds.push("reward_units");
   return [...new Set(kinds)];
@@ -2042,11 +2073,12 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
   const enrollment = fieldEvidence(benefitSpecificSentences, sourceUrl, contentSha256, capturedAt, (block) => {
     const text = block.toLocaleLowerCase("en-US");
     if (/\b(?:no|without)\s+(?:prior\s+)?(?:registration|enrollment|activation)\s+(?:is\s+)?required\b|\bautomatically\s+enrolled\b|\bcardholders? automatically earn onepay points as rewards on purchases\b/.test(text)) return ["not_required"];
-    if (/\b(?:must|need to|requires?)\b.{0,100}\b(?:register|enroll|activate|apply)\b|\b(?:registration|enrollment|activation|application)\b.{0,100}\brequired\b|\bclick the activation button\b|\bone-time activation\b/.test(text)) return ["required"];
+    if (/\b(?:must|need to|requires?)\b.{0,100}\b(?:register|enroll|activate|apply)\b|\b(?:registration|enrollment|activation|application)\b.{0,100}\brequired\b|\b(?:activate|activated)\b.{0,80}\b(?:by|to (?:receive|access|use|get))\b|\b(?:link|linking)\s+(?:your\s+)?apple id\b|\bclick the activation button\b|\bone-time activation\b/.test(text)) return ["required"];
     return [];
   });
   const merchantConstraints = [...new Set([
     ...sentenceCandidates(benefitSpecificSentences, /\b(?:for purposes of this program, ["“]?walmart["”]? means|walmart does not include|participating|eligible merchants?|(?:select|participating)\s+restaurants?|at participating|book(?:ed|ing)? through|made through|using [A-Z].{0,90} card|account or line|eligible (?:Fios )?service|eligible orders?|device purchases?.{0,80}active (?:phone )?lines?|(?:qualifying )?(?:purchases?|bookings?)\s+(?:made|booked|paid)?\s*(?:directly\s+)?(?:with|through|via|at|from)\s+[^,.;]{1,120}|qualifying\s+(?:dining|spa|hotel|resort|airline)\b[^.;]{0,160}|purchases?\s+must\s+be\s+identifiable[^.;]{0,160})\b/i),
+    ...sentenceCandidates(benefitSpecificSentences, /\b(?:eligible|qualifying)\s+(?:DoorDash|StubHub|viagogo|Lyft|Peloton)\s+(?:orders?|purchases?|rides?|memberships?|equipment|hardware|accessories)\b[^.;]{0,160}/i),
     // Keep provider-specific membership constraints and exact merchant
     // domains as source clauses so transaction-to-benefit matching can use
     // the stated merchant boundary without guessing from the benefit title.
@@ -2058,7 +2090,7 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
     ...sentenceCandidates(benefitSpecificSentences, reversalPattern),
     ...sentenceCandidates(benefitSpecificSentences, /\b(?:minus|less|net of|adjusted for|reduced by)\b[^.;]{0,140}\b(?:returns?|refunds?|cancellations?|reversals?|adjustments?)\b/i),
   ])];
-  const eligibility = sentenceCandidates(benefitSpecificSentences, /\b(?:primary cardmembers?|eligible cardmembers?|eligible accounts?|cardmembers? in good standing|account must be open|product must be open and in good standing|not in default|U\.S\.\s*(?:consumers?|residents?)|business cardmembers?|authorized users?|additional cardmembers?|new enrollees?|Verizon (?:Wireless )?Account (?:Owners?|Managers?)|eligible purchases?|eligible orders?|qualifying purchases? are|prepaid Pay Now|most rental vehicles with an MSRP of|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) nights? or more|minimum (?:stay|night)s?|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) guests? per visit|you must be\b.{0,100}\b(?:member|linked|enrolled)|membership\s+must\s+be\s+linked|your Walmart\+ membership must be linked to your Account)\b/i)
+  const eligibility = sentenceCandidates(benefitSpecificSentences, /\b(?:primary cardmembers?|eligible cardmembers?|eligible accounts?|cardmembers? in good standing|account must be open|product must be open and in good standing|not in default|U\.S\.\s*(?:consumers?|residents?)|business cardmembers?|authorized users?|additional cardmembers?|new enrollees?|Verizon (?:Wireless )?Account (?:Owners?|Managers?)|eligible purchases?|eligible orders?|eligible (?:Peloton )?(?:memberships?|equipment|hardware|accessories|rides?)|qualifying (?:DoorDash|StubHub|viagogo|Lyft|Peloton)\s+(?:orders?|purchases?|rides?)|qualifying purchases? are|prepaid Pay Now|most rental vehicles with an MSRP of|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) nights? or more|minimum (?:stay|night)s?|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) guests? per visit|you must be\b.{0,100}\b(?:member|linked|enrolled)|membership\s+must\s+be\s+linked|your Walmart\+ membership must be linked to your Account)\b/i)
     .filter((sentence) => !reversalPattern.test(sentence));
   const exclusions = sentenceCandidates(benefitSpecificSentences, /\b(?:not eligible|(?:do|does) not (?:qualify|include|apply|count)|not\s+treated\s+as|not\s+considered|excluding|excluded|exclusions?|cannot be combined|balance transfers?|cash advances?|cash-like transactions?|cash substitutes?|lottery tickets|casino gaming chips|racetrack wagers|similar betting transactions|checks that access your account|unauthorized or fraudulent charges|atm withdrawals|uses of atm services)\b/i);
   const rewardExclusions = sentenceCandidates(benefitSpecificSentences, /\b(?:will not earn|won't earn|does not earn|doesn't earn|do not earn|don't earn|not earn)\b[^.;]{0,160}\b(?:points?|miles?|cash back|rewards?|units?)\b/i);
@@ -2085,6 +2117,7 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
       : { state: "observed_unconfirmed", value: "USD", candidates: ["USD"], evidence: amount.evidence, reason: "Dollar symbol in source text; account posting currency remains unverified." },
     cadence,
     enrollmentRequirement: enrollment,
+    enrollmentDeadline: enrollmentDeadlineField(benefitSpecificSentences, sourceUrl, contentSha256, capturedAt),
     merchantConstraints: evidenceField(merchantConstraints, sourceUrl, contentSha256, capturedAt),
     eligibility: evidenceField(eligibility, sourceUrl, contentSha256, capturedAt),
     exclusions: evidenceField(exclusions, sourceUrl, contentSha256, capturedAt, MAX_EXCLUSION_EVIDENCE),

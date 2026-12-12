@@ -13,7 +13,7 @@ import { extractIssuerBenefitIntelligence, htmlToIssuerText, isIssuerBenefitSour
 const MAX_RESPONSE_BYTES = 12 * 1024 * 1024;
 const SUCCESS_REFRESH_MS = 7 * 24 * 60 * 60 * 1000;
 const FAILURE_RETRY_MS = 6 * 60 * 60 * 1000;
-const TERM_FIELDS = ["amountKind", "amountMinor", "amountSchedule", "rewardRate", "rewardUnits", "discountRate", "benefitUnits", "sourceClauses", "coverageLimits", "deductibles", "currency", "cadence", "enrollmentRequirement", "merchantConstraints", "eligibility", "exclusions", "rewardExclusions", "renewal", "expiration", "reversalConditions", "effectiveFrom", "effectiveTo"];
+const TERM_FIELDS = ["amountKind", "amountMinor", "amountSchedule", "rewardRate", "rewardUnits", "discountRate", "benefitUnits", "sourceClauses", "coverageLimits", "deductibles", "currency", "cadence", "enrollmentRequirement", "enrollmentDeadline", "merchantConstraints", "eligibility", "exclusions", "rewardExclusions", "renewal", "expiration", "reversalConditions", "effectiveFrom", "effectiveTo"];
 const CLAUSE_FIELDS = new Set(["merchantConstraints", "eligibility", "exclusions", "rewardExclusions", "renewal", "expiration", "reversalConditions"]);
 const WORKER_NAMESPACE = "f2b1d570-9b56-5e91-80ef-50eb6473c812";
 
@@ -181,6 +181,14 @@ function prepareOneCardBenefitCatalog(db, walletRepository, now) {
         now,
       });
       createdCount += 1;
+    }
+    // Product source snapshots are shared across accounts. A card added after
+    // the last fetch still needs its private benefit drafts projected from the
+    // cached source snapshot; waiting for the next refresh leaves a second
+    // holder of the same product without the intelligence already acquired.
+    if (createdCount > 0 && db.prepare(`SELECT 1 FROM issuer_benefit_term_snapshots
+      WHERE issuer_id = ? AND product_id = ? LIMIT 1`).get(product.issuerId, product.id)) {
+      propagateToBenefitDrafts(db, walletRepository, principal, product, card.recordRef, now);
     }
     let bonusDraftCreatedCount = 0;
     const bonusDraft = catalogBonusDraftCommand(card, now);
@@ -723,6 +731,24 @@ function propagateToBenefitDrafts(db, walletRepository, principal, product, card
   return updated;
 }
 
+function propagateToProductAccounts(db, walletRepository, product, now) {
+  const catalogVersion = getCardCatalogMetadata().version;
+  let propagatedCount = 0;
+  for (const row of sourceRows(db)) {
+    let principal;
+    let card;
+    try {
+      principal = resolvePrincipal(db, { householdId: row.householdId, userId: row.ownerId });
+      card = walletRepository.readWalletRecord(principal, row.recordRef);
+    } catch { continue; }
+    if (!card || card.recordType !== "card_account" || card.status !== "active" ||
+        !["active", "discovered"].includes(card.data.lifecycle) ||
+        card.data.catalogSnapshotVersion !== catalogVersion || card.data.catalogProductId !== product.id) continue;
+    propagatedCount += propagateToBenefitDrafts(db, walletRepository, principal, product, card.recordRef, now);
+  }
+  return propagatedCount;
+}
+
 function failureCode(error) {
   const message = typeof error?.message === "string" ? error.message : "";
   if (message === "issuer_text_empty") return "issuer_source_text_empty";
@@ -801,7 +827,7 @@ export function createIssuerBenefitIntelligenceWorker(db, { walletRepository, fe
           }
         });
         persist.immediate();
-        const propagatedCount = propagateToBenefitDrafts(db, walletRepository, due.principal, due.product, due.card.recordRef, now);
+        const propagatedCount = propagateToProductAccounts(db, walletRepository, due.product, now);
         return {
           attempted: true, success: true, changed, snapshotId,
           matchedBenefits: intelligence.coverage.matchedBenefits,
@@ -813,7 +839,7 @@ export function createIssuerBenefitIntelligenceWorker(db, { walletRepository, fe
         updateSourceState(db, source, {
           now, nextAttemptAt: plusMilliseconds(now, FAILURE_RETRY_MS), success: false, errorCode: code,
         });
-        try { propagateToBenefitDrafts(db, walletRepository, due.principal, due.product, due.card.recordRef, now); }
+        try { propagateToProductAccounts(db, walletRepository, due.product, now); }
         catch {
           return { attempted: true, success: false, errorCode: code, projectionErrorCode: "issuer_term_projection_failed" };
         }

@@ -16,6 +16,7 @@ const ISSUER_ALIASES = Object.freeze({
   'wells-fargo': ['wells fargo'],
 });
 const CHASE_RESERVE_BENEFIT_GUIDE_URL = 'https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf';
+const CHASE_RESERVE_CURRENT_BENEFITS_URL = 'https://www.chase.com/sapphire-cards/personal/reserve';
 const CHASE_PREFERRED_BENEFITS_URL = 'https://www.chase.com/sapphire-cards/personal/preferred';
 const ONEPAY_REWARDS_TERMS_URL = 'https://www.onepay.com/legal/onepay-rewards-terms';
 const AMEX_PLATINUM_BENEFITS_URL = 'https://www.americanexpress.com/us/credit-cards/card/platinum/';
@@ -68,6 +69,13 @@ const ISSUER_BENEFIT_ADDITIONS = Object.freeze({
     id, title, category, description, source: 'issuer', sourceUrl: AMEX_PLATINUM_BENEFITS_URL,
   }))),
   'us-chase-sapphire-reserve': Object.freeze([
+    ['ihg-platinum-status', 'IHG One Rewards Platinum Elite Status', 'status', 'Official cardmember status offer; primary-cardmember eligibility, activation, membership standing and end date remain source-bound.', CHASE_RESERVE_CURRENT_BENEFITS_URL],
+    ['apple-subscriptions', 'Apple TV and Apple Music Subscription Offer', 'entertainment', 'Official subscription offer; activation deadline, minimum duration, account requirements and end date remain source-bound.', CHASE_RESERVE_CURRENT_BENEFITS_URL],
+    ['doordash-membership', 'DoorDash DashPass Membership', 'other', 'Official membership offer; activation deadline, duration, renewal and account requirements remain source-bound.', CHASE_RESERVE_CURRENT_BENEFITS_URL],
+    ['doordash-promos', 'DoorDash Monthly Promotions', 'other', 'Official recurring DoorDash member promotions; order and grocery constraints, separate monthly amounts, eligibility and end date remain source-bound.', CHASE_RESERVE_CURRENT_BENEFITS_URL],
+    ['stubhub-credit', 'StubHub and viagogo Credits', 'credit', 'Official ticket-purchase statement-credit offer; merchant eligibility, half-year limits, activation and end date remain source-bound.', CHASE_RESERVE_CURRENT_BENEFITS_URL],
+    ['lyft-ride-credit-points', 'Lyft Ride Credits and Points Offer', 'credit', 'Official Lyft ride credit and points offer; monthly cap, eligible rides, enrollment and end date remain source-bound.', CHASE_RESERVE_CURRENT_BENEFITS_URL],
+    ['peloton-credit-points', 'Peloton Membership Credit and Points Offer', 'credit', 'Official Peloton membership credit and equipment points offer; monthly cap, purchase threshold, activation and end date remain source-bound.', CHASE_RESERVE_CURRENT_BENEFITS_URL],
     ['emergency-evacuation', 'Emergency Evacuation and Transportation', 'insurance', 'Emergency evacuation and transportation benefit; personal coverage terms remain unconfirmed.'],
     ['emergency-medical-dental', 'Emergency Medical and Dental', 'insurance', 'Emergency medical and dental benefit; personal coverage terms remain unconfirmed.'],
     ['extended-warranty', 'Extended Warranty Protection', 'insurance', 'Extended warranty benefit; personal coverage terms remain unconfirmed.'],
@@ -77,8 +85,8 @@ const ISSUER_BENEFIT_ADDITIONS = Object.freeze({
     ['travel-accident-insurance', 'Travel Accident Insurance', 'insurance', 'Travel accident benefit; covered travelers and claim terms remain unconfirmed.'],
     ['travel-emergency-assistance', 'Travel and Emergency Assistance', 'travel', 'Travel and emergency assistance benefit; service costs and eligibility remain unconfirmed.'],
     ['trip-delay-reimbursement', 'Trip Delay Reimbursement', 'insurance', 'Trip delay reimbursement benefit; delay and claim terms remain unconfirmed.'],
-  ].map(([id, title, category, description]) => Object.freeze({
-    id, title, category, description, source: 'issuer', sourceUrl: CHASE_RESERVE_BENEFIT_GUIDE_URL,
+  ].map(([id, title, category, description, sourceUrl = CHASE_RESERVE_BENEFIT_GUIDE_URL]) => Object.freeze({
+    id, title, category, description, source: 'issuer', sourceUrl,
   }))),
   'us-chase-sapphire-preferred': Object.freeze([
     ['trip-cancellation', 'Trip Cancellation and Interruption Insurance', 'insurance', 'Official card-specific travel coverage; covered reasons, limits and exclusions come from current issuer evidence.'],
@@ -113,6 +121,11 @@ function plainText(value, maxLength = 240) {
   if (typeof value !== 'string') return null;
   const clean = value.normalize('NFKC').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
   return clean && clean.length <= maxLength ? clean : null;
+}
+
+function catalogBenefitText(value, maxLength = 500) {
+  const clean = plainText(value, maxLength);
+  return clean?.replace(/\b(?:\+?1[ .-]?)?(?:\(\d{3}\)|\d{3})[ .-]\d{3}[ .-]\d{4}\b/g, '[contact number omitted]') ?? null;
 }
 
 function hasLongNumericIdentifier(value) {
@@ -221,7 +234,7 @@ function safeProduct(product) {
     rewards: !sourceScopeExcluded && product.rewards && typeof product.rewards === 'object' ? {
       currencyLabel: plainText(product.rewards.currency_label, 80),
       rateType: plainText(product.rewards.rate_type, 40),
-      baseDescription: plainText(product.rewards.base_rate?.description, 240),
+      baseDescription: catalogBenefitText(product.rewards.base_rate?.description, 240),
       categories: Array.isArray(product.rewards.categories) ? product.rewards.categories.slice(0, 20).map((category) => ({
         label: plainText(category.label, 160),
         rate: Number.isFinite(category.points_per_dollar) ? category.points_per_dollar : null,
@@ -233,18 +246,19 @@ function safeProduct(product) {
       spendRequired: Number.isFinite(product.signupBonus.spend_required) ? product.signupBonus.spend_required : null,
       spendCurrency: plainText(product.signupBonus.spend_currency, 3),
       months: Number.isFinite(product.signupBonus.months) ? product.signupBonus.months : null,
-      description: plainText(product.signupBonus.description, 240),
+      description: catalogBenefitText(product.signupBonus.description, 240),
       asOf: /^\d{4}-\d{2}-\d{2}$/.test(product.signupBonus.as_of ?? '') ? product.signupBonus.as_of : null,
     } : null,
     benefits: sourceScopeExcluded ? [] : [...new Map([...(Array.isArray(product.benefits) ? product.benefits : []), ...(ISSUER_BENEFIT_ADDITIONS[product.id] ?? [])]
       .map((benefit) => [benefit.id, benefit])).values()].slice(0, 40).map((benefit) => ({
       id: plainText(benefit.id, 80),
-      title: plainText(benefit.title, 160),
+      title: catalogBenefitText(benefit.title, 160),
       category: plainText(benefit.category, 40),
-      description: plainText(benefit.description, 500),
+      description: catalogBenefitText(benefit.description, 500),
       source: sourceScopeExcluded ? 'community'
         : ['issuer', 'co-brand', 'network', 'community'].includes(benefit.source) ? benefit.source : 'community',
       sourceUrl: [AMEX_PLATINUM_BENEFITS_URL, AMEX_GOLD_BENEFITS_URL, CHASE_PREFERRED_BENEFITS_URL,
+        CHASE_RESERVE_CURRENT_BENEFITS_URL,
         CHASE_RESERVE_BENEFIT_GUIDE_URL, ONEPAY_REWARDS_TERMS_URL].includes(benefit.sourceUrl) ? benefit.sourceUrl : null,
     })).filter((benefit) => benefit.id && benefit.title),
     officialUrl,

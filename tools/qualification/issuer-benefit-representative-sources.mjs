@@ -52,7 +52,7 @@ const PRODUCT_IDS = allInScopeRequested
 const capturedAt = new Date().toISOString();
 const fieldNames = ["amountKind", "amountMinor", "amountSchedule", "rewardRate", "rewardUnits", "discountRate", "benefitUnits", "sourceClauses", "coverageLimits", "deductibles",
   "currency", "cadence", "enrollmentRequirement", "merchantConstraints", "eligibility", "exclusions", "renewal",
-  "expiration", "reversalConditions", "effectiveFrom", "effectiveTo"];
+  "enrollmentDeadline", "expiration", "reversalConditions", "effectiveFrom", "effectiveTo"];
 
 function sourceEditionFreshness(sourceAsOf, now) {
   if (typeof sourceAsOf !== "string") return "unknown";

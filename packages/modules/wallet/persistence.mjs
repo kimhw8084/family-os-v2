@@ -116,9 +116,13 @@ function containsLongNumericIdentifier(value) {
 }
 
 function isPinnedCatalogSourceUrl(value, root, path) {
-  if (root?.catalogSnapshotVersion !== PINNED_PUBLIC_CATALOG_VERSION ||
-      !isPinnedPublicIdentifierCatalogUrl(root?.catalogProductId, value)) return false;
-  return path[0] === 'catalogOfficialUrl' || path[0] === 'catalogSources';
+  const topLevelCatalogUrl = root?.catalogSnapshotVersion === PINNED_PUBLIC_CATALOG_VERSION &&
+    isPinnedPublicIdentifierCatalogUrl(root?.catalogProductId, value) &&
+    (path[0] === 'catalogOfficialUrl' || path[0] === 'catalogSources');
+  const benefitCatalogUrl = root?.catalogHint?.version === PINNED_PUBLIC_CATALOG_VERSION &&
+    isPinnedPublicIdentifierCatalogUrl(root?.catalogHint?.productId, value) && path[0] === 'catalogHint' &&
+    (path[1] === 'officialUrl' || path[1] === 'sourceUrls');
+  return topLevelCatalogUrl || benefitCatalogUrl;
 }
 
 function issuerTermSnapshotUrls(db, data) {

@@ -28,7 +28,7 @@ type BenefitBalance = {
 type CatalogBenefitHint = {
   version: "opencard-db@0.4.2"; productId: string; benefitId: string; title: string; description: string;
   category: string | null; attribution: "issuer" | "co-brand" | "network" | "community"; officialUrl: string | null; officialUrlWithheld: boolean;
-  sourceUrls: string[]; sourceCount: number; sourceOmissionCount: number; lastVerified: string; applicability: "unknown";
+  sourceUrls: string[]; sourceCount: number; sourceOmissionCount: number; lastVerified: string | null; sourceScopeNote: string | null; applicability: "unknown";
   issuerTerms?: {
     state: "source_candidates_unconfirmed" | "no_source_match";
     capturedAt: string;
@@ -127,6 +127,11 @@ function isDateOnly(value: unknown): value is string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const timestamp = Date.parse(value + "T00:00:00.000Z");
   return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === value;
+}
+
+function sourceDateLabel(value: string) {
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
+    .format(new Date(`${value}T00:00:00.000Z`));
 }
 
 function accountLabel(card: WalletRecord) {
@@ -1001,9 +1006,9 @@ export function WalletBenefits() {
     {benefits.length > 0 && <section className="card section-card">
       <div className="section-heading"><div><h2>Benefit allowances</h2><p>Balance logic runs on the server using exact integer cents and the recorded timezone.</p></div><button className="button" type="button" onClick={() => void refresh()} disabled={loading}>Refresh</button></div>
       {benefits.some(({ rule }) => rule.scope === "eligible_party") && <label className="member-view-select">Member view<select value={selectedMemberId} onChange={(event) => setSelectedMemberId(event.target.value)}><option value="">Choose member only for party-specific benefits</option>{members.map((member) => <option key={member.userId} value={member.userId}>{member.name}</option>)}</select></label>}
-      {loading ? <p role="status">Loading private benefits…</p> : <div className="wallet-card-list">{benefits.map(({ rule, balance, usageCount }) => <article className="wallet-card-row" key={rule.id}>
+      {loading ? <p role="status">Loading private benefits…</p> : <div className="wallet-card-list">{benefits.map(({ rule, balance, usageCount }) => <article className="wallet-card-row" data-benefit-ref={rule.id} key={rule.id}>
         <div className="wallet-card-title"><strong>{rule.label}</strong><span>{accountLabel(cards.find((card) => card.recordRef === rule.accountId) ?? { recordRef: rule.accountId, recordType: "card_account", status: "active", version: 1, data: {} })}</span></div>
-        {rule.catalogHint && <div className="wallet-benefit-catalog-draft"><div><strong>Public hint · applicability unknown</strong><span>{rule.catalogHint.attribution.replaceAll("-", " ")} source · checked {rule.catalogHint.lastVerified} · {rule.catalogHint.version}</span></div><p>{rule.catalogHint.description}</p>
+        {rule.catalogHint && <div className="wallet-benefit-catalog-draft"><div><strong>Public hint · applicability unknown</strong><span>{rule.catalogHint.attribution.replaceAll("-", " ")} source · {rule.catalogHint.lastVerified ? `snapshot checked ${rule.catalogHint.lastVerified}` : "snapshot date unknown"} · {rule.catalogHint.version}</span></div><p>{rule.catalogHint.description}</p>
           {rule.catalogHint.issuerTerms && <div className="wallet-benefit-issuer-terms" aria-label="Official issuer terms candidates">
             {rule.catalogHint.issuerTerms.state === "source_candidates_unconfirmed"
               ? <>{(() => {
@@ -1120,6 +1125,14 @@ export function WalletBenefits() {
                   ? reversalField.value.filter((item): item is string => typeof item === "string").slice(0, 2)
                   : reversalState === "stale" || reversalState === "disputed"
                     ? (reversalField.candidates ?? []).filter((item): item is string => typeof item === "string").slice(0, 2) : [];
+                const enrollmentDeadline = terms.enrollmentDeadline;
+                const enrollmentDeadlineState = termState(enrollmentDeadline);
+                const enrollmentDeadlineText = enrollmentDeadlineState === "observed_unconfirmed" && typeof enrollmentDeadline?.value === "string"
+                  ? sourceDateLabel(enrollmentDeadline.value)
+                  : enrollmentDeadlineState === "stale" ? "stale"
+                    : enrollmentDeadlineState === "disputed" ? "source passages conflict" : "not stated";
+                const enrollmentState = termState(terms.enrollmentRequirement);
+                const enrollmentRequired = enrollmentState === "observed_unconfirmed" && terms.enrollmentRequirement?.value === "required";
                 return <>
                 <strong>Official text candidates · {rule.catalogHint!.issuerTerms!.coverage.matchedSourceCount} captured source{rule.catalogHint!.issuerTerms!.coverage.matchedSourceCount === 1 ? "" : "s"}</strong>
                 <span>{freshnessSummary} Effective dates: from {effectiveDate(terms.effectiveFrom)} · through {effectiveDate(terms.effectiveTo)}. Account applicability remains unknown.</span>
@@ -1136,11 +1149,12 @@ export function WalletBenefits() {
                       : termState(terms.cadence) === "observed_unconfirmed" ? "Cadence candidate: " + String(terms.cadence.value).replaceAll("_", " ") + ". "
                         : termState(terms.cadence) === "stale" ? "Cadence evidence stale. "
                           : termState(terms.cadence) === "disputed" ? "Cadence passages conflict. " : "Cadence unknown. "}
-                  {termState(terms.enrollmentRequirement) === "observed_unconfirmed"
+                  {enrollmentState === "observed_unconfirmed"
                     ? "Enrollment candidate: " + String(terms.enrollmentRequirement.value).replaceAll("_", " ") + "."
-                    : termState(terms.enrollmentRequirement) === "disputed" ? "Enrollment passages conflict."
-                      : termState(terms.enrollmentRequirement) === "stale" ? "Enrollment evidence stale."
+                    : enrollmentState === "disputed" ? "Enrollment passages conflict."
+                      : enrollmentState === "stale" ? "Enrollment evidence stale."
                         : "Enrollment requirement unknown."}
+                  {enrollmentRequired ? ` Activation deadline: ${enrollmentDeadlineText}.` : ""}
                   {rewardRates.length > 0 && ` ${rewardRateLabel}${rewardRateText}.`}</p>
                 {discountRates.length > 0 && <p className="muted-small"><strong>{discountRateState === "stale" ? "Historical discount candidate · stale: " : discountRateState === "disputed" ? "Conflicting discount candidates: " : "Issuer discount candidate · effective dates and account applicability unknown: "}</strong>{discountRates.map((item) => `${(Number(item.percentBps) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}% · ${item.scope}`).join("; ")}</p>}
                 {benefitUnits.length > 0 && <p className="muted-small"><strong>{benefitUnitState === "stale" ? "Historical quantity candidate · stale: " : benefitUnitState === "disputed" ? "Conflicting quantity candidates: " : "Issuer quantity candidate · account eligibility unknown: "}</strong>{benefitUnits.map((item) => `${Number(item.quantity).toLocaleString("en-US")} ${item.unit} · ${item.scope}`).join("; ")}</p>}
