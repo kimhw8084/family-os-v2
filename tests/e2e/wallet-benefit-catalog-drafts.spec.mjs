@@ -10,7 +10,7 @@ import { createPayloadCryptoFromEnvironment } from "../../packages/platform/runt
 import { createWalletRepository } from "../../packages/modules/wallet/persistence.mjs";
 import { createIssuerBenefitIntelligenceWorker } from "../../packages/modules/wallet/issuer-benefit-worker.mjs";
 import { getCardCatalogMetadata, getCardCatalogProductById } from "../../packages/modules/wallet/card-catalog.mjs";
-import { issuerBenefitSourceCandidates } from "../../packages/modules/wallet/issuer-benefit-intelligence.mjs";
+import { ISSUER_BENEFIT_INTELLIGENCE_VERSION, issuerBenefitSourceCandidates } from "../../packages/modules/wallet/issuer-benefit-intelligence.mjs";
 import { catalogBenefitDraftCommands } from "../../packages/modules/wallet/src/catalog-benefit-drafts.ts";
 import { validateBenefitDefinition } from "../../packages/modules/wallet/src/benefit-workflow.ts";
 import { createArtifactMetadata, createImportBatch } from "../../packages/platform/sources/index.mjs";
@@ -138,6 +138,55 @@ async function seedIssuerTerms(benefitRef, freshness, { matchedBenefit = true, d
   } finally { db.close(); payloadCrypto.close(); }
 }
 
+async function seedCardRewardTerms(productId, observations = null) {
+  const payloadCrypto = createPayloadCryptoFromEnvironment();
+  const databaseKey = payloadCrypto.databaseKey();
+  let db;
+  try { db = openDatabase(join(dataDirectory, "family-os.sqlite3"), { encryptionKey: databaseKey }); }
+  finally { databaseKey.fill(0); }
+  try {
+    const product = getCardCatalogProductById(productId);
+    const now = new Date().toISOString();
+    const sourceObservations = observations ?? [{ sourceUrl: issuerBenefitSourceCandidates(product)[0], rewardUnits: "3" }];
+    for (const observation of sourceObservations) {
+      const sourceUrl = observation.sourceUrl;
+      const sourceId = createHash("sha256").update(`${product.issuerId}\u0000${product.id}\u0000${sourceUrl}`).digest("hex");
+      const contentSha256 = createHash("sha256").update(`synthetic-card-reward-rules:${randomUUID()}`).digest("hex");
+      const snapshotRef = randomUUID();
+      const rateCandidates = observation.rates ?? [{ basis: "units_per_spend", unit: "points", rewardUnits: observation.rewardUnits,
+        spendMinor: "100", spendCurrency: "USD", cadence: null,
+        scope: `Synthetic source rule: earn ${observation.rewardUnits} points for every USD 1 spent on eligible dining purchases. No effective date is stated.` }];
+      const sourcedRates = rateCandidates.map((rate) => ({ ...rate, scope: rate.scope ?? "Synthetic source reward rate; effective date is unknown." }));
+      const source = { url: sourceUrl, contentSha256, capturedAt: now, sourceAsOf: null, sourceAsOfPrecision: null,
+        sourceEffectiveFrom: null, sourceEffectiveFromEvidence: [], effectiveDatePolicy: "explicit_source_dates_only" };
+      const unknown = { state: "unknown", value: null, candidates: [], evidence: [], reason: "Synthetic fixture field is not stated." };
+      const terms = {
+        rewardRate: { state: "observed_unconfirmed", value: sourcedRates, candidates: sourcedRates,
+          evidence: sourcedRates.map((rate) => ({ sourceUrl, contentSha256, capturedAt: now, quote: rate.scope })),
+          reason: "Synthetic source clause; effective date and account applicability are unknown." },
+        eligibility: { ...unknown }, exclusions: { ...unknown }, refundTreatment: { ...unknown }, expiration: { ...unknown }, stacking: { ...unknown },
+        effectiveFrom: { ...unknown }, effectiveTo: { ...unknown },
+      };
+      const structured = { version: ISSUER_BENEFIT_INTELLIGENCE_VERSION, source,
+        cardRewardProgram: { state: "source_candidates_unconfirmed", sourceAsOf: null, sourceEffectiveFrom: null,
+          sourceAsOfEvidence: [], sourceEffectiveFromEvidence: [], currentness: "unknown_until_explicit_source_edition_or_effective_date",
+          applicability: { state: "unknown", value: null }, coverage: { status: "partial", matchedRateCount: sourcedRates.length,
+            catalogCategoryCount: product.rewards.categories.length, note: "Synthetic E2E fixture only." }, terms }, candidates: [], coverage: { matchedBenefits: 0, totalCatalogBenefits: product.benefits.length } };
+      db.prepare(`INSERT INTO issuer_benefit_source_state
+        (source_id, issuer_id, product_id, source_url, last_attempt_at, last_success_at, next_attempt_at,
+         last_content_sha256, last_error_code, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)`)
+        .run(sourceId, product.issuerId, product.id, sourceUrl, now, now, new Date(Date.parse(now) + 7 * 86_400_000).toISOString(), contentSha256, now);
+      db.prepare(`INSERT INTO issuer_benefit_term_snapshots
+        (snapshot_id, source_id, issuer_id, product_id, source_url, content_sha256, captured_at,
+         source_as_of, parser_version, structured_terms_json)
+        VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`)
+        .run(snapshotRef, sourceId, product.issuerId, product.id, sourceUrl, contentSha256, now,
+          ISSUER_BENEFIT_INTELLIGENCE_VERSION, JSON.stringify(structured));
+    }
+  } finally { db.close(); payloadCrypto.close(); }
+}
+
 async function seedIssuerChangeAction({ conflictingCurrentSource = false } = {}) {
   const payloadCrypto = createPayloadCryptoFromEnvironment();
   const databaseKey = payloadCrypto.databaseKey();
@@ -241,6 +290,7 @@ test("W1 benefit catalog batch review creates idempotent unknown drafts and conf
   expect(account?.data.catalogSourceCount).toBe(2);
   expect(account?.data.catalogSourceOmissionCount).toBe(1);
   const accountRef = account.recordRef;
+  await seedCardRewardTerms(PRODUCT_ID);
 
   const anonymous = await playwright.request.newContext({ baseURL: origin, storageState: { cookies: [], origins: [] } });
   try {
@@ -258,6 +308,14 @@ test("W1 benefit catalog batch review creates idempotent unknown drafts and conf
 
   await page.goto("/wallet/benefits", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+  const cardRewardRules = page.getByRole("region", { name: "Card reward rules" });
+  await expect(cardRewardRules).toBeVisible();
+  await expect(cardRewardRules).toContainText("3 points / USD 1.00 spend");
+  await expect(cardRewardRules).toContainText("The issuer page states no edition or effective date");
+  const rewardClause = cardRewardRules.locator("details").filter({ hasText: "Source clause" });
+  await activateControl(page, rewardClause.locator("summary"), testInfo.project.name);
+  await expect(rewardClause).toContainText("No effective date is stated");
+  await page.screenshot({ path: testInfo.outputPath("card-reward-rules.png"), animations: "disabled", caret: "hide" });
   const outlines = page.locator(".wallet-catalog-outlines");
   await activateControl(page, outlines.locator("summary"), testInfo.project.name);
   const group = page.getByRole("region", { name: new RegExp(product.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) });
@@ -534,4 +592,86 @@ test("W1 issuer conflict review shows only current effective competing schedules
   await expect(terms).toContainText("Account applicability remains unknown.");
   await schedules.scrollIntoViewIfNeeded();
   await page.screenshot({ path: join("evidence/screens", `wallet-benefit-source-conflict-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
+});
+
+test("W1 card reward source disagreement stays visible without choosing a current rate", async ({ page, request }, testInfo) => {
+  test.setTimeout(90_000);
+  const product = getCardCatalogProductById("us-synchrony-walmart-onepay-cashrewards");
+  const sourceUrls = issuerBenefitSourceCandidates(product);
+  expect(sourceUrls.length).toBeGreaterThan(1);
+  const lastFour = String(1000 + Math.floor(Math.random() * 9000));
+  await page.goto("/wallet", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+  await page.getByRole("searchbox", { name: "Find a card product" }).fill(product.name);
+  const productChoice = page.getByRole("button", { name: new RegExp(`${product.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}.*${product.issuer}.*active listing`) }).first();
+  await expect(productChoice).toBeVisible({ timeout: 10_000 });
+  await activateControl(page, productChoice, testInfo.project.name);
+  await activateControl(page, page.getByText(new RegExp(`Public outline · ${product.benefits.length} benefit descriptions`)), testInfo.project.name);
+  await page.getByLabel("Last four digits (optional)").fill(lastFour);
+  await activateControl(page, page.getByRole("button", { name: "Save held card" }), testInfo.project.name);
+  await expect(page.getByRole("status")).toContainText(`${product.benefits.length} benefit review drafts prepared; terms and applicability remain unknown`);
+  const cardsResponse = await request.get("/api/v1/wallet/records?recordType=card_account&limit=200");
+  expect(cardsResponse.status()).toBe(200);
+  const account = (await cardsResponse.json()).records.find((item) => item.data.lastFour === lastFour);
+  expect(account?.data.catalogProductId).toBe(product.id);
+
+  await seedCardRewardTerms(product.id, [
+    { sourceUrl: sourceUrls[0], rewardUnits: "2" },
+    { sourceUrl: sourceUrls[1], rewardUnits: "3" },
+  ]);
+  await page.goto("/wallet/benefits", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+  const cardRewardRules = page.getByRole("region", { name: "Card reward rules" });
+  const cardRules = cardRewardRules.locator(".wallet-product-reward-list article").filter({ hasText: product.name });
+  await expect(cardRules).toContainText("1 source disagreement");
+  const disagreement = cardRules.locator(".wallet-product-reward-conflicts");
+  await activateControl(page, disagreement.locator("summary"), testInfo.project.name);
+  await expect(disagreement).toContainText("undated source disagreement");
+  await expect(disagreement).toContainText("2 points / USD 1.00 spend");
+  await expect(disagreement).toContainText("3 points / USD 1.00 spend");
+  await expect(disagreement).toContainText("No current or personalized earning rate is selected.");
+  await expect(disagreement).toContainText(new URL(sourceUrls[0]).hostname);
+  await expect(disagreement).toContainText(new URL(sourceUrls[1]).hostname);
+  await page.screenshot({ path: testInfo.outputPath("card-reward-source-disagreement.png"), animations: "disabled", caret: "hide" });
+});
+
+test("W1 card reward tiers from one source remain unresolved when their conditions are not extracted", async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  const product = getCardCatalogProductById("us-icbc-us-premier-visa-signature");
+  const sourceUrl = issuerBenefitSourceCandidates(product)[0];
+  const lastFour = String(1000 + Math.floor(Math.random() * 9000));
+  await page.goto("/wallet", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+  await page.getByRole("searchbox", { name: "Find a card product" }).fill(product.name);
+  const escapedProductName = product.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escapedIssuer = product.issuer.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const productChoice = page.getByRole("button", { name: new RegExp(`${escapedProductName}.*${escapedIssuer}.*active listing`) }).first();
+  await expect(productChoice).toBeVisible({ timeout: 10_000 });
+  await activateControl(page, productChoice, testInfo.project.name);
+  await activateControl(page, page.getByText(`Public outline · ${product.benefits.length} benefit descriptions`), testInfo.project.name);
+  await page.getByLabel("Last four digits (optional)").fill(lastFour);
+  await activateControl(page, page.getByRole("button", { name: "Save held card" }), testInfo.project.name);
+  await expect(page.getByRole("status")).toContainText("1 benefit review draft prepared; terms and applicability remain unknown");
+  await seedCardRewardTerms(product.id, [{ sourceUrl, rates: [
+    { basis: "percent_of_purchase", unit: "cash back", percentBps: "100", cadence: null,
+      scope: "Synthetic source clause: EARN 1% cash back on every purchase *" },
+    { basis: "percent_of_purchase", unit: "cash back", percentBps: "150", cadence: null,
+      scope: "Synthetic source clause: EARN 1.5% cash back on every purchase *" },
+    { basis: "percent_of_purchase", unit: "cash back", percentBps: "200", cadence: null,
+      scope: "Synthetic source clause: EARN 2% cash back on every purchase *" },
+  ] }]);
+  await page.goto("/wallet/benefits", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+  const cardRewardRules = page.getByRole("region", { name: "Card reward rules" });
+  const cardRules = cardRewardRules.locator(".wallet-product-reward-list article").filter({ hasText: product.name });
+  await expect(cardRules).toContainText("1 unresolved rate variant");
+  const variants = cardRules.locator(".wallet-product-reward-conflicts");
+  await activateControl(page, variants.locator("summary"), testInfo.project.name);
+  await expect(variants).toContainText("They may be separate tiers");
+  await expect(variants).toContainText("1% cash back");
+  await expect(variants).toContainText("1.5% cash back");
+  await expect(variants).toContainText("2% cash back");
+  await expect(variants).toContainText("no rate is selected.");
+  await expect(variants).toContainText(new URL(sourceUrl).hostname);
+  await page.screenshot({ path: testInfo.outputPath("card-reward-unresolved-tiers.png"), animations: "disabled", caret: "hide" });
 });

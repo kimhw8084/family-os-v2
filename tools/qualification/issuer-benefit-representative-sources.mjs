@@ -9,7 +9,7 @@ import { createHousehold } from "../../packages/platform/household/index.mjs";
 import { createWalletRepository } from "../../packages/modules/wallet/persistence.mjs";
 import { getCardCatalogMetadata, getCardCatalogProductById } from "../../packages/modules/wallet/card-catalog.mjs";
 import { createIssuerBenefitIntelligenceWorker } from "../../packages/modules/wallet/issuer-benefit-worker.mjs";
-import { isIssuerBenefitSourceProductRelevant, issuerBenefitSourceCandidates } from "../../packages/modules/wallet/issuer-benefit-intelligence.mjs";
+import { isIssuerBenefitSourceProductRelevant, issuerBenefitSourceCandidates, reconcileCardRewardRateSources } from "../../packages/modules/wallet/issuer-benefit-intelligence.mjs";
 
 const PRODUCT_IDS = [
   "us-chase-sapphire-reserve",
@@ -37,6 +37,28 @@ const catalogSnapshot = JSON.parse(readFileSync(new URL("../../packages/modules/
 const fieldNames = ["amountKind", "amountMinor", "amountSchedule", "rewardRate", "rewardUnits", "coverageLimits", "deductibles",
   "currency", "cadence", "enrollmentRequirement", "merchantConstraints", "eligibility", "exclusions", "renewal",
   "expiration", "reversalConditions", "effectiveFrom", "effectiveTo"];
+
+function sourceEditionFreshness(sourceAsOf, now) {
+  if (typeof sourceAsOf !== "string") return "unknown";
+  const target = Date.parse(now);
+  if (!Number.isFinite(target)) return "unknown";
+  let earliest;
+  let latest;
+  const month = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(sourceAsOf);
+  if (month) {
+    earliest = Date.UTC(Number(month[1]), Number(month[2]) - 1, 1);
+    latest = Math.min(Date.UTC(Number(month[1]), Number(month[2]), 1) - 1, target);
+  } else if (/^\d{4}-\d{2}-\d{2}$/.test(sourceAsOf)) {
+    earliest = Date.parse(`${sourceAsOf}T00:00:00.000Z`);
+    latest = earliest;
+    if (!Number.isFinite(earliest) || new Date(earliest).toISOString().slice(0, 10) !== sourceAsOf) return "unknown";
+  } else return "unknown";
+  if (!Number.isFinite(earliest) || !Number.isFinite(latest) || latest < earliest) return "unknown";
+  const maximumAgeDays = Math.floor((target - earliest) / 86_400_000);
+  const minimumAgeDays = Math.floor((target - latest) / 86_400_000);
+  if (minimumAgeDays > 45) return "stale";
+  return maximumAgeDays <= 45 ? "fresh" : "unknown";
+}
 
 function captureWalletUpdateFailures(repository, failures) {
   const updateWalletRecord = repository.updateWalletRecord;
@@ -109,6 +131,8 @@ async function qualifyProduct(productId) {
       FROM issuer_benefit_term_snapshots WHERE product_id = ? ORDER BY captured_at DESC`).all(product.id);
     const sources = snapshots.map((snapshot) => {
       const terms = JSON.parse(snapshot.termsJson);
+      const rewardProgram = terms.cardRewardProgram ?? null;
+      const rewardRates = rewardProgram?.terms?.rewardRate?.candidates ?? [];
       return {
         url: snapshot.sourceUrl,
         contentSha256: snapshot.contentSha256,
@@ -118,15 +142,60 @@ async function qualifyProduct(productId) {
         sourceAsOfStoredDate: snapshot.sourceAsOf,
         parserVersion: snapshot.parserVersion,
         matchedBenefits: terms.coverage?.matchedBenefits ?? 0,
+        cardRewardProgram: rewardProgram ? {
+          state: rewardProgram.state,
+          currentness: rewardProgram.currentness,
+          applicability: rewardProgram.applicability?.state ?? "unknown",
+          sourceEditionKnown: Boolean(rewardProgram.sourceAsOf || rewardProgram.sourceEffectiveFrom),
+          candidateRateCount: rewardRates.length,
+          explicitlyEffectiveDatedRateCount: rewardRates.filter((rate) => rate.effectiveFrom || rate.effectiveTo).length,
+          rates: rewardRates.map((rate) => ({
+            basis: rate.basis,
+            rewardUnits: rate.rewardUnits ?? null,
+            unit: rate.unit,
+            spendMinor: rate.spendMinor ?? null,
+            spendCurrency: rate.spendCurrency ?? null,
+            percentBps: rate.percentBps ?? null,
+            cadence: rate.cadence ?? null,
+            capSpendMinor: rate.capSpendMinor ?? null,
+            capSpendCadence: rate.capSpendCadence ?? null,
+            appliesAboveSpendMinor: rate.appliesAboveSpendMinor ?? null,
+            aboveCapRewardUnits: rate.aboveCapRewardUnits ?? null,
+            aboveCapSpendMinor: rate.aboveCapSpendMinor ?? null,
+            effectiveFrom: rate.effectiveFrom ?? null,
+            effectiveTo: rate.effectiveTo ?? null,
+            sourceClause: rate.scope ?? null,
+          })),
+        } : null,
       };
     });
     const matchedBenefitIds = new Set(snapshots.flatMap((snapshot) => JSON.parse(snapshot.termsJson).candidates
       .filter((candidate) => candidate.matchedPassageCount > 0).map((candidate) => candidate.benefitId)));
     const issuerTermSources = benefits.find((record) => record.data.catalogHint.issuerTerms)
       ?.data.catalogHint.issuerTerms.sources ?? [];
-    const sourceStates = db.prepare(`SELECT source_url AS url, last_success_at AS lastSuccessAt, last_error_code AS lastErrorCode
+    const sourceStates = db.prepare(`SELECT source_id AS sourceId, source_url AS url, last_success_at AS lastSuccessAt,
+      last_content_sha256 AS lastContentSha256, last_error_code AS lastErrorCode
       FROM issuer_benefit_source_state WHERE product_id = ? ORDER BY source_url`).all(product.id)
       .map((state) => ({ ...state, productRelevant: isIssuerBenefitSourceProductRelevant(product, state.url) }));
+    const latestRewardSnapshotBySource = new Map();
+    for (const snapshot of snapshots) {
+      if (!JSON.parse(snapshot.termsJson).cardRewardProgram) continue;
+      const previous = latestRewardSnapshotBySource.get(snapshot.sourceId);
+      if (!previous || previous.capturedAt < snapshot.capturedAt) latestRewardSnapshotBySource.set(snapshot.sourceId, snapshot);
+    }
+    const cardRewardSources = [...latestRewardSnapshotBySource.values()].map((snapshot) => {
+      const state = sourceStates.find((item) => item.sourceId === snapshot.sourceId);
+      const checkedAt = state?.lastContentSha256 === snapshot.contentSha256 ? state.lastSuccessAt : snapshot.capturedAt;
+      const ageDays = Number.isFinite(Date.parse(checkedAt)) ? Math.floor((Date.parse(capturedAt) - Date.parse(checkedAt)) / 86_400_000) : NaN;
+      const sourceAsOf = snapshot.sourceAsOf ?? JSON.parse(snapshot.termsJson).source?.sourceAsOf ?? null;
+      return { sourceId: snapshot.sourceId, url: snapshot.sourceUrl, snapshotRef: snapshot.snapshotRef,
+        capturedAt: snapshot.capturedAt, lastCheckedAt: checkedAt,
+        fetchFreshness: Number.isFinite(ageDays) && ageDays >= 0 && ageDays <= 45 ? "fresh"
+          : Number.isFinite(ageDays) && ageDays > 45 ? "stale" : "unknown",
+        sourceAsOf, editionFreshness: sourceEditionFreshness(sourceAsOf, capturedAt),
+        program: JSON.parse(snapshot.termsJson).cardRewardProgram };
+    });
+    const cardRewardReconciliation = reconcileCardRewardRateSources(cardRewardSources, capturedAt.slice(0, 10));
     const structuredFields = Object.fromEntries(fieldNames.map((fieldName) => {
       const fieldRows = benefits.map((record) => {
         const field = record.data.catalogHint.issuerTerms?.terms?.[fieldName];
@@ -190,6 +259,8 @@ async function qualifyProduct(productId) {
         code: failure.code,
       })),
       sources,
+      cardRewardSources,
+      cardRewardReconciliation,
       sourceFreshness: issuerTermSources.map((source) => ({
         url: source.url, sourceAsOf: source.sourceAsOf, sourceAsOfPrecision: source.sourceAsOfPrecision ?? null,
         sourceEffectiveFrom: source.sourceEffectiveFrom ?? null, freshness: source.freshness,
@@ -249,6 +320,24 @@ const output = {
   sourceSectionBoundaryRegression: "covered by tests/wallet/issuer-benefit-intelligence.test.mjs",
   catalogSourceCandidateCoverage,
   structuredFieldCoverage,
+  cardRewardProgramCoverage: {
+    acquiredProductSources: results.reduce((sum, product) => sum + product.cardRewardSources.length, 0),
+    acquiredSourcesWithRateCandidates: results.reduce((sum, product) => sum + product.cardRewardSources.filter((source) =>
+      (source.program.terms.rewardRate.candidates?.length ?? 0) > 0).length, 0),
+    acquiredSourceCandidateRates: results.reduce((sum, product) => sum + product.cardRewardSources.reduce((count, source) =>
+      count + (source.program.terms.rewardRate.candidates?.length ?? 0), 0), 0),
+    freshComparableCandidateRates: results.reduce((sum, product) => sum + product.cardRewardReconciliation.candidateRateCount, 0),
+    freshExplicitlyEffectiveDatedRates: results.reduce((sum, product) => sum + product.cardRewardReconciliation.explicitlyEffectiveDatedCandidateCount, 0),
+    freshUndatedRates: results.reduce((sum, product) => sum + product.cardRewardReconciliation.undatedCandidateCount, 0),
+    applicabilityUnknownSources: results.reduce((sum, product) => sum + product.cardRewardSources.filter((source) =>
+      source.program.applicability?.state === "unknown").length, 0),
+    sourceDisagreements: results.reduce((sum, product) => sum + product.cardRewardReconciliation.conflictCount, 0),
+    productsWithSourceDisagreements: results.filter((product) => product.cardRewardReconciliation.conflictCount > 0).length,
+    unresolvedSourceVariantGroups: results.reduce((sum, product) => sum + product.cardRewardReconciliation.sourceVariantCount, 0),
+    corroboratedRuleGroups: results.reduce((sum, product) => sum + product.cardRewardReconciliation.corroboratedGroupCount, 0),
+    nonCurrentRewardSourcesExcluded: results.reduce((sum, product) => sum + product.cardRewardReconciliation.excludedNonCurrentSourceCount, 0),
+    qualificationLimit: "Rates are source-backed parsing candidates persisted through encrypted database close/reopen. No rate is considered current or household-applicable without explicit evidence and owner qualification.",
+  },
   precisionCaveat: "No independent human adjudication of every public-source passage was performed; candidate matches are not verified issuer applicability.",
   sourceCoverage: results,
   ownerEffort: {

@@ -697,6 +697,53 @@ button { color: inherit; }
 .wallet-benefit-issuer-terms details > p { margin: 0; color: var(--muted); font-size: 11px; }
 .wallet-benefit-issuer-terms blockquote { margin: 8px 0; padding: 7px 10px; border-left: 1px solid var(--border-strong); color: var(--text); font-size: 11px; line-height: 1.55; }
 .wallet-benefit-issuer-terms blockquote > span { display: block; margin-bottom: 3px; color: var(--muted); font-size: 9px; letter-spacing: .04em; text-transform: uppercase; }
+.wallet-product-reward-intelligence { border-top: 1px solid var(--border); padding: 14px 0 16px; }
+.wallet-product-reward-intelligence > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px 22px; }
+.wallet-product-reward-intelligence > header > div { min-width: 0; }
+.wallet-product-reward-intelligence h2 { margin: 0; color: var(--text); font-size: 14px; font-weight: 640; letter-spacing: -.015em; }
+.wallet-product-reward-intelligence > header p { max-width: 76ch; margin: 4px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.wallet-product-reward-intelligence > header > a { flex: 0 0 auto; color: var(--text); font-size: 11px; text-underline-offset: 3px; }
+.wallet-product-reward-list { margin-top: 7px; }
+.wallet-product-reward-list > article { border-top: 1px solid var(--border); padding: 10px 0 12px; }
+.wallet-product-reward-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 14px; margin-bottom: 5px; }
+.wallet-product-reward-title > strong { color: var(--text); font-size: 12px; font-weight: 640; }
+.wallet-product-reward-title > span, .wallet-product-reward-source-meta { color: var(--muted); font-size: 10px; line-height: 1.45; }
+.wallet-product-reward-source { display: grid; grid-template-columns: minmax(150px, .34fr) minmax(0, 1.66fr); gap: 3px 18px; border-top: 1px solid var(--border-subtle, var(--border)); padding: 7px 0; }
+.wallet-product-reward-source-meta { display: grid; align-content: start; gap: 2px; min-width: 0; }
+.wallet-product-reward-source-meta a { width: fit-content; color: var(--text); text-underline-offset: 3px; }
+.wallet-product-reward-source > ul { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.wallet-product-reward-source > ul > li { display: grid; grid-template-columns: minmax(155px, .42fr) minmax(0, .58fr); align-items: baseline; gap: 2px 14px; padding: 2px 0; }
+.wallet-product-reward-source > ul > li > strong { color: var(--text); font-size: 11px; font-weight: 620; font-variant-numeric: tabular-nums; }
+.wallet-product-reward-source > ul > li > span { color: var(--muted); font-size: 10px; line-height: 1.45; }
+.wallet-product-reward-source details { grid-column: 1 / -1; min-width: 0; }
+.wallet-product-reward-source details > summary { width: fit-content; min-height: 30px; display: flex; align-items: center; color: var(--muted); font-size: 10px; cursor: pointer; }
+.wallet-product-reward-source details > p { max-width: 84ch; margin: 0 0 5px; color: var(--text); font-size: 10px; line-height: 1.5; }
+.wallet-product-reward-empty, .wallet-product-reward-caveat { grid-column: 2; margin: 1px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+.wallet-product-reward-caveat { grid-column: 2; }
+.wallet-product-reward-conditions { grid-column: 2; border-top: 1px solid var(--border); margin-top: 3px; }
+.wallet-product-reward-conditions > summary { min-height: 32px; display: flex; align-items: center; color: var(--text); font-size: 10px; font-weight: 600; cursor: pointer; }
+.wallet-product-reward-conditions ul { display: grid; gap: 6px; margin: 0; padding: 0 0 2px; list-style: none; }
+.wallet-product-reward-conditions li { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 3px 10px; }
+.wallet-product-reward-conditions li > span { color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .04em; }
+.wallet-product-reward-conditions li > p { margin: 0; color: var(--text); font-size: 10px; line-height: 1.5; }
+.wallet-product-reward-conflicts { border-top: 1px solid var(--border); padding: 0 0 8px; }
+.wallet-product-reward-conflicts > summary { min-height: 34px; display: flex; align-items: center; color: var(--text); font-size: 11px; font-weight: 620; cursor: pointer; }
+.wallet-product-reward-conflicts > p { max-width: 84ch; margin: 0 0 5px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+.wallet-product-reward-conflicts > ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.wallet-product-reward-conflicts > ul > li { display: grid; gap: 5px; border-top: 1px solid var(--border-subtle, var(--border)); padding: 7px 0; }
+.wallet-product-reward-conflicts > ul > li > strong { color: var(--muted); font-size: 9px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.wallet-product-reward-conflicts > ul > li > div > span { color: var(--text); font-size: 10px; line-height: 1.5; }
+.wallet-product-reward-conflicts a { text-underline-offset: 3px; }
+.wallet-product-reward-conflicts blockquote { margin: 3px 0 0; padding: 0 0 0 9px; border-left: 1px solid var(--border-strong); color: var(--muted); font-size: 10px; line-height: 1.5; }
+@media (max-width: 767px) {
+  .wallet-product-reward-intelligence > header { align-items: flex-start; flex-direction: column; gap: 6px; }
+  .wallet-product-reward-intelligence > header > a { min-height: 38px; display: flex; align-items: center; }
+  .wallet-product-reward-source { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .wallet-product-reward-source > ul > li { grid-template-columns: minmax(0, 1fr); gap: 1px; padding: 5px 0; }
+  .wallet-product-reward-source details > summary, .wallet-product-reward-conditions > summary, .wallet-product-reward-conflicts > summary { min-height: 44px; }
+  .wallet-product-reward-empty, .wallet-product-reward-caveat, .wallet-product-reward-conditions { grid-column: 1; }
+  .wallet-product-reward-conditions li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
 .wallet-benefit-form-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 .wallet-card-row dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin: 0; }
 .wallet-card-row dl div { display: grid; gap: 4px; }

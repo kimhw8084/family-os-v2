@@ -7,6 +7,18 @@ import { issuerBenefitScheduleScope } from "../../../packages/modules/wallet/iss
 
 type WalletRecord = { recordRef: string; recordType: string; status: string; version: number; data: Record<string, unknown> };
 type Member = { userId: string; name: string; role: string };
+type IssuerTermField = { state: string; value: unknown; candidates: unknown[]; evidence: Array<{ sourceUrl?: string; quote?: string | null }>; reason: string };
+type CardRewardRate = { basis: string; unit: string; rewardUnits?: string; spendMinor?: string; spendCurrency?: string; percentBps?: string; cadence?: string | null; capSpendMinor?: string; appliesAboveSpendMinor?: string; aboveCapRewardUnits?: string; aboveCapSpendMinor?: string; effectiveFrom?: string | null; effectiveTo?: string | null; scope?: string };
+type CardRewardConflict = { state: string; sourceClausePattern: string; candidates: Array<{ sourceId: string; sourceUrl: string | null; sourceClause: string; rate: CardRewardRate }> };
+type CardRewardReconciliation = { state: string; candidateRateCount: number; undatedCandidateCount: number; explicitlyEffectiveDatedCandidateCount: number; corroboratedGroupCount: number; conflictCount: number; sourceVariantCount: number; excludedNonCurrentSourceCount: number; conflicts: CardRewardConflict[]; sourceVariants: CardRewardConflict[]; method: string };
+type CardIssuerRewardSource = {
+  sourceId: string; snapshotRef: string; url: string; capturedAt: string; lastCheckedAt: string | null; fetchFreshness: string;
+  sourceAsOf: string | null; sourceEffectiveFrom: string | null; editionFreshness: string;
+  program: { state: string; sourceAsOf: string | null; sourceEffectiveFrom: string | null; currentness: string;
+    coverage: { matchedRateCount: number; note: string };
+    terms: Record<string, IssuerTermField> };
+};
+type CardIssuerRewards = { cardRef: string; productId: string; productName: string; sources: CardIssuerRewardSource[]; reconciliation: CardRewardReconciliation };
 type Money = { minor: number; currency: string } | null;
 type BenefitBalance = {
   status: string; reason: string | null; cap: Money; confirmedUsed: Money; pendingUsed: Money;
@@ -161,6 +173,7 @@ export function WalletBenefits() {
   const [benefits, setBenefits] = useState<Benefit[]>([]);
   const [uses, setUses] = useState<WalletRecord[]>([]);
   const [cards, setCards] = useState<WalletRecord[]>([]);
+  const [cardIssuerRewards, setCardIssuerRewards] = useState<CardIssuerRewards[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [issuerCreditPatterns, setIssuerCreditPatterns] = useState<IssuerCreditPattern[]>([]);
   const [issuerPurchasePatterns, setIssuerPurchasePatterns] = useState<IssuerPurchasePattern[]>([]);
@@ -243,6 +256,7 @@ export function WalletBenefits() {
       setIssuerUseExceptions(benefitBody.issuerUseExceptions ?? []);
       setIssuerPurchaseCandidates(benefitBody.issuerPurchaseCandidates ?? []);
       setIssuerPurchaseExceptions(benefitBody.issuerPurchaseExceptions ?? []);
+      setCardIssuerRewards(benefitBody.cardIssuerRewards ?? []);
       setIssuerCoverage(benefitBody.issuerCoverage ?? { state: "not_connected", checkedCount: 0, authorizedCount: 0, moreAvailable: false });
       setBenefitCursor(benefitBody.nextCursor ?? null);
       setUses(usesBody.uses ?? []);
@@ -269,6 +283,7 @@ export function WalletBenefits() {
       if (!response.ok) throw new Error("Could not load the next private page.");
       if (field === "benefits") {
         setBenefits((current) => [...current, ...(body.benefits ?? [])]);
+        setCardIssuerRewards(body.cardIssuerRewards ?? cardIssuerRewards);
         setIssuerUseCandidates(body.issuerUseCandidates ?? []);
         setIssuerUseExceptions(body.issuerUseExceptions ?? []);
         setIssuerPurchaseCandidates(body.issuerPurchaseCandidates ?? []);
@@ -776,6 +791,87 @@ export function WalletBenefits() {
 
   return <div className="grid inbox-layout wallet-benefits-workspace">
     <div className="status-line"><span className="status-mark" aria-hidden="true" /><span>Source coverage: <strong>unknown</strong> · issuer benefit feed: not connected · issuer catalog coverage: unknown. <Link className="wallet-source-link" href="/integrations">Review sources</Link></span></div>
+    {cardIssuerRewards.length > 0 && <section className="wallet-product-reward-intelligence" aria-labelledby="wallet-product-rewards-heading">
+      <header><div><h2 id="wallet-product-rewards-heading">Card reward rules</h2><p>Official issuer clauses are acquired and tracked automatically. Undated terms remain candidates and never feed confirmed earning calculations.</p></div><Link href="/wallet/rewards">Rewards ledger</Link></header>
+      <div className="wallet-product-reward-list">{cardIssuerRewards.map((cardRewards) => {
+        const reconciliation = cardRewards.reconciliation;
+        return <article key={cardRewards.cardRef}>
+        <div className="wallet-product-reward-title"><strong>{cardRewards.productName}</strong><span>{cardRewards.sources.length} official source{cardRewards.sources.length === 1 ? "" : "s"} · account applicability unknown
+          {reconciliation.conflictCount > 0 ? ` · ${reconciliation.conflictCount} source disagreement${reconciliation.conflictCount === 1 ? "" : "s"}`
+            : reconciliation.sourceVariantCount > 0 ? ` · ${reconciliation.sourceVariantCount} unresolved rate variant${reconciliation.sourceVariantCount === 1 ? "" : "s"}`
+            : reconciliation.corroboratedGroupCount > 0 ? ` · ${reconciliation.corroboratedGroupCount} exact clause${reconciliation.corroboratedGroupCount === 1 ? "" : "s"} agree` : ""}
+        </span></div>
+        {reconciliation.conflictCount > 0 && <details className="wallet-product-reward-conflicts">
+          <summary>Review {reconciliation.conflictCount} source disagreement{reconciliation.conflictCount === 1 ? "" : "s"}</summary>
+          <p>Matching exact clause structures have different values. No current or personalized earning rate is selected.</p>
+          <ul>{reconciliation.conflicts.map((conflict, index) => <li key={`${conflict.state}-${index}`}>
+            <strong>{conflict.state.replaceAll("_", " ")}</strong>
+            {conflict.candidates.map((candidate, candidateIndex) => {
+              const candidateHref = candidate.sourceUrl ? safeProductUrl(candidate.sourceUrl) : null;
+              const rate = candidate.rate;
+              const value = rate.basis === "units_per_spend" && rate.rewardUnits && rate.spendMinor
+                ? `${rate.rewardUnits} ${rate.unit} / ${usd(Number(rate.spendMinor))} spend`
+                : rate.basis === "percent_of_purchase" && rate.percentBps
+                  ? `${(Number(rate.percentBps) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}% ${rate.unit}` : "Rate unavailable";
+              return <div key={`${candidate.sourceId}-${candidateIndex}`}>
+                <span>{candidateHref ? <a href={candidateHref} target="_blank" rel="noopener noreferrer">{new URL(candidateHref).hostname}</a> : "Issuer source"} · {value}
+                  {rate.effectiveFrom || rate.effectiveTo ? ` · effective ${rate.effectiveFrom ?? "start unknown"} through ${rate.effectiveTo ?? "no end stated"}` : " · effective dates unknown"}
+                </span>
+                <blockquote>{candidate.sourceClause}</blockquote>
+              </div>;
+            })}
+          </li>)}</ul>
+        </details>}
+        {reconciliation.sourceVariantCount > 0 && <details className="wallet-product-reward-conflicts">
+          <summary>Review {reconciliation.sourceVariantCount} unresolved rate variant{reconciliation.sourceVariantCount === 1 ? "" : "s"}</summary>
+          <p>This source contains different rates with the same clause structure. They may be separate tiers; the conditions were not extracted, so no rate is selected.</p>
+          <ul>{reconciliation.sourceVariants.map((variant, index) => <li key={`${variant.state}-${index}`}>
+            <strong>{variant.state.replaceAll("_", " ")}</strong>
+            {variant.candidates.map((candidate, candidateIndex) => {
+              const candidateHref = candidate.sourceUrl ? safeProductUrl(candidate.sourceUrl) : null;
+              const rate = candidate.rate;
+              const value = rate.basis === "units_per_spend" && rate.rewardUnits && rate.spendMinor
+                ? `${rate.rewardUnits} ${rate.unit} / ${usd(Number(rate.spendMinor))} spend`
+                : rate.basis === "percent_of_purchase" && rate.percentBps
+                  ? `${(Number(rate.percentBps) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}% ${rate.unit}` : "Rate unavailable";
+              return <div key={`${candidate.sourceId}-${candidateIndex}`}>
+                <span>{candidateHref ? <a href={candidateHref} target="_blank" rel="noopener noreferrer">{new URL(candidateHref).hostname}</a> : "Issuer source"} · {value}
+                  {rate.effectiveFrom || rate.effectiveTo ? ` · effective ${rate.effectiveFrom ?? "start unknown"} through ${rate.effectiveTo ?? "no end stated"}` : " · effective dates unknown"}
+                </span>
+                <blockquote>{candidate.sourceClause}</blockquote>
+              </div>;
+            })}
+          </li>)}</ul>
+        </details>}
+        {cardRewards.sources.map((source) => {
+          const rateField = source.program.terms.rewardRate;
+          const rates = (rateField?.candidates ?? []).filter((item): item is CardRewardRate => Boolean(item && typeof item === "object" && typeof (item as { basis?: unknown }).basis === "string" && typeof (item as { unit?: unknown }).unit === "string"));
+          const sourceHref = safeProductUrl(source.url);
+          const clauses = ["eligibility", "exclusions", "refundTreatment", "expiration", "stacking"]
+            .flatMap((field) => (source.program.terms[field]?.candidates ?? []).filter((item): item is string => typeof item === "string")
+              .slice(0, 3).map((text) => ({ field, text })));
+          return <div className="wallet-product-reward-source" key={source.snapshotRef}>
+            <div className="wallet-product-reward-source-meta"><span>{sourceHref ? <a href={sourceHref} target="_blank" rel="noopener noreferrer">{new URL(sourceHref).hostname}</a> : "Issuer source"}</span><span>checked {source.lastCheckedAt?.slice(0, 10) ?? source.capturedAt.slice(0, 10)} · fetch {source.fetchFreshness} · edition {source.sourceAsOf ?? "not stated"}</span></div>
+            {rates.length > 0 ? <ul aria-label={`${cardRewards.productName} source reward rates`}>{rates.map((rate, index) => <li key={`${rate.scope ?? rate.unit}-${index}`}>
+              <strong>{rate.basis === "units_per_spend" && rate.rewardUnits && rate.spendMinor
+                ? `${rate.rewardUnits} ${rate.unit} / ${usd(Number(rate.spendMinor))} spend`
+                : rate.basis === "percent_of_purchase" && rate.percentBps
+                  ? `${(Number(rate.percentBps) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}% ${rate.unit}` : "Issuer reward rate"}</strong>
+              <span>{[rate.cadence?.replaceAll("_", " "), rate.capSpendMinor ? `first ${usd(Number(rate.capSpendMinor))} per billing cycle` : null,
+                rate.appliesAboveSpendMinor && rate.aboveCapRewardUnits && rate.aboveCapSpendMinor
+                  ? `${rate.aboveCapRewardUnits} ${rate.unit} / ${usd(Number(rate.aboveCapSpendMinor))} above ${usd(Number(rate.appliesAboveSpendMinor))}` : null]
+                .filter(Boolean).join(" · ") || "Cadence and cap not stated"}</span>
+              {rate.scope && <details><summary>Source clause</summary><p>{rate.scope}</p></details>}
+            </li>)}</ul> : <p className="wallet-product-reward-empty">No structured earning rate was extracted from this source.</p>}
+            <p className="wallet-product-reward-caveat">{source.program.sourceAsOf || source.program.sourceEffectiveFrom
+              ? `Source date: ${source.program.sourceAsOf ?? source.program.sourceEffectiveFrom}${source.editionFreshness === "stale" ? " · stale edition" : ""}. Effective dates and household applicability remain unverified; these rates do not feed current estimates.`
+              : "The issuer page states no edition or effective date. These rates are excluded from current household estimates."}</p>
+            {clauses.length > 0 && <details className="wallet-product-reward-conditions"><summary>Eligibility, refunds and other conditions · {clauses.length}</summary><ul>{clauses.map((clause, index) => <li key={`${clause.field}-${index}`}><span>{clause.field === "refundTreatment" ? "Refund treatment" : clause.field}</span><p>{clause.text}</p></li>)}</ul></details>}
+          </div>;
+        })}
+      </article>;
+      })}</div>
+    </section>}
     <section className="card section-card">
       {loading ? <p role="status">Loading private benefit records…</p> : loadError ? <div className="empty-box wallet-benefit-empty" role="alert"><h2 className="empty-title">Benefits unavailable</h2><p className="empty-copy">Private card and benefit records could not be checked.</p><button className="button" type="button" onClick={() => void refresh()}>Try again</button></div> : cards.length === 0 ? <div className="empty-box wallet-benefit-empty"><h2 className="empty-title">Add a card first</h2><p className="empty-copy">Benefit terms attach to a private card account.</p><Link className="button button-primary" href="/wallet">Open cards</Link></div> : <>
         {benefits.length === 0 && <p className="empty-copy">No saved benefit terms yet.</p>}

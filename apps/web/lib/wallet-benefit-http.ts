@@ -4,7 +4,7 @@ import { ConflictError, NotFoundError, UnauthorizedError } from "@platform/authz
 import { transitionAction } from "@platform/actions/index.mjs";
 import { catalogBenefitDraftCommands } from "@wallet/src/catalog-benefit-drafts.ts";
 import { getCardCatalogMetadata, getCardCatalogProductById } from "@wallet/card-catalog.mjs";
-import { ISSUER_BENEFIT_INTELLIGENCE_VERSION, isIssuerBenefitSourceUrl, issuerBenefitScheduleScope } from "@wallet/issuer-benefit-intelligence.mjs";
+import { ISSUER_BENEFIT_INTELLIGENCE_VERSION, isIssuerBenefitSourceProductRelevant, isIssuerBenefitSourceUrl, issuerBenefitScheduleScope, reconcileCardRewardRateSources } from "@wallet/issuer-benefit-intelligence.mjs";
 import { calculateBenefitBalance, validateBenefitDefinition, validateBenefitUse, type WalletBenefitRecord, type WalletBenefitUseRecord } from "@wallet/src/benefit-workflow.ts";
 import {
   issuerBenefitCreditCandidates, issuerBenefitCreditMatches, issuerBenefitCreditObservationId, issuerBenefitUseRecordRef,
@@ -282,6 +282,79 @@ function memberRows(runtime: Runtime, principal: Principal) {
     WHERE m.household_id = ? AND m.status = 'active' ORDER BY u.name, m.user_id`).all(principal.householdId) as Array<{ userId: string; name: string; role: string }>;
 }
 
+function productRewardSourceProjection(runtime: Runtime, cards: Stored[], now: string) {
+  const projections = [];
+  for (const card of cards) {
+    const productId = card.data.catalogProductId;
+    if (card.data.catalogSnapshotVersion !== getCardCatalogMetadata().version || typeof productId !== "string") continue;
+    const product = getCardCatalogProductById(productId);
+    if (!product?.rewards || typeof product.id !== "string" || typeof product.issuerId !== "string" || typeof product.name !== "string") continue;
+    const relevantProduct = product as unknown as { id: string; issuerId: string; name: string; officialUrl: string | null; rewards: { categories: unknown[] } };
+    const rows = runtime.db.prepare(`SELECT s.snapshot_id AS snapshotRef, s.source_id AS sourceId, s.source_url AS sourceUrl,
+        s.captured_at AS capturedAt, s.source_as_of AS sourceAsOf, s.structured_terms_json AS termsJson,
+        st.last_success_at AS lastSuccessAt, st.last_content_sha256 AS lastContentSha256, s.content_sha256 AS contentSha256
+      FROM issuer_benefit_term_snapshots s JOIN issuer_benefit_source_state st ON st.source_id = s.source_id
+      WHERE s.product_id = ? ORDER BY s.source_id, s.captured_at DESC LIMIT 100`).all(productId) as Array<{
+        snapshotRef: string; sourceId: string; sourceUrl: string; capturedAt: string; sourceAsOf: string | null;
+        termsJson: string; lastSuccessAt: string | null; lastContentSha256: string | null; contentSha256: string;
+      }>;
+    const latestBySource = new Map<string, typeof rows[number]>();
+    for (const row of rows) if (!latestBySource.has(row.sourceId)) latestBySource.set(row.sourceId, row);
+    const sources = [...latestBySource.values()].flatMap((row) => {
+      if (!isIssuerBenefitSourceUrl(row.sourceUrl, relevantProduct.issuerId, relevantProduct.id) ||
+          !isIssuerBenefitSourceProductRelevant(relevantProduct, row.sourceUrl)) return [];
+      let snapshot: Record<string, unknown>;
+      try { snapshot = JSON.parse(row.termsJson) as Record<string, unknown>; } catch { return []; }
+      const program = snapshot.cardRewardProgram;
+      if (!program || typeof program !== "object" || Array.isArray(program)) return [];
+      const checkedAt = row.lastContentSha256 === row.contentSha256 ? row.lastSuccessAt : row.capturedAt;
+      const checkedTime = checkedAt ? Date.parse(checkedAt) : NaN;
+      const ageDays = Number.isFinite(checkedTime) ? Math.floor((Date.parse(now) - checkedTime) / 86_400_000) : NaN;
+      const freshness = Number.isFinite(ageDays) && ageDays >= 0 && ageDays <= 45 ? "fresh"
+        : Number.isFinite(ageDays) && ageDays > 45 ? "stale" : "unknown";
+      const sourceAsOf = row.sourceAsOf ?? (typeof (snapshot.source as Record<string, unknown> | undefined)?.sourceAsOf === "string"
+        ? (snapshot.source as Record<string, unknown>).sourceAsOf as string : null);
+      return [{
+        sourceId: row.sourceId,
+        snapshotRef: row.snapshotRef,
+        url: row.sourceUrl,
+        capturedAt: row.capturedAt,
+        lastCheckedAt: checkedAt,
+        fetchFreshness: freshness,
+        sourceAsOf,
+        sourceEffectiveFrom: (snapshot.source as Record<string, unknown> | undefined)?.sourceEffectiveFrom ?? null,
+        editionFreshness: sourceEditionFreshness(sourceAsOf, now),
+        program,
+      }];
+    });
+    if (sources.length) projections.push({ cardRef: card.recordRef, productId, productName: product.name, sources,
+      reconciliation: reconcileCardRewardRateSources(sources, now.slice(0, 10)) });
+  }
+  return projections;
+}
+
+function sourceEditionFreshness(sourceAsOf: string | null, now: string): "fresh" | "stale" | "unknown" {
+  if (typeof sourceAsOf !== "string") return "unknown";
+  const target = Date.parse(now);
+  if (!Number.isFinite(target)) return "unknown";
+  let earliest: number;
+  let latest: number;
+  const month = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(sourceAsOf);
+  if (month) {
+    earliest = Date.UTC(Number(month[1]), Number(month[2]) - 1, 1);
+    latest = Math.min(Date.UTC(Number(month[1]), Number(month[2]), 1) - 1, target);
+  } else if (/^\d{4}-\d{2}-\d{2}$/.test(sourceAsOf)) {
+    earliest = Date.parse(`${sourceAsOf}T00:00:00.000Z`);
+    latest = earliest;
+    if (!Number.isFinite(earliest) || new Date(earliest).toISOString().slice(0, 10) !== sourceAsOf) return "unknown";
+  } else return "unknown";
+  if (!Number.isFinite(earliest) || !Number.isFinite(latest) || latest < earliest) return "unknown";
+  const maximumAgeDays = Math.floor((target - earliest) / 86_400_000);
+  const minimumAgeDays = Math.floor((target - latest) / 86_400_000);
+  if (minimumAgeDays > 45) return "stale";
+  return maximumAgeDays <= 45 ? "fresh" : "unknown";
+}
+
 export async function listBenefitWorkspace(runtime: Runtime, request: Request) {
   try {
     const session = await getRouteSession(runtime, request);
@@ -315,6 +388,7 @@ export async function listBenefitWorkspace(runtime: Runtime, request: Request) {
     }
     const recurringCredits = recurringIssuerCreditPatterns(issuerObservations);
     const recurringPurchases = recurringIssuerPurchasePatterns(issuerObservations);
+    const cardIssuerRewards = productRewardSourceProjection(runtime, cards, new Date().toISOString());
     const benefits: Array<{ rule: WalletBenefitRecord; version: number; balance: ReturnType<typeof calculateBenefitBalance>; usageCount: number }> = benefitsPage.records
       .filter((item: Stored) => item.status === "active")
       .map((item: Stored) => {
@@ -387,7 +461,7 @@ export async function listBenefitWorkspace(runtime: Runtime, request: Request) {
     return response(200, {
       benefits, members, selectedMemberId: memberId, nextCursor: benefitsPage.nextCursor, sourceCoverage: "unknown",
       issuerCoverage, recurringCredits, recurringPurchases, issuerUseCandidates, issuerUseExceptions,
-      issuerPurchaseCandidates, issuerPurchaseExceptions,
+      issuerPurchaseCandidates, issuerPurchaseExceptions, cardIssuerRewards,
     });
   } catch (error) { return errorResponse(error); }
 }

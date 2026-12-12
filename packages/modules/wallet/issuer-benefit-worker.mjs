@@ -191,7 +191,7 @@ function getDueSource(db, walletRepository, now) {
     if (!card || card.recordType !== "card_account" || card.status !== "active" || card.data.lifecycle !== "active" ||
         card.data.catalogSnapshotVersion !== catalogVersion || typeof card.data.catalogProductId !== "string") continue;
     const product = getCardCatalogProductById(card.data.catalogProductId);
-    if (!product || product.benefits.length === 0) continue;
+    if (!product || (product.benefits.length === 0 && !product.rewards)) continue;
     const catalogUrls = issuerBenefitSourceCandidates(product);
     const discoveredRows = db.prepare(`SELECT source_url AS url, discovered_from_url AS discoveredFromUrl
       FROM issuer_benefit_source_state WHERE issuer_id = ? AND product_id = ? AND discovered_from_url IS NOT NULL
@@ -679,7 +679,7 @@ export function createIssuerBenefitIntelligenceWorker(db, { walletRepository, fe
         const contentSha256 = sha256(document.bytes);
         const intelligence = extractIssuerBenefitIntelligence({
           sourceText: document.text, sourceUrl: document.finalUrl, issuerId: due.product.issuerId,
-          productId: due.product.id, benefits: due.product.benefits, capturedAt: now, contentSha256,
+          productId: due.product.id, benefits: due.product.benefits, rewards: due.product.rewards, capturedAt: now, contentSha256,
           discoveredFromUrl: due.discoveredFromUrl, mediaType: document.mediaType,
         });
         const snapshotId = uuidV5(WORKER_NAMESPACE, source.sourceId + "\u0000" + contentSha256);

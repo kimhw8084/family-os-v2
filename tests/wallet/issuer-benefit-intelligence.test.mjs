@@ -16,6 +16,7 @@ import {
   isIssuerBenefitSourceUrl,
   issuerBenefitLinkedTermCandidates,
   issuerBenefitSourceCandidates,
+  reconcileCardRewardRateSources,
   resolveIssuerBenefitField,
 } from "../../packages/modules/wallet/issuer-benefit-intelligence.mjs";
 import { fixture } from "../platform/helpers.mjs";
@@ -606,6 +607,152 @@ test("issuer term parsing preserves service discount scope and reward-rate units
     cadence: "monthly", capUnits: "100", capCadence: "calendar_annual", scope: "In each monthly billing cycle the primary cardholder earns 10 Status Points for every US$5,000 in Eligible Purchases made in such month, up to a maximum of 100 Status Points per calendar year which resets on January 1st of each calendar year.",
   }]);
   assert.equal(statusPoints.effectiveFrom.state, "unknown");
+});
+
+test("product-level issuer reward rules capture rate tiers, billing-cycle cap, hierarchy, exclusions, refunds, and expiry", () => {
+  const product = getCardCatalogProductById("us-us-bank-altitude-reserve");
+  const sourceUrl = "https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits/program-rules";
+  const sourceText = [
+    "Rewards Program",
+    "Earning Points",
+    "The account earns 1 Point for every $1 in eligible Net Purchases.",
+    "10 Points (1 base and 9 bonus Points) for every $1 spent on prepaid car and hotel reservations in the Travel Center; those reservations do not qualify for the travel-category bonus.",
+    "5 Points (1 base and 4 bonus Points) for every $1 spent on prepaid flights in the Travel Center.",
+    "3 Points (1 base and 2 bonus Points) for every $1 spent on mobile wallet transactions on the first $5,000 each billing cycle. Transactions over $5,000 earn 1 Point for every $1 spent that billing cycle.",
+    "3 Points (1 base and 2 bonus Points) for every $1 spent on travel-category purchases.",
+    "When a purchase qualifies as both mobile wallet and travel, additional Points are awarded for one type only; the hierarchy is mobile wallet before travel.",
+    "Net Purchases equal purchases minus credits and returns posted during the billing cycle.",
+    "Points are not awarded for balance transfers, interest, fees, or cash advances.",
+    "Points do not expire while the account remains open; account closure causes forfeiture.",
+    "The account must be open and in good standing at the billing-cycle close.",
+  ].join("\n");
+  const result = extractIssuerBenefitIntelligence({
+    sourceText,
+    sourceUrl,
+    issuerId: product.issuerId,
+    productId: product.id,
+    benefits: product.benefits,
+    rewards: product.rewards,
+    capturedAt: NOW,
+    contentSha256: createHash("sha256").update(sourceText).digest("hex"),
+  });
+
+  const program = result.cardRewardProgram;
+  assert.equal(program.state, "source_candidates_unconfirmed");
+  assert.equal(program.sourceAsOf, null, "capture time is never promoted to an issuer edition date");
+  assert.equal(program.currentness, "unknown_until_explicit_source_edition_or_effective_date");
+  assert.equal(program.applicability.state, "unknown");
+  assert.equal(program.terms.effectiveFrom.state, "unknown");
+  assert.equal(program.terms.effectiveTo.state, "unknown");
+  const rates = program.terms.rewardRate.value;
+  assert.deepEqual(rates.map((rate) => rate.rewardUnits), ["1", "10", "5", "3", "3"]);
+  assert.equal(rates[1].spendMinor, "100");
+  assert.match(rates[1].scope, /prepaid car and hotel reservations/);
+  assert.equal(rates[3].capSpendMinor, "500000");
+  assert.equal(rates[3].capSpendCadence, "billing_cycle");
+  assert.equal(rates[3].appliesAboveSpendMinor, "500000");
+  assert.equal(rates[3].aboveCapRewardUnits, "1");
+  assert.equal(rates[3].aboveCapSpendMinor, "100");
+  assert.match(rates[3].scope, /Over-cap clause: Transactions over \$5,000/);
+  assert.match(program.terms.stacking.value[0], /hierarchy is mobile wallet before travel/);
+  assert.match(program.terms.refundTreatment.value[0], /purchases minus credits and returns/);
+  assert.match(program.terms.exclusions.value[0], /balance transfers, interest, fees/);
+  assert.match(program.terms.expiration.value[0], /do not expire while the account remains open/);
+  assert.ok(program.terms.eligibility.value.some((value) => /open and in good standing/.test(value)));
+  assert.ok(program.terms.rewardRate.evidence.every((item) => item.sourceUrl === sourceUrl && item.quote));
+});
+
+test("card reward extraction drops excluded and illustrative rates before source candidates are persisted", () => {
+  const product = getCardCatalogProductById("us-us-bank-altitude-reserve");
+  const sourceUrl = "https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits/program-rules";
+  const sourceText = [
+    "Rewards Program",
+    "Earning Points",
+    "Earn 2 points for every $1 on eligible dining purchases.",
+    "Purchases on excluded categories will not qualify to earn 9 points for every $1.",
+    "For example, you may earn 7 points for every $1 on a sample purchase.",
+  ].join("\n");
+  const result = extractIssuerBenefitIntelligence({ sourceText, sourceUrl, issuerId: product.issuerId,
+    productId: product.id, benefits: product.benefits, rewards: product.rewards, capturedAt: NOW,
+    contentSha256: createHash("sha256").update(sourceText).digest("hex") });
+  assert.deepEqual(result.cardRewardProgram.terms.rewardRate.value.map((rate) => rate.rewardUnits), ["2"]);
+});
+
+test("card reward rate effective dates bind only to the exact rate clause that states them", () => {
+  const product = getCardCatalogProductById("us-us-bank-altitude-reserve");
+  const sourceUrl = "https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits/program-rules";
+  const sourceText = [
+    "Rewards Program",
+    "Earning Points",
+    "Earn 2 points for every $1 on eligible dining purchases effective from January 1, 2025 through December 31, 2026.",
+    "Earn 1 point for every $1 on all other eligible net purchases.",
+  ].join("\n");
+  const result = extractIssuerBenefitIntelligence({ sourceText, sourceUrl, issuerId: product.issuerId,
+    productId: product.id, benefits: product.benefits, rewards: product.rewards, capturedAt: NOW,
+    contentSha256: createHash("sha256").update(sourceText).digest("hex") });
+  const rates = result.cardRewardProgram.terms.rewardRate.value;
+  assert.equal(rates[0].effectiveFrom, "2025-01-01");
+  assert.equal(rates[0].effectiveTo, "2026-12-31");
+  assert.equal(rates[1].effectiveFrom, null, "a neighboring rule cannot inherit an effective date");
+  assert.equal(rates[1].effectiveTo, null, "a neighboring rule cannot inherit an expiry date");
+});
+
+test("card reward source reconciliation flags exact-clause disagreements without selecting a household rate", () => {
+  const makeSource = (sourceId, rewardUnits, rateDates = {}, fetchFreshness = "fresh", scope = null) => ({
+    sourceId,
+    url: `https://${sourceId}.issuer.example/rewards`,
+    fetchFreshness,
+    editionFreshness: "unknown",
+    program: { terms: { rewardRate: { candidates: [{ basis: "units_per_spend", unit: "points",
+      rewardUnits, spendMinor: "100", spendCurrency: "USD", cadence: null,
+      scope: scope ?? `Earn ${rewardUnits} points for every $1 spent on eligible dining purchases.`, ...rateDates }] } } },
+  });
+  const disagreement = reconcileCardRewardRateSources([
+    makeSource("issuer-a", "2"), makeSource("issuer-b", "3"),
+  ], "2026-12-12");
+  assert.equal(disagreement.state, "source_disagreement");
+  assert.equal(disagreement.conflictCount, 1);
+  assert.equal(disagreement.conflicts[0].state, "undated_source_disagreement");
+  assert.deepEqual(disagreement.conflicts[0].candidates.map((item) => item.rate.rewardUnits), ["2", "3"]);
+  assert.match(disagreement.method, /No candidate is selected/);
+
+  const agreement = reconcileCardRewardRateSources([
+    makeSource("issuer-a", "2"), makeSource("issuer-b", "2"),
+  ], "2026-12-12");
+  assert.equal(agreement.state, "source_candidates_unconfirmed");
+  assert.equal(agreement.corroboratedGroupCount, 1);
+  assert.equal(agreement.conflictCount, 0);
+
+  const distinctParentheticalConditions = reconcileCardRewardRateSources([
+    makeSource("issuer-a", "2", {}, "fresh", "Earn 2 points for every $1 spent on eligible dining purchases (restaurant only)."),
+    makeSource("issuer-b", "3", {}, "fresh", "Earn 3 points for every $1 spent on eligible dining purchases (bars excluded)."),
+  ], "2026-12-12");
+  assert.equal(distinctParentheticalConditions.conflictCount, 0,
+    "different parenthetical eligibility conditions are not collapsed into one exact-clause disagreement");
+  assert.equal(distinctParentheticalConditions.corroboratedGroupCount, 0,
+    "different parenthetical conditions are not reported as corroboration");
+
+  const oneSourceWithTiers = makeSource("issuer-a", "2");
+  const alternateRate = { ...oneSourceWithTiers.program.terms.rewardRate.candidates[0],
+    rewardUnits: "3", scope: "Earn 3 points for every $1 spent on eligible dining purchases." };
+  oneSourceWithTiers.program.terms.rewardRate.candidates.push(alternateRate);
+  const unresolvedVariants = reconcileCardRewardRateSources([oneSourceWithTiers], "2026-12-12");
+  assert.equal(unresolvedVariants.state, "source_variants_unresolved");
+  assert.equal(unresolvedVariants.sourceVariantCount, 1);
+  assert.equal(unresolvedVariants.conflictCount, 0, "multiple rates from one source are not mislabeled as conflicting sources");
+
+  const staleIgnored = reconcileCardRewardRateSources([
+    makeSource("issuer-a", "2"), makeSource("issuer-b", "3", {}, "stale"),
+  ], "2026-12-12");
+  assert.equal(staleIgnored.candidateRateCount, 1);
+  assert.equal(staleIgnored.excludedNonCurrentSourceCount, 1);
+  assert.equal(staleIgnored.conflictCount, 0);
+
+  const nonoverlappingEditions = reconcileCardRewardRateSources([
+    makeSource("issuer-a", "2", { effectiveFrom: "2024-01-01", effectiveTo: "2025-12-31" }),
+    makeSource("issuer-b", "3", { effectiveFrom: "2026-01-01", effectiveTo: "2027-12-31" }),
+  ], "2026-12-12");
+  assert.equal(nonoverlappingEditions.conflictCount, 0, "a superseded, nonoverlapping source interval is not a current conflict");
 });
 
 test("OnePay CashRewards terms persist the dated edition and distinct source-backed reward rates", () => {
@@ -1684,6 +1831,105 @@ test("worker persists undated fixed-point awards on held cards and replay stays 
     assert.equal(persisted.version, version, "identical content does not append another encrypted benefit revision");
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE product_id = ?").get(product.id).count, 1,
       "replay keeps one immutable content snapshot when the source bytes are unchanged");
+  } finally {
+    close();
+  }
+});
+
+test("worker persists card-level earning tiers and refund rules once, independently of benefit matches", async () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "issuer-card-rewards-test", resolveKey: () => Buffer.alloc(32, 0x4e) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const product = getCardCatalogProductById("us-us-bank-altitude-reserve");
+  const sourceUrl = "https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits/program-rules";
+  const cardRef = randomUUID();
+  const sourceText = [
+    "<html><body><h2>Rewards Program</h2><h3>Earning Points</h3>",
+    "<p>The account earns 1 Point for every $1 in eligible Net Purchases.</p>",
+    "<p>10 Points (1 base and 9 bonus Points) for every $1 spent on prepaid car and hotel reservations in the Travel Center.</p>",
+    "<p>5 Points (1 base and 4 bonus Points) for every $1 spent on prepaid flights in the Travel Center.</p>",
+    "<p>3 Points (1 base and 2 bonus Points) for every $1 spent on mobile wallet transactions on the first $5,000 each billing cycle. Transactions over $5,000 earn 1 Point for every $1 spent that billing cycle.</p>",
+    "<p>3 Points (1 base and 2 bonus Points) for every $1 spent on travel-category purchases.</p>",
+    "<p>When a purchase qualifies as both mobile wallet and travel, additional Points are awarded for one type only; the hierarchy is mobile wallet before travel.</p>",
+    "<p>Net Purchases equal purchases minus credits and returns posted during the billing cycle.</p>",
+    "<p>Points are not awarded for balance transfers, interest, fees, or cash advances.</p>",
+    "<p>Points do not expire while the account remains open; account closure causes forfeiture.</p>",
+    "<p>The account must be open and in good standing at the billing-cycle close.</p></body></html>",
+  ].join("\n");
+  let fetchCount = 0;
+  try {
+    walletRepository.createWalletRecord(owner, {
+      recordRef: cardRef, recordType: "card_account", schemaVersion: 1, status: "active",
+      data: { id: cardRef, lifecycle: "active", catalogProductId: product.id,
+        catalogSnapshotVersion: getCardCatalogMetadata().version }, clientActionId: randomUUID(), now: NOW,
+    });
+    const worker = createIssuerBenefitIntelligenceWorker(db, {
+      walletRepository,
+      fetchImpl: async (url) => {
+        assert.equal(String(url), sourceUrl);
+        fetchCount += 1;
+        return new Response(sourceText, { status: 200, headers: { "content-type": "text/html" } });
+      },
+    });
+    assert.equal((await worker.runOneTick({ now: NOW })).kind, "catalog_benefit_preparation");
+    const first = await worker.runOneTick({ now: NOW });
+    assert.equal(first.success, true, JSON.stringify(first));
+    assert.equal(first.matchedBenefits, 0, "the official rewards guide remains useful even when it names no catalog benefit outline");
+    const snapshot = db.prepare(`SELECT parser_version AS parserVersion, structured_terms_json AS termsJson
+      FROM issuer_benefit_term_snapshots WHERE product_id = ? AND source_url = ?`).get(product.id, sourceUrl);
+    const terms = JSON.parse(snapshot.termsJson);
+    assert.equal(snapshot.parserVersion, ISSUER_BENEFIT_INTELLIGENCE_VERSION);
+    assert.equal(terms.cardRewardProgram.state, "source_candidates_unconfirmed");
+    assert.equal(terms.cardRewardProgram.sourceAsOf, null);
+    assert.deepEqual(terms.cardRewardProgram.terms.rewardRate.value.map((rate) => rate.rewardUnits), ["1", "10", "5", "3", "3"]);
+    assert.equal(terms.cardRewardProgram.terms.rewardRate.value[3].capSpendMinor, "500000");
+    assert.equal(terms.cardRewardProgram.terms.rewardRate.value[3].aboveCapRewardUnits, "1");
+    assert.match(terms.cardRewardProgram.terms.refundTreatment.value[0], /credits and returns/);
+    const replay = await worker.runOneTick({ now: "2026-12-15T12:00:00.000Z" });
+    assert.equal(replay.success, true);
+    assert.equal(replay.changed, false);
+    assert.equal(fetchCount, 2);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE product_id = ?").get(product.id).count, 1,
+      "identical issuer bytes remain one source snapshot when the worker replays the acquisition");
+  } finally {
+    close();
+  }
+});
+
+test("reward-only catalog products still acquire official reward evidence without inventing benefit drafts", async () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "issuer-reward-only-test", resolveKey: () => Buffer.alloc(32, 0x4e) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const product = getCardCatalogProductById("us-affinity-fcu-business-first-visa");
+  const cardRef = randomUUID();
+  const sourceUrl = issuerBenefitSourceCandidates(product)[0];
+  const sourceText = "<html><body><h2>Earn Rewards</h2><p>Earn 2 points for every $1 spent on eligible purchases. Net Purchases equal purchases minus credits and returns posted during the billing cycle. Points expire when the account closes.</p></body></html>";
+  try {
+    assert.equal(product.benefits.length, 0);
+    assert.ok(product.rewards);
+    walletRepository.createWalletRecord(owner, {
+      recordRef: cardRef, recordType: "card_account", schemaVersion: 1, status: "active",
+      data: { id: cardRef, lifecycle: "active", catalogProductId: product.id,
+        catalogSnapshotVersion: getCardCatalogMetadata().version }, clientActionId: randomUUID(), now: NOW,
+    });
+    const worker = createIssuerBenefitIntelligenceWorker(db, {
+      walletRepository,
+      fetchImpl: async (url) => {
+        assert.equal(String(url), sourceUrl);
+        return new Response(sourceText, { status: 200, headers: { "content-type": "text/html" } });
+      },
+    });
+    const acquisition = await worker.runOneTick({ now: NOW });
+    assert.equal(acquisition.success, true, JSON.stringify(acquisition));
+    assert.equal(acquisition.kind, undefined, "product reward acquisition is not reported as a fabricated benefit draft");
+    assert.equal(walletRepository.listWalletRecords(owner, { recordType: "benefit", limit: 20 }).length, 0);
+    const snapshot = db.prepare("SELECT structured_terms_json AS termsJson FROM issuer_benefit_term_snapshots WHERE product_id = ?").get(product.id);
+    const program = JSON.parse(snapshot.termsJson).cardRewardProgram;
+    assert.equal(program.terms.rewardRate.candidates[0].rewardUnits, "2");
+    assert.match(program.terms.refundTreatment.value[0], /credits and returns posted during the billing cycle/);
+    assert.equal(program.applicability.state, "unknown");
   } finally {
     close();
   }

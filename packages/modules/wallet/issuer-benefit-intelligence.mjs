@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@24";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@26";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -255,6 +255,7 @@ function splitSourceSentences(value) {
     .map((sentence) => sentence.replaceAll(protectedDot, "."));
 }
 
+/** @param {string} value @param {string} issuerId @param {string | null} [productId] */
 export function isIssuerBenefitSourceUrl(value, issuerId, productId = null) {
   const url = typeof value === "string" ? normalizedSourceCandidate(value, productId) : null;
   const allowed = typeof issuerId === "string" ? ISSUER_HOSTS[issuerId] ?? [] : [];
@@ -321,7 +322,10 @@ function issuerProductIdentityTokens(product) {
   return [...new Set(identityWords)];
 }
 
-/** Require card-specific identity in issuer-discovered paths before terms can be acquired or merged. */
+/** Require card-specific identity in issuer-discovered paths before terms can be acquired or merged.
+ * @param {{id: string, issuerId: string, name: string, officialUrl?: string | null}} product
+ * @param {string} value
+ */
 export function isIssuerBenefitSourceProductRelevant(product, value) {
   const url = typeof value === "string" ? normalizedSourceCandidate(value, product?.id) : null;
   if (!product || !url || !isIssuerBenefitSourceUrl(url.toString(), product.issuerId, product.id)) return false;
@@ -949,23 +953,41 @@ function rewardRateCandidates(sentences) {
   const dollarRate = /\b(\d{1,6}(?:,\d{3})*(?:\.\d{1,4})?)\s*x?\s+(Asia Miles|Status Points|Verizon Dollars|points?|miles?)\s+(?:for\s+)?(?:every|each|per)\s+(?:U\.?S\.?\s+)?(?:dollar|USD)\b/i;
   const percentRate = /\b(\d{1,3}(?:\.\d{1,2})?)%\s+(?:in\s+)?(Verizon Dollars|cash back|cashback)\s+(?:for|on|at|with)\b/i;
   for (const sentence of sentences) {
-    const match = unitRate.exec(sentence) ?? dollarRate.exec(sentence);
+    // Issuers often explain a headline multiplier as “10 Points (1 base and
+    // 9 bonus Points) for every $1”. The parenthetical is explanatory, not a
+    // different rate, so remove it only for matching while retaining the
+    // complete original clause as provenance.
+    const matchText = sentence.replace(/\(\s*\d[^)]{0,100}\)/g, " ");
+    const match = unitRate.exec(matchText) ?? dollarRate.exec(matchText);
     if (match) {
       const spend = match[3] ?? "1";
       const spendMinor = minorUnitsFromDecimal(spend);
       if (spendMinor) {
         const cadences = cadenceCandidate(sentence);
         const cap = /\b(?:up to\s+a\s+)?(?:maximum|max(?:imum)?\s+of)\s+(\d[\d,]*)\s+(?:Asia Miles|Status Points|Verizon Dollars|points?|miles?)\s+(?:per|each)\s+(calendar\s+year|year|month|quarter)\b/i.exec(sentence);
+        const spendCap = /\bfirst\s+\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)\s+(?:of\s+)?(?:eligible\s+)?(?:net\s+)?(?:purchases?|spend|transactions?)[^.;]{0,80}\b(?:each|per)\s+(?:monthly\s+)?billing\s+cycle\b/i.exec(sentence) ??
+          /\bfirst\s+\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)[^.;]{0,80}\b(?:each|per)\s+(?:monthly\s+)?billing\s+cycle\b/i.exec(sentence);
+        const overCap = /\b(?:over|above|after)\s+\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)[^.;]{0,100}?\b(?:earn|receive)\s+(\d{1,6}(?:\.\d{1,4})?)\s+(Asia Miles|Status Points|Verizon Dollars|points?|miles?)\s+(?:for\s+)?(?:every|each|per)\s+(?:US\$|\$|USD\s*)(\d{1,6}(?:,\d{3})*(?:\.\d{1,2})?)/i.exec(sentence);
+        const spendCapMinor = spendCap ? minorUnitsFromDecimal(spendCap[1]) : null;
+        const overCapSpendMinor = overCap ? minorUnitsFromDecimal(overCap[1]) : null;
+        const overCapRateSpendMinor = overCap ? minorUnitsFromDecimal(overCap[4]) : null;
         values.push({
           basis: "units_per_spend",
           unit: cleanText(match[2], 40),
           rewardUnits: match[1].replaceAll(",", ""),
           spendMinor,
           spendCurrency: "USD",
-          cadence: /\b(?:each|every)\s+monthly\s+billing cycle\b|\bper month\b|\bmonthly\b/i.test(sentence) ? "monthly"
+          cadence: /\bmonthly\s+billing cycle\b|\bper month\b|\bmonthly\b/i.test(sentence) ? "monthly"
+            : /\b(?:each|every|that)\s+billing cycle\b/i.test(sentence) ? "billing_cycle"
             : cadences.length === 1 ? cadences[0] : null,
           ...(cap ? { capUnits: cap[1].replaceAll(",", ""), capCadence: cap[2].toLocaleLowerCase("en-US").includes("calendar") ? "calendar_annual"
             : cap[2].toLocaleLowerCase("en-US") === "year" ? "annual_unspecified" : cap[2].toLocaleLowerCase("en-US") } : {}),
+          ...(spendCapMinor ? { capSpendMinor: spendCapMinor, capSpendCadence: "billing_cycle" } : {}),
+          ...(overCapSpendMinor && overCapRateSpendMinor && match[1].replaceAll(",", "") === overCap[2].replaceAll(",", "") ? {
+            appliesAboveSpendMinor: overCapSpendMinor,
+            aboveCapRewardUnits: overCap[2].replaceAll(",", ""),
+            aboveCapSpendMinor: overCapRateSpendMinor,
+          } : {}),
           scope: cleanText(sentence, 500),
         });
       }
@@ -1003,6 +1025,87 @@ function rewardRateCandidates(sentences) {
     }
   }
   return values.filter((value, index, all) => all.findIndex((candidate) => JSON.stringify(candidate) === JSON.stringify(value)) === index);
+}
+
+function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha256, capturedAt, rewards) {
+  if (!rewards || typeof rewards !== "object" || !Array.isArray(rewards.categories)) return null;
+  const rows = lines.map((line) => ({
+    heading: line.startsWith("\uE000"),
+    text: cleanText(line.replace(/^\uE000[1-6]/, ""), 1800),
+  }));
+  const earningHeading = /\b(?:earning|earn|how to earn|earnings?)\b.{0,60}\b(?:points?|miles?|rewards?|cash back|cashback)\b|\b(?:rewards?|points?|miles?)\s+(?:program|earning|earnings?)\b/i;
+  const begins = rows.flatMap((row, index) => row.heading && earningHeading.test(row.text) ? [index] : []);
+  const sectionRows = [];
+  for (const start of begins) {
+    const headingLevel = Number(lines[start]?.[1] ?? 2);
+    let end = rows.length;
+    for (let index = start + 1; index < rows.length; index += 1) {
+      if (rows[index].heading && Number(lines[index]?.[1] ?? 6) <= headingLevel) { end = index; break; }
+    }
+    sectionRows.push(...rows.slice(start + 1, end).map((row) => row.text));
+  }
+  const sourceRows = sectionRows.length > 0 ? sectionRows : rows.map((row) => row.text);
+  const sentences = [...new Set(sourceRows.flatMap((row) => splitSourceSentences(row).map((item) => cleanText(item, 500))).filter(Boolean))];
+  const isExcludedOrIllustrativeRate = (sentence) =>
+    /^\s*(?:for example|e\.g\.)\b/i.test(sentence) ||
+    /\b(?:do not|does not|did not|will not|cannot|may not)\s+(?:qualify to\s+)?(?:earn|receive|be awarded)\b/i.test(sentence) ||
+    /\b(?:points?|miles?|rewards?)\b.{0,80}\b(?:are not awarded|will not be awarded|are not earned)\b/i.test(sentence) ||
+    /\b(?:welcome|sign[ -]?up|new account|introductory|acquisition)\s+(?:offer|bonus|reward|points?)\b/i.test(sentence);
+  const earningSentenceRecords = sourceRows.flatMap((block, sourceBlockIndex) => splitSourceSentences(block)
+    .map((item) => cleanText(item, 500))
+    .filter((sentence) => sentence && !isExcludedOrIllustrativeRate(sentence) && rewardRateCandidates([sentence]).length > 0)
+    .map((sentence) => ({ sentence, sourceBlockIndex })));
+  const earningSentences = [...new Set(earningSentenceRecords.map(({ sentence }) => sentence))];
+  const rateRecords = earningSentenceRecords.flatMap(({ sentence, sourceBlockIndex }) =>
+    rewardRateCandidates([sentence]).map((rate) => ({ ...rate, sourceBlockIndex })));
+  const ratesWithEffectiveDates = [];
+  for (const rate of rateRecords) {
+    const previous = ratesWithEffectiveDates.at(-1);
+    if (rate.appliesAboveSpendMinor && previous && previous.sourceBlockIndex === rate.sourceBlockIndex &&
+        previous.capSpendMinor === rate.appliesAboveSpendMinor && previous.capSpendCadence === rate.cadence &&
+        previous.spendCurrency === rate.spendCurrency) {
+      previous.appliesAboveSpendMinor = rate.appliesAboveSpendMinor;
+      previous.aboveCapRewardUnits = rate.aboveCapRewardUnits;
+      previous.aboveCapSpendMinor = rate.aboveCapSpendMinor;
+      previous.scope = cleanText(`${previous.scope} Over-cap clause: ${rate.scope}`, 500);
+      continue;
+    }
+    const from = effectiveDateField([rate.scope], "from", sourceUrl, contentSha256, capturedAt);
+    const to = effectiveDateField([rate.scope], "to", sourceUrl, contentSha256, capturedAt);
+    ratesWithEffectiveDates.push({ ...rate,
+      sourceBlockIndex: rate.sourceBlockIndex,
+      effectiveFrom: from.state === "observed_unconfirmed" ? from.value : null,
+      effectiveTo: to.state === "observed_unconfirmed" ? to.value : null,
+    });
+  }
+  for (const rate of ratesWithEffectiveDates) delete rate.sourceBlockIndex;
+  const rates = structuredArrayField(ratesWithEffectiveDates, sourceUrl, contentSha256, capturedAt, "card reward rate");
+  const eligibility = evidenceField(sentenceCandidates(sentences, /\b(?:account must be open|account must remain open|in good standing|participation.{0,80}restricted to|cardmember.{0,80}eligible|eligible net purchases|purchases? minus credits? and returns?)\b/i),
+    sourceUrl, contentSha256, capturedAt);
+  const exclusions = evidenceField(sentenceCandidates(sentences, /\b(?:will not be awarded|will not earn|do not earn|does not earn|not eligible to earn|excluded from earning|points? are not awarded)\b/i),
+    sourceUrl, contentSha256, capturedAt);
+  const refundTreatment = evidenceField(sentenceCandidates(sentences, /\b(?:returns?|credits?|refunds?|reversals?|adjustments?)\b.{0,160}\b(?:net purchases?|points?|miles?|rewards?|subtract|deduct|reverse|adjust|earn|awarded)\b|\b(?:net purchases?|net spend)\b.{0,160}\b(?:returns?|credits?|refunds?|rewards?|points?)\b/i),
+    sourceUrl, contentSha256, capturedAt);
+  const expiration = evidenceField(sentenceCandidates(sentences, /\b(?:points?|miles?|rewards?)\b.{0,100}\b(?:do not expire|never expire|will not expire|expire|expiration|forfeit|lose all)\b/i),
+    sourceUrl, contentSha256, capturedAt);
+  const stacking = evidenceField(sentenceCandidates(sentences, /\b(?:hierarchy|only be awarded for one|not awarded for both|cannot be combined|will not receive both|in combination with)\b/i),
+    sourceUrl, contentSha256, capturedAt);
+  const effectiveFrom = effectiveDateField(earningSentences, "from", sourceUrl, contentSha256, capturedAt);
+  const effectiveTo = effectiveDateField(earningSentences, "to", sourceUrl, contentSha256, capturedAt);
+  return {
+    state: rates.state === "unknown" ? "no_source_rate_match" : "source_candidates_unconfirmed",
+    sourceAsOf: null,
+    sourceEffectiveFrom: null,
+    terms: { rewardRate: rates, eligibility, exclusions, refundTreatment, expiration, stacking, effectiveFrom, effectiveTo },
+    applicability: { state: "unknown", value: null, reason: "Official product text cannot establish the held account's personalized terms or household eligibility." },
+    currentness: "unknown_until_explicit_source_edition_or_effective_date",
+    coverage: {
+      status: "partial",
+      matchedRateCount: Array.isArray(rates.value) ? rates.value.length : 0,
+      catalogCategoryCount: rewards.categories.length,
+      note: "Official source clauses are preserved as candidates. Undated or non-effective terms are excluded from current earning calculations.",
+    },
+  };
 }
 
 function rewardUnitAwardCandidates(sentences) {
@@ -1375,7 +1478,7 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
 
 /** Extract source-linked candidates. Capture time is never treated as an effective date. */
 export function extractIssuerBenefitIntelligence({
-  sourceText, sourceUrl, issuerId, productId, benefits, capturedAt, contentSha256 = null, discoveredFromUrl = null,
+  sourceText, sourceUrl, issuerId, productId, benefits, rewards = null, capturedAt, contentSha256 = null, discoveredFromUrl = null,
   mediaType = "text/plain",
 }) {
   const url = typeof sourceUrl === "string" ? normalizedSourceCandidate(sourceUrl, productId) : null;
@@ -1396,6 +1499,7 @@ export function extractIssuerBenefitIntelligence({
   if (typeof sha256 !== "string" || !/^[a-f0-9]{64}$/.test(sha256)) throw new TypeError("issuer_content_hash_invalid");
   const sourceAsOf = sourceAsOfField(normalized, url.toString(), sha256, capturedAt);
   const lines = issuerSourceLines(normalized, mediaType, productId, benefits);
+  const cardRewards = cardRewardProgramIntelligence(normalized, lines, url.toString(), sha256, capturedAt, rewards);
   const candidates = benefits.flatMap((benefit) => {
     if (!benefit || typeof benefit.id !== "string" || typeof benefit.title !== "string") return [];
       const blocks = benefitEvidenceBlocks(lines, benefit, productId, benefits);
@@ -1417,6 +1521,10 @@ export function extractIssuerBenefitIntelligence({
       sourceEffectiveFromEvidence: sourceAsOf.effectiveFromEvidence, mediaType,
       discoveredFromUrl: discoveredFrom?.toString() ?? null,
       effectiveDatePolicy: "explicit_source_dates_only" },
+    cardRewardProgram: cardRewards ? { ...cardRewards, sourceAsOf: sourceAsOf.value,
+      sourceEffectiveFrom: sourceAsOf.effectiveFrom,
+      sourceAsOfEvidence: sourceAsOf.evidence,
+      sourceEffectiveFromEvidence: sourceAsOf.effectiveFromEvidence } : null,
     candidates,
     coverage: {
       status: "partial",
@@ -1450,4 +1558,147 @@ export function resolveIssuerBenefitField(versions, asOf, { freshnessDays = 45 }
   }
   return { state: "observed_unconfirmed", value: field.value,
     reason: "Sourced candidate only; owner account eligibility and term confirmation remain outstanding." };
+}
+
+function rewardRateCandidateKey(rate) {
+  if (!rate || typeof rate !== "object" || typeof rate.scope !== "string" ||
+      !["units_per_spend", "percent_of_purchase"].includes(rate.basis) || typeof rate.unit !== "string") return null;
+  const scope = rate.scope.normalize("NFKC").toLocaleLowerCase("en-US")
+    .replace(/\b\d[\d,]*(?:\.\d+)?\s*x?\s+(?:asia miles|status points|verizon dollars|points?|miles?)\s+(?:for\s+)?(?:every|each|per)\s+(?:us\$|\$|usd\s*)\d[\d,]*(?:\.\d+)?\b/gi, " reward rate ")
+    .replace(/\b\d{1,3}(?:\.\d{1,2})?%\s+(?:in\s+)?(?:verizon dollars|cash back|cashback)\b/gi, " reward rate ")
+    .replace(/\b(?:us\$|usd)\s*\d[\d,]*(?:\.\d+)?\b|\$\s*\d[\d,]*(?:\.\d+)?/gi, " amount ")
+    .replace(/\d[\d,]*(?:\.\d+)?/g, " number ")
+    .replace(/\bpoints?\b/g, "point")
+    .replace(/\bmiles?\b/g, "mile")
+    .replace(/[^\p{L}\s]+/gu, " ")
+    .replace(/\s+/g, " ").trim();
+  if (!scope) return null;
+  const unit = rate.unit.toLocaleLowerCase("en-US").replace(/\bpoints\b/g, "point").replace(/\bmiles\b/g, "mile");
+  return [rate.basis, unit, rate.spendCurrency ?? "unspecified",
+    rate.cadence ?? "unspecified", scope].join("\u0000");
+}
+
+function rewardRateCandidateMeasure(rate) {
+  return JSON.stringify({
+    rewardUnits: rate.rewardUnits ?? null,
+    spendMinor: rate.spendMinor ?? null,
+    spendCurrency: rate.spendCurrency ?? null,
+    percentBps: rate.percentBps ?? null,
+    cadence: rate.cadence ?? null,
+    capSpendMinor: rate.capSpendMinor ?? null,
+    capSpendCadence: rate.capSpendCadence ?? null,
+    appliesAboveSpendMinor: rate.appliesAboveSpendMinor ?? null,
+    aboveCapRewardUnits: rate.aboveCapRewardUnits ?? null,
+    aboveCapSpendMinor: rate.aboveCapSpendMinor ?? null,
+  });
+}
+
+/** Compare only freshly fetched, lexically identical rate clauses; never select a personal or current earning rule. */
+export function reconcileCardRewardRateSources(sources, asOf) {
+  if (!Array.isArray(sources) || !isDateOnly(asOf)) {
+    return { state: "unknown", candidateRateCount: 0, undatedCandidateCount: 0,
+      explicitlyEffectiveDatedCandidateCount: 0, corroboratedGroupCount: 0, conflictCount: 0,
+      excludedNonCurrentSourceCount: 0, conflicts: [],
+      method: "Only exact normalized clause structure is compared; paraphrased clauses remain separate candidates." };
+  }
+  const groups = new Map();
+  let candidateRateCount = 0;
+  let undatedCandidateCount = 0;
+  let explicitlyEffectiveDatedCandidateCount = 0;
+  let excludedNonCurrentSourceCount = 0;
+  for (const source of sources) {
+    if (!source || typeof source !== "object") continue;
+    if (source.fetchFreshness !== "fresh" || source.editionFreshness === "stale") {
+      excludedNonCurrentSourceCount += 1;
+      continue;
+    }
+    const program = source.program && typeof source.program === "object" ? source.program : null;
+    const field = program?.terms?.rewardRate;
+    const rates = Array.isArray(field?.candidates) ? field.candidates : Array.isArray(field?.value) ? field.value : [];
+    const sourceId = typeof source.sourceId === "string" ? source.sourceId
+      : typeof source.snapshotRef === "string" ? source.snapshotRef : typeof source.url === "string" ? source.url : null;
+    if (!sourceId) continue;
+    for (const rate of rates) {
+      const key = rewardRateCandidateKey(rate);
+      if (!key) continue;
+      candidateRateCount += 1;
+      const effectiveFrom = isDateOnly(rate.effectiveFrom) ? rate.effectiveFrom : null;
+      const effectiveTo = isDateOnly(rate.effectiveTo) ? rate.effectiveTo : null;
+      if (effectiveFrom || effectiveTo) explicitlyEffectiveDatedCandidateCount += 1;
+      else undatedCandidateCount += 1;
+      const entry = { sourceId, sourceUrl: source.url ?? null, sourceClause: rate.scope,
+        measure: rewardRateCandidateMeasure(rate), rate,
+        effectiveFrom, effectiveTo, explicitlyDated: Boolean(effectiveFrom || effectiveTo) };
+      const group = groups.get(key) ?? [];
+      group.push(entry);
+      groups.set(key, group);
+    }
+  }
+  const conflicts = [];
+  const sourceVariants = [];
+  let corroboratedGroupCount = 0;
+  for (const entries of groups.values()) {
+    const activeEntries = entries.filter((entry) => (!entry.effectiveFrom || entry.effectiveFrom <= asOf) &&
+      (!entry.effectiveTo || entry.effectiveTo >= asOf));
+    if (activeEntries.length === 0) continue;
+    const bySource = new Map();
+    for (const entry of activeEntries) {
+      const values = bySource.get(entry.sourceId) ?? [];
+      if (!values.some((value) => value.measure === entry.measure && value.effectiveFrom === entry.effectiveFrom && value.effectiveTo === entry.effectiveTo)) values.push(entry);
+      bySource.set(entry.sourceId, values);
+    }
+    const uniqueSources = [...bySource.values()];
+    const measures = new Set(activeEntries.map((entry) => entry.measure));
+    const measureSets = uniqueSources.map((sourceEntries) => [...new Set(sourceEntries.map((entry) => entry.measure))].sort());
+    const equalSourceSets = measureSets.length > 1 && measureSets.every((set) =>
+      JSON.stringify(set) === JSON.stringify(measureSets[0]));
+    if (equalSourceSets) {
+      corroboratedGroupCount += 1;
+      continue;
+    }
+    if (measures.size < 2) continue;
+    if (uniqueSources.length === 1 || measureSets.some((set) => set.length > 1)) {
+      sourceVariants.push({ state: uniqueSources.length === 1 ? "multiple_rate_candidates_within_source" : "source_candidate_sets_differ",
+        sourceClausePattern: activeEntries[0].sourceClause,
+        candidates: activeEntries.map(({ sourceId, sourceUrl, sourceClause, rate, effectiveFrom, effectiveTo }) => ({
+          sourceId, sourceUrl, sourceClause, rate: { ...rate, effectiveFrom, effectiveTo },
+        })) });
+      continue;
+    }
+    const conflictingPairs = [];
+    for (let left = 0; left < uniqueSources.length; left += 1) {
+      for (let right = left + 1; right < uniqueSources.length; right += 1) {
+        for (const a of uniqueSources[left]) for (const b of uniqueSources[right]) {
+          if (a.measure === b.measure) continue;
+          const aActive = (!a.effectiveFrom || a.effectiveFrom <= asOf) && (!a.effectiveTo || a.effectiveTo >= asOf);
+          const bActive = (!b.effectiveFrom || b.effectiveFrom <= asOf) && (!b.effectiveTo || b.effectiveTo >= asOf);
+          if (a.explicitlyDated && b.explicitlyDated && (!aActive || !bActive)) continue;
+          conflictingPairs.push([a, b]);
+        }
+      }
+    }
+    if (!conflictingPairs.length) continue;
+    const disputedEntries = [...new Map(conflictingPairs.flat().map((entry) =>
+      [`${entry.sourceId}\u0000${entry.measure}\u0000${entry.effectiveFrom ?? ""}\u0000${entry.effectiveTo ?? ""}`, entry])).values()];
+    conflicts.push({ state: disputedEntries.some((entry) => !entry.explicitlyDated)
+      ? "undated_source_disagreement" : "overlapping_effective_source_disagreement",
+      sourceClausePattern: disputedEntries[0].sourceClause,
+      candidates: disputedEntries.map(({ sourceId, sourceUrl, sourceClause, rate, effectiveFrom, effectiveTo }) => ({
+        sourceId, sourceUrl, sourceClause, rate: { ...rate, effectiveFrom, effectiveTo },
+      })) });
+  }
+  return {
+    state: conflicts.length ? "source_disagreement" : sourceVariants.length ? "source_variants_unresolved"
+      : candidateRateCount ? "source_candidates_unconfirmed" : "no_source_rate_match",
+    candidateRateCount,
+    undatedCandidateCount,
+    explicitlyEffectiveDatedCandidateCount,
+    corroboratedGroupCount,
+    conflictCount: conflicts.length,
+    sourceVariantCount: sourceVariants.length,
+    excludedNonCurrentSourceCount,
+    conflicts,
+    sourceVariants,
+    method: "Only exact normalized clause structure is compared; paraphrased clauses remain separate candidates. No candidate is selected for household calculations or treated as personally applicable.",
+  };
 }
