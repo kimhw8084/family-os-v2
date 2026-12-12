@@ -1,5 +1,13 @@
 # Decisions
 
+## ADR-154: Keep issuer multipliers and source clauses out of household calculations without a spend basis
+
+- Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.
+- Decision: a product-scoped issuer source may persist category reward multipliers as multiplier candidates without converting them into units per dollar. Preserve adjacent issuer terms as citation-only source clauses when no safe typed term applies. A benefit parser may store explicit percentage discounts and benefit quantities, but personalized applicability, source effective dates, and statement-period day precision remain unknown unless explicitly stated. Limited reward promotions remain separate from base reward rates and must not affect household estimates until eligibility and applicability are established.
+- Reason: the official BOH source combines 3×/2×/1× category labels, benefit clauses, and a time-limited 50% reward promotion with an imprecise statement start. Nearby travel offers use monthly/quarterly terms that must not leak into unrelated benefits. Source-nearby language alone is insufficient to infer spend basis, cadence, enrollment, or household eligibility.
+- Verification: exact-product/URL parser regressions; parser 61/61, full Node suite 606/606 with zero skips, encrypted SQLCipher close/reopen source persistence 5/5, representative-source close/reopen 97/97, and four-profile rendered benefit review 8/8. All five household applicability values in the BOH sample remain unknown; only 14/105 structured benefit slots had a candidate; across the broader sample 250/2,037 slots had candidates and 0/40 fresh reward rates were explicitly effective-dated.
+- Evidence: `packages/modules/wallet/issuer-benefit-intelligence.mjs`, `packages/modules/wallet/issuer-benefit-worker.mjs`, `tests/wallet/issuer-benefit-intelligence.test.mjs`, and `evidence/implementation/a1-w1-issuer-benefit-intelligence-v35-2026-12-12.md`.
+
 ## ADR-153: Bind dated Comenity reward evidence to the NFL card and retain stale terms safely
 
 - Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.

@@ -87,6 +87,117 @@ test("official benefit extraction preserves field evidence, explicit effective d
   assert.ok(candidate.terms.exclusions.evidence[0].quote.includes("third-party app stores"));
 });
 
+test("official card pages separate a time-bound relative reward promotion from base rates and preserve partial statement-cycle dates", () => {
+  const product = getCardCatalogProductById("us-barclays-hawaiian-airlines-world-elite");
+  const sourceUrl = "https://www.boh.com/personal/credit-card/benefits";
+  const sourceText = htmlToIssuerText(`
+    <h2>Cardmember Benefits</h2>
+    <h3>Make the most of your card</h3>
+    <p>3x points on eligible Hawaiian Airlines and Alaska Airlines purchases.</p>
+    <p>2x points on gas, dining, and eligible grocery store purchases.</p>
+    <p>1x points on all other purchases.</p>
+    <p>Two free checked bags on eligible Hawaiian Airlines and Alaska Airlines flights.</p>
+    <p>One-time 50%-off companion discount for roundtrip main cabin travel on eligible flights.</p>
+    <p>$100 companion discount for round-trip main cabin travel after each account anniversary.</p>
+    <p>No foreign transaction fees on international purchases.</p>
+    <p>Access to Discounted Travel</p>
+    <p>Hawaii residents receive a 20% off discount code every quarter and access to monthly fare deals.</p>
+    <p>Points that never expire.</p>
+    <p>Plus, Hawaii residents will also earn a 50% bonus on Atmos Rewards points per $1 spent on all purchases up to 5,000 bonus points during the same period.</p>
+    <p>This offer is for select Hawaiian Airlines World Elite Mastercard cardmembers who are Hawaii residents.</p>
+    <p>Your address as of February 1, 2026 (or credit card open date if opened after February 1, 2026) must be within Hawaii and associated with Atmos Rewards.</p>
+    <p>If your account is closed or you switch products during the promotional period, you may no longer be eligible.</p>
+    <p>You will earn an additional 50% bonus on Atmos Rewards points per one dollar ($1) spent on all purchases less credits, returns and adjustments (Net Purchases).</p>
+    <p>For this promotion, purchases that earn 3 points per $1 spent will earn 4.5 points per $1 spent. The promotional period starts with transactions made and reflected on your February 2026 statement and ends with transactions made through December 31, 2026 for a maximum of 5,000 bonus points.</p>
+    <p>Points will appear in your Atmos Rewards account 4-6 weeks after your credit card statement closing date each month.</p>`);
+  const result = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl, issuerId: product.issuerId, productId: product.id,
+    benefits: product.benefits, rewards: product.rewards, capturedAt: NOW, mediaType: "text/html",
+  });
+  const byId = new Map(result.candidates.map((candidate) => [candidate.benefitId, candidate]));
+  assert.equal(result.coverage.matchedBenefits, 5);
+  const bagBenefit = byId.get("two-free-checked-bags");
+  assert.deepEqual(bagBenefit.terms.benefitUnits.value.map(({ quantity, unit }) => ({ quantity, unit })), [{ quantity: "2", unit: "checked bags" }]);
+  assert.ok(bagBenefit.terms.benefitUnits.evidence[0].quote.includes("eligible Hawaiian Airlines and Alaska Airlines flights"));
+  const companionBenefit = byId.get("fifty-off-companion-discount");
+  assert.deepEqual(companionBenefit.terms.discountRate.value.map(({ basis, percentBps }) => ({ basis, percentBps })),
+    [{ basis: "percentage_discount", percentBps: "5000" }]);
+  assert.equal(companionBenefit.terms.applicability.state, "unknown");
+  const anniversaryDiscount = byId.get("hundred-companion-discount");
+  assert.equal(anniversaryDiscount.terms.amountSchedule.candidates[0].kind, "service_discount");
+  assert.equal(anniversaryDiscount.terms.amountSchedule.candidates[0].amountMinor, "10000");
+  assert.equal(anniversaryDiscount.terms.amountSchedule.candidates[0].cadence, "anniversary");
+  const noForeignFees = byId.get("no-foreign-transaction-fees");
+  assert.equal(noForeignFees.terms.cadence.state, "unknown",
+    "the unrelated quarterly fare discount does not become a fee benefit cadence");
+  assert.equal(noForeignFees.terms.renewal.state, "unknown");
+  assert.ok(noForeignFees.terms.sourceClauses.candidates.some((clause) => clause.includes("No foreign transaction fees on international purchases")));
+
+  const program = result.cardRewardProgram;
+  assert.equal(program.terms.rewardPromotions.state, "observed_unconfirmed");
+  assert.equal(program.terms.rewardPromotions.value.length, 1);
+  const [promotion] = program.terms.rewardPromotions.value;
+  assert.deepEqual({ basis: promotion.basis, bonusRateBps: promotion.bonusRateBps, unit: promotion.unit,
+    capUnits: promotion.capUnits, capUnit: promotion.capUnit, effectiveFrom: promotion.effectiveFrom,
+    periodMonth: promotion.effectiveFromPeriod.period, periodPrecision: promotion.effectiveFromPeriod.precision,
+    effectiveTo: promotion.effectiveTo }, {
+    basis: "percentage_of_base_earnings", bonusRateBps: "5000", unit: "Atmos Rewards points",
+    capUnits: "5000", capUnit: "points", effectiveFrom: null, periodMonth: "2026-02",
+    periodPrecision: "statement_cycle", effectiveTo: "2026-12-31",
+  });
+  assert.ok(promotion.eligibility.some((clause) => clause.includes("select Hawaiian Airlines World Elite Mastercard cardmembers")));
+  assert.ok(promotion.refundTreatment.includes("credits, returns and adjustments"));
+  assert.ok(promotion.fulfillment.includes("4-6 weeks"));
+  assert.equal(program.terms.rewardRate.candidates.some((rate) => /for this promotion/i.test(rate.scope)), false,
+    "temporary boosted tiers do not become unqualified base earning rates");
+  assert.equal(program.applicability.state, "unknown", "public promotional terms do not establish this held account's eligibility");
+  assert.ok(program.terms.rewardPromotions.evidence[0].quote.includes("additional 50% bonus"));
+});
+
+test("BOH Hawaiian page benefit boundaries keep unrelated quarterly travel offers out of card benefits", () => {
+  const product = getCardCatalogProductById("us-barclays-hawaiian-airlines-world-elite");
+  const result = extractIssuerBenefitIntelligence({
+    sourceText: htmlToIssuerText(`
+      <h2>Cardmember Benefits</h2>
+      <p>No foreign transaction fees on international purchases.</p>
+      <p>Access to Discounted Travel</p>
+      <p>Eligible Huakaʻi members receive a 20% off code every quarter and monthly fare deals.</p>
+      <p>Points that never expire.</p>`),
+    sourceUrl: "https://www.boh.com/personal/credit-card/benefits", issuerId: product.issuerId,
+    productId: product.id, benefits: product.benefits, capturedAt: NOW, mediaType: "text/html",
+  });
+  const fee = result.candidates.find((candidate) => candidate.benefitId === "no-foreign-transaction-fees");
+  const expiry = result.candidates.find((candidate) => candidate.benefitId === "points-never-expire");
+  assert.equal(fee.state, "source_match_unconfirmed");
+  assert.equal(fee.terms.cadence.state, "unknown");
+  assert.equal(expiry.state, "source_match_unconfirmed", "the official point-expiry heading is recognized despite its wording variant");
+});
+
+test("BOH Hawaiian published category multipliers remain source candidates without inventing a per-dollar basis", () => {
+  const product = getCardCatalogProductById("us-barclays-hawaiian-airlines-world-elite");
+  const result = extractIssuerBenefitIntelligence({
+    sourceText: htmlToIssuerText(`
+      <h2>Cardmember Benefits</h2>
+      <h3>Make the most of your card</h3>
+      <p>3x points</p><p>on eligible Hawaiian Airlines and Alaska Airlines purchases</p>
+      <p>2x points</p><p>on gas, dining, and eligible grocery store purchases</p>
+      <p>1x points</p><p>on all other purchases</p>
+      <p>Two free checked bags</p><p>on eligible Hawaiian Airlines and Alaska Airlines flights</p>`),
+    sourceUrl: "https://www.boh.com/personal/credit-card/benefits", issuerId: product.issuerId,
+    productId: product.id, benefits: product.benefits, rewards: product.rewards, capturedAt: NOW, mediaType: "text/html",
+  });
+  const rates = result.cardRewardProgram.terms.rewardRate.candidates;
+  const multipliers = rates.filter((rate) => rate.basis === "issuer_multiplier");
+  assert.deepEqual(multipliers.map(({ multiplier, unit, scope }) => ({ multiplier, unit, scope })), [
+    { multiplier: "3", unit: "points", scope: "3x points on eligible Hawaiian Airlines and Alaska Airlines purchases" },
+    { multiplier: "2", unit: "points", scope: "2x points on gas, dining, and eligible grocery store purchases" },
+    { multiplier: "1", unit: "points", scope: "1x points on all other purchases" },
+  ]);
+  assert.equal(multipliers.some((rate) => rate.spendMinor || rate.rewardUnits), false,
+    "the source's multiplier shorthand is not treated as points per dollar without an explicit denominator");
+  assert.equal(result.cardRewardProgram.applicability.state, "unknown");
+});
+
 test("dated benefit guides preserve their explicit edition date and PDF media type without assigning account eligibility", () => {
   const sourceText = [
     "Your Guide to Benefits describes the benefit that is in effect as of 06/11/26.",

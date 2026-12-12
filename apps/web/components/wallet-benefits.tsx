@@ -8,7 +8,8 @@ import { issuerBenefitScheduleScope } from "../../../packages/modules/wallet/iss
 type WalletRecord = { recordRef: string; recordType: string; status: string; version: number; data: Record<string, unknown> };
 type Member = { userId: string; name: string; role: string };
 type IssuerTermField = { state: string; value: unknown; candidates: unknown[]; evidence: Array<{ sourceUrl?: string; quote?: string | null }>; reason: string };
-type CardRewardRate = { basis: string; unit: string; rewardUnits?: string; spendMinor?: string; spendCurrency?: string; percentBps?: string; cadence?: string | null; capSpendMinor?: string; appliesAboveSpendMinor?: string; aboveCapRewardUnits?: string; aboveCapSpendMinor?: string; effectiveFrom?: string | null; effectiveTo?: string | null; scope?: string };
+type CardRewardRate = { basis: string; unit: string; rewardUnits?: string; spendMinor?: string; spendCurrency?: string; percentBps?: string; multiplier?: string; cadence?: string | null; capSpendMinor?: string; appliesAboveSpendMinor?: string; aboveCapRewardUnits?: string; aboveCapSpendMinor?: string; effectiveFrom?: string | null; effectiveTo?: string | null; scope?: string };
+type CardRewardPromotion = { basis: string; bonusRateBps: string; unit: string; capUnits?: string | null; capUnit?: string | null; effectiveFrom?: string | null; effectiveFromPeriod?: { precision: string | null; period: string | null; qualifier: string | null } | null; effectiveTo?: string | null; eligibility?: string[]; refundTreatment?: string | null; fulfillment?: string | null; scope?: string };
 type CardRewardConflict = { state: string; sourceClausePattern: string; candidates: Array<{ sourceId: string; sourceUrl: string | null; sourceClause: string; rate: CardRewardRate }> };
 type CardRewardReconciliation = { state: string; candidateRateCount: number; undatedCandidateCount: number; explicitlyEffectiveDatedCandidateCount: number; corroboratedGroupCount: number; conflictCount: number; sourceVariantCount: number; excludedNonCurrentSourceCount: number; conflicts: CardRewardConflict[]; sourceVariants: CardRewardConflict[]; method: string };
 type CardIssuerRewardSource = {
@@ -846,6 +847,10 @@ export function WalletBenefits() {
         {cardRewards.sources.map((source) => {
           const rateField = source.program.terms.rewardRate;
           const rates = (rateField?.candidates ?? []).filter((item): item is CardRewardRate => Boolean(item && typeof item === "object" && typeof (item as { basis?: unknown }).basis === "string" && typeof (item as { unit?: unknown }).unit === "string"));
+          const promotionField = source.program.terms.rewardPromotions;
+          const promotions = (promotionField?.candidates ?? []).filter((item): item is CardRewardPromotion => Boolean(item && typeof item === "object" &&
+            typeof (item as { basis?: unknown }).basis === "string" && typeof (item as { bonusRateBps?: unknown }).bonusRateBps === "string" &&
+            typeof (item as { unit?: unknown }).unit === "string"));
           const sourceHref = safeProductUrl(source.url);
           const clauses = ["eligibility", "exclusions", "refundTreatment", "expiration", "stacking"]
             .flatMap((field) => (source.program.terms[field]?.candidates ?? []).filter((item): item is string => typeof item === "string")
@@ -856,13 +861,40 @@ export function WalletBenefits() {
               <strong>{rate.basis === "units_per_spend" && rate.rewardUnits && rate.spendMinor
                 ? `${rate.rewardUnits} ${rate.unit} / ${usd(Number(rate.spendMinor))} spend`
                 : rate.basis === "percent_of_purchase" && rate.percentBps
-                  ? `${(Number(rate.percentBps) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}% ${rate.unit}` : "Issuer reward rate"}</strong>
-              <span>{[rate.cadence?.replaceAll("_", " "), rate.capSpendMinor ? `first ${usd(Number(rate.capSpendMinor))} per billing cycle` : null,
+                  ? `${(Number(rate.percentBps) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}% ${rate.unit}`
+                  : rate.basis === "issuer_multiplier" && rate.multiplier
+                    ? `${rate.multiplier}× ${rate.unit}` : "Issuer reward rate"}</strong>
+              <span>{rate.basis === "issuer_multiplier" ? "Source-stated multiplier · spend basis not stated"
+                : [rate.cadence?.replaceAll("_", " "), rate.capSpendMinor ? `first ${usd(Number(rate.capSpendMinor))} per billing cycle` : null,
                 rate.appliesAboveSpendMinor && rate.aboveCapRewardUnits && rate.aboveCapSpendMinor
                   ? `${rate.aboveCapRewardUnits} ${rate.unit} / ${usd(Number(rate.aboveCapSpendMinor))} above ${usd(Number(rate.appliesAboveSpendMinor))}` : null]
                 .filter(Boolean).join(" · ") || "Cadence and cap not stated"}</span>
               {rate.scope && <details><summary>Source clause</summary><p>{rate.scope}</p></details>}
             </li>)}</ul> : <p className="wallet-product-reward-empty">No structured earning rate was extracted from this source.</p>}
+            {promotions.map((promotion, index) => {
+              const bonusPercent = Number(promotion.bonusRateBps) / 100;
+              const statementPeriod = promotion.effectiveFromPeriod?.period;
+              const statementLabel = typeof statementPeriod === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(statementPeriod)
+                ? new Date(`${statementPeriod}-01T00:00:00.000Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })
+                : null;
+              const cap = promotion.capUnits && /^\d{1,12}$/.test(promotion.capUnits)
+                ? `${Number(promotion.capUnits).toLocaleString("en-US")} ${promotion.capUnit ?? promotion.unit}` : null;
+              const eligibility = (promotion.eligibility ?? []).filter((clause) => typeof clause === "string").slice(0, 3);
+              return <div className="wallet-product-reward-promotion" key={`${source.snapshotRef}-promotion-${index}`}>
+                <div className="wallet-product-reward-promotion-heading"><strong>Limited-time earning boost</strong><span>Source candidate · card eligibility unknown</span></div>
+                <p className="wallet-product-reward-promotion-summary">Additional {Number.isFinite(bonusPercent) ? `${bonusPercent.toLocaleString("en-US", { maximumFractionDigits: 2 })}%` : "source-stated"} of base {promotion.unit}
+                  {cap ? ` · up to ${cap}` : " · cap unknown"}
+                  {statementLabel ? ` · starts with transactions reflected on the ${statementLabel} statement; exact date unknown` : " · start date unknown"}
+                  {promotion.effectiveTo ? ` · through ${promotion.effectiveTo}` : " · end date unknown"}</p>
+                {eligibility.length > 0 && <p className="wallet-product-reward-promotion-eligibility">Eligibility clauses: {eligibility.join(" ")}</p>}
+                <details><summary>Offer terms and source clause</summary>
+                  {promotion.scope && <p>{promotion.scope}</p>}
+                  {promotion.refundTreatment && <p>Refund treatment: {promotion.refundTreatment}</p>}
+                  {promotion.fulfillment && <p>Fulfillment: {promotion.fulfillment}</p>}
+                </details>
+                <p className="wallet-product-reward-promotion-caveat">Not applied to household estimates. Exact account applicability and statement-cycle timing remain unverified.</p>
+              </div>;
+            })}
             <p className="wallet-product-reward-caveat">{source.program.sourceAsOf || source.program.sourceEffectiveFrom
               ? `Source date: ${source.program.sourceAsOf ?? source.program.sourceEffectiveFrom}${source.editionFreshness === "stale" ? " · stale edition" : ""}. Effective dates and household applicability remain unverified; these rates do not feed current estimates.`
               : "The issuer page states no edition or effective date. These rates are excluded from current household estimates."}</p>
@@ -1028,7 +1060,7 @@ export function WalletBenefits() {
                 const rewardRateValues = rewardRateState === "observed_unconfirmed" ? rewardRateField?.value
                   : rewardRateState === "unknown" ? rewardRateField?.candidates : [];
                 const rewardRates = Array.isArray(rewardRateValues)
-                  ? rewardRateValues.slice(0, 5).filter((item): item is { basis: string; unit: string; rewardUnits?: string; spendMinor?: string; spendCurrency?: string; percentBps?: string; cadence?: string | null; capUnits?: string; capCadence?: string } => Boolean(item && typeof item === "object" && typeof (item as { basis?: unknown }).basis === "string" && typeof (item as { unit?: unknown }).unit === "string"))
+                  ? rewardRateValues.slice(0, 5).filter((item): item is { basis: string; unit: string; rewardUnits?: string; spendMinor?: string; spendCurrency?: string; percentBps?: string; multiplier?: string; cadence?: string | null; capUnits?: string; capCadence?: string } => Boolean(item && typeof item === "object" && typeof (item as { basis?: unknown }).basis === "string" && typeof (item as { unit?: unknown }).unit === "string"))
                   : [];
                 const rewardUnitField = terms.rewardUnits;
                 const rewardUnitState = termState(rewardUnitField);
@@ -1041,6 +1073,18 @@ export function WalletBenefits() {
                     : rewardUnitState === "observed_unconfirmed" ? "Source-stated reward award candidate: "
                       : "Reward award candidate · effective date unknown: ";
                 const rewardUnitText = rewardUnitAwards.map((item) => `${Number(item.rewardUnits).toLocaleString("en-US")} ${item.unit}${item.cadence ? ` · ${item.cadence.replaceAll("_", " ")}` : ""} · ${item.scope}`).join("; ");
+                const discountRateField = terms.discountRate;
+                const discountRateState = termState(discountRateField);
+                const discountRateValues = discountRateState === "observed_unconfirmed" ? discountRateField?.value : discountRateField?.candidates;
+                const discountRates = Array.isArray(discountRateValues)
+                  ? discountRateValues.slice(0, 5).filter((item): item is { basis: string; percentBps: string; scope: string } => Boolean(item && typeof item === "object" && typeof (item as { percentBps?: unknown }).percentBps === "string" && typeof (item as { scope?: unknown }).scope === "string"))
+                  : [];
+                const benefitUnitField = terms.benefitUnits;
+                const benefitUnitState = termState(benefitUnitField);
+                const benefitUnitValues = benefitUnitState === "observed_unconfirmed" ? benefitUnitField?.value : benefitUnitField?.candidates;
+                const benefitUnits = Array.isArray(benefitUnitValues)
+                  ? benefitUnitValues.slice(0, 5).filter((item): item is { quantity: string; unit: string; scope: string } => Boolean(item && typeof item === "object" && typeof (item as { quantity?: unknown }).quantity === "string" && typeof (item as { unit?: unknown }).unit === "string" && typeof (item as { scope?: unknown }).scope === "string"))
+                  : [];
                 const rewardRateText = rewardRates.map((item) => item.basis === "units_per_spend" && item.rewardUnits && item.spendMinor
                   ? `${item.rewardUnits} ${item.unit} per ${usd(Number(item.spendMinor))} spend${item.cadence ? ` · ${item.cadence.replaceAll("_", " ")}` : ""}${item.capUnits ? ` · cap ${item.capUnits} per ${String(item.capCadence ?? "period").replaceAll("_", " ")}` : ""}`
                   : item.basis === "percent_of_purchase" && item.percentBps
@@ -1098,6 +1142,8 @@ export function WalletBenefits() {
                       : termState(terms.enrollmentRequirement) === "stale" ? "Enrollment evidence stale."
                         : "Enrollment requirement unknown."}
                   {rewardRates.length > 0 && ` ${rewardRateLabel}${rewardRateText}.`}</p>
+                {discountRates.length > 0 && <p className="muted-small"><strong>{discountRateState === "stale" ? "Historical discount candidate · stale: " : discountRateState === "disputed" ? "Conflicting discount candidates: " : "Issuer discount candidate · effective dates and account applicability unknown: "}</strong>{discountRates.map((item) => `${(Number(item.percentBps) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}% · ${item.scope}`).join("; ")}</p>}
+                {benefitUnits.length > 0 && <p className="muted-small"><strong>{benefitUnitState === "stale" ? "Historical quantity candidate · stale: " : benefitUnitState === "disputed" ? "Conflicting quantity candidates: " : "Issuer quantity candidate · account eligibility unknown: "}</strong>{benefitUnits.map((item) => `${Number(item.quantity).toLocaleString("en-US")} ${item.unit} · ${item.scope}`).join("; ")}</p>}
                 {rewardUnitAwards.length > 0 && <p className="muted-small"><strong>{rewardUnitLabel}</strong>{rewardUnitText}</p>}
                 {deductibleValues.length > 0 && <p className="muted-small"><strong>{deductibleState === "stale" ? "Historical policy deductibles · stale: " : deductibleState === "disputed" ? "Conflicting policy deductible candidates: " : "Policy deductible candidates · unconfirmed: "}</strong>{deductibleValues.map((item) => `${usd(Number(item.amountMinor))} · ${item.scope}`).join("; ")}</p>}
                 {conflictSchedules.length > 0 && <div className="wallet-benefit-schedule-conflict" aria-label="Current competing source schedules">

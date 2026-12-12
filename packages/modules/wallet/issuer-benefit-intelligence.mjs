@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@32";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@35";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -217,6 +217,13 @@ const CURATED_BENEFIT_HEADING_ALIASES = Object.freeze({
     "trip-cancellation-interruption": [/\btrip cancellation\s*\/\s*trip interruption\b/i],
     "baggage-delay": [/\bbaggage delay reimbursement\b/i],
   }),
+  "us-barclays-hawaiian-airlines-world-elite": Object.freeze({
+    "fifty-off-companion-discount": [/^one-time 50%-off companion discount\b/i],
+    "hundred-companion-discount": [/^\$100 companion discount\b/i],
+    "two-free-checked-bags": [/^two free checked bags\b/i],
+    "no-foreign-transaction-fees": [/^no foreign transaction fees\b/i],
+    "points-never-expire": [/^points that never expire\b/i],
+  }),
   "us-first-ana-card-usa-plus": Object.freeze({
     "extra-flight-bonus-miles": [/\badditional flight bonus miles\b/i, /\b25% flight bonus miles\b/i],
     "first-purchase-bonus": [/\bearn 5,000 bonus miles after your first purchase\b/i],
@@ -234,6 +241,21 @@ const CURATED_PRODUCT_SECTION_BOUNDARIES = Object.freeze({
     /^purchase security$/i,
     /^travel and emergency assistance services$/i,
   ]),
+  // The BOH co-brand page inserts unrelated discounted travel between card
+  // rewards and fee benefits without a semantic HTML heading. Keep it from
+  // leaking monthly/quarterly offer terms into the neighboring fee outline.
+  "us-barclays-hawaiian-airlines-world-elite": Object.freeze([
+    /^access to discounted travel$/i,
+    /^share atmos rewards points\b/i,
+    /^it'?s the year of points$/i,
+  ]),
+});
+const CURATED_REWARD_TIER_SOURCE_SECTIONS = Object.freeze({
+  "us-barclays-hawaiian-airlines-world-elite": Object.freeze({
+    sourceUrl: "https://www.boh.com/personal/credit-card/benefits",
+    begin: /^make the most of your card$/i,
+    end: /^(?:two free checked bags|one-time 50%-off companion discount|\$100 companion discount|share atmos rewards points|no foreign transaction fees|access to discounted travel)$/i,
+  }),
 });
 const CURATED_PRODUCT_VARIANT_SOURCE_SCOPES = Object.freeze({
   "us-capital-one-venture-x": Object.freeze({
@@ -539,6 +561,7 @@ function benefitEvidenceBlocks(lines, benefit, productId, allBenefits = [benefit
     return aliases.some((pattern) => pattern.test(row.text));
   };
   const titleMatches = (row) => titleMatchesFor(row, benefit);
+  const preserveUnmarkedBenefitLabelContext = CURATED_REWARD_TIER_SOURCE_SECTIONS[productId]?.sourceUrl === sourceUrl;
   const isProductBenefitLabel = (row) => allBenefits.some((candidate) => titleMatchesFor(row, candidate));
   const benefitLabelPrefixLength = (row, candidateBenefit) => {
     const normalizedRow = normalizeTitle(row.text);
@@ -610,13 +633,19 @@ function benefitEvidenceBlocks(lines, benefit, productId, allBenefits = [benefit
       ? [{ ...firstBody, text: `${row.text} ${firstBody.text}`, markedHeading: false }] : [];
     const retainedBodyRows = amountHeadingAppliesToBody
       ? bodyRows.filter((_item, bodyIndex) => bodyIndex !== firstBodyIndex) : bodyRows;
-    const headingContext = row.markedHeading && titleMatches(row) && firstBody && !amountHeadingAppliesToBody
-      ? [{ ...firstBody, text: `${row.text}. ${firstBody.text}`, markedHeading: false, preserveHeadingContext: true }] : [];
+    const headingContext = amountHeadingAppliesToBody ? []
+      : row.markedHeading && titleMatches(row) && firstBody
+        ? [{ ...firstBody, text: `${row.text}. ${firstBody.text}`, markedHeading: false, preserveHeadingContext: true }]
+        : preserveUnmarkedBenefitLabelContext && titleHeading && inlineBody
+          ? [{ ...row, markedHeading: false, preserveHeadingContext: true }]
+          : preserveUnmarkedBenefitLabelContext && titleOnlyRow && firstBody
+            ? [{ ...firstBody, text: `${row.text}. ${firstBody.text}`, markedHeading: false, preserveHeadingContext: true }]
+            : [];
     const retainedSectionBodyRows = headingContext.length || amountHeadingAppliesToBody
       ? bodyRows.filter((_item, bodyIndex) => bodyIndex !== firstBodyIndex) : retainedBodyRows;
     const section = [...(headingContext.length ? headingContext
       : row.markedHeading && titleMatches(row) ? [{ ...row, markedHeading: false }] : []),
-      ...(inlineBody ? [{ ...row, text: inlineBody }] : []), ...amountAndContext, ...retainedSectionBodyRows]
+      ...(inlineBody && !headingContext.length ? [{ ...row, text: inlineBody }] : []), ...amountAndContext, ...retainedSectionBodyRows]
       .filter((item) => !item.markedHeading)
       .flatMap((item) => item.preserveHeadingContext ? [item.text]
         : item.text.length > 180 && isProductBenefitLabel(item)
@@ -1097,6 +1126,102 @@ function rewardRateCandidates(sentences) {
   return values.filter((value, index, all) => all.findIndex((candidate) => JSON.stringify(candidate) === JSON.stringify(value)) === index);
 }
 
+function curatedRewardTierCandidates(rows, productId, sourceUrl) {
+  const section = CURATED_REWARD_TIER_SOURCE_SECTIONS[productId];
+  if (!section || sourceUrl !== section.sourceUrl) return [];
+  const candidates = [];
+  let inSection = false;
+  let pending = null;
+  for (const row of rows) {
+    const text = cleanText(row.text, 500);
+    if (section.begin.test(text)) { inSection = true; pending = null; continue; }
+    if (!inSection) continue;
+    if (section.end.test(text)) break;
+    const inlineTier = /^(\d{1,3}(?:\.\d{1,2})?)\s*x\s+(points?|miles?)\s+(?:on|for)\s+(.{5,430})$/i.exec(text);
+    if (inlineTier) {
+      candidates.push({ basis: "issuer_multiplier", multiplier: inlineTier[1], unit: cleanText(inlineTier[2], 40),
+        scope: cleanText(`${inlineTier[1]}x ${inlineTier[2]} on ${inlineTier[3]}`, 500) });
+      pending = null;
+      continue;
+    }
+    const tierLabel = /^(\d{1,3}(?:\.\d{1,2})?)\s*x\s+(points?|miles?)$/i.exec(text);
+    if (tierLabel) { pending = { multiplier: tierLabel[1], unit: cleanText(tierLabel[2], 40) }; continue; }
+    if (pending && /^on\s+.{5,430}$/i.test(text)) {
+      candidates.push({ basis: "issuer_multiplier", multiplier: pending.multiplier, unit: pending.unit,
+        scope: cleanText(`${pending.multiplier}x ${pending.unit} ${text}`, 500) });
+      pending = null;
+    } else if (pending && row.heading) pending = null;
+  }
+  return candidates.filter((value, index, all) => all.findIndex((candidate) => JSON.stringify(candidate) === JSON.stringify(value)) === index);
+}
+
+function relativeRewardPromotionCandidates(rows, sourceUrl, contentSha256, capturedAt) {
+  const sentences = [...new Set(rows.flatMap((row) => splitSourceSentences(row.text)
+    .map((sentence) => cleanText(sentence, 500)).filter(Boolean)))];
+  const matches = sentences.flatMap((sentence) => {
+    const match = /\b(?:earn|earning)\s+(?:an\s+)?additional\s+(\d{1,3}(?:\.\d{1,2})?)%\s+bonus\s+on\s+([^.;]{1,150}\b(?:points?|miles?|rewards?)\b)/i.exec(sentence);
+    if (!match) return [];
+    const percentBps = minorUnitsFromDecimal(match[1]);
+    const unit = /\b(Atmos\s+Rewards\s+points|OnePay\s+Points|Bilt\s+Points|Asia\s+Miles|Status\s+Points|Verizon\s+Dollars|Reward\s+Dollars|points?|miles?|rewards?)\b/i.exec(match[2])?.[1];
+    return percentBps && unit ? [{ sentence, percentBps, unit: cleanText(unit, 60) }] : [];
+  });
+  const uniqueMatches = matches.filter((item, index) => matches.findIndex((candidate) =>
+    candidate.percentBps === item.percentBps && candidate.unit.toLocaleLowerCase("en-US") === item.unit.toLocaleLowerCase("en-US")) === index);
+  if (uniqueMatches.length !== 1) return { candidates: [], contextSentences: [] };
+
+  const { sentence: scope, percentBps, unit } = uniqueMatches[0];
+  const contextSentences = sentences.filter((item) =>
+    /\b(?:this offer|this promotion|for this promotion|promotional period|maximum of\s+[\d,]+\s+(?:bonus\s+)?(?:points?|miles?)|Hawaii residents|address as of|address associated with|net purchases|credits?,? returns? and adjustments|points? will appear|points? (?:will be|are) posted)\b/i.test(item));
+  if (!contextSentences.some((item) => /\b(?:this offer is for|promotional period starts|for this promotion|maximum of\s+[\d,]+\s+(?:bonus\s+)?(?:points?|miles?))\b/i.test(item))) {
+    return { candidates: [], contextSentences: [] };
+  }
+
+  const capCandidates = contextSentences.flatMap((item) => {
+    const match = /\bmaximum(?:\s+of)?\s+([\d,]{1,15})\s+(?:bonus\s+)?(points?|miles?)\b/i.exec(item);
+    return match ? [{ units: match[1].replaceAll(",", ""), unit: cleanText(match[2], 40).toLocaleLowerCase("en-US"), sentence: item }] : [];
+  }).filter((item, index, all) => all.findIndex((candidate) => candidate.units === item.units && candidate.unit === item.unit) === index);
+  const cap = capCandidates.length === 1 ? capCandidates[0] : null;
+  const periodSentences = contextSentences.filter((item) => /\b(?:promotional period|ends?\s+(?:with|on)|through|until)\b/i.test(item));
+  const endDate = effectiveDateField(periodSentences, "to", sourceUrl, contentSha256, capturedAt);
+  const startSentence = contextSentences.find((item) => /\bpromotional period starts with\b/i.test(item)) ?? null;
+  let effectiveFromPeriod = { state: "unknown", precision: null, period: null, qualifier: null, sourceClause: null };
+  if (startSentence) {
+    const startMatch = /\bpromotional period starts with\s+([\s\S]*?)(?:\s+and\s+ends?\b|[.!?]|$)/i.exec(startSentence);
+    const qualifier = cleanText(startMatch?.[1] ?? "", 180) || null;
+    const statement = /\b(?:your|the)\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(20\d{2})\s+statement\b/i.exec(qualifier ?? "");
+    const monthIndex = statement ? ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
+      .indexOf(statement[1].toLocaleLowerCase("en-US")) + 1 : 0;
+    effectiveFromPeriod = {
+      state: qualifier ? "observed_unconfirmed" : "unknown",
+      precision: statement ? "statement_cycle" : null,
+      period: statement ? `${statement[2]}-${String(monthIndex).padStart(2, "0")}` : null,
+      qualifier,
+      sourceClause: startSentence,
+    };
+  }
+  const eligibility = contextSentences.filter((item) => /\b(?:this offer is for|Hawaii residents|address as of|address associated with|account is closed|open, active and in good standing)\b/i.test(item));
+  const refundTreatment = contextSentences.find((item) => /\b(?:net purchases|credits?,? returns? and adjustments)\b/i.test(item)) ?? null;
+  const fulfillment = contextSentences.find((item) => /\bpoints?(?:\s+earned\s+from\s+this\s+promotion)?\s+(?:will appear|will be posted|are posted)\b/i.test(item)) ?? null;
+  const toValue = endDate.state === "observed_unconfirmed" && typeof endDate.value === "string" ? endDate.value : null;
+  return {
+    candidates: [{
+      basis: "percentage_of_base_earnings",
+      bonusRateBps: percentBps,
+      unit,
+      capUnits: cap?.units ?? null,
+      capUnit: cap?.unit ?? null,
+      effectiveFrom: null,
+      effectiveFromPeriod,
+      effectiveTo: toValue,
+      eligibility,
+      refundTreatment,
+      fulfillment,
+      scope,
+    }],
+    contextSentences,
+  };
+}
+
 function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha256, capturedAt, rewards, productId) {
   if (!rewards || typeof rewards !== "object" || !Array.isArray(rewards.categories)) return null;
   const allRows = lines.map((line) => ({
@@ -1127,8 +1252,12 @@ function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha2
   }
   const sourceRows = sectionRows.length > 0 ? sectionRows : rows.map((row) => row.text);
   const sentences = [...new Set(sourceRows.flatMap((row) => splitSourceSentences(row).map((item) => cleanText(item, 500))).filter(Boolean))];
+  const promotions = relativeRewardPromotionCandidates(allRows, sourceUrl, contentSha256, capturedAt);
+  const promotionContext = promotions.contextSentences;
+  const programSentences = [...new Set([...sentences, ...promotionContext])];
   const isExcludedOrIllustrativeRate = (sentence) =>
     /^\s*(?:for example|e\.g\.)\b/i.test(sentence) ||
+    /\b(?:for this promotion|during (?:the )?promotional period|additional\s+\d+(?:\.\d+)?%\s+bonus)\b/i.test(sentence) ||
     /\b(?:do not|does not|did not|will not|cannot|may not)\s+(?:qualify to\s+)?(?:earn|receive|be awarded)\b/i.test(sentence) ||
     /\b(?:points?|miles?|rewards?)\b.{0,80}\b(?:are not awarded|will not be awarded|are not earned)\b/i.test(sentence) ||
     /\b(?:welcome|sign[ -]?up|new account|introductory|acquisition)\s+(?:offer|bonus|reward|points?)\b/i.test(sentence);
@@ -1137,8 +1266,11 @@ function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha2
     .filter((sentence) => sentence && !isExcludedOrIllustrativeRate(sentence) && rewardRateCandidates([sentence]).length > 0)
     .map((sentence) => ({ sentence, sourceBlockIndex })));
   const earningSentences = [...new Set(earningSentenceRecords.map(({ sentence }) => sentence))];
-  const rateRecords = earningSentenceRecords.flatMap(({ sentence, sourceBlockIndex }) =>
-    rewardRateCandidates([sentence]).map((rate) => ({ ...rate, sourceBlockIndex })));
+  const rateRecords = [
+    ...earningSentenceRecords.flatMap(({ sentence, sourceBlockIndex }) =>
+      rewardRateCandidates([sentence]).map((rate) => ({ ...rate, sourceBlockIndex }))),
+    ...curatedRewardTierCandidates(allRows, productId, sourceUrl).map((rate) => ({ ...rate, sourceBlockIndex: -1 })),
+  ];
   const ratesWithEffectiveDates = [];
   for (const rate of rateRecords) {
     const previous = ratesWithEffectiveDates.at(-1);
@@ -1161,15 +1293,15 @@ function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha2
   }
   for (const rate of ratesWithEffectiveDates) delete rate.sourceBlockIndex;
   const rates = structuredArrayField(ratesWithEffectiveDates, sourceUrl, contentSha256, capturedAt, "card reward rate");
-  const eligibility = evidenceField(sentenceCandidates(sentences, /\b(?:account must be open|account must remain open|in good standing|participation.{0,80}restricted to|cardmember.{0,80}eligible|eligible net purchases|purchases? minus credits? and returns?)\b/i),
+  const eligibility = evidenceField(sentenceCandidates(programSentences, /\b(?:account must be open|account must remain open|in good standing|participation.{0,80}restricted to|cardmember.{0,80}eligible|eligible net purchases|purchases? minus credits? and returns?|Hawaii residents|address as of)\b/i),
     sourceUrl, contentSha256, capturedAt);
-  const exclusions = evidenceField(sentenceCandidates(sentences, /\b(?:will not be awarded|will not earn|do not earn|does not earn|not eligible to earn|excluded from earning|points? are not awarded)\b/i),
+  const exclusions = evidenceField(sentenceCandidates(programSentences, /\b(?:will not be awarded|will not earn|do not earn|does not earn|not eligible to earn|excluded from earning|points? are not awarded)\b/i),
     sourceUrl, contentSha256, capturedAt);
-  const refundTreatment = evidenceField(sentenceCandidates(sentences, /\b(?:returns?|credits?|refunds?|reversals?|adjustments?)\b.{0,160}\b(?:net\s+(?:eligible\s+)?purchases?|points?|miles?|rewards?|subtract|deduct|reverse|adjust|earn|awarded)\b|\bnet\s+(?:eligible\s+)?purchases?\b.{0,160}\b(?:returns?|credits?|refunds?|rewards?|points?)\b/i),
+  const refundTreatment = evidenceField(sentenceCandidates(programSentences, /\b(?:returns?|credits?|refunds?|reversals?|adjustments?)\b.{0,160}\b(?:net\s+(?:eligible\s+)?purchases?|points?|miles?|rewards?|subtract|deduct|reverse|adjust|earn|awarded)\b|\bnet\s+(?:eligible\s+)?purchases?\b.{0,160}\b(?:returns?|credits?|refunds?|rewards?|points?)\b/i),
     sourceUrl, contentSha256, capturedAt);
-  const expiration = evidenceField(sentenceCandidates(sentences, /\b(?:points?|miles?|rewards?)\b.{0,100}\b(?:do not expire|never expire|will not expire|expire|expiration|forfeit(?:ed|ure)?|lose all)\b/i),
+  const expiration = evidenceField(sentenceCandidates(programSentences, /\b(?:points?|miles?|rewards?)\b.{0,100}\b(?:do not expire|never expire|will not expire|expire|expiration|forfeit(?:ed|ure)?|lose all)\b/i),
     sourceUrl, contentSha256, capturedAt);
-  const stacking = evidenceField(sentenceCandidates(sentences, /\b(?:hierarchy|only be awarded for one|not awarded for both|cannot be combined|will not receive both|in combination with)\b/i),
+  const stacking = evidenceField(sentenceCandidates(programSentences, /\b(?:hierarchy|only be awarded for one|not awarded for both|cannot be combined|will not receive both|in combination with)\b/i),
     sourceUrl, contentSha256, capturedAt);
   const effectiveFrom = effectiveDateField(earningSentences, "from", sourceUrl, contentSha256, capturedAt);
   const effectiveTo = effectiveDateField(earningSentences, "to", sourceUrl, contentSha256, capturedAt);
@@ -1177,12 +1309,14 @@ function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha2
     state: rates.state === "unknown" ? "no_source_rate_match" : "source_candidates_unconfirmed",
     sourceAsOf: null,
     sourceEffectiveFrom: null,
-    terms: { rewardRate: rates, eligibility, exclusions, refundTreatment, expiration, stacking, effectiveFrom, effectiveTo },
+    terms: { rewardRate: rates, rewardPromotions: structuredArrayField(promotions.candidates, sourceUrl, contentSha256, capturedAt, "effective reward promotion"),
+      eligibility, exclusions, refundTreatment, expiration, stacking, effectiveFrom, effectiveTo },
     applicability: { state: "unknown", value: null, reason: "Official product text cannot establish the held account's personalized terms or household eligibility." },
     currentness: "unknown_until_explicit_source_edition_or_effective_date",
     coverage: {
       status: "partial",
       matchedRateCount: Array.isArray(rates.value) ? rates.value.length : 0,
+      matchedPromotionCount: promotions.candidates.length,
       catalogCategoryCount: rewards.categories.length,
       note: "Official source clauses are preserved as candidates. Undated or non-effective terms are excluded from current earning calculations.",
     },
@@ -1209,6 +1343,30 @@ function rewardUnitAwardCandidates(sentences) {
       };
       if (!values.some((item) => JSON.stringify(item) === JSON.stringify(value))) values.push(value);
     }
+  }
+  return values;
+}
+
+function discountRateCandidates(sentences) {
+  const values = [];
+  for (const sentence of sentences) {
+    const match = /\b(\d{1,3}(?:\.\d{1,2})?)\s*%\s*(?:-\s*)?(?:off|discount)\b/i.exec(sentence);
+    const percentBps = match ? minorUnitsFromDecimal(match[1]) : null;
+    if (!percentBps) continue;
+    const value = { basis: "percentage_discount", percentBps, scope: cleanText(sentence, 500) };
+    if (!values.some((candidate) => JSON.stringify(candidate) === JSON.stringify(value))) values.push(value);
+  }
+  return values;
+}
+
+function benefitUnitCandidates(sentences) {
+  const values = [];
+  for (const sentence of sentences) {
+    const match = /\b(\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten)\s+free\s+(checked\s+bags?|baggage items?|bags?)\b/i.exec(sentence);
+    if (!match) continue;
+    const quantity = /^\d+$/.test(match[1]) ? match[1] : String(["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"].indexOf(match[1].toLocaleLowerCase("en-US")) + 1);
+    const value = { quantity, unit: cleanText(match[2], 40).toLocaleLowerCase("en-US"), scope: cleanText(sentence, 500) };
+    if (!values.some((candidate) => JSON.stringify(candidate) === JSON.stringify(value))) values.push(value);
   }
   return values;
 }
@@ -1240,7 +1398,7 @@ function effectiveDateField(blocks, kind, sourceUrl, contentSha256, capturedAt) 
 function hasExplicitScheduleCue(sentence) {
   return /\b(?:up\s+to|maximum\s+(?:annual\s+)?(?:accumulation|cap|limit)(?:\s+of)?|(?:get|receive|earn|provide|provides|apply|applied|reimburse\w*|enjoy)\b.{0,80}\b(?:statement\s+)?(?:credits?|cash|discount|reimbursement))\b/i.test(sentence) ||
     /\bannual\b.{0,40}\b(?:statement\s+)?credits?\b/i.test(sentence) ||
-    /\b(?:credits?|cash|discount|reimbursement)\b.{0,50}\b(?:of|per|each|monthly|quarterly|annually)\b/i.test(sentence) ||
+    /\b(?:credits?|cash|discount|reimbursement)\b.{0,160}\b(?:of|per|each|monthly|quarterly|annually|anniversary)\b/i.test(sentence) ||
     /\$\s*\d[\d,.]*\s*(?:\/\s*(?:month|mo|year|yr)\b|off\b|per\s+|each\s+)/i.test(sentence);
 }
 
@@ -1263,6 +1421,7 @@ function explicitAmountKinds(text) {
   if (/\b(?:statement credits?|fee credits?|application fee credits?|credits? applied to (?:your )?(?:card|account))\b/.test(value)) kinds.push("statement_credit");
   if (/\b(?:reimburse\w*|reimbursement)\b/.test(value)) kinds.push("fee_reimbursement");
   if ((/\$\s*\d[\d,.]*\s*(?:\/\s*(?:month|mo)\b|off\b)|\b(?:monthly )?bill discount\b/.test(value)) && /\b(?:off|discount)\b/.test(value)) kinds.push("service_discount");
+  if (/\$\s*\d[\d,.]*[^.;]{0,70}\b(?:discount|off)\b/i.test(value) && !kinds.includes("service_discount")) kinds.push("service_discount");
   const hasCreditKind = kinds.some((kind) => ["statement_credit", "fee_reimbursement", "merchant_credit", "service_discount", "closed_loop_cash"].includes(kind));
   if (!hasCreditKind && /\b(?:miles?|points?|reward units?)\b/.test(value)) kinds.push("reward_units");
   return [...new Set(kinds)];
@@ -1557,11 +1716,17 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
   const expiration = sentenceCandidates(benefitSpecificSentences, /\b(?:expires?|expiration|end date|valid through|redeem by|use by|forfeit\w*|(?:available|eligible|active|offer|membership|benefit|status|subscription|promo) through|(?:through|until)\s+(?:\d{1,2}\/\d{1,2}\/20\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+20\d{2}))\b/i);
   const rewardRate = structuredArrayField(rewardRateCandidates(benefitSpecificSentences), sourceUrl, contentSha256, capturedAt, "reward rate");
   const rewardUnits = structuredArrayField(rewardUnitAwardCandidates(benefitSpecificSentences), sourceUrl, contentSha256, capturedAt, "fixed reward-unit award");
+  const discountRate = structuredArrayField(discountRateCandidates(benefitSpecificSentences), sourceUrl, contentSha256, capturedAt, "percentage discount");
+  const benefitUnits = structuredArrayField(benefitUnitCandidates(benefitSpecificSentences), sourceUrl, contentSha256, capturedAt, "non-monetary benefit quantity");
+  const sourceClauses = evidenceField(benefitSpecificSentences, sourceUrl, contentSha256, capturedAt);
   return {
     amountKind: amountKinds,
     amountSchedule,
     rewardRate,
     rewardUnits,
+    discountRate,
+    benefitUnits,
+    sourceClauses,
     amountMinor: amount,
     coverageLimits,
     deductibles,

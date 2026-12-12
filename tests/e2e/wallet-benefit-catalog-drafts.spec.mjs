@@ -66,7 +66,7 @@ async function seedCleanEvidence() {
 }
 
 async function seedIssuerTerms(benefitRef, freshness, { matchedBenefit = true, disputedEffectiveTo = false, staleEdition = false,
-  deductibleAmountMinor = null } = {}) {
+  deductibleAmountMinor = null, discountRateBps = null, benefitUnitQuantity = null } = {}) {
   const payloadCrypto = createPayloadCryptoFromEnvironment();
   const databaseKey = payloadCrypto.databaseKey();
   let db;
@@ -112,6 +112,9 @@ async function seedIssuerTerms(benefitRef, freshness, { matchedBenefit = true, d
         rewardUnits: { state: "unknown", value: null,
           candidates: [{ basis: "fixed_award", rewardUnits: "15000", unit: "points", cadence: "annual_unspecified", scope: "annual issuer award; account anniversary unknown" }],
           evidence, reason: "The source award has no explicit effective dates." },
+        discountRate: discountRateBps === null ? unknown : valueField([{ basis: "percentage_discount", percentBps: String(discountRateBps), scope: "Synthetic companion discount clause; applicability remains unknown." }]),
+        benefitUnits: benefitUnitQuantity === null ? unknown : valueField([{ quantity: String(benefitUnitQuantity), unit: "checked bags", scope: "Synthetic eligible flight entitlement; applicability remains unknown." }]),
+        sourceClauses: valueField(["Synthetic source clause retained verbatim for review."]),
         coverageLimits: unknown,
         deductibles: deductibleAmountMinor === null ? unknown : {
           ...valueField([{ amountMinor: String(deductibleAmountMinor), currency: "USD", scope: "source scope not stated" }]),
@@ -157,13 +160,19 @@ async function seedCardRewardTerms(productId, observations = null) {
         spendMinor: "100", spendCurrency: "USD", cadence: null,
         scope: `Synthetic source rule: earn ${observation.rewardUnits} points for every USD 1 spent on eligible dining purchases. No effective date is stated.` }];
       const sourcedRates = rateCandidates.map((rate) => ({ ...rate, scope: rate.scope ?? "Synthetic source reward rate; effective date is unknown." }));
+      const sourcePromotions = (observation.promotions ?? []).map((promotion) => ({ ...promotion,
+        eligibility: promotion.eligibility ?? [], refundTreatment: promotion.refundTreatment ?? null,
+        fulfillment: promotion.fulfillment ?? null, scope: promotion.scope ?? "Synthetic source promotion; no household applicability is established." }));
       const source = { url: sourceUrl, contentSha256, capturedAt: now, sourceAsOf: null, sourceAsOfPrecision: null,
         sourceEffectiveFrom: null, sourceEffectiveFromEvidence: [], effectiveDatePolicy: "explicit_source_dates_only" };
       const unknown = { state: "unknown", value: null, candidates: [], evidence: [], reason: "Synthetic fixture field is not stated." };
       const terms = {
-        rewardRate: { state: "observed_unconfirmed", value: sourcedRates, candidates: sourcedRates,
-          evidence: sourcedRates.map((rate) => ({ sourceUrl, contentSha256, capturedAt: now, quote: rate.scope })),
+        rewardRate: { state: sourcedRates.length ? "observed_unconfirmed" : "unknown", value: sourcedRates.length ? sourcedRates : null,
+          candidates: sourcedRates, evidence: sourcedRates.map((rate) => ({ sourceUrl, contentSha256, capturedAt: now, quote: rate.scope })),
           reason: "Synthetic source clause; effective date and account applicability are unknown." },
+        rewardPromotions: { state: sourcePromotions.length ? "observed_unconfirmed" : "unknown", value: sourcePromotions.length ? sourcePromotions : null,
+          candidates: sourcePromotions, evidence: sourcePromotions.map((promotion) => ({ sourceUrl, contentSha256, capturedAt: now, quote: promotion.scope })),
+          reason: "Synthetic public promotion candidate; household eligibility remains unknown." },
         eligibility: { ...unknown }, exclusions: { ...unknown }, refundTreatment: { ...unknown }, expiration: { ...unknown }, stacking: { ...unknown },
         effectiveFrom: { ...unknown }, effectiveTo: { ...unknown },
       };
@@ -341,7 +350,7 @@ test("W1 benefit catalog batch review creates idempotent unknown drafts and conf
   await seedIssuerTerms(firstDraft.rule.id, "stale");
   const secondDraft = draftsForCard.find((item) => item.rule.catalogHint?.benefitId === product.benefits[1].id);
   expect(secondDraft).toBeTruthy();
-  await seedIssuerTerms(secondDraft.rule.id, "fresh", { deductibleAmountMinor: "5000" });
+  await seedIssuerTerms(secondDraft.rule.id, "fresh", { deductibleAmountMinor: "5000", discountRateBps: "5000", benefitUnitQuantity: "2" });
   const thirdDraft = draftsForCard.find((item) => item.rule.catalogHint?.benefitId === product.benefits[2].id);
   expect(thirdDraft).toBeTruthy();
   await seedIssuerTerms(thirdDraft.rule.id, "fresh", { matchedBenefit: false });
@@ -373,6 +382,10 @@ test("W1 benefit catalog batch review creates idempotent unknown drafts and conf
   await expect(freshBenefitCard.locator(".wallet-benefit-issuer-terms")).toContainText("Source-stated amount schedule: USD 70.00 statement credit · monthly · each enrolled account.");
   await expect(freshBenefitCard.locator(".wallet-benefit-issuer-terms")).toContainText(
     "Policy deductible candidates · unconfirmed: USD 50.00 · source scope not stated");
+  await expect(freshBenefitCard.locator(".wallet-benefit-issuer-terms")).toContainText(
+    "Issuer discount candidate · effective dates and account applicability unknown: 50% · Synthetic companion discount clause");
+  await expect(freshBenefitCard.locator(".wallet-benefit-issuer-terms")).toContainText(
+    "Issuer quantity candidate · account eligibility unknown: 2 checked bags");
   await expect(freshBenefitCard.locator(".wallet-benefit-issuer-terms")).toContainText("Reversal terms · public source candidate: Synthetic statement-credit reversal clause.");
   await expect(freshBenefitCard.locator(".wallet-benefit-issuer-terms")).toContainText("Source-stated reward rate: 2 Synthetic Points per USD 1.00 spend · monthly.");
   await expect(freshBenefitCard.locator(".wallet-benefit-issuer-terms")).toContainText(
@@ -385,6 +398,7 @@ test("W1 benefit catalog batch review creates idempotent unknown drafts and conf
   const freshSourceDisclosure = freshBenefitCard.locator(".wallet-benefit-issuer-terms details");
   await activateControl(page, freshSourceDisclosure.locator("summary"), testInfo.project.name);
   await expect(freshSourceDisclosure).toContainText("reward exclusions");
+  await expect(freshSourceDisclosure).toContainText("source clauses · latest fetched snapshot");
   await expect(freshSourceDisclosure).toContainText("Synthetic qualifying purchases do not earn points.");
   await expect(freshSourceDisclosure).toContainText("Synthetic policy deductible clause; policy scope is unstated.");
   await page.screenshot({ path: join("evidence/screens", `wallet-benefit-reward-exclusions-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
@@ -674,4 +688,63 @@ test("W1 card reward tiers from one source remain unresolved when their conditio
   await expect(variants).toContainText("no rate is selected.");
   await expect(variants).toContainText(new URL(sourceUrl).hostname);
   await page.screenshot({ path: testInfo.outputPath("card-reward-unresolved-tiers.png"), animations: "disabled", caret: "hide" });
+});
+
+test("W1 dated public card promotion stays source-bound and responsive after encrypted record reload", async ({ page, request }, testInfo) => {
+  test.setTimeout(90_000);
+  const product = getCardCatalogProductById("us-barclays-hawaiian-airlines-world-elite");
+  const sourceUrl = "https://www.boh.com/personal/credit-card/benefits";
+  expect(issuerBenefitSourceCandidates(product)).toContain(sourceUrl);
+  const lastFour = String(1000 + Math.floor(Math.random() * 9000));
+  await page.goto("/wallet", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+  await page.getByRole("searchbox", { name: "Find a card product" }).fill(product.name);
+  const escapedProductName = product.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escapedIssuer = product.issuer.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const productChoice = page.getByRole("button", { name: new RegExp(`${escapedProductName}.*${escapedIssuer}.*active listing`) }).first();
+  await expect(productChoice).toBeVisible({ timeout: 10_000 });
+  await activateControl(page, productChoice, testInfo.project.name);
+  await activateControl(page, page.getByText(new RegExp(`Public outline · ${product.benefits.length} benefit descriptions`)), testInfo.project.name);
+  await page.getByLabel("Last four digits (optional)").fill(lastFour);
+  await activateControl(page, page.getByRole("button", { name: "Save held card" }), testInfo.project.name);
+  await expect(page.getByRole("status")).toContainText("benefit review draft");
+  const cards = await (await request.get("/api/v1/wallet/records?recordType=card_account&limit=200")).json();
+  const account = cards.records.find((record) => record.data.lastFour === lastFour);
+  expect(account?.data.catalogProductId).toBe(product.id);
+  await seedCardRewardTerms(product.id, [{ sourceUrl, rates: [
+    { basis: "issuer_multiplier", multiplier: "3", unit: "points", scope: "Synthetic source category: 3x points on eligible airline purchases" },
+  ], promotions: [{
+    basis: "percentage_of_base_earnings", bonusRateBps: "5000", unit: "Atmos Rewards points", capUnits: "5000", capUnit: "points",
+    effectiveFrom: null, effectiveFromPeriod: { precision: "statement_cycle", period: "2026-02", qualifier: "transactions reflected on the February 2026 statement" },
+    effectiveTo: "2026-12-31", eligibility: ["Synthetic offer applies only to select cardmembers who meet the published residency condition."],
+    refundTreatment: "Synthetic net-purchase clause subtracts credits, returns and adjustments.",
+    fulfillment: "Synthetic fulfillment is 4–6 weeks after statement closing.",
+    scope: "Synthetic official-source promotion clause; not household-confirmed.",
+  }] }]);
+
+  await page.goto("/wallet/benefits", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+  const cardRewardRules = page.getByRole("region", { name: "Card reward rules" });
+  const cardRules = cardRewardRules.locator(".wallet-product-reward-list article").filter({ hasText: product.name });
+  await expect(cardRules).toContainText("3× points");
+  await expect(cardRules).toContainText("spend basis not stated");
+  const promotion = cardRules.locator(".wallet-product-reward-promotion");
+  await expect(promotion).toContainText("Limited-time earning boost");
+  await expect(promotion).toContainText("Source candidate · card eligibility unknown");
+  await expect(promotion).toContainText("Additional 50% of base Atmos Rewards points");
+  await expect(promotion).toContainText("up to 5,000 points");
+  await expect(promotion).toContainText("February 2026 statement");
+  await expect(promotion).toContainText("exact date unknown");
+  await expect(promotion).toContainText("through 2026-12-31");
+  await expect(promotion).toContainText("Not applied to household estimates");
+  const offerTerms = promotion.locator("details");
+  await expect(offerTerms).not.toHaveAttribute("open", "");
+  await activateControl(page, offerTerms.locator("summary"), testInfo.project.name);
+  await expect(offerTerms).toContainText("credits, returns and adjustments");
+  await expect(offerTerms).toContainText("4–6 weeks after statement closing");
+  const detailBounds = await offerTerms.locator("summary").evaluate((element) => element.getBoundingClientRect().toJSON());
+  if (testInfo.project.name.endsWith("mobile")) expect(detailBounds.height).toBeGreaterThanOrEqual(44);
+  const accessibility = await new AxeBuilder({ page }).include(".wallet-product-reward-intelligence").analyze();
+  expect(accessibility.violations, JSON.stringify(accessibility.violations)).toEqual([]);
+  await page.screenshot({ path: join("evidence/screens", `wallet-card-reward-promotion-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
 });

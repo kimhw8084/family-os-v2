@@ -726,6 +726,13 @@ button { color: inherit; }
 .wallet-product-reward-conditions li { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 3px 10px; }
 .wallet-product-reward-conditions li > span { color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .04em; }
 .wallet-product-reward-conditions li > p { margin: 0; color: var(--text); font-size: 10px; line-height: 1.5; }
+.wallet-product-reward-promotion { grid-column: 2; min-width: 0; margin: 4px 0; padding: 1px 0 2px 10px; border-left: 2px solid var(--border-strong); }
+.wallet-product-reward-promotion-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.wallet-product-reward-promotion-heading > strong { color: var(--text); font-size: 10px; font-weight: 640; }
+.wallet-product-reward-promotion-heading > span { color: var(--muted); font-size: 9px; }
+.wallet-product-reward-promotion-summary { margin: 2px 0; color: var(--text); font-size: 10px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.wallet-product-reward-promotion-eligibility, .wallet-product-reward-promotion-caveat { max-width: 86ch; margin: 2px 0; color: var(--muted); font-size: 9px; line-height: 1.5; }
+.wallet-product-reward-promotion details > p { margin: 2px 0 5px; color: var(--text); font-size: 10px; line-height: 1.5; }
 .wallet-product-reward-conflicts { border-top: 1px solid var(--border); padding: 0 0 8px; }
 .wallet-product-reward-conflicts > summary { min-height: 34px; display: flex; align-items: center; color: var(--text); font-size: 11px; font-weight: 620; cursor: pointer; }
 .wallet-product-reward-conflicts > p { max-width: 84ch; margin: 0 0 5px; color: var(--muted); font-size: 10px; line-height: 1.5; }
@@ -741,7 +748,7 @@ button { color: inherit; }
   .wallet-product-reward-source { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .wallet-product-reward-source > ul > li { grid-template-columns: minmax(0, 1fr); gap: 1px; padding: 5px 0; }
   .wallet-product-reward-source details > summary, .wallet-product-reward-conditions > summary, .wallet-product-reward-conflicts > summary { min-height: 44px; }
-  .wallet-product-reward-empty, .wallet-product-reward-caveat, .wallet-product-reward-conditions { grid-column: 1; }
+  .wallet-product-reward-empty, .wallet-product-reward-caveat, .wallet-product-reward-conditions, .wallet-product-reward-promotion { grid-column: 1; }
   .wallet-product-reward-conditions li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
 .wallet-benefit-form-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }

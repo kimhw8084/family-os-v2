@@ -11,7 +11,7 @@ import { getCardCatalogMetadata, getCardCatalogProductById } from "../../package
 import { createIssuerBenefitIntelligenceWorker } from "../../packages/modules/wallet/issuer-benefit-worker.mjs";
 import { isIssuerBenefitSourceProductRelevant, issuerBenefitSourceCandidates, reconcileCardRewardRateSources } from "../../packages/modules/wallet/issuer-benefit-intelligence.mjs";
 
-const PRODUCT_IDS = [
+const REPRESENTATIVE_PRODUCT_IDS = [
   "us-chase-sapphire-reserve",
   "us-chase-ritz-carlton-rewards",
   "us-icbc-us-premier-visa-signature",
@@ -32,9 +32,17 @@ const PRODUCT_IDS = [
   "us-us-bank-flexperks-travel-rewards",
   "us-usaa-rewards-visa-signature",
 ];
+// Optional product IDs keep a focused source qualification reproducible without
+// repeating the full public-source sweep: node tools/qualification/issuer-benefit-representative-sources.mjs <product-id> [...].
+const requestedProductIds = process.argv.slice(2);
+if (new Set(requestedProductIds).size !== requestedProductIds.length) throw new TypeError("duplicate_issuer_qualification_product_id");
+for (const productId of requestedProductIds) {
+  if (!getCardCatalogProductById(productId)?.benefits.length) throw new TypeError("issuer_qualification_product_unavailable");
+}
+const PRODUCT_IDS = requestedProductIds.length ? requestedProductIds : REPRESENTATIVE_PRODUCT_IDS;
 const capturedAt = new Date().toISOString();
 const catalogSnapshot = JSON.parse(readFileSync(new URL("../../packages/modules/wallet/catalog/us-credit-products-opencard-db-0.4.2.json", import.meta.url), "utf8"));
-const fieldNames = ["amountKind", "amountMinor", "amountSchedule", "rewardRate", "rewardUnits", "coverageLimits", "deductibles",
+const fieldNames = ["amountKind", "amountMinor", "amountSchedule", "rewardRate", "rewardUnits", "discountRate", "benefitUnits", "sourceClauses", "coverageLimits", "deductibles",
   "currency", "cadence", "enrollmentRequirement", "merchantConstraints", "eligibility", "exclusions", "renewal",
   "expiration", "reversalConditions", "effectiveFrom", "effectiveTo"];
 
@@ -133,6 +141,7 @@ async function qualifyProduct(productId) {
       const terms = JSON.parse(snapshot.termsJson);
       const rewardProgram = terms.cardRewardProgram ?? null;
       const rewardRates = rewardProgram?.terms?.rewardRate?.candidates ?? [];
+      const rewardPromotions = rewardProgram?.terms?.rewardPromotions?.candidates ?? [];
       return {
         url: snapshot.sourceUrl,
         contentSha256: snapshot.contentSha256,
@@ -149,6 +158,21 @@ async function qualifyProduct(productId) {
           sourceEditionKnown: Boolean(rewardProgram.sourceAsOf || rewardProgram.sourceEffectiveFrom),
           candidateRateCount: rewardRates.length,
           explicitlyEffectiveDatedRateCount: rewardRates.filter((rate) => rate.effectiveFrom || rate.effectiveTo).length,
+          candidatePromotionCount: rewardPromotions.length,
+          promotions: rewardPromotions.map((promotion) => ({
+            basis: promotion.basis,
+            bonusRateBps: promotion.bonusRateBps,
+            unit: promotion.unit,
+            capUnits: promotion.capUnits ?? null,
+            capUnit: promotion.capUnit ?? null,
+            effectiveFrom: promotion.effectiveFrom ?? null,
+            effectiveFromPeriod: promotion.effectiveFromPeriod ?? null,
+            effectiveTo: promotion.effectiveTo ?? null,
+            eligibility: promotion.eligibility ?? [],
+            refundTreatment: promotion.refundTreatment ?? null,
+            fulfillment: promotion.fulfillment ?? null,
+            sourceClause: promotion.scope ?? null,
+          })),
           rates: rewardRates.map((rate) => ({
             basis: rate.basis,
             rewardUnits: rate.rewardUnits ?? null,
@@ -326,6 +350,8 @@ const output = {
       (source.program.terms.rewardRate.candidates?.length ?? 0) > 0).length, 0),
     acquiredSourceCandidateRates: results.reduce((sum, product) => sum + product.cardRewardSources.reduce((count, source) =>
       count + (source.program.terms.rewardRate.candidates?.length ?? 0), 0), 0),
+    acquiredSourcePromotionCandidates: results.reduce((sum, product) => sum + product.cardRewardSources.reduce((count, source) =>
+      count + (source.program.terms.rewardPromotions?.candidates?.length ?? 0), 0), 0),
     freshComparableCandidateRates: results.reduce((sum, product) => sum + product.cardRewardReconciliation.candidateRateCount, 0),
     freshExplicitlyEffectiveDatedRates: results.reduce((sum, product) => sum + product.cardRewardReconciliation.explicitlyEffectiveDatedCandidateCount, 0),
     freshUndatedRates: results.reduce((sum, product) => sum + product.cardRewardReconciliation.undatedCandidateCount, 0),
@@ -336,7 +362,7 @@ const output = {
     unresolvedSourceVariantGroups: results.reduce((sum, product) => sum + product.cardRewardReconciliation.sourceVariantCount, 0),
     corroboratedRuleGroups: results.reduce((sum, product) => sum + product.cardRewardReconciliation.corroboratedGroupCount, 0),
     nonCurrentRewardSourcesExcluded: results.reduce((sum, product) => sum + product.cardRewardReconciliation.excludedNonCurrentSourceCount, 0),
-    qualificationLimit: "Rates are source-backed parsing candidates persisted through encrypted database close/reopen. No rate is considered current or household-applicable without explicit evidence and owner qualification.",
+    qualificationLimit: "Reward rates and time-bound promotion candidates are source-backed parsing outputs persisted through encrypted database close/reopen. No rate is considered current or household-applicable without explicit evidence and owner qualification.",
   },
   precisionCaveat: "No independent human adjudication of every public-source passage was performed; candidate matches are not verified issuer applicability.",
   sourceCoverage: results,

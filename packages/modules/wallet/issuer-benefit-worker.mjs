@@ -12,7 +12,7 @@ import { extractIssuerBenefitIntelligence, htmlToIssuerText, isIssuerBenefitSour
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
 const SUCCESS_REFRESH_MS = 7 * 24 * 60 * 60 * 1000;
 const FAILURE_RETRY_MS = 6 * 60 * 60 * 1000;
-const TERM_FIELDS = ["amountKind", "amountMinor", "amountSchedule", "rewardRate", "rewardUnits", "coverageLimits", "deductibles", "currency", "cadence", "enrollmentRequirement", "merchantConstraints", "eligibility", "exclusions", "rewardExclusions", "renewal", "expiration", "reversalConditions", "effectiveFrom", "effectiveTo"];
+const TERM_FIELDS = ["amountKind", "amountMinor", "amountSchedule", "rewardRate", "rewardUnits", "discountRate", "benefitUnits", "sourceClauses", "coverageLimits", "deductibles", "currency", "cadence", "enrollmentRequirement", "merchantConstraints", "eligibility", "exclusions", "rewardExclusions", "renewal", "expiration", "reversalConditions", "effectiveFrom", "effectiveTo"];
 const CLAUSE_FIELDS = new Set(["merchantConstraints", "eligibility", "exclusions", "rewardExclusions", "renewal", "expiration", "reversalConditions"]);
 const WORKER_NAMESPACE = "f2b1d570-9b56-5e91-80ef-50eb6473c812";
 
@@ -353,6 +353,22 @@ function mergeClauseField(entries, dated, asOf, allValues, allEvidence) {
 }
 
 function mergeField(entries, fieldName, asOf) {
+  if (fieldName === "sourceClauses") {
+    const candidates = [];
+    const evidence = [];
+    for (const entry of entries) {
+      for (const candidate of entry.field?.candidates ?? []) {
+        if (typeof candidate === "string" && !candidates.includes(candidate)) candidates.push(candidate);
+      }
+      for (const item of entry.field?.evidence ?? []) {
+        if (!hasSafeSourceEvidence(item)) continue;
+        const attributed = sourcedEvidence(item, entry.snapshot);
+        if (!evidence.some((existing) => evidenceKey(existing) === evidenceKey(attributed))) evidence.push(attributed);
+      }
+    }
+    return { state: "unknown", value: null, candidates, evidence: evidence.slice(0, 10),
+      reason: "Exact passages are retained for source review; they are not reconciled or used as calculated terms." };
+  }
   const values = [];
   const evidence = [];
   let disputed = false;
@@ -420,7 +436,7 @@ function mergeField(entries, fieldName, asOf) {
       staleEditionSources.has(entry.snapshot.sourceId));
     return mergeClauseField(currentEntries, dated, asOf, values, evidence);
   }
-  if (fieldName === "amountSchedule" || fieldName === "rewardRate" || fieldName === "rewardUnits" || fieldName === "coverageLimits" || fieldName === "deductibles") {
+  if (fieldName === "amountSchedule" || fieldName === "rewardRate" || fieldName === "rewardUnits" || fieldName === "discountRate" || fieldName === "benefitUnits" || fieldName === "coverageLimits" || fieldName === "deductibles") {
     const allCandidates = entries.flatMap((entry) => {
       const from = entry.candidate.terms.effectiveFrom?.state === "observed_unconfirmed"
         ? entry.candidate.terms.effectiveFrom.value : null;
@@ -458,6 +474,10 @@ function mergeField(entries, fieldName, asOf) {
         ? item.kind + "\u0000" + (item.cadence ?? "unknown") + "\u0000" + String(item.scope ?? "unknown").toLocaleLowerCase("en-US")
         : fieldName === "rewardRate" || fieldName === "rewardUnits"
           ? item.basis + "\u0000" + item.unit + "\u0000" + (item.cadence ?? "unknown") + "\u0000" + String(item.scope ?? "unknown").toLocaleLowerCase("en-US")
+          : fieldName === "discountRate"
+            ? item.basis + "\u0000" + String(item.scope ?? "unknown").toLocaleLowerCase("en-US")
+            : fieldName === "benefitUnits"
+              ? item.unit + "\u0000" + String(item.scope ?? "unknown").toLocaleLowerCase("en-US")
           : String(item.scope ?? "unknown").toLocaleLowerCase("en-US");
       const sources = byCadence.get(key) ?? new Map();
       const sourceValues = sources.get(item.sourceId) ?? [];
@@ -472,6 +492,8 @@ function mergeField(entries, fieldName, asOf) {
         const measures = new Set(sourceItems.map((item) => fieldName === "rewardRate"
           ? item.basis === "percent_of_purchase" ? `percent:${item.percentBps}` : `units:${item.rewardUnits}/${item.spendMinor}`
           : fieldName === "rewardUnits" ? `award:${item.rewardUnits}`
+          : fieldName === "discountRate" ? `discount:${item.percentBps}`
+          : fieldName === "benefitUnits" ? `quantity:${item.quantity}`
           : String(item.amountMinor)));
         if (measures.size > 1 && !sourceItems.every((item) => item.alternative === true)) hasConflict = true;
         canonicalSets.push([...measures].sort().join(","));
