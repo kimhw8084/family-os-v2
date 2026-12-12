@@ -1,0 +1,90 @@
+{
+  "qualification": "engineering_only_synthetic_households_public_official_sources",
+  "capturedAt": "2026-12-12",
+  "credentialsOmitted": true,
+  "noFinancialOrMerchantActionsSubmitted": true,
+  "databaseQualification": "2 encrypted file-backed SQLite databases closed, reopened and read back",
+  "catalogSourceCandidateCoverage": {
+    "catalog": "opencard-db@0.4.2",
+    "products": 428,
+    "benefitProducts": 247,
+    "withAtLeastOneAllowlistedSourceCandidate": 240,
+    "withoutCandidate": 7,
+    "candidateUrls": 302,
+    "limitation": "URL candidate inventory does not establish reachability, acquisition, complete terms, currentness or applicability."
+  },
+  "structuredFieldCoverage": {
+    "candidateValues": 374,
+    "slotsWithCandidates": 128,
+    "totalSlots": 546,
+    "candidateSlotRate": 0.2344,
+    "observedOrDisputedSlots": 84,
+    "unknownWithCandidates": 44,
+    "unknownWithoutCandidates": 418,
+    "staleSlots": 0
+  },
+  "products": [
+    {
+      "productId": "us-amex-gold",
+      "catalogBenefitOutlines": 8,
+      "draftsPreparedPersistedAndProjected": 8,
+      "sourceOutlinePassageMatches": 8,
+      "sourceAcquisitionAttempts": 2,
+      "successfulAcquisitions": 2,
+      "failedAcquisitions": 0,
+      "sourceEditionDateKnown": false,
+      "personalApplicabilityUnknown": 8,
+      "databaseReopenedBeforeReadback": true
+    },
+    {
+      "productId": "us-chase-sapphire-preferred",
+      "catalogBenefitOutlines": 18,
+      "draftsPreparedPersistedAndProjected": 18,
+      "sourceOutlinePassageMatches": 18,
+      "sourceAcquisitionAttempts": 7,
+      "successfulAcquisitions": 5,
+      "failedAcquisitions": 1,
+      "knownFailedSource": "https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred",
+      "officialRewardsAgreementAcquired": true,
+      "sourceEditionDateKnown": false,
+      "personalApplicabilityUnknown": 18,
+      "databaseReopenedBeforeReadback": true
+    }
+  ],
+  "rewardScheduleQualification": {
+    "freshComparableCandidates": 5,
+    "explicitlyEffectiveDated": 0,
+    "undated": 5,
+    "corroboratedGroups": 0,
+    "crossSourceDisagreements": 0,
+    "unresolvedSameSourceVariants": 0,
+    "nonCurrentSourcesExcluded": 5,
+    "eligibleForHouseholdCalculation": false
+  },
+  "ownerEffort": {
+    "seededSyntheticCardScenarios": 2,
+    "automaticBenefitDrafts": 26,
+    "manualRecordCreationActions": 0,
+    "qualificationOwnerInteractions": 0,
+    "personalizedApplicabilityDecisionsRemaining": 26,
+    "elapsedTimeSavingsBaseline": "not measured"
+  },
+  "accuracyAndCoverageLimitations": [
+    "Source passage matches are not independently adjudicated precision or recall.",
+    "Fixture checks establish targeted parser behavior only; false-match rate on an independent issuer corpus is not measured.",
+    "Published source edition/effective dates are unknown for the acquired product pages; retrieval time is not a substitute.",
+    "The benefit catalog remains sparse: 418 of 546 sampled structured field slots have no candidate.",
+    "Actual held-card discovery, household transaction matching, benefit utilization, bonus effects and owner effort are not qualified."
+  ],
+  "releaseChecks": {
+    "nodeUnitTests": "620 passed, 0 skipped, 0 failed",
+    "optimizedProductionBuild": "passed",
+    "postBuildTypeScript": "passed",
+    "frozenBundle": "passed; 638 wallet IDs and 971 total requirements preserved",
+    "releaseScopeMapping": "passed; R1=794, R2=142, R3=35"
+  },
+  "stableProductionChanged": false,
+  "r0GatesChanged": false,
+  "original971RequirementsChanged": false,
+  "r1R3Started": false
+}

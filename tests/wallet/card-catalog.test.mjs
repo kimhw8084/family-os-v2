@@ -103,6 +103,30 @@ test("W1-CATALOG-06: product lookup returns only the pinned safe catalog project
   assert.equal(product?.sources.some((source) => /91101-10-0/.test(source)), false);
 });
 
+test("A1-CATALOG-ISSUER-OUTLINES-01: Gold and Sapphire Preferred benefits are separate exact-product issuer drafts", () => {
+  const gold = getCardCatalogProductById("us-amex-gold");
+  const goldById = new Map(gold.benefits.map((benefit) => [benefit.id, benefit]));
+  assert.equal(goldById.size, gold.benefits.length, "curated issuer outlines replace duplicate community IDs");
+  assert.equal(goldById.get("dining-credit").title, "Dining Credit");
+  assert.equal(goldById.get("dining-credit").sourceUrl, "https://www.americanexpress.com/en-us/account/get-started/gold/explore-benefits");
+  assert.equal(goldById.get("uber-cash-credit").source, "issuer");
+  assert.equal(goldById.get("resy-credit").source, "issuer");
+  assert.equal(goldById.get("hertz-five-star-status").source, "issuer");
+  assert.equal(goldById.get("hotel-collection-benefit").source, "issuer");
+  assert.match(goldById.get("dining-credit").description, /current issuer evidence/);
+
+  const preferred = getCardCatalogProductById("us-chase-sapphire-preferred");
+  const preferredById = new Map(preferred.benefits.map((benefit) => [benefit.id, benefit]));
+  assert.equal(preferredById.size, preferred.benefits.length, "existing benefit IDs are overridden instead of duplicated");
+  assert.equal(preferredById.get("hotel-credit").sourceUrl, "https://www.chase.com/sapphire-cards/personal/preferred");
+  assert.equal(preferredById.get("application-fee-credit").source, "issuer");
+  assert.equal(preferredById.get("apple-tv-subscription").source, "issuer");
+  assert.equal(preferredById.get("peloton-points-boost").source, "issuer");
+  assert.equal(preferredById.get("lyft-points-boost").source, "issuer");
+  assert.equal(preferredById.get("emergency-evacuation").source, "issuer");
+  assert.match(preferredById.get("apple-tv-subscription").description, /activation deadline/);
+});
+
 test("W1-CATALOG-08: issuer Guide to Benefits adds Reserve protection candidates without asserting coverage", () => {
   const product = getCardCatalogProductById("us-chase-sapphire-reserve");
   assert.equal(product?.benefits.length, 18);

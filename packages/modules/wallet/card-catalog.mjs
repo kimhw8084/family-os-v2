@@ -16,9 +16,21 @@ const ISSUER_ALIASES = Object.freeze({
   'wells-fargo': ['wells fargo'],
 });
 const CHASE_RESERVE_BENEFIT_GUIDE_URL = 'https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf';
+const CHASE_PREFERRED_BENEFITS_URL = 'https://www.chase.com/sapphire-cards/personal/preferred';
 const ONEPAY_REWARDS_TERMS_URL = 'https://www.onepay.com/legal/onepay-rewards-terms';
 const AMEX_PLATINUM_BENEFITS_URL = 'https://www.americanexpress.com/us/credit-cards/card/platinum/';
+const AMEX_GOLD_BENEFITS_URL = 'https://www.americanexpress.com/en-us/account/get-started/gold/explore-benefits';
 const ISSUER_BENEFIT_ADDITIONS = Object.freeze({
+  'us-amex-gold': Object.freeze([
+    ['dining-credit', 'Dining Credit', 'credit', 'Official card-specific dining statement credit; participating merchants, monthly cap and enrollment terms come from current issuer evidence.'],
+    ['uber-cash-credit', 'Uber Cash', 'credit', 'Official monthly Uber Cash benefit; use, region and linked-card requirements come from current issuer evidence.'],
+    ['resy-credit', 'Resy Credit', 'dining', 'Official Resy statement-credit benefit; calendar-period caps, enrollment and qualifying-purchase terms come from current issuer evidence.'],
+    ['dunkin-credit', 'Dunkin’ Credit', 'dining', 'Official U.S. Dunkin’ statement-credit benefit; monthly cap and enrollment terms come from current issuer evidence.'],
+    ['hertz-five-star-status', 'Hertz Five Star Status', 'travel', 'Official complimentary Hertz status; enrollment, secondary registration, availability and restrictions come from current issuer evidence.'],
+    ['hotel-collection-benefit', 'The Hotel Collection', 'travel', 'Official hotel-program benefit; booking channel, minimum stay and eligible-charge terms come from current issuer evidence.'],
+  ].map(([id, title, category, description]) => Object.freeze({
+    id, title, category, description, source: 'issuer', sourceUrl: AMEX_GOLD_BENEFITS_URL,
+  }))),
   'us-amex-platinum': Object.freeze([
     ['hotel-credit', 'Hotel Credit', 'travel', 'Official card-specific hotel credit; booking and eligibility terms remain unconfirmed.'],
     ['clear-credit', 'CLEAR+ Credit', 'travel', 'Official card-specific CLEAR+ membership credit; renewal and eligibility terms remain unconfirmed.'],
@@ -42,6 +54,28 @@ const ISSUER_BENEFIT_ADDITIONS = Object.freeze({
     ['trip-delay-reimbursement', 'Trip Delay Reimbursement', 'insurance', 'Trip delay reimbursement benefit; delay and claim terms remain unconfirmed.'],
   ].map(([id, title, category, description]) => Object.freeze({
     id, title, category, description, source: 'issuer', sourceUrl: CHASE_RESERVE_BENEFIT_GUIDE_URL,
+  }))),
+  'us-chase-sapphire-preferred': Object.freeze([
+    ['trip-cancellation', 'Trip Cancellation and Interruption Insurance', 'insurance', 'Official card-specific travel coverage; covered reasons, limits and exclusions come from current issuer evidence.'],
+    ['baggage-delay', 'Baggage Delay Insurance', 'insurance', 'Official card-specific baggage-delay coverage; timing, eligible purchases and limits come from current issuer evidence.'],
+    ['primary-rental-cdw', 'Auto Rental Coverage', 'insurance', 'Official card-specific rental-vehicle coverage; rental, payment and vehicle restrictions come from current issuer evidence.'],
+    ['doorstep-delivery', 'DoorDash DashPass Membership', 'other', 'Official DoorDash membership offer; activation window, duration, renewal and account requirements come from current issuer evidence.'],
+    ['hotel-credit', 'Chase Travel Hotel Credit', 'credit', 'Official account-anniversary-year hotel statement credit; booking and eligible-charge terms come from current issuer evidence.'],
+    ['application-fee-credit', 'Global Entry, TSA PreCheck or NEXUS Credit', 'credit', 'Official periodic application-fee statement credit; qualifying program and timing come from current issuer evidence.'],
+    ['apple-tv-subscription', 'Apple TV Subscription', 'entertainment', 'Official subscription offer; activation deadline and duration come from current issuer evidence.'],
+    ['doordash-monthly-promo', 'DoorDash Monthly Promotion', 'other', 'Official recurring DoorDash promotion; activation, eligible orders and end date come from current issuer evidence.'],
+    ['peloton-points-boost', 'Peloton Purchase Points Offer', 'rewards', 'Official limited-time Peloton earning offer; spend threshold, cap and end date come from current issuer evidence.'],
+    ['lyft-points-boost', 'Lyft Points Offer', 'rewards', 'Official limited-time Lyft earning offer; eligible services and end date come from current issuer evidence.'],
+    ['emergency-evacuation', 'Emergency Evacuation and Transportation', 'insurance', 'Official card-specific emergency transportation coverage; covered travelers, triggering events and limits come from current issuer evidence.'],
+    ['trip-delay', 'Trip Delay Reimbursement', 'insurance', 'Official card-specific trip-delay coverage; delay threshold, eligible expenses and limits come from current issuer evidence.'],
+    ['travel-accident-insurance', 'Travel Accident Insurance', 'insurance', 'Official card-specific travel-accident coverage; covered transportation and travelers come from current issuer evidence.'],
+    ['purchase-protection', 'Purchase Protection', 'insurance', 'Official card-specific purchase protection; covered items, duration, limits and exclusions come from current issuer evidence.'],
+    ['extended-warranty', 'Extended Warranty Protection', 'insurance', 'Official card-specific extended-warranty coverage; eligible warranties, duration and limits come from current issuer evidence.'],
+    ['lost-luggage', 'Lost Luggage Reimbursement', 'insurance', 'Official card-specific lost-luggage coverage; covered travelers, claim conditions and limits come from current issuer evidence.'],
+    ['travel-emergency-assistance', 'Travel and Emergency Assistance', 'travel', 'Official card-specific travel assistance; included services and any service costs come from current issuer evidence.'],
+    ['roadside-assistance', 'Roadside Assistance', 'travel', 'Official card-specific roadside assistance; dispatch conditions and service fees come from current issuer evidence.'],
+  ].map(([id, title, category, description]) => Object.freeze({
+    id, title, category, description, source: 'issuer', sourceUrl: CHASE_PREFERRED_BENEFITS_URL,
   }))),
   'us-synchrony-walmart-onepay-cashrewards': Object.freeze([Object.freeze({
     id: 'cashrewards-program', title: 'CashRewards Card', category: 'rewards',
@@ -172,13 +206,15 @@ function safeProduct(product) {
       description: plainText(product.signupBonus.description, 240),
       asOf: /^\d{4}-\d{2}-\d{2}$/.test(product.signupBonus.as_of ?? '') ? product.signupBonus.as_of : null,
     } : null,
-    benefits: [...(Array.isArray(product.benefits) ? product.benefits : []), ...(ISSUER_BENEFIT_ADDITIONS[product.id] ?? [])].slice(0, 40).map((benefit) => ({
+    benefits: [...new Map([...(Array.isArray(product.benefits) ? product.benefits : []), ...(ISSUER_BENEFIT_ADDITIONS[product.id] ?? [])]
+      .map((benefit) => [benefit.id, benefit])).values()].slice(0, 40).map((benefit) => ({
       id: plainText(benefit.id, 80),
       title: plainText(benefit.title, 160),
       category: plainText(benefit.category, 40),
       description: plainText(benefit.description, 500),
       source: ['issuer', 'co-brand', 'network', 'community'].includes(benefit.source) ? benefit.source : 'community',
-      sourceUrl: [AMEX_PLATINUM_BENEFITS_URL, CHASE_RESERVE_BENEFIT_GUIDE_URL, ONEPAY_REWARDS_TERMS_URL].includes(benefit.sourceUrl) ? benefit.sourceUrl : null,
+      sourceUrl: [AMEX_PLATINUM_BENEFITS_URL, AMEX_GOLD_BENEFITS_URL, CHASE_PREFERRED_BENEFITS_URL,
+        CHASE_RESERVE_BENEFIT_GUIDE_URL, ONEPAY_REWARDS_TERMS_URL].includes(benefit.sourceUrl) ? benefit.sourceUrl : null,
     })).filter((benefit) => benefit.id && benefit.title),
     officialUrl,
     officialUrlWithheld: officialUrl === null,

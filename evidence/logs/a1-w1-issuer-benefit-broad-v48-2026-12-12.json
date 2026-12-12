@@ -1,0 +1,112 @@
+{
+  "qualification": "engineering_only_synthetic_households_public_official_sources",
+  "parserVersion": "issuer-benefit-intelligence@43",
+  "capturedAt": "2026-12-12T15:55:18.462Z",
+  "credentialsOmitted": true,
+  "noFinancialOrMerchantActionsSubmitted": true,
+  "databaseQualification": "21 encrypted file-backed SQLite databases closed, reopened and read back",
+  "sample": {
+    "syntheticProducts": 21,
+    "catalogBenefitOutlines": 130,
+    "draftsPrepared": 130,
+    "draftsPersisted": 130,
+    "draftsProjected": 130,
+    "sourceOutlinePassageMatches": 92,
+    "personalApplicabilityUnknown": 130,
+    "manualRecordCreationActions": 0,
+    "qualificationOwnerInteractions": 0,
+    "personalizedDecisionsRemaining": 130,
+    "elapsedTimeSavings": "not measured",
+    "passageMatchPrecisionOrRecall": "not independently adjudicated"
+  },
+  "sourceAcquisition": {
+    "attempts": 51,
+    "successful": 44,
+    "reportedFailures": 3,
+    "successRate": 0.8627,
+    "snapshotsPersisted": 44,
+    "snapshotsWithoutExplicitEditionDate": 39,
+    "failures": [
+      {
+        "productId": "us-chase-sapphire-reserve",
+        "url": "https://www.chase.com/sapphirereserve/rewardsagreement",
+        "code": "issuer_source_redirect_blocked"
+      },
+      {
+        "productId": "us-chase-sapphire-reserve",
+        "url": "https://www.chase.com/personal/credit-cards/sapphire/reserve",
+        "code": "issuer_source_http_status"
+      },
+      {
+        "productId": "us-chase-sapphire-preferred",
+        "url": "https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred",
+        "code": "issuer_source_http_status"
+      }
+    ]
+  },
+  "catalogSourceCandidateCoverage": {
+    "catalog": "opencard-db@0.4.2",
+    "products": 428,
+    "benefitProducts": 247,
+    "withAtLeastOneAllowlistedSourceCandidate": 240,
+    "withoutCandidate": 7,
+    "candidateUrls": 302,
+    "limitation": "URL candidate inventory does not establish reachability, acquisition, complete terms, currentness or applicability."
+  },
+  "structuredFieldCoverage": {
+    "candidateValues": 1079,
+    "slotsWithCandidates": 423,
+    "totalSlots": 2730,
+    "candidateSlotRate": 0.1549,
+    "observedOrDisputedSlots": 224,
+    "staleSlots": 67,
+    "unknownWithCandidates": 132,
+    "unknownWithoutCandidates": 2307
+  },
+  "rewardScheduleQualification": {
+    "acquiredProductSources": 44,
+    "acquiredSourcesWithRateCandidates": 19,
+    "candidateRates": 82,
+    "freshComparableCandidates": 45,
+    "explicitlyEffectiveDatedFreshCandidates": 0,
+    "freshUndatedCandidates": 45,
+    "corroboratedRuleGroups": 0,
+    "crossSourceDisagreements": 0,
+    "unresolvedSameSourceVariantGroups": 1,
+    "nonCurrentRewardSourcesExcluded": 26,
+    "eligibleForHouseholdCalculations": false,
+    "personalApplicabilityUnknownSources": 44
+  },
+  "amexGold": {
+    "productId": "us-amex-gold",
+    "benefitDraftsPersistedAfterReopen": 8,
+    "splitHeadingRewardCandidatesPersisted": 6,
+    "annualSpendCapCandidatesMinor": ["5000000", "2500000"],
+    "rewardCandidateBasis": "issuer_multiplier; no per-dollar denominator inferred",
+    "sourceEditionDateKnown": false,
+    "effectiveDatesKnown": false,
+    "personalApplicability": "unknown"
+  },
+  "catalogProductsWithoutSourceCandidates": [
+    "us-barclays-arrival",
+    "us-barclays-arrival-plus",
+    "us-barclays-cashforward",
+    "us-barclays-diamond-resorts-international",
+    "us-barclays-uber-visa",
+    "us-chase-fairmont",
+    "us-wells-fargo-bilt"
+  ],
+  "releaseChecks": {
+    "nodeUnitTests": "621 passed, 0 skipped, 0 failed",
+    "focusedIssuerAndCatalogTests": "5 passed, 0 skipped, 0 failed",
+    "rewardReviewBrowserTests": "8 passed across Chromium and WebKit desktop and mobile",
+    "optimizedProductionBuild": "passed",
+    "postBuildTypeScript": "passed",
+    "frozenBundle": "passed; 638 wallet IDs and 971 total requirements preserved",
+    "releaseScopeMapping": "passed; R1=794, R2=142, R3=35"
+  },
+  "stableProductionChanged": false,
+  "r0GatesChanged": false,
+  "original971RequirementsChanged": false,
+  "r1R3Started": false
+}

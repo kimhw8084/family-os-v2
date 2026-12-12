@@ -302,6 +302,50 @@ test("BOH Hawaiian published category multipliers remain source candidates witho
   assert.equal(result.cardRewardProgram.applicability.state, "unknown");
 });
 
+test("Amex Gold split issuer headings preserve source-bound reward tiers and spend caps", () => {
+  const product = getCardCatalogProductById("us-amex-gold");
+  const sourceUrl = "https://www.americanexpress.com/us/credit-cards/card/gold-card/";
+  const sourceText = htmlToIssuerText(`
+    <h3>How You Earn</h3>
+    <h3>4X POINTS</h3><h4>At Restaurants</h4><p>Worldwide, on up to $50K in purchases per calendar year.</p>
+    <h3>4X POINTS</h3><h4>On Groceries</h4><p>At U.S. supermarkets, on up to $25K in purchases per calendar year.</p>
+    <h3>5X POINTS</h3><h4>On Prepaid Hotels</h4><p>Booked through AmexTravel.com or Amex Travel App.</p>
+    <h3>3X POINTS</h3><h4>On Flights</h4><p>Booked through AmexTravel.com or directly through airlines.</p>
+    <h3>2X POINTS</h3><h4>On Prepaid Car Rentals</h4><p>Booked through AmexTravel.com and cruises booked and paid through AmexTravel.com.</p>
+    <h3>More Rewards &amp; Pay with Points Info</h3>
+    <h4>Earn 1X Membership Rewards® points</h4><p>Earn 1X Membership Rewards® points on all other eligible purchases. ‡</p>
+    <h2>Dining Credit</h2><p>Annual value $120; this amount is a benefit value, not a reward tier.</p>
+    <h2>Other card offers</h2><p>Earn 9X points on unrelated promotional purchases.</p>`);
+  const result = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl, issuerId: product.issuerId, productId: product.id, benefits: product.benefits,
+    rewards: product.rewards, capturedAt: NOW, mediaType: "text/html",
+  });
+  const program = result.cardRewardProgram;
+  const rates = program.terms.rewardRate.candidates;
+  const byScope = new Map(rates.map((rate) => [rate.scope, rate]));
+  const restaurant = rates.find((rate) => rate.multiplier === "4" && /At Restaurants/.test(rate.scope));
+  const grocery = rates.find((rate) => rate.multiplier === "4" && /On Groceries/.test(rate.scope));
+  assert.equal(rates.length, 6, "five split-heading category rates and one explicit base rate are retained");
+  assert.ok(restaurant);
+  assert.equal(restaurant.basis, "issuer_multiplier");
+  assert.equal(restaurant.unit, "points");
+  assert.equal(restaurant.capSpendMinor, "5000000");
+  assert.equal(restaurant.capSpendCadence, "calendar_annual");
+  assert.ok(grocery);
+  assert.equal(grocery.capSpendMinor, "2500000");
+  assert.equal(grocery.capSpendCadence, "calendar_annual");
+  assert.ok(rates.some((rate) => rate.multiplier === "5" && /prepaid hotels/i.test(rate.scope) && /AmexTravel\.com/i.test(rate.scope)));
+  assert.ok(rates.some((rate) => rate.multiplier === "3" && /On Flights/.test(rate.scope)));
+  assert.ok(rates.some((rate) => rate.multiplier === "2" && /prepaid car rentals/i.test(rate.scope) && /cruises/i.test(rate.scope)));
+  assert.ok(rates.some((rate) => rate.multiplier === "1" && /all other eligible purchases/i.test(rate.scope)));
+  assert.equal(rates.some((rate) => rate.multiplier === "9"), false, "unrelated promotional prose outside the issuer tier section is excluded");
+  assert.equal(rates.every((rate) => !rate.effectiveFrom && !rate.effectiveTo), true,
+    "rates remain undated because the source does not publish an edition date");
+  assert.equal(program.sourceAsOf, null);
+  assert.equal(program.applicability.state, "unknown");
+  assert.equal(byScope.size, rates.length);
+});
+
 test("dated benefit guides preserve their explicit edition date and PDF media type without assigning account eligibility", () => {
   const sourceText = [
     "Your Guide to Benefits describes the benefit that is in effect as of 06/11/26.",
@@ -719,6 +763,115 @@ test("issuer benefit language keeps a fee-credit cadence and classifies insuranc
     { amountMinor: "7500000", currency: "USD", scope: "for theft and collision damage for most rental vehicles in the U.S. and abroad" },
   ]);
   assert.ok(insurance.coverageLimits.evidence[0].quote.includes("$75,000 for theft and collision damage"));
+});
+
+test("Sapphire Preferred source sections separate DashPass offers and retain limited-time earning terms", () => {
+  const product = getCardCatalogProductById("us-chase-sapphire-preferred");
+  const benefitIds = ["doorstep-delivery", "doordash-monthly-promo", "peloton-points-boost", "lyft-points-boost", "primary-rental-cdw"];
+  const benefits = benefitIds.map((id) => product.benefits.find((benefit) => benefit.id === id));
+  const sourceText = [
+    "Complimentary DashPass membership",
+    "Enjoy a complimentary DashPass by DoorDash membership for one year—an annual value of $120. * DashPass members get up to $10 off each month to spend on groceries, beauty, electronics and more, plus $0 delivery fees and lower service fees on eligible orders. * Activate by December 31, 2029.",
+    "5x points on Peloton",
+    "Get 5x total points on Peloton equipment and accessory purchases over $150 with a max earn of 25,000 points. Shop Peloton Bikes, Treads and Row+. Offer ends December 31, 2027.",
+    "5x points on Lyft rides",
+    "Earn 5x total points on eligible Lyft products and services, including rideshare, bike and scooter rides, and subscription and membership products through September 30, 2027.",
+    "Auto Rental Coverage",
+    "Decline the rental company’s collision insurance and charge the entire rental cost to your card. Coverage is primary and provides reimbursement up to $60,000 for theft and collision damage for most rental vehicles with an MSRP of $125,000 or less.",
+  ].join("\n");
+  const result = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl: "https://www.chase.com/sapphire-cards/personal/preferred", issuerId: "chase",
+    productId: product.id, benefits, capturedAt: NOW,
+  });
+  const byId = new Map(result.candidates.map((candidate) => [candidate.benefitId, candidate.terms]));
+  const membership = byId.get("doorstep-delivery");
+  const monthlyPromo = byId.get("doordash-monthly-promo");
+  assert.ok(membership.sourceClauses.candidates.some((clause) => clause.includes("membership for one year")));
+  assert.equal(membership.sourceClauses.candidates.some((clause) => clause.includes("$10 off each month")), false,
+    "the recurring promotion must not leak into the complimentary membership record");
+  assert.ok(membership.sourceClauses.candidates.some((clause) => clause.includes("Activate by December 31, 2029")));
+  assert.deepEqual(monthlyPromo.amountSchedule.candidates.map(({ amountMinor, kind, cadence }) => ({ amountMinor, kind, cadence })), [
+    { amountMinor: "1000", kind: "service_discount", cadence: "monthly" },
+  ], "the source's annual membership value must not become a monthly promo allowance");
+  assert.ok(monthlyPromo.eligibility.candidates.some((clause) => clause.includes("DashPass members")));
+  assert.ok(monthlyPromo.merchantConstraints.candidates.some((clause) => clause.includes("eligible orders")));
+
+  assert.ok(byId.get("peloton-points-boost").sourceClauses.candidates.some((clause) => clause.includes("max earn of 25,000 points")));
+  assert.ok(byId.get("peloton-points-boost").effectiveTo.candidates.includes("2027-12-31"));
+  assert.ok(byId.get("lyft-points-boost").sourceClauses.candidates.some((clause) => clause.includes("subscription and membership products")));
+  assert.ok(byId.get("lyft-points-boost").effectiveTo.candidates.includes("2027-09-30"));
+
+  const rental = byId.get("primary-rental-cdw");
+  assert.deepEqual(rental.coverageLimits.candidates.map(({ amountMinor }) => amountMinor), ["6000000"],
+    "the $125,000 MSRP eligibility ceiling is not an insurance payout limit");
+  assert.ok(rental.eligibility.candidates.some((clause) => clause.includes("MSRP of $125,000 or less")));
+});
+
+test("Sapphire Preferred's official shared terms page is exact-product scoped and contributes detailed lifecycle terms", () => {
+  const product = getCardCatalogProductById("us-chase-sapphire-preferred");
+  const reserve = getCardCatalogProductById("us-chase-sapphire-reserve");
+  const sourceUrl = "https://www.chase.com/personal/credit-cards/offerdetails/chasesapphire";
+  const rewardsAgreementUrl = "https://www.chase.com/sapphirepreferred/rewardsagreement";
+  const rewardsAgreementPdf = "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0551_0560_Web.pdf";
+  assert.ok(issuerBenefitSourceCandidates(product).includes(sourceUrl), "the linked issuer terms page is acquired automatically");
+  assert.ok(issuerBenefitSourceCandidates(product).includes(rewardsAgreementPdf), "the official linked reward agreement PDF is acquired automatically");
+  assert.equal(isIssuerBenefitSourceProductRelevant(product, sourceUrl), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(reserve, sourceUrl), false,
+    "the shared URL is approved only for its explicitly scoped Preferred section");
+  assert.equal(isIssuerBenefitSourceProductRelevant(product, rewardsAgreementPdf), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(reserve, rewardsAgreementPdf), false);
+  assert.equal(isIssuerBenefitSourceRedirectAllowed(product.id, rewardsAgreementUrl, rewardsAgreementPdf), true,
+    "only the exact official reward-agreement redirect is approved");
+  assert.equal(isIssuerBenefitSourceRedirectAllowed(product.id, rewardsAgreementUrl, "https://asset.chase.com/other.pdf"), false,
+    "an unrelated cross-host redirect remains blocked");
+
+  const sourceText = htmlToIssuerText(`<html><body>
+    <h2>Chase Sapphire Reserve</h2><h3>Complimentary DashPass</h3><p>Reserve-only $15 monthly promotion applies to one restaurant order.</p>
+    <h2>Chase Sapphire Preferred®</h2>
+    <h3>Earning in the Rewards Program</h3><p>Earn 2 points for every $1 spent on eligible dining purchases.</p>
+    <h3>$100 Annual Chase Travel Hotel Credit</h3><p>A statement credit will be applied for qualifying hotel accommodation purchases through Chase Travel up to $100 each account anniversary year. The first $100 in purchases will not earn rewards points.</p>
+    <h3>Complimentary DashPass</h3><p>You and your authorized users receive at least 12 months of complimentary DashPass when the membership is activated by December 31, 2029, from activation until December 31, 2029 or for 12 months, whichever is longer.</p>
+    <p>To receive benefits, you must first add the eligible card as a payment method and then click the activation button.</p>
+    <h3>$10 Monthly Promotion on DoorDash Non-Restaurant Orders</h3><p>Once activated, you receive a $10 off promotion each calendar month on one qualifying non-restaurant order on DoorDash while enrolled in DashPass.</p>
+    <p>Discount applies to subtotal only, not fees, taxes or gratuity. Unused value is forfeited; the discount does not roll over and is not refunded after redemption. Gift cards are excluded and one redemption per month per person is allowed.</p>
+    <h3>10X or 5X total points on eligible Peloton equipment and accessory purchases through 12/31/2027</h3>
+    <p>Sapphire Preferred earns 5 points for each $1 spent on up to $5,000 in purchases over $150 through Peloton from 4/1/2025 through 12/31/2027. Four additional points are earned on top of the base point. Points are deducted if an order is canceled or returned.</p>
+    <h3>5X Points Offer on Lyft Purchases</h3><p>You earn 5X points on qualifying Lyft products through September 30, 2027, including rideshare, bike and scooter rides, subscriptions and memberships.</p>
+    <h2>J.P. Morgan Reserve®</h2><h3>Complimentary DashPass</h3><p>J.P. Morgan Reserve-only $15 monthly promotion applies to one restaurant order.</p>
+    <h2>Chase Sapphire Reserve, J.P. Morgan Reserve, &amp; Chase Sapphire Reserve for Business Card Terms</h2>
+    <h3>$15 Monthly Promotion on DoorDash Orders</h3><p>Reserve-only $15 promotion applies to qualifying restaurant orders.</p>
+  </body></html>`);
+  const benefitIds = ["hotel-credit", "doorstep-delivery", "doordash-monthly-promo", "peloton-points-boost", "lyft-points-boost"];
+  const benefits = benefitIds.map((id) => product.benefits.find((benefit) => benefit.id === id));
+  const result = extractIssuerBenefitIntelligence({ sourceText, sourceUrl, issuerId: "chase", productId: product.id,
+    benefits, rewards: product.rewards, capturedAt: NOW, mediaType: "text/html" });
+  const byId = new Map(result.candidates.map((candidate) => [candidate.benefitId, candidate.terms]));
+
+  const hotel = byId.get("hotel-credit");
+  assert.ok(hotel.amountSchedule.candidates.some((item) => item.amountMinor === "10000"));
+  assert.ok(hotel.renewal.candidates.some((clause) => clause.includes("account anniversary year")));
+  assert.ok(hotel.rewardExclusions.candidates.some((clause) => clause.includes("will not earn rewards points")));
+
+  const membership = byId.get("doorstep-delivery");
+  assert.ok(membership.sourceClauses.candidates.some((clause) => clause.includes("at least 12 months")));
+  assert.equal(membership.sourceClauses.candidates.some((clause) => clause.includes("$10 off promotion")), false);
+  assert.equal(membership.effectiveTo.state, "unknown",
+    "the absolute date plus a later 12-month membership duration is not a fixed expiration date");
+  assert.equal(membership.enrollmentRequirement.value, "required");
+
+  const promo = byId.get("doordash-monthly-promo");
+  assert.ok(promo.amountSchedule.candidates.some((item) => item.amountMinor === "1000" && item.cadence === "monthly"));
+  assert.ok(promo.sourceClauses.candidates.some((clause) => clause.includes("one qualifying non-restaurant order")));
+  assert.equal(promo.sourceClauses.candidates.some((clause) => clause.includes("Reserve-only")), false,
+    "the neighboring Reserve-only $15 offer cannot contaminate the Preferred $10 offer");
+
+  const peloton = byId.get("peloton-points-boost");
+  assert.ok(peloton.sourceClauses.candidates.some((clause) => clause.includes("Points are deducted if an order is canceled or returned")));
+  assert.equal(peloton.effectiveFrom.value, "2025-04-01");
+  assert.equal(peloton.effectiveTo.value, "2027-12-31", JSON.stringify(peloton.effectiveTo));
+  const lyft = byId.get("lyft-points-boost");
+  assert.ok(lyft.effectiveTo.candidates.includes("2027-09-30"));
+  assert.ok(lyft.sourceClauses.candidates.every((clause) => !clause.includes("Reserve-only")));
 });
 
 test("punctuated benefit labels bound neighboring insurance terms and retain deductibles separately", () => {
@@ -1836,6 +1989,21 @@ test("issuer source relevance distinguishes product variants and compact X famil
   assert.equal(isIssuerBenefitSourceProductRelevant(venture,
     "https://www.capitalone.com/credit-cards/ventureone/"), false,
   "a longer VentureOne slug does not satisfy the Venture identity token");
+});
+
+test("A1-ISSUER-SOURCE-EXACT-PRODUCT-01: newly curated benefit pages cannot cross-seed Gold or Sapphire variants", () => {
+  const gold = getCardCatalogProductById("us-amex-gold");
+  const goldPage = "https://www.americanexpress.com/en-us/account/get-started/gold/explore-benefits";
+  assert.ok(issuerBenefitSourceCandidates(gold).includes(goldPage));
+  assert.equal(isIssuerBenefitSourceProductRelevant(gold, goldPage), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(getCardCatalogProductById("us-amex-platinum"), goldPage), false);
+
+  const preferred = getCardCatalogProductById("us-chase-sapphire-preferred");
+  const preferredPage = "https://www.chase.com/sapphire-cards/personal/preferred";
+  assert.ok(issuerBenefitSourceCandidates(preferred).includes(preferredPage));
+  assert.equal(isIssuerBenefitSourceProductRelevant(preferred, preferredPage), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(getCardCatalogProductById("us-chase-sapphire-reserve"), preferredPage), false);
+  assert.equal(isIssuerBenefitSourceUrl("https://www.chase.com/sapphire-cards/personal/preferred", "chase", preferred.id), true);
 });
 
 test("pinned benefit-catalog source coverage remains explicit and measurable", () => {

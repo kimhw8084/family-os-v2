@@ -426,6 +426,38 @@ Use `/Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node` for qualification. T
 
 Latest scoped checks: exact merchant/payment matcher 5/5; card-to-benefit preparation E2E 8/8; refreshed return-date flow 24/24; frozen bundle 638 wallet IDs / 971 requirements; release scope R1=794, R2=142, R3=35. Full logs and limitations are in `evidence/implementation/a1-w1-issuer-benefit-intelligence-v42-2026-12-12.md`. Stable production stays unchanged; use synthetic data only until owner authorization and staged recovery qualification.
 
+### v46 official benefit source qualification — isolated candidate only
+
+Run the public issuer source worker only with synthetic product accounts, from this A1/W1 checkout, using the pinned runtime `/Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node`. The qualification command is:
+
+```sh
+rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node tools/qualification/issuer-benefit-representative-sources.mjs > /tmp/familyos-a1-w1-issuer-benefits-raw.json
+```
+
+The raw report contains public source excerpts. Keep it outside the checkout, do not attach it to a release, and summarize only counts/statuses in a sanitized report. The v46 sanitized aggregate is `evidence/logs/a1-w1-issuer-benefit-official-lifecycle-v46-2026-12-12.json`; implementation limits are in `evidence/implementation/a1-w1-official-benefit-intelligence-lifecycle-v46-2026-12-12.md`. The run covers only two synthetic products and current public source fetches; it reopens each encrypted temporary database before readback. It is not actual card discovery, account applicability, independent parser accuracy, or household time saved.
+
+The current result is 26 persisted/projected drafts, zero scripted record-creation actions from seeded cards, 26 applicability decisions left for an owner, and no elapsed-time baseline. It identifies one failed obsolete Chase Preferred URL. Do not use the five undated reward-rate candidates in any household calculation. Do not replace unknown/stale terms with fetched-at dates. After changing implementation, run the full unit suite, then optimized build, then post-build typecheck; run `python3 tools/check_bundle.py` and `npm run release:scope:check`. The current evidence logs are `a1-w1-unit-v42-2026-12-12.log`, `a1-w1-build-v42-2026-12-12.log`, `a1-w1-typecheck-v43-2026-12-12.log`, `a1-w1-bundle-v42-2026-12-12.log`, and `a1-w1-release-scope-v42-2026-12-12.log`. Stable production remains unchanged, and all 971 IDs remain preserved.
+
+### v47 representative issuer-source sweep — isolated candidate only
+
+The expanded run reused the script's exact product-ID allowlist and the two new supported consumer products:
+
+```sh
+rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node tools/qualification/issuer-benefit-representative-sources.mjs us-chase-sapphire-reserve us-chase-ritz-carlton-rewards us-icbc-us-premier-visa-signature us-amex-platinum us-citi-strata-premier us-capital-one-venture-x us-synchrony-verizon-visa us-synchrony-walmart-onepay-cashrewards us-barclays-holland-america-line-rewards-visa us-barclays-priceline-vip-rewards-visa us-barclays-rci-elite-rewards-world-mastercard us-barclays-wyndham-rewards-earner us-barclays-wyndham-rewards-earner-plus us-cb2-visa-signature us-crate-and-barrel-visa-signature us-td-aeroplan-visa-signature us-us-bank-altitude-reserve us-us-bank-flexperks-travel-rewards us-usaa-rewards-visa-signature us-amex-gold us-chase-sapphire-preferred > /tmp/familyos-a1-w1-issuer-benefits-21-raw.json
+```
+
+The raw JSON contains source excerpts; retain it only in a private temporary location and do not commit, attach or publish it. Sanitized aggregate: `evidence/logs/a1-w1-issuer-benefit-broad-v47-2026-12-12.json`. The 21 synthetic SQLCipher databases closed/reopened before readback; 130/130 drafts persisted and projected. Current evidence: 44/51 public-source attempts succeeded; 423/2,730 sampled field slots have candidates; 39/44 source snapshots have no explicit edition date; all 45 fresh comparable reward rates are undated; one same-source reward variant remains unresolved. Passage matches do not establish accuracy. Zero fixture interactions only describe preseeded synthetic cards; personal applicability remains unknown for all 130 drafts and elapsed-time savings was not measured. Do not use these data in household calculations or change the production release from this evidence.
+
+### v48 Amex Gold split-heading rewards — isolated candidate only
+
+Parser `issuer-benefit-intelligence@43` parses the exact Amex Gold product page's five category multipliers, explicit 1X base tier and split-row annual spend caps. It stores the two cap values in integer minor units, excludes unrelated promotional text, does not infer a per-dollar denominator, and leaves currentness/applicability unknown. Run the focused parser regression with:
+
+```sh
+rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types --test --test-name-pattern='Amex Gold split|Sapphire Preferred source sections|shared terms page|A1-ISSUER-SOURCE-EXACT-PRODUCT' tests/wallet/issuer-benefit-intelligence.test.mjs tests/wallet/card-catalog.test.mjs
+```
+
+The final full-suite and release evidence is `a1-w1-unit-v43-2026-12-12.log`, `a1-w1-build-v43-2026-12-12.log`, `a1-w1-typecheck-v44-2026-12-12.log`, `a1-w1-bundle-v43-2026-12-12.log`, `a1-w1-release-scope-v43-2026-12-12.log`, and the sanitized 21-product report `a1-w1-issuer-benefit-broad-v48-2026-12-12.json`. Reward source conflict/unresolved-tier screens passed all four Chromium/WebKit desktop/mobile profiles: `a1-w1-gold-reward-e2e-v43-2026-12-12.log`. Source dates remain unknown; do not calculate household rewards from these rates. Keep stable production unchanged.
+
 ### v41 issuer benefit source qualification — isolated candidate
 
 Use Node 26.13.0 for the representative public-source persistence run. Keep its raw JSON output in `/tmp` because it contains captured source excerpts; the committed v41 summary at `evidence/logs/a1-w1-issuer-source-representative-v41-2026-12-12.json` contains aggregate coverage only. It covers 19 synthetic product accounts and does not establish household source authorization, account applicability, parser precision, or savings. Re-run the parser and persisted date-scope tests with `/Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types --test --test-name-pattern='rule-specific date|separate eligibility clause' tests/wallet/issuer-benefit-intelligence.test.mjs`. Do not treat candidate URLs or passage matches as confirmed financial terms.
