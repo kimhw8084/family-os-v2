@@ -28,7 +28,7 @@ const card = (overrides = {}) => ({
 
 const catalogPrefill = (snapshotProduct) => {
   const product = getCardCatalogProductById(snapshotProduct.id);
-  if (!product) return null;
+  if (!product?.signupBonus) return null;
   return walletBonusCatalogPrefill({
   recordRef: product.id,
   status: "active",
@@ -132,9 +132,9 @@ test("pinned community hints produce private estimated welcome-offer candidates 
   const withIssuerUrl = eligible.length - withoutIssuerUrl.length;
   const citationReady = eligible.filter((product) => catalogPrefill(product)?.sourceEvidenceRef);
   assert.equal(hinted.length, 251);
-  assert.equal(eligible.length, 184);
+  assert.equal(eligible.length, 180, "source-scoped historical products cannot create current welcome-offer references");
   assert.equal(withIssuerUrl, 173, "the old URL requirement blocked 11 otherwise safe estimated references");
-  assert.equal(withoutIssuerUrl.length, 11, "a missing issuer link does not block safe private catalog reference preparation");
+  assert.equal(withoutIssuerUrl.length, 7, "a missing issuer link does not block safe private catalog reference preparation");
   assert.ok(hinted.some((product) => product.status !== "active" && catalogPrefill(product)),
     "catalog application status does not suppress preparation for a held household card");
   assert.equal(citationReady.length, 0, "community hints never become issuer evidence references");
@@ -162,7 +162,7 @@ test("pinned community hints produce private estimated welcome-offer candidates 
     },
   }, "2026-12-07T12:00:00.000Z");
   });
-  assert.equal(drafts.filter(Boolean).length, 184);
+  assert.equal(drafts.filter(Boolean).length, 180);
   assert.ok(drafts.every((draft) => draft?.data.status === "estimated" && draft.data.ownerConfirmedTerms === false));
   assert.ok(drafts.every((draft) => draft?.data.startsOn === null && draft.data.endsOn === null));
   assert.ok(drafts.every((draft) => draft?.data.sourceEvidenceRef === null && draft.data.sourceAsOf === null));

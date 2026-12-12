@@ -17,16 +17,63 @@ test("W1-CATALOG-01: pinned US product snapshot reports its measured fields with
   assert.equal(metadata.productCount, 428);
   assert.deepEqual(metadata.fieldCoverage, {
     issuer: 428,
-    officialProductUrl: 428,
-    citedSources: 428,
-    lastVerified: 428,
-    annualFee: 406,
-    rewardStructure: 428,
-    signupBonus: 251,
-    benefitDescriptions: 247,
+    officialProductUrl: 407,
+    citedSources: 412,
+    lastVerified: 421,
+    annualFee: 399,
+    rewardStructure: 421,
+    signupBonus: 245,
+    benefitDescriptions: 240,
   });
   assert.equal(metadata.coverage, "community_snapshot_not_complete");
   assert.equal(metadata.accountTerms, "never_established_by_this_catalog");
+});
+
+test("legacy Wells Fargo Bilt listing does not expose successor Bilt Card 2.0 URLs as issuer evidence", () => {
+  const legacyBilt = getCardCatalogProductById("us-wells-fargo-bilt");
+  assert.equal(legacyBilt.status, "discontinued");
+  assert.equal(legacyBilt.officialUrl, null);
+  assert.equal(legacyBilt.officialUrlWithheld, false,
+    "version-mismatched links are omitted for source scope, not mislabeled as sensitive identifiers");
+  assert.deepEqual(legacyBilt.sources, []);
+  assert.equal(legacyBilt.sourceCount, 0);
+  assert.equal(legacyBilt.sourceOmissionCount, 0);
+  assert.equal(legacyBilt.lastVerified, null);
+  assert.equal(legacyBilt.annualFee, null);
+  assert.equal(legacyBilt.rewards, null);
+  assert.equal(legacyBilt.signupBonus, null);
+  assert.deepEqual(legacyBilt.benefits, [],
+    "no successor-generation public outline or financial value is projected onto the discontinued product");
+  assert.match(legacyBilt.sourceScopeNote, /no verified legacy terms source/i);
+  assert.equal(legacyBilt.sourceScopeEvidenceUrl,
+    "https://support.biltrewards.com/hc/en-us/articles/40834037331085-Bilt-Card-2-0-Transition");
+  assert.equal(legacyBilt.sourceScopeEvidenceLabel, "Review issuer transition notice");
+});
+
+test("archived issuer-only listings are explicitly historical and cannot prefill current financial terms", () => {
+  const excluded = [
+    ["us-barclays-arrival", "2019-08-23"],
+    ["us-barclays-arrival-plus", "2019-01-19"],
+    ["us-barclays-cashforward", "2017-02-14"],
+    ["us-barclays-diamond-resorts-international", "2021-02-27"],
+    ["us-barclays-uber-visa", "2020-08-16"],
+    ["us-chase-fairmont", "2016-08-09"],
+  ];
+  for (const [productId, capturedOn] of excluded) {
+    const product = getCardCatalogProductById(productId);
+    assert.equal(product.lastVerified, null, productId);
+    assert.equal(product.annualFee, null, productId);
+    assert.equal(product.rewards, null, productId);
+    assert.equal(product.signupBonus, null, productId);
+    assert.deepEqual(product.benefits, [], productId);
+    assert.equal(product.officialUrl, null, productId);
+    assert.deepEqual(product.sources, [], productId);
+    assert.equal(product.sourceCount, 0, productId);
+    assert.equal(product.sourceOmissionCount, 0, productId);
+    assert.match(product.sourceScopeNote, new RegExp(`archived product-page capture dated ${capturedOn}`), productId);
+    assert.equal(product.sourceScopeEvidenceUrl.startsWith("https://web.archive.org/web/"), true, productId);
+    assert.equal(product.sourceScopeEvidenceLabel, "Review archived issuer page", productId);
+  }
 });
 
 test("W1-CATALOG-02: search returns sourced product facts and excludes issuer artwork", () => {
@@ -206,19 +253,35 @@ test("W1-CATALOG-07: every projected product URL passes the wallet persistence i
   assert.equal(approvedOfficialExceptions.length, 1, "only one pinned public Barclaycard URL otherwise matches the numeric guard");
   assert.equal(unsafeCitationCount, 74);
   assert.equal(affectedCitationProducts.length, 58);
+  const sourceScopeExcludedProductIds = new Set([
+    "us-wells-fargo-bilt",
+    "us-barclays-arrival",
+    "us-barclays-arrival-plus",
+    "us-barclays-cashforward",
+    "us-barclays-diamond-resorts-international",
+    "us-barclays-uber-visa",
+    "us-chase-fairmont",
+  ]);
 
   for (const raw of rawProducts) {
     const projected = getCardCatalogProductById(raw.id);
     assert.ok(projected, `safe projection should exist for ${raw.id}`);
     const normalizedOfficialUrl = withoutKnownReferral(raw.officialUrl);
-    const withholdOfficialUrl = hasLongNumericIdentifier(normalizedOfficialUrl) && !approvedPublicIdentifier(raw, normalizedOfficialUrl);
+    const sourceScopeExcluded = sourceScopeExcludedProductIds.has(raw.id);
+    const withholdOfficialUrl = !sourceScopeExcluded && hasLongNumericIdentifier(normalizedOfficialUrl) && !approvedPublicIdentifier(raw, normalizedOfficialUrl);
     assert.equal(projected.officialUrlWithheld, withholdOfficialUrl, raw.id);
-    assert.equal(projected.officialUrl, withholdOfficialUrl ? null : normalizedOfficialUrl, raw.id);
+    assert.equal(projected.officialUrl, withholdOfficialUrl || sourceScopeExcluded ? null : normalizedOfficialUrl, raw.id);
     assert.equal(projected.status, raw.status, `snapshot status must stay explicit for ${raw.id}`);
-    assert.equal(projected.sourceCount, raw.sources.length, raw.id);
-    const normalizedSources = raw.sources.map(withoutKnownReferral);
-    assert.equal(projected.sourceOmissionCount, normalizedSources.filter((source) => hasLongNumericIdentifier(source) && !approvedPublicIdentifier(raw, source)).length, raw.id);
-    assert.deepEqual(projected.sources, normalizedSources.filter((source) => !hasLongNumericIdentifier(source) || approvedPublicIdentifier(raw, source)), raw.id);
+    if (sourceScopeExcluded) {
+      assert.equal(projected.sourceCount, 0, raw.id);
+      assert.equal(projected.sourceOmissionCount, 0, raw.id);
+      assert.deepEqual(projected.sources, [], raw.id);
+    } else {
+      assert.equal(projected.sourceCount, raw.sources.length, raw.id);
+      const normalizedSources = raw.sources.map(withoutKnownReferral);
+      assert.equal(projected.sourceOmissionCount, normalizedSources.filter((source) => hasLongNumericIdentifier(source) && !approvedPublicIdentifier(raw, source)).length, raw.id);
+      assert.deepEqual(projected.sources, normalizedSources.filter((source) => !hasLongNumericIdentifier(source) || approvedPublicIdentifier(raw, source)), raw.id);
+    }
     for (const url of [projected.officialUrl, ...projected.sources].filter(Boolean)) {
       assert.ok(!hasLongNumericIdentifier(url) || approvedPublicIdentifier(raw, url), `${raw.id} leaked a persistence-rejected URL`);
     }

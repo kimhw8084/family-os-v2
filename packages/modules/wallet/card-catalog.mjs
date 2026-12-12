@@ -20,6 +20,31 @@ const CHASE_PREFERRED_BENEFITS_URL = 'https://www.chase.com/sapphire-cards/perso
 const ONEPAY_REWARDS_TERMS_URL = 'https://www.onepay.com/legal/onepay-rewards-terms';
 const AMEX_PLATINUM_BENEFITS_URL = 'https://www.americanexpress.com/us/credit-cards/card/platinum/';
 const AMEX_GOLD_BENEFITS_URL = 'https://www.americanexpress.com/en-us/account/get-started/gold/explore-benefits';
+const LEGACY_BILT_TRANSITION_URL = 'https://support.biltrewards.com/hc/en-us/articles/40834037331085-Bilt-Card-2-0-Transition';
+function archivedProductScopeNote(capturedOn, evidenceUrl) {
+  return Object.freeze({
+    note: `Only an archived product-page capture dated ${capturedOn} is indexed. Current card availability and account-specific terms remain unknown; no benefits, rates, fees, or bonuses are prefilled.`,
+    evidenceUrl,
+    evidenceLabel: 'Review archived issuer page',
+  });
+}
+// The pinned community row is the discontinued Wells Fargo-issued Bilt 1.0
+// product, while its current public URLs describe Bilt Card 2.0. Keep the
+// catalog record for discovery, but do not present successor URLs as its
+// issuer evidence.
+const PRODUCT_SOURCE_SCOPE_NOTES = Object.freeze({
+  'us-wells-fargo-bilt': Object.freeze({
+    note: 'The Wells Fargo Bilt Mastercard was retired after 2026-02-06. Current Bilt card pages describe separate Column-issued Bilt Card 2.0 products; no verified legacy terms source is available, so no benefits, rates, fees, or bonuses are prefilled.',
+    evidenceUrl: LEGACY_BILT_TRANSITION_URL,
+    evidenceLabel: 'Review issuer transition notice',
+  }),
+  'us-barclays-arrival': archivedProductScopeNote('2019-08-23', 'https://web.archive.org/web/20190823001527/https://cards.barclaycardus.com/banking/about-us/newsroom/barclaycard-arrival-world-mastercard-travel-rewards-card/'),
+  'us-barclays-arrival-plus': archivedProductScopeNote('2019-01-19', 'https://web.archive.org/web/20190119224625/https://cards.barclaycardus.com/banking/cards/barclaycard-arrival-plus-world-elite-mastercard/'),
+  'us-barclays-cashforward': archivedProductScopeNote('2017-02-14', 'https://web.archive.org/web/20170214231009/https://home.barclaycardus.com/cards/barclaycard-cashforward.html'),
+  'us-barclays-diamond-resorts-international': archivedProductScopeNote('2021-02-27', 'https://web.archive.org/web/20210227185747/https://cards.barclaycardus.com/banking/cards/diamond-resorts-international-mastercard/'),
+  'us-barclays-uber-visa': archivedProductScopeNote('2020-08-16', 'https://web.archive.org/web/20200816075034/https://cards.barclaycardus.com/?p=uber'),
+  'us-chase-fairmont': archivedProductScopeNote('2016-08-09', 'https://web.archive.org/web/20160809154338/https://creditcards.chase.com/a1/fairmont/LP'),
+});
 const ISSUER_BENEFIT_ADDITIONS = Object.freeze({
   'us-amex-gold': Object.freeze([
     ['dining-credit', 'Dining Credit', 'credit', 'Official card-specific dining statement credit; participating merchants, monthly cap and enrollment terms come from current issuer evidence.'],
@@ -109,6 +134,9 @@ function withoutKnownReferralParameter(value) {
 }
 
 function safeCitationUrls(product) {
+  if (PRODUCT_SOURCE_SCOPE_NOTES[product.id]) {
+    return { sources: [], sourceCount: 0, sourceOmissionCount: 0 };
+  }
   const candidates = product.sources;
   const sources = candidates.map(withoutKnownReferralParameter)
     .filter((value) => typeof value === 'string' && value.startsWith('https://') &&
@@ -175,7 +203,9 @@ const ALL_ISSUER_NAMES = Object.freeze([...new Set(PRODUCTS.flatMap(issuerNames)
 function safeProduct(product) {
   const citations = safeCitationUrls(product);
   const safeOfficialUrl = withoutKnownReferralParameter(product.officialUrl);
-  const officialUrl = typeof safeOfficialUrl === 'string' && safeOfficialUrl.startsWith('https://') &&
+  const sourceScope = PRODUCT_SOURCE_SCOPE_NOTES[product.id] ?? null;
+  const sourceScopeExcluded = sourceScope !== null;
+  const officialUrl = !sourceScopeExcluded && typeof safeOfficialUrl === 'string' && safeOfficialUrl.startsWith('https://') &&
     (!hasLongNumericIdentifier(safeOfficialUrl) || isKnownPublicIdentifierCardPath(product, safeOfficialUrl))
     ? safeOfficialUrl : null;
   return Object.freeze({
@@ -185,10 +215,10 @@ function safeProduct(product) {
     issuerId: plainText(product.issuerId, 80),
     status: ['active', 'discontinued', 'invite_only', 'unknown'].includes(product.status) ? product.status : 'unknown',
     segment: ['personal', 'business', 'corporate'].includes(product.segment) ? product.segment : 'unknown',
-    annualFee: product.annualFee && typeof product.annualFee.amount === 'number' &&
+    annualFee: !sourceScopeExcluded && product.annualFee && typeof product.annualFee.amount === 'number' &&
       Number.isFinite(product.annualFee.amount) && product.annualFee.currency === 'USD'
       ? { amount: product.annualFee.amount, currency: 'USD' } : null,
-    rewards: product.rewards && typeof product.rewards === 'object' ? {
+    rewards: !sourceScopeExcluded && product.rewards && typeof product.rewards === 'object' ? {
       currencyLabel: plainText(product.rewards.currency_label, 80),
       rateType: plainText(product.rewards.rate_type, 40),
       baseDescription: plainText(product.rewards.base_rate?.description, 240),
@@ -197,7 +227,7 @@ function safeProduct(product) {
         rate: Number.isFinite(category.points_per_dollar) ? category.points_per_dollar : null,
       })) : [],
     } : null,
-    signupBonus: product.signupBonus && typeof product.signupBonus === 'object' ? {
+    signupBonus: !sourceScopeExcluded && product.signupBonus && typeof product.signupBonus === 'object' ? {
       amount: Number.isFinite(product.signupBonus.amount) ? product.signupBonus.amount : null,
       unit: plainText(product.signupBonus.unit, 40),
       spendRequired: Number.isFinite(product.signupBonus.spend_required) ? product.signupBonus.spend_required : null,
@@ -206,19 +236,23 @@ function safeProduct(product) {
       description: plainText(product.signupBonus.description, 240),
       asOf: /^\d{4}-\d{2}-\d{2}$/.test(product.signupBonus.as_of ?? '') ? product.signupBonus.as_of : null,
     } : null,
-    benefits: [...new Map([...(Array.isArray(product.benefits) ? product.benefits : []), ...(ISSUER_BENEFIT_ADDITIONS[product.id] ?? [])]
+    benefits: sourceScopeExcluded ? [] : [...new Map([...(Array.isArray(product.benefits) ? product.benefits : []), ...(ISSUER_BENEFIT_ADDITIONS[product.id] ?? [])]
       .map((benefit) => [benefit.id, benefit])).values()].slice(0, 40).map((benefit) => ({
       id: plainText(benefit.id, 80),
       title: plainText(benefit.title, 160),
       category: plainText(benefit.category, 40),
       description: plainText(benefit.description, 500),
-      source: ['issuer', 'co-brand', 'network', 'community'].includes(benefit.source) ? benefit.source : 'community',
+      source: sourceScopeExcluded ? 'community'
+        : ['issuer', 'co-brand', 'network', 'community'].includes(benefit.source) ? benefit.source : 'community',
       sourceUrl: [AMEX_PLATINUM_BENEFITS_URL, AMEX_GOLD_BENEFITS_URL, CHASE_PREFERRED_BENEFITS_URL,
         CHASE_RESERVE_BENEFIT_GUIDE_URL, ONEPAY_REWARDS_TERMS_URL].includes(benefit.sourceUrl) ? benefit.sourceUrl : null,
     })).filter((benefit) => benefit.id && benefit.title),
     officialUrl,
-    officialUrlWithheld: officialUrl === null,
-    lastVerified: product.lastVerified,
+    officialUrlWithheld: officialUrl === null && !sourceScopeExcluded,
+    lastVerified: sourceScopeExcluded ? null : product.lastVerified,
+    sourceScopeNote: sourceScope?.note ?? null,
+    sourceScopeEvidenceUrl: sourceScope?.evidenceUrl ?? null,
+    sourceScopeEvidenceLabel: sourceScope?.evidenceLabel ?? null,
     sources: Object.freeze(citations.sources),
     sourceCount: citations.sourceCount,
     sourceOmissionCount: citations.sourceOmissionCount,
@@ -236,13 +270,13 @@ export function getCardCatalogMetadata() {
     productCount: PRODUCTS.length,
     fieldCoverage: Object.freeze({
       issuer: has((product) => Boolean(product.issuer)),
-      officialProductUrl: has((product) => Boolean(product.officialUrl)),
-      citedSources: has((product) => product.sources?.length > 0),
-      lastVerified: has((product) => Boolean(product.lastVerified)),
-      annualFee: has((product) => product.annualFee?.amount !== null && product.annualFee?.amount !== undefined),
-      rewardStructure: has((product) => Boolean(product.rewards?.structure)),
-      signupBonus: has((product) => Boolean(product.signupBonus)),
-      benefitDescriptions: has((product) => product.benefits?.length > 0),
+      officialProductUrl: PRODUCTS.filter((product) => Boolean(safeProduct(product).officialUrl)).length,
+      citedSources: PRODUCTS.filter((product) => safeProduct(product).sources.length > 0).length,
+      lastVerified: PRODUCTS.filter((product) => Boolean(safeProduct(product).lastVerified)).length,
+      annualFee: PRODUCTS.filter((product) => safeProduct(product).annualFee !== null).length,
+      rewardStructure: PRODUCTS.filter((product) => !PRODUCT_SOURCE_SCOPE_NOTES[product.id] && Boolean(product.rewards?.structure)).length,
+      signupBonus: PRODUCTS.filter((product) => Boolean(safeProduct(product).signupBonus)).length,
+      benefitDescriptions: PRODUCTS.filter((product) => safeProduct(product).benefits.length > 0).length,
     }),
     coverage: 'community_snapshot_not_complete',
     accountTerms: 'never_established_by_this_catalog',

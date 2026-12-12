@@ -18,7 +18,7 @@ import { validateBonusContractData } from "../../packages/modules/wallet/src/bon
 import { fixture } from "../platform/helpers.mjs";
 
 const NOW = "2026-12-07T12:00:00.000Z";
-const PRODUCT_ID = "us-barclays-arrival";
+const PRODUCT_ID = "us-icbc-us-premier-visa-signature";
 
 function cardData(recordRef, product, issuerAccountRef) {
   return {
@@ -46,6 +46,7 @@ test("authorized card discovery automatically prepares a no-link welcome referen
   const encryptionKey = Buffer.alloc(32, 0x64);
   const product = getCardCatalogProductById(PRODUCT_ID);
   assert.ok(product?.signupBonus);
+  assert.equal(product.sourceScopeNote, null, "the community reference is not archived or excluded by source scope");
   const ownerId = "synthetic_bonus_owner";
   const issuerAccountRef = createHash("sha256").update("synthetic issuer account for bonus candidate").digest("hex");
   let db;

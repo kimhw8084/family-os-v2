@@ -24,7 +24,10 @@ export type CardCatalogProduct = {
   benefits: CardCatalogBenefit[];
   officialUrl: string | null;
   officialUrlWithheld: boolean;
-  lastVerified: string;
+  lastVerified: string | null;
+  sourceScopeNote: string | null;
+  sourceScopeEvidenceUrl: string | null;
+  sourceScopeEvidenceLabel: string | null;
   sources: string[];
   sourceCount: number;
   sourceOmissionCount: number;
@@ -116,7 +119,7 @@ export function CardCatalogPicker({ selectedProductId, onSelect }: {
           </span>
           <span className={styles.resultMeta}>
             <small>{feeHint(product)}</small>
-            <small>Verified {product.lastVerified}</small>
+            <small>{product.lastVerified ? `Snapshot checked ${product.lastVerified}` : "Snapshot date unknown"}</small>
           </span>
         </button>
       </li>)}
@@ -125,13 +128,14 @@ export function CardCatalogPicker({ selectedProductId, onSelect }: {
       const product = products.find((item) => item.id === selectedProductId) ?? selectedProduct!;
       return <details className={styles.outline}>
         <summary>Public outline · {product.benefits.length} benefit descriptions</summary>
-        <p>Snapshot descriptions only. Attribution reflects the dataset; verify exact account terms and eligibility with the issuer.</p>
+        {product.benefits.length > 0 && <p>Snapshot descriptions only. Attribution reflects the dataset; verify exact account terms and eligibility with the issuer.</p>}
+        {product.sourceScopeNote && <p role="note">{product.sourceScopeNote}{product.sourceScopeEvidenceUrl && <> <a href={product.sourceScopeEvidenceUrl} target="_blank" rel="noopener noreferrer">{product.sourceScopeEvidenceLabel ?? "Review source evidence"}</a></>}</p>}
         {(product.officialUrlWithheld || product.sourceOmissionCount > 0) && <p role="note">{product.officialUrlWithheld && "The official product URL is withheld by the wallet’s sensitive-identifier filter. "}{product.sourceOmissionCount > 0 && `${product.sourceOmissionCount} of ${product.sourceCount} cited source URLs are withheld by the wallet’s sensitive-identifier filter; cited-source coverage is partial.`}</p>}
         {product.benefits.length > 0 ? <ul>{product.benefits.map((benefit) => <li key={benefit.id}>
           <strong>{benefit.title}</strong>{benefit.category && <span>{benefit.category}</span>}
           <small>{benefit.source === "issuer" ? "Issuer source" : benefit.source === "co-brand" ? "Co-brand source" : benefit.source === "network" ? "Network source" : "Community source"}</small>
           {benefit.description && <p>{benefit.description}</p>}
-        </li>)}</ul> : <p>No benefit descriptions are present in this snapshot.</p>}
+        </li>)}</ul> : !product.sourceScopeNote && <p>No benefit descriptions are present in this snapshot.</p>}
         {(product.officialUrl ?? product.sources[0]) && <a href={product.officialUrl ?? product.sources[0]!} target="_blank" rel="noreferrer">{product.officialUrl ? "Open issuer product page" : "Open cited product source"}</a>}
       </details>;
     })()}

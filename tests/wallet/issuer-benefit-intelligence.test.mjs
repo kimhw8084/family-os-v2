@@ -2051,12 +2051,18 @@ test("current Bilt Card 2.0 issuer terms cannot be attached to the legacy Wells 
 
 test("pinned benefit-catalog source coverage remains explicit and measurable", () => {
   const catalog = JSON.parse(readFileSync(new URL("../../packages/modules/wallet/catalog/us-credit-products-opencard-db-0.4.2.json", import.meta.url), "utf8"));
-  const products = catalog.products.map((raw) => getCardCatalogProductById(raw.id)).filter((product) => product?.benefits.length);
+  const projections = catalog.products.map((raw) => getCardCatalogProductById(raw.id));
+  const products = projections.filter((product) => product?.benefits.length);
+  const sourceScopeExclusions = projections.filter((product) => product?.sourceScopeNote);
   const candidates = products.filter((product) => issuerBenefitSourceCandidates(product).length > 0);
-  assert.equal(products.length, 247);
+  assert.equal(products.length, 240);
   assert.equal(candidates.length, 240);
-  assert.equal(products.length - candidates.length, 7,
-    "7 benefit products still have no currently allowlisted product-specific source candidate");
+  assert.equal(products.length - candidates.length, 0,
+    "all projected benefit products have at least one allowlisted product-specific source candidate");
+  assert.deepEqual(sourceScopeExclusions.map((product) => product.id).sort(), [
+    "us-barclays-arrival", "us-barclays-arrival-plus", "us-barclays-cashforward",
+    "us-barclays-diamond-resorts-international", "us-barclays-uber-visa", "us-chase-fairmont", "us-wells-fargo-bilt",
+  ], "seven raw catalog benefit products are excluded for unavailable, historical, or version-mismatched term sources");
 });
 
 test("persisted cross-card issuer snapshots are excluded and counted instead of contaminating benefit terms", async () => {

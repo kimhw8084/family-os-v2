@@ -13,6 +13,9 @@ test("W1-CATALOG-05: owner finds a card, reviews its public outline, and persist
   expect(catalog.metadata.productCount).toBe(428);
   expect(catalog.metadata.coverage).toBe("community_snapshot_not_complete");
   expect(catalog.products.some((product: { id: string }) => product.id === "us-chase-sapphire-preferred")).toBe(true);
+  const preferredProduct = catalog.products.find((product: { id: string }) => product.id === "us-chase-sapphire-preferred");
+  const expectedBenefitCount = preferredProduct.benefits.length;
+  expect(expectedBenefitCount).toBe(18);
 
   const anonymous = await playwright.request.newContext({ baseURL: origin, storageState: { cookies: [], origins: [] } });
   try {
@@ -31,7 +34,7 @@ test("W1-CATALOG-05: owner finds a card, reviews its public outline, and persist
   await expect(page.getByRole("textbox", { name: "Issuer" })).toHaveValue("Chase");
   await expect(page.getByRole("textbox", { name: "Product" })).toHaveValue("Chase Sapphire Preferred® Card");
   await expect(page.getByText(/not proof of your account terms/)).toBeVisible();
-  await page.getByText("Public outline · 4 benefit descriptions").click();
+  await page.getByText(`Public outline · ${expectedBenefitCount} benefit descriptions`).click();
   await expect(page.getByText(/verify exact account terms and eligibility with the issuer/)).toBeVisible();
   await expect(page.getByText("Issuer source").first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Open issuer product page" })).toHaveAttribute("href", "https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred");
@@ -45,7 +48,7 @@ test("W1-CATALOG-05: owner finds a card, reviews its public outline, and persist
   await page.screenshot({ path: `evidence/screens/wallet-card-entry-form-${testInfo.project.name}.png` });
   await lastFourInput.fill(lastFour);
   await activateControl(page, page.getByRole("button", { name: "Save held card" }), testInfo.project.name);
-  await expect(page.getByRole("status")).toContainText("Card saved from the pinned product catalog. 4 benefit review drafts prepared; terms and applicability remain unknown.");
+  await expect(page.getByRole("status")).toContainText(`Card saved from the pinned product catalog. ${expectedBenefitCount} benefit review drafts prepared; terms and applicability remain unknown.`);
   const recordsResponse = await request.get("/api/v1/wallet/records?recordType=card_account&limit=200");
   expect(recordsResponse.status()).toBe(200);
   const records = (await recordsResponse.json()).records as Array<{ recordRef: string; data: Record<string, unknown> }>;
@@ -53,10 +56,10 @@ test("W1-CATALOG-05: owner finds a card, reviews its public outline, and persist
   expect(saved?.data.catalogProductId).toBe("us-chase-sapphire-preferred");
   expect(saved?.data.catalogSnapshotVersion).toBe("opencard-db@0.4.2");
   expect(saved?.data.annualFee).toMatchObject({ status: "estimated", value: { minor: 9500, currency: "USD" } });
-  expect((saved?.data.catalogBenefitOutlines as unknown[]).length).toBe(4);
+  expect((saved?.data.catalogBenefitOutlines as unknown[]).length).toBe(expectedBenefitCount);
   const benefitWorkspace = await (await request.get("/api/v1/wallet/benefits?limit=100")).json();
   const preparedDrafts = benefitWorkspace.benefits.filter((item: { rule: { accountId: string; catalogHint?: { productId: string; applicability: string }; status: string; ownerConfirmedTerms: boolean } }) => item.rule.accountId === saved?.recordRef);
-  expect(preparedDrafts).toHaveLength(4);
+  expect(preparedDrafts).toHaveLength(expectedBenefitCount);
   expect(preparedDrafts.every((item: { rule: { catalogHint?: { productId: string; applicability: string }; status: string; ownerConfirmedTerms: boolean } }) =>
     item.rule.catalogHint?.productId === "us-chase-sapphire-preferred" && item.rule.catalogHint.applicability === "unknown" && item.rule.status === "unknown" && item.rule.ownerConfirmedTerms === false)).toBe(true);
   const savedCard = page.locator(".wallet-card-row").filter({ hasText: lastFour });
@@ -68,6 +71,154 @@ test("W1-CATALOG-05: owner finds a card, reviews its public outline, and persist
   for (const reference of await references.all()) await expect(reference).toHaveAttribute("href", /^https:\/\//);
   await savedCard.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `evidence/screens/wallet-card-catalog-${testInfo.project.name}.png` });
+});
+
+test("A1-CATALOG-SOURCE-VERSION-01: legacy Wells Fargo Bilt never links to the successor card generation", async ({ page, request }, testInfo) => {
+  const catalogResponse = await request.get("/api/v1/wallet/card-catalog?q=Bilt%20Card&limit=8");
+  expect(catalogResponse.status()).toBe(200);
+  const product = (await catalogResponse.json()).products.find((candidate: { id: string }) => candidate.id === "us-wells-fargo-bilt");
+  expect(product).toMatchObject({
+    status: "discontinued",
+    officialUrl: null,
+    officialUrlWithheld: false,
+    sources: [],
+    sourceCount: 0,
+    sourceOmissionCount: 0,
+    annualFee: null,
+    rewards: null,
+    signupBonus: null,
+    lastVerified: null,
+  });
+  expect(product.benefits).toEqual([]);
+  const scopeNote = "The Wells Fargo Bilt Mastercard was retired after 2026-02-06. Current Bilt card pages describe separate Column-issued Bilt Card 2.0 products; no verified legacy terms source is available, so no benefits, rates, fees, or bonuses are prefilled.";
+  expect(product.sourceScopeNote).toBe(scopeNote);
+  expect(product.sourceScopeEvidenceUrl).toBe("https://support.biltrewards.com/hc/en-us/articles/40834037331085-Bilt-Card-2-0-Transition");
+
+  await page.goto("/wallet", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+  await page.getByRole("searchbox", { name: "Find a card product" }).fill("Bilt Card");
+  const choice = page.getByRole("button", { name: /Bilt Card.*Wells Fargo.*discontinued listing/ }).first();
+  await expect(choice).toBeVisible({ timeout: 10_000 });
+  await activateControl(page, choice, testInfo.project.name);
+  await page.getByText("Public outline · 0 benefit descriptions").click();
+  await expect(page.getByRole("note")).toContainText(scopeNote);
+  await expect(page.getByText("No benefit descriptions are present in this snapshot.")).toHaveCount(0);
+  await expect(page.getByText("Snapshot date unknown")).toBeVisible();
+  await expect(page.locator("a[href*='biltrewards.com/card'], a[href*='bilt.com/card']")).toHaveCount(0);
+  const transitionNoticeLink = page.getByRole("link", { name: "Review issuer transition notice" });
+  await expect(transitionNoticeLink).toHaveAttribute("href", product.sourceScopeEvidenceUrl);
+  await expect(transitionNoticeLink).toHaveCSS("text-decoration-line", "underline");
+  await expect(page.getByRole("link", { name: "Open issuer product page" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Open cited product source" })).toHaveCount(0);
+  await page.getByRole("note").first().scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `evidence/screens/wallet-card-catalog-legacy-bilt-picker-${testInfo.project.name}.png`, animations: "disabled", caret: "hide" });
+
+  const lastFour = String(1000 + Math.floor(Math.random() * 9000));
+  await page.getByLabel("Last four digits (optional)").fill(lastFour);
+  let catalogDraftRequests = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/v1/wallet/benefits/catalog-drafts") && request.method() === "POST") catalogDraftRequests += 1;
+  });
+  await activateControl(page, page.getByRole("button", { name: "Save held card" }), testInfo.project.name);
+  await expect(page.getByRole("status")).toContainText("No benefit descriptions are available for this product in the pinned snapshot; account terms remain unknown.");
+  expect(catalogDraftRequests).toBe(0, "empty outlines should not trigger a draft API request that must fail for a discontinued product");
+  const recordsResponse = await request.get("/api/v1/wallet/records?recordType=card_account&limit=200");
+  expect(recordsResponse.status()).toBe(200);
+  const records = (await recordsResponse.json()).records as Array<{ data: Record<string, unknown> }>;
+  const saved = records.find((record) => record.data.lastFour === lastFour);
+  expect(saved?.data).toMatchObject({
+    catalogProductId: "us-wells-fargo-bilt",
+    catalogOfficialUrl: null,
+    catalogOfficialUrlWithheld: false,
+    catalogSources: [],
+    catalogSourceScopeNote: scopeNote,
+    catalogBenefitOutlines: [],
+    catalogLastVerified: null,
+    catalogSignupBonusHint: null,
+  });
+  expect(saved?.data).not.toHaveProperty("catalogSourceScopeEvidenceUrl",
+    "numeric issuer article identifiers remain display-only and do not enter wallet persistence");
+  await expect(page.getByRole("note")).toContainText(scopeNote);
+  const savedTransitionNoticeLink = page.getByRole("link", { name: "Review issuer transition notice" });
+  await expect(savedTransitionNoticeLink).toHaveAttribute("href", product.sourceScopeEvidenceUrl);
+  await expect(savedTransitionNoticeLink).toHaveCSS("text-decoration-line", "underline");
+  await expect(savedTransitionNoticeLink).toHaveCSS("min-height", "44px");
+  await savedTransitionNoticeLink.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `evidence/screens/wallet-card-catalog-legacy-bilt-scope-${testInfo.project.name}.png`, animations: "disabled", caret: "hide" });
+});
+
+test("A1-CATALOG-ARCHIVE-SCOPE-01: archive-only card listings cannot prefill current terms", async ({ page, request }, testInfo) => {
+  const catalogResponse = await request.get("/api/v1/wallet/card-catalog?q=Arrival%20Plus&limit=8");
+  expect(catalogResponse.status()).toBe(200);
+  const product = (await catalogResponse.json()).products.find((candidate: { id: string }) => candidate.id === "us-barclays-arrival-plus");
+  const archivedUrl = "https://web.archive.org/web/20190119224625/https://cards.barclaycardus.com/banking/cards/barclaycard-arrival-plus-world-elite-mastercard/";
+  expect(product).toMatchObject({
+    status: "unknown",
+    officialUrl: null,
+    officialUrlWithheld: false,
+    sources: [],
+    sourceCount: 0,
+    sourceOmissionCount: 0,
+    annualFee: null,
+    rewards: null,
+    signupBonus: null,
+    lastVerified: null,
+    sourceScopeEvidenceUrl: archivedUrl,
+    sourceScopeEvidenceLabel: "Review archived issuer page",
+  });
+  expect(product.benefits).toEqual([]);
+  const scopeNote = "Only an archived product-page capture dated 2019-01-19 is indexed. Current card availability and account-specific terms remain unknown; no benefits, rates, fees, or bonuses are prefilled.";
+  expect(product.sourceScopeNote).toBe(scopeNote);
+
+  await page.goto("/wallet", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+  await page.getByRole("searchbox", { name: "Find a card product" }).fill("Arrival Plus");
+  const choice = page.getByRole("button", { name: /Barclays.*Arrival Plus.*status unknown/ }).first();
+  await expect(choice).toBeVisible({ timeout: 10_000 });
+  await expect(choice).toContainText("Public fee unavailable");
+  await expect(choice).toContainText("Snapshot date unknown");
+  await activateControl(page, choice, testInfo.project.name);
+  await page.getByText("Public outline · 0 benefit descriptions").click();
+  const productOutline = page.locator("details");
+  await expect(productOutline.getByRole("note")).toContainText(scopeNote);
+  const archivedSourceLink = productOutline.getByRole("link", { name: "Review archived issuer page" });
+  await expect(archivedSourceLink).toHaveAttribute("href", archivedUrl);
+  await expect(archivedSourceLink).toHaveCSS("text-decoration-line", "underline");
+  await expect(page.getByRole("link", { name: "Open issuer product page" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Open cited product source" })).toHaveCount(0);
+  await productOutline.getByRole("note").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `evidence/screens/wallet-card-catalog-archive-only-picker-${testInfo.project.name}.png`, animations: "disabled", caret: "hide" });
+
+  const lastFour = String(1000 + Math.floor(Math.random() * 9000));
+  await page.getByLabel("Last four digits (optional)").fill(lastFour);
+  let catalogDraftRequests = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/v1/wallet/benefits/catalog-drafts") && request.method() === "POST") catalogDraftRequests += 1;
+  });
+  await activateControl(page, page.getByRole("button", { name: "Save held card" }), testInfo.project.name);
+  await expect(page.getByRole("status")).toContainText("No benefit descriptions are available for this product in the pinned snapshot; account terms remain unknown.");
+  expect(catalogDraftRequests).toBe(0);
+  const recordsResponse = await request.get("/api/v1/wallet/records?recordType=card_account&limit=200");
+  expect(recordsResponse.status()).toBe(200);
+  const records = (await recordsResponse.json()).records as Array<{ data: Record<string, unknown> }>;
+  const saved = records.find((record) => record.data.lastFour === lastFour);
+  expect(saved?.data).toMatchObject({
+    catalogProductId: "us-barclays-arrival-plus",
+    catalogOfficialUrl: null,
+    catalogSources: [],
+    catalogSourceScopeNote: scopeNote,
+    catalogBenefitOutlines: [],
+    catalogLastVerified: null,
+    catalogSignupBonusHint: null,
+  });
+  expect(saved?.data).not.toHaveProperty("catalogSourceScopeEvidenceUrl");
+  const savedCardRow = page.locator(".wallet-card-row").filter({ hasText: "Barclays Arrival Plus® World Elite Mastercard®" });
+  await expect(savedCardRow.getByRole("note")).toContainText(scopeNote);
+  const savedArchivedSourceLink = savedCardRow.getByRole("link", { name: "Review archived issuer page" });
+  await expect(savedArchivedSourceLink).toHaveAttribute("href", archivedUrl);
+  await expect(savedArchivedSourceLink).toHaveCSS("min-height", "44px");
+  await savedArchivedSourceLink.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `evidence/screens/wallet-card-catalog-archive-only-saved-${testInfo.project.name}.png`, animations: "disabled", caret: "hide" });
 });
 
 test("W1-CATALOG-07: a pinned public issuer URL with a long path identifier remains scoped and card saving works", async ({ page, request }, testInfo) => {
@@ -86,7 +237,7 @@ test("W1-CATALOG-07: a pinned public issuer URL with a long path identifier rema
   await expect(productChoice).toBeVisible({ timeout: 10_000 });
   await activateControl(page, productChoice, testInfo.project.name);
   await page.getByText("Public outline · 6 benefit descriptions").click();
-  await expect(page.getByRole("note")).toHaveCount(0);
+  await expect(page.locator("details").getByRole("note")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Open issuer product page" })).toHaveAttribute("href", officialUrl);
   const accessibility = await new AxeBuilder({ page }).include("[aria-labelledby='card-catalog-title']").analyze();
   expect(accessibility.violations, JSON.stringify(accessibility.violations)).toEqual([]);

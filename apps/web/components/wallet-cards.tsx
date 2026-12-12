@@ -5,6 +5,15 @@ import { CardCatalogPicker, type CardCatalogProduct } from "./card-catalog-picke
 import { CardIssuerDiscovery, type CardIssuerCandidate } from "./card-issuer-discovery";
 
 type WalletRecord = { recordRef: string; recordType: string; status: string; version: number; data: Record<string, unknown> };
+const CATALOG_SCOPE_EVIDENCE_BY_PRODUCT_ID: Record<string, { url: string; label: string }> = {
+  "us-wells-fargo-bilt": { url: "https://support.biltrewards.com/hc/en-us/articles/40834037331085-Bilt-Card-2-0-Transition", label: "Review issuer transition notice" },
+  "us-barclays-arrival": { url: "https://web.archive.org/web/20190823001527/https://cards.barclaycardus.com/banking/about-us/newsroom/barclaycard-arrival-world-mastercard-travel-rewards-card/", label: "Review archived issuer page" },
+  "us-barclays-arrival-plus": { url: "https://web.archive.org/web/20190119224625/https://cards.barclaycardus.com/banking/cards/barclaycard-arrival-plus-world-elite-mastercard/", label: "Review archived issuer page" },
+  "us-barclays-cashforward": { url: "https://web.archive.org/web/20170214231009/https://home.barclaycardus.com/cards/barclaycard-cashforward.html", label: "Review archived issuer page" },
+  "us-barclays-diamond-resorts-international": { url: "https://web.archive.org/web/20210227185747/https://cards.barclaycardus.com/banking/cards/diamond-resorts-international-mastercard/", label: "Review archived issuer page" },
+  "us-barclays-uber-visa": { url: "https://web.archive.org/web/20200816075034/https://cards.barclaycardus.com/?p=uber", label: "Review archived issuer page" },
+  "us-chase-fairmont": { url: "https://web.archive.org/web/20160809154338/https://creditcards.chase.com/a1/fairmont/LP", label: "Review archived issuer page" },
+};
 
 function factValue(data: Record<string, unknown>, field: string): unknown {
   const raw = data[field];
@@ -154,6 +163,7 @@ export function WalletCards() {
       },
       catalogProductId: candidate.product.id,
       catalogLastVerified: candidate.product.lastVerified,
+      catalogSourceScopeNote: candidate.product.sourceScopeNote,
       catalogOfficialUrl: candidate.product.officialUrl,
       catalogOfficialUrlWithheld: candidate.product.officialUrlWithheld,
       catalogSources: candidate.product.sources,
@@ -176,19 +186,23 @@ export function WalletCards() {
         ? "This card draft changed in another session. Refresh the wallet and review it again."
         : "The private card draft could not be updated.");
       let benefitSummary = "";
-      try {
-        const draftResponse = await fetch("/api/v1/wallet/benefits/catalog-drafts", {
-          method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ accountRef: record.recordRef }),
-        });
-        const draftBody = await draftResponse.json();
-        if (!draftResponse.ok) throw new Error("catalog_drafts_unavailable");
-        benefitSummary = draftBody.createdCount > 0
-          ? ` ${draftBody.createdCount} private benefit review drafts are ready; applicability and your account terms remain unknown.`
-          : draftBody.alreadyPreparedCount > 0
-            ? " Benefit review drafts are already prepared; applicability and your account terms remain unknown."
-            : " No benefit outlines are available in this catalog snapshot.";
-      } catch { benefitSummary = " Benefit preparation will retry in the background."; }
+      if (candidate.product.benefits.length === 0) {
+        benefitSummary = " No benefit descriptions are available for this product in the pinned snapshot; account terms remain unknown.";
+      } else {
+        try {
+          const draftResponse = await fetch("/api/v1/wallet/benefits/catalog-drafts", {
+            method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
+            body: JSON.stringify({ accountRef: record.recordRef }),
+          });
+          const draftBody = await draftResponse.json();
+          if (!draftResponse.ok) throw new Error("catalog_drafts_unavailable");
+          benefitSummary = draftBody.createdCount > 0
+            ? ` ${draftBody.createdCount} private benefit review drafts are ready; applicability and your account terms remain unknown.`
+            : draftBody.alreadyPreparedCount > 0
+              ? " Benefit review drafts are already prepared; applicability and your account terms remain unknown."
+              : " No benefit outlines are available in this catalog snapshot.";
+        } catch { benefitSummary = " Benefit preparation will retry in the background."; }
+      }
       await refresh();
       setMessage(`Card confirmed. Public benefit review is prepared automatically.${benefitSummary}`);
     } catch (error) { setMessage(error instanceof Error ? error.message : "The private card draft could not be updated."); }
@@ -284,6 +298,7 @@ export function WalletCards() {
         catalogSnapshotVersion: input.source?.catalogVersion ?? "opencard-db@0.4.2",
         catalogProductProvenance: catalogProvenance,
         catalogLastVerified: input.selectedProduct.lastVerified,
+        catalogSourceScopeNote: input.selectedProduct.sourceScopeNote,
         catalogOfficialUrl: input.selectedProduct.officialUrl,
         catalogOfficialUrlWithheld: input.selectedProduct.officialUrlWithheld,
         catalogSources: input.selectedProduct.sources,
@@ -304,19 +319,23 @@ export function WalletCards() {
       if (!response.ok) throw new Error(body.error === "version_conflict" ? "This card was already submitted. Refresh the wallet." : "The private wallet record could not be saved.");
       let catalogDraftSummary = "";
       if (input.selectedProduct) {
-        try {
-          const draftResponse = await fetch("/api/v1/wallet/benefits/catalog-drafts", {
-            method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ accountRef: recordRef }),
-          });
-          const draftBody = await draftResponse.json();
-          if (!draftResponse.ok) throw new Error("catalog_drafts_unavailable");
-          catalogDraftSummary = draftBody.createdCount > 0
-            ? ` ${draftBody.createdCount} benefit review draft${draftBody.createdCount === 1 ? "" : "s"} prepared; terms and applicability remain unknown.`
-            : draftBody.alreadyPreparedCount > 0
-              ? " Benefit review drafts already prepared; terms and applicability remain unknown."
-              : " No benefit outlines are available in this catalog snapshot.";
-        } catch {
-          catalogDraftSummary = " Public benefit drafts were not prepared; retry from Benefits.";
+        if (input.selectedProduct.benefits.length === 0) {
+          catalogDraftSummary = " No benefit descriptions are available for this product in the pinned snapshot; account terms remain unknown.";
+        } else {
+          try {
+            const draftResponse = await fetch("/api/v1/wallet/benefits/catalog-drafts", {
+              method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ accountRef: recordRef }),
+            });
+            const draftBody = await draftResponse.json();
+            if (!draftResponse.ok) throw new Error("catalog_drafts_unavailable");
+            catalogDraftSummary = draftBody.createdCount > 0
+              ? ` ${draftBody.createdCount} benefit review draft${draftBody.createdCount === 1 ? "" : "s"} prepared; terms and applicability remain unknown.`
+              : draftBody.alreadyPreparedCount > 0
+                ? " Benefit review drafts already prepared; terms and applicability remain unknown."
+                : " No benefit outlines are available in this catalog snapshot.";
+          } catch {
+            catalogDraftSummary = " Public benefit drafts were not prepared; retry from Benefits.";
+          }
         }
       }
       input.formElement?.reset();
@@ -360,6 +379,7 @@ export function WalletCards() {
       {loading ? <p role="status">Loading wallet…</p> : records.length === 0 ? <div className="empty-box"><h3 className="empty-title">No card accounts</h3><p className="empty-copy">Add the first card with the owner form. No eligibility or rewards are inferred.</p></div> :
         <div className="wallet-card-list">{records.map((record) => <article className="wallet-card-row" key={record.recordRef}>
           <div className="wallet-card-title"><strong>{String(factValue(record.data, "product") ?? record.data.productId ?? "Card product not entered")}</strong><span>{String(factValue(record.data, "issuer") ?? record.data.issuerId ?? "Issuer not entered")}{typeof record.data.lastFour === "string" ? ` · ···· ${record.data.lastFour}` : ""}</span></div>
+          {typeof record.data.catalogSourceScopeNote === "string" && <p role="note">{record.data.catalogSourceScopeNote}{typeof record.data.catalogProductId === "string" && CATALOG_SCOPE_EVIDENCE_BY_PRODUCT_ID[record.data.catalogProductId] && <> <a className="wallet-source-link" href={CATALOG_SCOPE_EVIDENCE_BY_PRODUCT_ID[record.data.catalogProductId].url} target="_blank" rel="noopener noreferrer">{CATALOG_SCOPE_EVIDENCE_BY_PRODUCT_ID[record.data.catalogProductId].label}</a></>}</p>}
           {record.data.lifecycle === "discovered" && <p className="muted-small">Private source match. Confirm the account before treating personal terms or eligibility as known.</p>}
           {record.data.lifecycle === "not_held" && <p className="muted-small">Owner marked this source account as not held; it is excluded from active wallet workflows.</p>}
           <dl><div><dt>Status</dt><dd>{String(record.data.lifecycle ?? "unknown").replaceAll("_", " ")}</dd></div><div><dt>Annual fee</dt><dd>{feeLabel(record.data)}</dd></div><div><dt>Renewal</dt><dd>{dateLabel(factValue(record.data, "renewalDate"))}</dd></div><div><dt>Eligibility</dt><dd>Unknown · source rules and application coverage unavailable</dd></div></dl>
