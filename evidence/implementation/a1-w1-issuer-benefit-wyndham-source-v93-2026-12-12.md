@@ -23,6 +23,8 @@ Synthetic owner interaction count: 0. Synthetic manual record creation actions: 
 
 For the broader issuer catalog, the latest all-scope evidence remains materially incomplete: 298/330 public-source attempts succeeded; 1,087/1,773 benefit outlines matched; 2,861/39,006 structured term-field slots contained candidates; four source variant groups remain unresolved; none is independently corroborated; and personalized applicability remains unknown. This targeted source fix must not be generalized as issuer-wide completeness.
 
+After this targeted fix, the refreshed all-scope run reopened 240 encrypted SQLite databases and measured 302/333 successful public-source attempts, 1,076/1,774 matched benefit outlines, and 2,825/39,028 candidate-bearing structured fields (7.24%). Of 266 fresh comparable card reward rates, 2 have explicit effective dates and 264 are undated; four source variant groups remain unresolved, none is corroborated, and all 1,774 personal applicability states remain unknown. The different outline and field totals reflect the current 11-benefit Wyndham catalog outline and newly fetched source set; this run does not show an improvement in broad structured-field coverage. The sanitized register is `evidence/logs/a1-w1-issuer-benefit-coverage-summary-v93-2026-12-12.json`.
+
 ## Verification
 
 - Full Node 26.13 unit suite: 650/650, zero skipped — `evidence/logs/a1-w1-unit-v93-2026-12-12.log`.

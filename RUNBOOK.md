@@ -604,3 +604,11 @@ rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-s
 ```
 
 The v93 run passed 650/650 unit tests and 40/40 wallet benefit browser cases across Chromium/WebKit desktop/mobile; build, typecheck, bundle, and scope checks passed. The targeted source run closed and reopened its encrypted file-backed SQLite database before readback. See `evidence/implementation/a1-w1-issuer-benefit-wyndham-source-v93-2026-12-12.md` and `evidence/logs/a1-w1-*-v93-2026-12-12.log`. This is public-source engineering qualification only. Keep every undated schedule candidate and personal applicability unknown, and do not deploy these candidate changes before the actual R0 qualification.
+
+The all-scope source qualification is reproducible with:
+
+```sh
+rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types tools/qualification/issuer-benefit-representative-sources.mjs --all-in-scope
+```
+
+Its full local JSON includes public-source evidence excerpts. Publish the sanitized aggregate `evidence/logs/a1-w1-issuer-benefit-coverage-summary-v93-2026-12-12.json` for coverage reporting; do not describe the 7.24% candidate-bearing field coverage as complete or owner-qualified.
