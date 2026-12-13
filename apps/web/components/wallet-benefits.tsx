@@ -8,7 +8,7 @@ import { issuerBenefitScheduleScope } from "../../../packages/modules/wallet/iss
 type WalletRecord = { recordRef: string; recordType: string; status: string; version: number; data: Record<string, unknown> };
 type Member = { userId: string; name: string; role: string };
 type IssuerTermField = { state: string; value: unknown; candidates: unknown[]; evidence: Array<{ sourceUrl?: string; quote?: string | null }>; reason: string };
-type CardRewardRate = { basis: string; unit: string; rewardUnits?: string; spendMinor?: string; spendCurrency?: string; percentBps?: string; multiplier?: string; cadence?: string | null; capSpendMinor?: string; capSpendCadence?: string | null; appliesAboveSpendMinor?: string; appliesAboveSpendCadence?: string | null; aboveCapRewardUnits?: string; aboveCapPercentBps?: string; aboveCapSpendMinor?: string; effectiveFrom?: string | null; effectiveTo?: string | null; scope?: string };
+type CardRewardRate = { basis: string; unit: string; rewardUnits?: string; spendMinor?: string; spendCurrency?: string; percentBps?: string; multiplier?: string; cadence?: string | null; capSpendMinor?: string; capSpendCadence?: string | null; appliesAboveSpendMinor?: string; appliesAboveSpendCadence?: string | null; aboveCapRewardUnits?: string; aboveCapPercentBps?: string; aboveCapMultiplier?: string; aboveCapSpendMinor?: string; effectiveFrom?: string | null; effectiveTo?: string | null; scope?: string };
 type CardRewardPromotion = { basis: string; bonusRateBps: string; unit: string; capUnits?: string | null; capUnit?: string | null; effectiveFrom?: string | null; effectiveFromPeriod?: { precision: string | null; period: string | null; qualifier: string | null } | null; effectiveTo?: string | null; eligibility?: string[]; refundTreatment?: string | null; fulfillment?: string | null; scope?: string };
 type CardRewardConflict = { state: string; sourceClausePattern: string; candidates: Array<{ sourceId: string; sourceUrl: string | null; sourceClause: string; rate: CardRewardRate }> };
 type CardRewardReconciliation = { state: string; candidateRateCount: number; undatedCandidateCount: number; explicitlyEffectiveDatedCandidateCount: number; corroboratedGroupCount: number; conflictCount: number; sourceVariantCount: number; excludedNonCurrentSourceCount: number; conflicts: CardRewardConflict[]; sourceVariants: CardRewardConflict[]; method: string };
@@ -118,6 +118,26 @@ function rewardPercentLabel(value: string | undefined) {
   if (!value || !/^\d{1,6}$/.test(value)) return null;
   const percent = Number(value) / 100;
   return Number.isFinite(percent) ? `${percent.toLocaleString("en-US", { maximumFractionDigits: 2 })}%` : null;
+}
+
+function cardRewardRateCandidateLabel(rate: CardRewardRate) {
+  const headline = rate.basis === "units_per_spend" && rate.rewardUnits && rate.spendMinor
+    ? `${rate.rewardUnits} ${rate.unit} / ${usd(Number(rate.spendMinor))} spend`
+    : rate.basis === "percent_of_purchase" && rate.percentBps
+      ? `${rewardPercentLabel(rate.percentBps) ?? "Rate unavailable"} ${rate.unit}`
+      : rate.basis === "issuer_multiplier" && rate.multiplier
+        ? `${rate.multiplier}× ${rate.unit}` : null;
+  const capCadence = rewardCadenceLabel(rate.capSpendCadence ?? rate.cadence);
+  const cap = rate.capSpendMinor ? `up to ${usd(Number(rate.capSpendMinor))}${capCadence ? ` per ${capCadence}` : " spend"}` : null;
+  const aboveCadence = rewardCadenceLabel(rate.appliesAboveSpendCadence);
+  const distinctCadence = aboveCadence && aboveCadence !== capCadence ? ` per ${aboveCadence}` : "";
+  const postCap = rate.appliesAboveSpendMinor && rate.aboveCapMultiplier
+    ? `then ${rate.aboveCapMultiplier}× ${rate.unit} above ${usd(Number(rate.appliesAboveSpendMinor))}${distinctCadence}`
+    : rate.appliesAboveSpendMinor && rate.aboveCapPercentBps
+      ? `then ${rewardPercentLabel(rate.aboveCapPercentBps)} ${rate.unit} above ${usd(Number(rate.appliesAboveSpendMinor))}${distinctCadence}`
+      : rate.appliesAboveSpendMinor && rate.aboveCapRewardUnits && rate.aboveCapSpendMinor
+        ? `${rate.aboveCapRewardUnits} ${rate.unit} / ${usd(Number(rate.aboveCapSpendMinor))} above ${usd(Number(rate.appliesAboveSpendMinor))}${distinctCadence}` : null;
+  return [headline, cap, postCap].filter(Boolean).join(" · ") || "Rate unavailable";
 }
 
 function usdInput(minor: number) {
@@ -827,10 +847,7 @@ export function WalletBenefits() {
             {conflict.candidates.map((candidate, candidateIndex) => {
               const candidateHref = candidate.sourceUrl ? safeProductUrl(candidate.sourceUrl) : null;
               const rate = candidate.rate;
-              const value = rate.basis === "units_per_spend" && rate.rewardUnits && rate.spendMinor
-                ? `${rate.rewardUnits} ${rate.unit} / ${usd(Number(rate.spendMinor))} spend`
-                : rate.basis === "percent_of_purchase" && rate.percentBps
-                  ? `${(Number(rate.percentBps) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}% ${rate.unit}` : "Rate unavailable";
+              const value = cardRewardRateCandidateLabel(rate);
               return <div key={`${candidate.sourceId}-${candidateIndex}`}>
                 <span>{candidateHref ? <a href={candidateHref} target="_blank" rel="noopener noreferrer">{new URL(candidateHref).hostname}</a> : "Issuer source"} · {value}
                   {rate.effectiveFrom || rate.effectiveTo ? ` · effective ${rate.effectiveFrom ?? "start unknown"} through ${rate.effectiveTo ?? "no end stated"}` : " · effective dates unknown"}
@@ -848,10 +865,7 @@ export function WalletBenefits() {
             {variant.candidates.map((candidate, candidateIndex) => {
               const candidateHref = candidate.sourceUrl ? safeProductUrl(candidate.sourceUrl) : null;
               const rate = candidate.rate;
-              const value = rate.basis === "units_per_spend" && rate.rewardUnits && rate.spendMinor
-                ? `${rate.rewardUnits} ${rate.unit} / ${usd(Number(rate.spendMinor))} spend`
-                : rate.basis === "percent_of_purchase" && rate.percentBps
-                  ? `${(Number(rate.percentBps) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}% ${rate.unit}` : "Rate unavailable";
+              const value = cardRewardRateCandidateLabel(rate);
               return <div key={`${candidate.sourceId}-${candidateIndex}`}>
                 <span>{candidateHref ? <a href={candidateHref} target="_blank" rel="noopener noreferrer">{new URL(candidateHref).hostname}</a> : "Issuer source"} · {value}
                   {rate.effectiveFrom || rate.effectiveTo ? ` · effective ${rate.effectiveFrom ?? "start unknown"} through ${rate.effectiveTo ?? "no end stated"}` : " · effective dates unknown"}
@@ -885,17 +899,25 @@ export function WalletBenefits() {
               const postCapPercent = rewardPercentLabel(rate.aboveCapPercentBps);
               const postCap = postCapPercent && rate.appliesAboveSpendMinor
                 ? `then ${postCapPercent} ${rate.unit} above ${usd(Number(rate.appliesAboveSpendMinor))}${distinctAboveCadence}`
+                : rate.appliesAboveSpendMinor && rate.aboveCapMultiplier
+                  ? `then ${rate.aboveCapMultiplier}× ${rate.unit} above ${usd(Number(rate.appliesAboveSpendMinor))}${distinctAboveCadence}`
                 : rate.appliesAboveSpendMinor && rate.aboveCapRewardUnits && rate.aboveCapSpendMinor
                   ? `${rate.aboveCapRewardUnits} ${rate.unit} / ${usd(Number(rate.aboveCapSpendMinor))} above ${usd(Number(rate.appliesAboveSpendMinor))}${distinctAboveCadence}` : null;
               const cadenceAndTiers = [cap, postCap].filter(Boolean).join(" · ") || rateCadence || "Cadence and cap not stated";
+              const thresholdTotalUnresolved = rate.basis === "threshold_total_unresolved" && rate.rewardUnits && rate.capSpendMinor;
               return <li key={`${rate.scope ?? rate.unit}-${index}`}>
-                <strong>{rate.basis === "units_per_spend" && rate.rewardUnits && rate.spendMinor
+                <strong>{thresholdTotalUnresolved
+                  ? `${rate.rewardUnits} ${rate.unit} total stated · first ${usd(Number(rate.capSpendMinor))} spend`
+                  : rate.basis === "units_per_spend" && rate.rewardUnits && rate.spendMinor
                   ? `${rate.rewardUnits} ${rate.unit} / ${usd(Number(rate.spendMinor))} spend`
                   : rate.basis === "percent_of_purchase" && rate.percentBps
                     ? `${rewardPercentLabel(rate.percentBps) ?? "Rate unavailable"} ${rate.unit}`
                     : rate.basis === "issuer_multiplier" && rate.multiplier
                       ? `${rate.multiplier}× ${rate.unit}` : "Issuer reward rate"}</strong>
-                <span>{rate.basis === "issuer_multiplier" ? "Source-stated multiplier · spend basis not stated" : cadenceAndTiers}</span>
+                <span>{thresholdTotalUnresolved ? `Accrual unit not stated · excluded from spend calculations · ${cadenceAndTiers}`
+                  : rate.basis === "issuer_multiplier"
+                    ? `Source-stated multiplier · household spend calculation unavailable${cap || postCap ? ` · ${cadenceAndTiers}` : ""}`
+                    : cadenceAndTiers}</span>
                 {rate.scope && <details><summary>Source clause</summary><p>{rate.scope}</p></details>}
               </li>;
             })}</ul> : <p className="wallet-product-reward-empty">No structured earning rate was extracted from this source.</p>}

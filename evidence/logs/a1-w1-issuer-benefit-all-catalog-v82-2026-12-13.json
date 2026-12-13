@@ -1,0 +1,632 @@
+{
+  "qualification": "engineering_only_synthetic_households_public_official_sources",
+  "databaseQualification": "240_encrypted_file_backed_sqlite_databases_closed_reopened_and_read_back",
+  "capturedAt": "2026-12-13T12:59:25.444Z",
+  "credentialsOmitted": true,
+  "noFinancialOrMerchantActionsSubmitted": true,
+  "sourceSectionBoundaryRegression": "covered by tests/wallet/issuer-benefit-intelligence.test.mjs",
+  "catalogSourceCandidateCoverage": {
+    "catalogVersion": "opencard-db@0.4.2",
+    "catalogProducts": 428,
+    "rawCommunityBenefitProducts": 247,
+    "benefitProducts": 240,
+    "sourceScopeExcludedProductCount": 7,
+    "sourceScopeExclusions": [
+      {
+        "productId": "us-barclays-arrival",
+        "rawCommunityBenefitCount": 3,
+        "note": "Only an archived product-page capture dated 2019-08-23 is indexed. Current card availability and account-specific terms remain unknown; no benefits, rates, fees, or bonuses are prefilled."
+      },
+      {
+        "productId": "us-barclays-arrival-plus",
+        "rawCommunityBenefitCount": 4,
+        "note": "Only an archived product-page capture dated 2019-01-19 is indexed. Current card availability and account-specific terms remain unknown; no benefits, rates, fees, or bonuses are prefilled."
+      },
+      {
+        "productId": "us-barclays-cashforward",
+        "rawCommunityBenefitCount": 3,
+        "note": "Only an archived product-page capture dated 2017-02-14 is indexed. Current card availability and account-specific terms remain unknown; no benefits, rates, fees, or bonuses are prefilled."
+      },
+      {
+        "productId": "us-barclays-diamond-resorts-international",
+        "rawCommunityBenefitCount": 5,
+        "note": "Only an archived product-page capture dated 2021-02-27 is indexed. Current card availability and account-specific terms remain unknown; no benefits, rates, fees, or bonuses are prefilled."
+      },
+      {
+        "productId": "us-barclays-uber-visa",
+        "rawCommunityBenefitCount": 4,
+        "note": "Only an archived product-page capture dated 2020-08-16 is indexed. Current card availability and account-specific terms remain unknown; no benefits, rates, fees, or bonuses are prefilled."
+      },
+      {
+        "productId": "us-chase-fairmont",
+        "rawCommunityBenefitCount": 5,
+        "note": "Only an archived product-page capture dated 2016-08-09 is indexed. Current card availability and account-specific terms remain unknown; no benefits, rates, fees, or bonuses are prefilled."
+      },
+      {
+        "productId": "us-wells-fargo-bilt",
+        "rawCommunityBenefitCount": 5,
+        "note": "The Wells Fargo Bilt Mastercard was retired after 2026-02-06. Current Bilt card pages describe separate Column-issued Bilt Card 2.0 products; no verified legacy terms source is available, so no benefits, rates, fees, or bonuses are prefilled."
+      }
+    ],
+    "productsWithAtLeastOneAllowlistedSource": 240,
+    "productsWithoutSourceCandidate": 0,
+    "candidateUrlCount": 312,
+    "missingProductIds": [],
+    "qualificationLimit": "Projected-candidate inventory excludes products with known source/version scope mismatches. URL-candidate inventory does not establish URL reachability, source acquisition, term coverage, or applicability."
+  },
+  "sourceAcquisitionCoverage": {
+    "pinnedUrlCandidateCount": 312,
+    "attemptedSourceCount": 345,
+    "successfulSourceAttempts": 318,
+    "failedSourceAttempts": 27,
+    "persistedSourceSnapshots": 318,
+    "productsWithMatchedPassages": 181,
+    "benefitOutlinesWithMatchedPassage": 1108,
+    "sourceOriginCounts": {
+      "catalogCandidate": {
+        "knownSources": 312,
+        "successfulSources": 286,
+        "failedSources": 26
+      },
+      "issuerLinked": {
+        "knownSources": 33,
+        "successfulSources": 32,
+        "failedSources": 1
+      }
+    },
+    "failureCodes": {
+      "issuer_source_http_status": 10,
+      "issuer_source_product_mismatch": 11,
+      "issuer_source_redirect_blocked": 5,
+      "issuer_source_type_unsupported": 1
+    }
+  },
+  "unchangedSourceReplayCoverage": {
+    "productsWithSuccessfulSource": 225,
+    "productsWithNoSuccessfulSource": 15,
+    "productsWithEverySuccessfulSourceReplayedUnchanged": 225,
+    "successfulSourcesReplayed": 318,
+    "successfulSourcesUnchanged": 318,
+    "limitation": "Every successfully acquired source is replayed once from its captured request/redirect response sequence per product; products without any successful source are counted separately."
+  },
+  "sourceAcquisitionFailuresByProduct": [
+    {
+      "productId": "us-alliant-visa-signature-cashback",
+      "errorCode": "issuer_source_http_status"
+    },
+    {
+      "productId": "us-amex-cash-magnet",
+      "errorCode": "issuer_source_product_mismatch"
+    },
+    {
+      "productId": "us-amex-everyday-preferred",
+      "errorCode": "issuer_source_product_mismatch"
+    },
+    {
+      "productId": "us-amex-green",
+      "errorCode": "issuer_source_product_mismatch"
+    },
+    {
+      "productId": "us-amex-lowes",
+      "errorCode": "issuer_source_product_mismatch"
+    },
+    {
+      "productId": "us-bank-of-america-free-spirit",
+      "errorCode": "issuer_source_product_mismatch"
+    },
+    {
+      "productId": "us-barclays-aadvantage-aviator-red-world-elite",
+      "errorCode": "issuer_source_http_status"
+    },
+    {
+      "productId": "us-barclays-carnival-world-mastercard",
+      "errorCode": "issuer_source_http_status"
+    },
+    {
+      "productId": "us-barclays-frontier-business",
+      "errorCode": "issuer_source_redirect_blocked"
+    },
+    {
+      "productId": "us-booking-com-genius-rewards-visa-signature",
+      "errorCode": "issuer_source_product_mismatch"
+    },
+    {
+      "productId": "us-capital-one-ventureone",
+      "errorCode": "issuer_source_type_unsupported"
+    },
+    {
+      "productId": "us-cfna-firestone-credit-card",
+      "errorCode": "issuer_source_http_status"
+    },
+    {
+      "productId": "us-cfna-firestone-mastercard",
+      "errorCode": "issuer_source_http_status"
+    },
+    {
+      "productId": "us-cfna-firestone-mastercard",
+      "errorCode": "issuer_source_http_status"
+    },
+    {
+      "productId": "us-chase-ihg-premier-business",
+      "errorCode": "issuer_source_product_mismatch"
+    },
+    {
+      "productId": "us-chase-ihg-traveler",
+      "errorCode": "issuer_source_product_mismatch"
+    },
+    {
+      "productId": "us-chase-world-of-hyatt-business",
+      "errorCode": "issuer_source_redirect_blocked"
+    },
+    {
+      "productId": "us-chase-world-of-hyatt-business",
+      "errorCode": "issuer_source_http_status"
+    },
+    {
+      "productId": "us-first-latam-airlines",
+      "errorCode": "issuer_source_redirect_blocked"
+    },
+    {
+      "productId": "us-first-latam-airlines-standard",
+      "errorCode": "issuer_source_redirect_blocked"
+    },
+    {
+      "productId": "us-fnbo-best-western-rewards",
+      "errorCode": "issuer_source_http_status"
+    },
+    {
+      "productId": "us-fnbo-best-western-rewards",
+      "errorCode": "issuer_source_http_status"
+    },
+    {
+      "productId": "us-fnbo-best-western-rewards-premium",
+      "errorCode": "issuer_source_http_status"
+    },
+    {
+      "productId": "us-penfed-premium-travel-rewards",
+      "errorCode": "issuer_source_product_mismatch"
+    },
+    {
+      "productId": "us-us-bank-business-altitude-power",
+      "errorCode": "issuer_source_product_mismatch"
+    },
+    {
+      "productId": "us-us-bank-business-leverage",
+      "errorCode": "issuer_source_product_mismatch"
+    },
+    {
+      "productId": "us-wells-fargo-attune",
+      "errorCode": "issuer_source_redirect_blocked"
+    }
+  ],
+  "structuredFieldCoverage": {
+    "candidateValues": 6476,
+    "observedOrDisputedSlots": 1511,
+    "staleSlots": 44,
+    "unknownWithCandidates": 1408,
+    "unknownWithoutCandidates": 36065,
+    "totalSlots": 39028,
+    "slotsWithCandidates": 2963,
+    "slotsWithCandidatesPercent": 7.59
+  },
+  "structuredFieldCoverageByName": {
+    "amountKind": {
+      "candidateValues": 272,
+      "observedOrDisputedSlots": 265,
+      "staleSlots": 3,
+      "unknownWithCandidates": 1,
+      "unknownWithoutCandidates": 1505,
+      "totalSlots": 1774,
+      "slotsWithCandidates": 269,
+      "slotsWithCandidatesPercent": 15.16
+    },
+    "amountMinor": {
+      "candidateValues": 173,
+      "observedOrDisputedSlots": 134,
+      "staleSlots": 2,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 1638,
+      "totalSlots": 1774,
+      "slotsWithCandidates": 136,
+      "slotsWithCandidatesPercent": 7.67
+    },
+    "amountSchedule": {
+      "candidateValues": 229,
+      "observedOrDisputedSlots": 5,
+      "staleSlots": 2,
+      "unknownWithCandidates": 129,
+      "unknownWithoutCandidates": 1638,
+      "totalSlots": 1774,
+      "slotsWithCandidates": 136,
+      "slotsWithCandidatesPercent": 7.67
+    },
+    "rewardRate": {
+      "candidateValues": 25,
+      "observedOrDisputedSlots": 3,
+      "staleSlots": 1,
+      "unknownWithCandidates": 6,
+      "unknownWithoutCandidates": 1764,
+      "totalSlots": 1774,
+      "slotsWithCandidates": 10,
+      "slotsWithCandidatesPercent": 0.56
+    },
+    "rewardUnits": {
+      "candidateValues": 39,
+      "observedOrDisputedSlots": 1,
+      "staleSlots": 0,
+      "unknownWithCandidates": 26,
+      "unknownWithoutCandidates": 1747,
+      "totalSlots": 1774,
+      "slotsWithCandidates": 27,
+      "slotsWithCandidatesPercent": 1.52
+    },
+    "discountRate": {
+      "candidateValues": 22,
+      "observedOrDisputedSlots": 1,
+      "staleSlots": 0,
+      "unknownWithCandidates": 15,
+      "unknownWithoutCandidates": 1758,
+      "totalSlots": 1774,
+      "slotsWithCandidates": 16,
+      "slotsWithCandidatesPercent": 0.9
+    },
+    "benefitUnits": {
+      "candidateValues": 3,
+      "observedOrDisputedSlots": 0,
+      "staleSlots": 0,
+      "unknownWithCandidates": 2,
+      "unknownWithoutCandidates": 1772,
+      "totalSlots": 1774,
+      "slotsWithCandidates": 2,
+      "slotsWithCandidatesPercent": 0.11
+    },
+    "sourceClauses": {
+      "candidateValues": 3900,
+      "observedOrDisputedSlots": 0,
+      "staleSlots": 0,
+      "unknownWithCandidates": 1097,
+      "unknownWithoutCandidates": 677,
+      "totalSlots": 1774,
+      "slotsWithCandidates": 1097,
+      "slotsWithCandidatesPercent": 61.84
+    },
+    "coverageLimits": {
+      "candidateValues": 217,
+      "observedOrDisputedSlots": 0,
+      "staleSlots": 7,
+      "unknownWithCandidates": 112,
+      "unknownWithoutCandidates": 1655,
+      "totalSlots": 1774,
+      "slotsWithCandidates": 119,
+      "slotsWithCandidatesPercent": 6.71
+    },
+    "deductibles": {
+      "candidateValues": 18,
+      "observedOrDisputedSlots": 0,
+      "staleSlots": 1,
+      "unknownWithCandidates": 16,
+      "unknownWithoutCandidates": 1757,
+      "totalSlots": 1774,
+      "slotsWithCandidates": 17,
+      "slotsWithCandidatesPercent": 0.96
+    },
+    "currency": {
+      "candidateValues": 136,
+      "observedOrDisputedSlots": 134,
+      "staleSlots": 2,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 1638,
+      "totalSlots": 1774,
+      "slotsWithCandidates": 136,
+      "slotsWithCandidatesPercent": 7.67
+    },
+    "cadence": {
+      "candidateValues": 230,
+      "observedOrDisputedSlots": 206,
+      "staleSlots": 2,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 1566,
+      "totalSlots": 1774,
+      "slotsWithCandidates": 208,
+      "slotsWithCandidatesPercent": 11.72
+    },
+    "enrollmentRequirement": {
+      "candidateValues": 88,
+      "observedOrDisputedSlots": 78,
+      "staleSlots": 9,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 1687,
+      "totalSlots": 1774,
+      "slotsWithCandidates": 87,
+      "slotsWithCandidatesPercent": 4.9
+    },
+    "merchantConstraints": {
+      "candidateValues": 403,
+      "observedOrDisputedSlots": 251,
+      "staleSlots": 3,
+      "unknownWithCandidates": 1,
+      "unknownWithoutCandidates": 1519,
+      "totalSlots": 1774,
+      "slotsWithCandidates": 255,
+      "slotsWithCandidatesPercent": 14.37
+    },
+    "eligibility": {
+      "candidateValues": 298,
+      "observedOrDisputedSlots": 159,
+      "staleSlots": 3,
+      "unknownWithCandidates": 1,
+      "unknownWithoutCandidates": 1611,
+      "totalSlots": 1774,
+      "slotsWithCandidates": 163,
+      "slotsWithCandidatesPercent": 9.19
+    },
+    "exclusions": {
+      "candidateValues": 286,
+      "observedOrDisputedSlots": 173,
+      "staleSlots": 6,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 1595,
+      "totalSlots": 1774,
+      "slotsWithCandidates": 179,
+      "slotsWithCandidatesPercent": 10.09
+    },
+    "renewal": {
+      "candidateValues": 38,
+      "observedOrDisputedSlots": 29,
+      "staleSlots": 0,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 1745,
+      "totalSlots": 1774,
+      "slotsWithCandidates": 29,
+      "slotsWithCandidatesPercent": 1.63
+    },
+    "enrollmentDeadline": {
+      "candidateValues": 5,
+      "observedOrDisputedSlots": 5,
+      "staleSlots": 0,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 1769,
+      "totalSlots": 1774,
+      "slotsWithCandidates": 5,
+      "slotsWithCandidatesPercent": 0.28
+    },
+    "expiration": {
+      "candidateValues": 47,
+      "observedOrDisputedSlots": 35,
+      "staleSlots": 1,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 1738,
+      "totalSlots": 1774,
+      "slotsWithCandidates": 36,
+      "slotsWithCandidatesPercent": 2.03
+    },
+    "reversalConditions": {
+      "candidateValues": 30,
+      "observedOrDisputedSlots": 16,
+      "staleSlots": 2,
+      "unknownWithCandidates": 1,
+      "unknownWithoutCandidates": 1755,
+      "totalSlots": 1774,
+      "slotsWithCandidates": 19,
+      "slotsWithCandidatesPercent": 1.07
+    },
+    "effectiveFrom": {
+      "candidateValues": 4,
+      "observedOrDisputedSlots": 3,
+      "staleSlots": 0,
+      "unknownWithCandidates": 1,
+      "unknownWithoutCandidates": 1770,
+      "totalSlots": 1774,
+      "slotsWithCandidates": 4,
+      "slotsWithCandidatesPercent": 0.23
+    },
+    "effectiveTo": {
+      "candidateValues": 13,
+      "observedOrDisputedSlots": 13,
+      "staleSlots": 0,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 1761,
+      "totalSlots": 1774,
+      "slotsWithCandidates": 13,
+      "slotsWithCandidatesPercent": 0.73
+    }
+  },
+  "cardRewardProgramCoverage": {
+    "acquiredProductSources": 318,
+    "acquiredSourcesWithRateCandidates": 142,
+    "acquiredSourceCandidateRates": 521,
+    "acquiredPostCapTierTransitions": [
+      {
+        "productId": "us-amex-blue-business-cash",
+        "sourceUrl": "https://www.americanexpress.com/en-us/business/credit-cards/blue-business-cash/",
+        "headlineMultiplier": null,
+        "headlineRewardUnits": null,
+        "postCapMultiplier": null,
+        "postCapPercentBps": "100",
+        "postCapRewardUnits": null,
+        "capSpendMinor": "5000000",
+        "cadence": "calendar_annual",
+        "applicability": "unknown"
+      },
+      {
+        "productId": "us-amex-gold",
+        "sourceUrl": "https://www.americanexpress.com/us/credit-cards/card/gold-card/",
+        "headlineMultiplier": "4",
+        "headlineRewardUnits": null,
+        "postCapMultiplier": "1",
+        "postCapPercentBps": null,
+        "postCapRewardUnits": null,
+        "capSpendMinor": "5000000",
+        "cadence": "calendar_annual",
+        "applicability": "unknown"
+      },
+      {
+        "productId": "us-amex-gold",
+        "sourceUrl": "https://www.americanexpress.com/us/credit-cards/card/gold-card/",
+        "headlineMultiplier": "4",
+        "headlineRewardUnits": null,
+        "postCapMultiplier": "1",
+        "postCapPercentBps": null,
+        "postCapRewardUnits": null,
+        "capSpendMinor": "2500000",
+        "cadence": "calendar_annual",
+        "applicability": "unknown"
+      },
+      {
+        "productId": "us-us-bank-altitude-reserve",
+        "sourceUrl": "https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits/program-rules",
+        "headlineMultiplier": null,
+        "headlineRewardUnits": "3",
+        "postCapMultiplier": null,
+        "postCapPercentBps": null,
+        "postCapRewardUnits": "1",
+        "capSpendMinor": "500000",
+        "cadence": "billing_cycle",
+        "applicability": "unknown"
+      },
+      {
+        "productId": "us-us-bank-altitude-reserve",
+        "sourceUrl": "https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits/faqs",
+        "headlineMultiplier": null,
+        "headlineRewardUnits": "3",
+        "postCapMultiplier": null,
+        "postCapPercentBps": null,
+        "postCapRewardUnits": "1",
+        "capSpendMinor": "500000",
+        "cadence": "billing_cycle",
+        "applicability": "unknown"
+      },
+      {
+        "productId": "us-us-bank-business-altitude-connect",
+        "sourceUrl": "https://www.usbank.com/business-banking/business-credit-cards/business-altitude-connect-credit-card.html",
+        "headlineMultiplier": null,
+        "headlineRewardUnits": "1",
+        "postCapMultiplier": null,
+        "postCapPercentBps": null,
+        "postCapRewardUnits": "1",
+        "capSpendMinor": "15000000",
+        "cadence": null,
+        "applicability": "unknown"
+      },
+      {
+        "productId": "us-us-bank-business-altitude-power",
+        "sourceUrl": "https://rewards.usbank.com/benefits/card/BizAltitudePowerVSBenefits/faqs",
+        "headlineMultiplier": null,
+        "headlineRewardUnits": "2",
+        "postCapMultiplier": null,
+        "postCapPercentBps": null,
+        "postCapRewardUnits": "2",
+        "capSpendMinor": "500000",
+        "cadence": "quarterly",
+        "applicability": "unknown"
+      },
+      {
+        "productId": "us-us-bank-business-altitude-power",
+        "sourceUrl": "https://rewards.usbank.com/benefits/card/BizAltitudePowerVSBenefits/program-rules",
+        "headlineMultiplier": null,
+        "headlineRewardUnits": "2",
+        "postCapMultiplier": null,
+        "postCapPercentBps": null,
+        "postCapRewardUnits": "2",
+        "capSpendMinor": "500000",
+        "cadence": "quarterly",
+        "applicability": "unknown"
+      }
+    ],
+    "acquiredSourcePromotionCandidates": 2,
+    "freshComparableCandidateRates": 508,
+    "freshExplicitlyEffectiveDatedRates": 8,
+    "freshUndatedRates": 500,
+    "applicabilityUnknownSources": 318,
+    "sourceDisagreements": 0,
+    "productsWithSourceDisagreements": 0,
+    "unresolvedSourceVariantGroups": 5,
+    "corroboratedRuleGroups": 28,
+    "nonCurrentRewardSourcesExcluded": 6,
+    "acquiredWelcomeOfferSourceCount": 27,
+    "acquiredWelcomeOfferCandidateCount": 33,
+    "explicitWelcomeOfferDateCandidateCount": 0,
+    "welcomeOfferCandidatesWithUnknownApplicability": 33,
+    "programTermSourceCount": 318,
+    "programTermFieldCoverageByName": {
+      "enrollmentRequirement": {
+        "sourceCount": 318,
+        "candidateValues": 2,
+        "sourcesWithCandidates": 2,
+        "unknownSources": 316,
+        "disputedSources": 0,
+        "staleSources": 0
+      },
+      "eligibility": {
+        "sourceCount": 318,
+        "candidateValues": 291,
+        "sourcesWithCandidates": 111,
+        "unknownSources": 207,
+        "disputedSources": 0,
+        "staleSources": 0
+      },
+      "exclusions": {
+        "sourceCount": 318,
+        "candidateValues": 103,
+        "sourcesWithCandidates": 62,
+        "unknownSources": 256,
+        "disputedSources": 0,
+        "staleSources": 0
+      },
+      "refundTreatment": {
+        "sourceCount": 318,
+        "candidateValues": 400,
+        "sourcesWithCandidates": 138,
+        "unknownSources": 180,
+        "disputedSources": 0,
+        "staleSources": 0
+      },
+      "expiration": {
+        "sourceCount": 318,
+        "candidateValues": 218,
+        "sourcesWithCandidates": 96,
+        "unknownSources": 222,
+        "disputedSources": 0,
+        "staleSources": 0
+      },
+      "stacking": {
+        "sourceCount": 318,
+        "candidateValues": 33,
+        "sourcesWithCandidates": 23,
+        "unknownSources": 295,
+        "disputedSources": 0,
+        "staleSources": 0
+      },
+      "effectiveFrom": {
+        "sourceCount": 318,
+        "candidateValues": 1,
+        "sourcesWithCandidates": 1,
+        "unknownSources": 317,
+        "disputedSources": 0,
+        "staleSources": 0
+      },
+      "effectiveTo": {
+        "sourceCount": 318,
+        "candidateValues": 8,
+        "sourcesWithCandidates": 6,
+        "unknownSources": 312,
+        "disputedSources": 2,
+        "staleSources": 0
+      }
+    },
+    "qualificationLimit": "Reward rates and time-bound promotion candidates are source-backed parsing outputs persisted through encrypted database close/reopen. No rate is considered current or household-applicable without explicit evidence and owner qualification."
+  },
+  "ownerEffort": {
+    "catalogCardScenarios": 240,
+    "automaticBenefitDrafts": 1774,
+    "manualRecordCreationActions": 0,
+    "qualificationOwnerInteractions": 0,
+    "automaticallyPersistedBonusReviewDrafts": 25,
+    "automaticallyPersistedWelcomeOfferCandidates": 26,
+    "issuerOnlyBonusReviewDrafts": 25,
+    "personalizedOfferAcceptanceDecisionsRemaining": 25,
+    "personalizedApplicabilityDecisionsRemaining": 1774,
+    "elapsedTimeSavingsBaseline": "not measured"
+  },
+  "precisionCaveat": "No independent human adjudication of every public-source passage was performed; candidate matches are not verified issuer applicability."
+}

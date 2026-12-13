@@ -58,6 +58,14 @@ const capturedAt = new Date().toISOString();
 const fieldNames = ["amountKind", "amountMinor", "amountSchedule", "rewardRate", "rewardUnits", "discountRate", "benefitUnits", "sourceClauses", "coverageLimits", "deductibles",
   "currency", "cadence", "enrollmentRequirement", "merchantConstraints", "eligibility", "exclusions", "renewal",
   "enrollmentDeadline", "expiration", "reversalConditions", "effectiveFrom", "effectiveTo"];
+const programTermFieldNames = ["enrollmentRequirement", "eligibility", "exclusions", "refundTreatment", "expiration", "stacking", "effectiveFrom", "effectiveTo"];
+
+function sourceTermFieldSummary(field) {
+  return {
+    state: typeof field?.state === "string" ? field.state : "unknown",
+    candidates: Array.isArray(field?.candidates) ? field.candidates : [],
+  };
+}
 
 function sourceEditionFreshness(sourceAsOf, now) {
   if (typeof sourceAsOf !== "string") return "unknown";
@@ -297,6 +305,8 @@ async function qualifyProduct(productId) {
           currentness: rewardProgram.currentness,
           applicability: rewardProgram.applicability?.state ?? "unknown",
           sourceEditionKnown: Boolean(rewardProgram.sourceAsOf || rewardProgram.sourceEffectiveFrom),
+          programTermFields: Object.fromEntries(programTermFieldNames.map((fieldName) =>
+            [fieldName, sourceTermFieldSummary(rewardProgram.terms?.[fieldName])])),
           candidateRateCount: rewardRates.length,
           explicitlyEffectiveDatedRateCount: rewardRates.filter((rate) => rate.effectiveFrom || rate.effectiveTo).length,
           candidatePromotionCount: rewardPromotions.length,
@@ -324,6 +334,7 @@ async function qualifyProduct(productId) {
           })),
           rates: rewardRates.map((rate) => ({
             basis: rate.basis,
+            multiplier: rate.multiplier ?? null,
             rewardUnits: rate.rewardUnits ?? null,
             unit: rate.unit,
             spendMinor: rate.spendMinor ?? null,
@@ -333,6 +344,9 @@ async function qualifyProduct(productId) {
             capSpendMinor: rate.capSpendMinor ?? null,
             capSpendCadence: rate.capSpendCadence ?? null,
             appliesAboveSpendMinor: rate.appliesAboveSpendMinor ?? null,
+            appliesAboveSpendCadence: rate.appliesAboveSpendCadence ?? null,
+            aboveCapMultiplier: rate.aboveCapMultiplier ?? null,
+            aboveCapPercentBps: rate.aboveCapPercentBps ?? null,
             aboveCapRewardUnits: rate.aboveCapRewardUnits ?? null,
             aboveCapSpendMinor: rate.aboveCapSpendMinor ?? null,
             effectiveFrom: rate.effectiveFrom ?? null,
@@ -560,6 +574,18 @@ const sourceAcquisitionCoverage = results.reduce((coverage, product) => {
   },
   failureCodes: {},
 });
+const acquiredRewardPrograms = results.flatMap((product) => product.cardRewardSources.map((source) => source.program));
+const programTermFieldCoverageByName = Object.fromEntries(programTermFieldNames.map((fieldName) => {
+  const fields = acquiredRewardPrograms.map((program) => sourceTermFieldSummary(program.terms?.[fieldName]));
+  return [fieldName, {
+    sourceCount: fields.length,
+    candidateValues: fields.reduce((count, field) => count + field.candidates.length, 0),
+    sourcesWithCandidates: fields.filter((field) => field.candidates.length > 0).length,
+    unknownSources: fields.filter((field) => field.state === "unknown").length,
+    disputedSources: fields.filter((field) => field.state === "disputed").length,
+    staleSources: fields.filter((field) => field.state === "stale").length,
+  }];
+}));
 const output = {
   qualification: "engineering_only_synthetic_households_public_official_sources",
   databaseQualification: `${results.length}_encrypted_file_backed_sqlite_databases_closed_reopened_and_read_back`,
@@ -589,6 +615,14 @@ const output = {
       (source.program.terms.rewardRate.candidates?.length ?? 0) > 0).length, 0),
     acquiredSourceCandidateRates: results.reduce((sum, product) => sum + product.cardRewardSources.reduce((count, source) =>
       count + (source.program.terms.rewardRate.candidates?.length ?? 0), 0), 0),
+    acquiredPostCapTierTransitions: results.flatMap((product) => product.cardRewardSources.flatMap((source) =>
+      (source.program.terms.rewardRate.candidates ?? [])
+        .filter((rate) => rate.appliesAboveSpendMinor && (rate.aboveCapMultiplier || rate.aboveCapPercentBps || rate.aboveCapRewardUnits))
+        .map((rate) => ({ productId: product.productId, sourceUrl: source.url, headlineMultiplier: rate.multiplier ?? null,
+          headlineRewardUnits: rate.rewardUnits ?? null, postCapMultiplier: rate.aboveCapMultiplier ?? null,
+          postCapPercentBps: rate.aboveCapPercentBps ?? null, postCapRewardUnits: rate.aboveCapRewardUnits ?? null,
+          capSpendMinor: rate.appliesAboveSpendMinor, cadence: rate.appliesAboveSpendCadence ?? rate.capSpendCadence ?? null,
+          applicability: source.program.applicability?.state ?? "unknown", sourceClause: rate.scope ?? null })))),
     acquiredSourcePromotionCandidates: results.reduce((sum, product) => sum + product.cardRewardSources.reduce((count, source) =>
       count + (source.program.terms.rewardPromotions?.candidates?.length ?? 0), 0), 0),
     freshComparableCandidateRates: results.reduce((sum, product) => sum + product.cardRewardReconciliation.candidateRateCount, 0),
@@ -609,6 +643,8 @@ const output = {
       count + (source.program.terms.acquisitionOffers?.candidates ?? []).filter((offer) => offer.startsOn || offer.endsOn).length, 0), 0),
     welcomeOfferCandidatesWithUnknownApplicability: results.reduce((sum, product) => sum + product.cardRewardSources.reduce((count, source) =>
       count + (source.program.terms.acquisitionOffers?.candidates ?? []).filter((offer) => offer.applicability?.state !== "confirmed").length, 0), 0),
+    programTermSourceCount: acquiredRewardPrograms.length,
+    programTermFieldCoverageByName,
     qualificationLimit: "Reward rates and time-bound promotion candidates are source-backed parsing outputs persisted through encrypted database close/reopen. No rate is considered current or household-applicable without explicit evidence and owner qualification.",
   },
   precisionCaveat: "No independent human adjudication of every public-source passage was performed; candidate matches are not verified issuer applicability.",

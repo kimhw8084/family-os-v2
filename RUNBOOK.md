@@ -790,3 +790,55 @@ rtk npm run release:scope:check
 ```
 
 The sanitized output is `evidence/logs/a1-w1-issuer-benefit-all-catalog-v76-2026-12-13.json`; implementation details and limits are in `evidence/implementation/a1-w1-issuer-benefit-source-intelligence-v76-2026-12-13.md`. The report's candidate-bearing-slot ratio is not semantic completeness, the parser does not invent effective dates, and personal applicability stays unknown until separately sourced and owner-qualified.
+
+### v81 selected issuer program-term qualification
+
+Use Node 26.13 or newer from the isolated A1/W1 candidate. The qualification uses synthetic card records and public sources only. Restrict raw output because it contains full public-source clause evidence, then review the emitted counts before publishing it.
+
+```sh
+rtk proxy zsh -fc 'umask 077; /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types tools/qualification/issuer-benefit-representative-sources.mjs us-amex-gold us-us-bank-business-altitude-power us-us-bank-business-leverage --verify-unchanged-replay > /tmp/family-os-issuer-selected-v81.json 2> /tmp/family-os-issuer-selected-v81.stderr.log'
+rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types --test tests/wallet/issuer-benefit-intelligence.test.mjs
+rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node tools/run-e2e.mjs --project=chromium-desktop --project=webkit-mobile tests/e2e/wallet-benefit-catalog-drafts.spec.mjs --grep='A1 issuer activation deadlines render as source candidates'
+```
+
+The selected output and limits are recorded in `evidence/implementation/a1-w1-issuer-benefit-link-and-program-term-coverage-v81-2026-12-13.md`. All product and account applicability remains unconfirmed without owner evidence. A zero synthetic owner-interaction count is not a household effort metric.
+
+### v82 issuer multiplier tier and replay qualification
+
+Use Node 26.13 or newer from the isolated A1/W1 candidate. The script uses synthetic card records and public official sources; keep its source clauses in a private temporary file.
+
+```sh
+rtk proxy zsh -fc 'umask 077; /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node tools/qualification/issuer-benefit-representative-sources.mjs us-amex-gold us-us-bank-business-altitude-power us-us-bank-business-leverage --verify-unchanged-replay > /tmp/family-os-issuer-selected-v82.json 2> /tmp/family-os-issuer-selected-v82.stderr.log'
+rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --test tests/wallet/issuer-benefit-intelligence.test.mjs
+rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --test tests/wallet/issuer-transaction-reconciler.test.mjs tests/wallet/issuer-benefit-candidates.test.mjs tests/wallet/issuer-bonus-candidates.test.mjs tests/purchases/return-date-draft.test.mjs tests/purchases/payment-suggestion.test.mjs
+rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node tools/run-e2e.mjs tests/e2e/wallet-benefit-catalog-drafts.spec.mjs --project=chromium-desktop --project=webkit-mobile
+rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node node_modules/typescript/bin/tsc --noEmit -p apps/web/tsconfig.json
+rtk python3 tools/check_bundle.py
+rtk python3 tools/generate-release-scope.py --check
+```
+
+Candidate outputs are in `evidence/logs/*v82-2026-12-13*`; result interpretation and household limitations are in `evidence/implementation/a1-w1-issuer-reward-tier-reconciliation-v82-2026-12-13.md`. The 4X-to-1X schedules remain undated public candidates, not personal rates. The 971-ID mapping and all 638 wallet requirements remain preserved.
+
+### v82 all-in-scope public source coverage and replay
+
+This read-only acquisition run processes 240 supported product scenarios, creates temporary synthetic encrypted databases, and repeats each successful captured request/redirect response sequence to verify unchanged replay. Keep the raw report private because it contains full public-source excerpts; the committed evidence file is a counters-only aggregate with source clauses removed.
+
+```sh
+rtk proxy zsh -fc 'umask 077; /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node tools/qualification/issuer-benefit-representative-sources.mjs --all-in-scope --verify-unchanged-replay > /tmp/family-os-issuer-all-v82.json 2> /tmp/family-os-issuer-all-v82.stderr.log'
+```
+
+The checked aggregate is `evidence/logs/a1-w1-issuer-benefit-all-catalog-v82-2026-12-13.json`. It records 318/345 source successes, 27 fail-closed routes, 318/318 unchanged replays, 1,108/1,774 benefit-outline matches, and source/field/date limitations. Candidate coverage is not source precision or personal applicability; zero seeded owner interactions are not household-effort evidence.
+
+### v82 integrated worker and purchase lifecycle verification
+
+Run the same-tick worker and persisted lifecycle checks on Node 26.13 or newer:
+
+```sh
+rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --test tests/platform/worker.test.mjs tests/platform/plaid-transactions.test.mjs tests/wallet/issuer-transaction-reconciler.test.mjs tests/wallet/issuer-benefit-intelligence.test.mjs tests/wallet/issuer-benefit-candidates.test.mjs tests/wallet/issuer-bonus-candidates.test.mjs tests/purchases/return-date-draft.test.mjs tests/purchases/payment-suggestion.test.mjs tests/purchases/refund-wallet-effects.test.mjs
+rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node tools/run-e2e.mjs tests/e2e/automatic-purchase-observations.spec.ts tests/e2e/purchase-returns.spec.mjs --project=chromium-desktop --project=webkit-mobile --grep='A1 observation:|A1 partial observation:|conflicting exact-item deadline|refreshed source conflict|Return Mode displays|refund projection reverses|refund matching prefills'
+rtk /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node node_modules/typescript/bin/tsc --noEmit -p apps/web/tsconfig.json
+rtk python3 tools/check_bundle.py
+rtk python3 tools/generate-release-scope.py --check
+```
+
+The current results are 170/170 lifecycle tests and 14/14 selected Chromium/WebKit browser cases. The persisted outputs are `evidence/logs/a1-w1-integrated-lifecycle-v82-2026-12-13.log` and `evidence/logs/a1-w1-purchase-cross-module-e2e-v82-2026-12-13.log`. They use synthetic source observations and do not establish household automation coverage or effort savings. The typecheck and optimized build logs are `evidence/logs/a1-w1-typecheck-v82-2026-12-13.log` and `evidence/logs/a1-w1-build-v82-2026-12-13.log`.

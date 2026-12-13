@@ -1,0 +1,584 @@
+{
+  "sanitized": true,
+  "rawSourceClausesOmitted": true,
+  "capturedAt": "2026-12-13T12:45:21.538Z",
+  "qualification": "engineering_only_synthetic_households_public_official_sources",
+  "credentialsOmitted": true,
+  "noFinancialOrMerchantActionsSubmitted": true,
+  "precisionCaveat": "No independent human adjudication of every public-source passage was performed; candidate matches are not verified issuer applicability.",
+  "databaseQualification": "3_encrypted_file_backed_sqlite_databases_closed_reopened_and_read_back",
+  "catalogSourceCandidateCoverage": {
+    "catalogVersion": "opencard-db@0.4.2",
+    "catalogProducts": 428,
+    "rawCommunityBenefitProducts": 247,
+    "benefitProducts": 240,
+    "sourceScopeExcludedProductCount": 7,
+    "productsWithAtLeastOneAllowlistedSource": 240,
+    "productsWithoutSourceCandidate": 0,
+    "candidateUrlCount": 312
+  },
+  "sourceAcquisitionCoverage": {
+    "pinnedUrlCandidateCount": 312,
+    "attemptedSourceCount": 8,
+    "successfulSourceAttempts": 6,
+    "failedSourceAttempts": 2,
+    "persistedSourceSnapshots": 6,
+    "productsWithMatchedPassages": 1,
+    "benefitOutlinesWithMatchedPassage": 8,
+    "sourceOriginCounts": {
+      "catalogCandidate": {
+        "knownSources": 8,
+        "successfulSources": 6,
+        "failedSources": 2
+      },
+      "issuerLinked": {
+        "knownSources": 0,
+        "successfulSources": 0,
+        "failedSources": 0
+      }
+    },
+    "failureCodes": {
+      "issuer_source_product_mismatch": 2
+    }
+  },
+  "sourceAcquisitionFailuresByProduct": [
+    {
+      "productId": "us-us-bank-business-altitude-power",
+      "errorCode": "issuer_source_product_mismatch"
+    },
+    {
+      "productId": "us-us-bank-business-leverage",
+      "errorCode": "issuer_source_product_mismatch"
+    }
+  ],
+  "unchangedSourceReplayCoverage": {
+    "productsWithSuccessfulSource": 3,
+    "productsWithNoSuccessfulSource": 0,
+    "productsWithEverySuccessfulSourceReplayedUnchanged": 3,
+    "successfulSourcesReplayed": 6,
+    "successfulSourcesUnchanged": 6,
+    "limitation": "Every successfully acquired source is replayed once from its captured request/redirect response sequence per product; products without any successful source are counted separately."
+  },
+  "structuredFieldCoverage": {
+    "candidateValues": 112,
+    "observedOrDisputedSlots": 28,
+    "staleSlots": 0,
+    "unknownWithCandidates": 14,
+    "unknownWithoutCandidates": 310,
+    "totalSlots": 352,
+    "slotsWithCandidates": 42,
+    "slotsWithCandidatesPercent": 11.93
+  },
+  "structuredFieldCoverageByName": {
+    "amountKind": {
+      "candidateValues": 6,
+      "observedOrDisputedSlots": 6,
+      "staleSlots": 0,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 10,
+      "totalSlots": 16,
+      "slotsWithCandidates": 6,
+      "slotsWithCandidatesPercent": 37.5
+    },
+    "amountMinor": {
+      "candidateValues": 4,
+      "observedOrDisputedSlots": 3,
+      "staleSlots": 0,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 13,
+      "totalSlots": 16,
+      "slotsWithCandidates": 3,
+      "slotsWithCandidatesPercent": 18.75
+    },
+    "amountSchedule": {
+      "candidateValues": 12,
+      "observedOrDisputedSlots": 0,
+      "staleSlots": 0,
+      "unknownWithCandidates": 5,
+      "unknownWithoutCandidates": 11,
+      "totalSlots": 16,
+      "slotsWithCandidates": 5,
+      "slotsWithCandidatesPercent": 31.25
+    },
+    "rewardRate": {
+      "candidateValues": 0,
+      "observedOrDisputedSlots": 0,
+      "staleSlots": 0,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 16,
+      "totalSlots": 16,
+      "slotsWithCandidates": 0,
+      "slotsWithCandidatesPercent": 0
+    },
+    "rewardUnits": {
+      "candidateValues": 0,
+      "observedOrDisputedSlots": 0,
+      "staleSlots": 0,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 16,
+      "totalSlots": 16,
+      "slotsWithCandidates": 0,
+      "slotsWithCandidatesPercent": 0
+    },
+    "discountRate": {
+      "candidateValues": 0,
+      "observedOrDisputedSlots": 0,
+      "staleSlots": 0,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 16,
+      "totalSlots": 16,
+      "slotsWithCandidates": 0,
+      "slotsWithCandidatesPercent": 0
+    },
+    "benefitUnits": {
+      "candidateValues": 0,
+      "observedOrDisputedSlots": 0,
+      "staleSlots": 0,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 16,
+      "totalSlots": 16,
+      "slotsWithCandidates": 0,
+      "slotsWithCandidatesPercent": 0
+    },
+    "sourceClauses": {
+      "candidateValues": 63,
+      "observedOrDisputedSlots": 0,
+      "staleSlots": 0,
+      "unknownWithCandidates": 8,
+      "unknownWithoutCandidates": 8,
+      "totalSlots": 16,
+      "slotsWithCandidates": 8,
+      "slotsWithCandidatesPercent": 50
+    },
+    "coverageLimits": {
+      "candidateValues": 2,
+      "observedOrDisputedSlots": 0,
+      "staleSlots": 0,
+      "unknownWithCandidates": 1,
+      "unknownWithoutCandidates": 15,
+      "totalSlots": 16,
+      "slotsWithCandidates": 1,
+      "slotsWithCandidatesPercent": 6.25
+    },
+    "deductibles": {
+      "candidateValues": 0,
+      "observedOrDisputedSlots": 0,
+      "staleSlots": 0,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 16,
+      "totalSlots": 16,
+      "slotsWithCandidates": 0,
+      "slotsWithCandidatesPercent": 0
+    },
+    "currency": {
+      "candidateValues": 3,
+      "observedOrDisputedSlots": 3,
+      "staleSlots": 0,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 13,
+      "totalSlots": 16,
+      "slotsWithCandidates": 3,
+      "slotsWithCandidatesPercent": 18.75
+    },
+    "cadence": {
+      "candidateValues": 3,
+      "observedOrDisputedSlots": 3,
+      "staleSlots": 0,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 13,
+      "totalSlots": 16,
+      "slotsWithCandidates": 3,
+      "slotsWithCandidatesPercent": 18.75
+    },
+    "enrollmentRequirement": {
+      "candidateValues": 5,
+      "observedOrDisputedSlots": 5,
+      "staleSlots": 0,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 11,
+      "totalSlots": 16,
+      "slotsWithCandidates": 5,
+      "slotsWithCandidatesPercent": 31.25
+    },
+    "merchantConstraints": {
+      "candidateValues": 6,
+      "observedOrDisputedSlots": 3,
+      "staleSlots": 0,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 13,
+      "totalSlots": 16,
+      "slotsWithCandidates": 3,
+      "slotsWithCandidatesPercent": 18.75
+    },
+    "eligibility": {
+      "candidateValues": 5,
+      "observedOrDisputedSlots": 3,
+      "staleSlots": 0,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 13,
+      "totalSlots": 16,
+      "slotsWithCandidates": 3,
+      "slotsWithCandidatesPercent": 18.75
+    },
+    "exclusions": {
+      "candidateValues": 3,
+      "observedOrDisputedSlots": 2,
+      "staleSlots": 0,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 14,
+      "totalSlots": 16,
+      "slotsWithCandidates": 2,
+      "slotsWithCandidatesPercent": 12.5
+    },
+    "renewal": {
+      "candidateValues": 0,
+      "observedOrDisputedSlots": 0,
+      "staleSlots": 0,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 16,
+      "totalSlots": 16,
+      "slotsWithCandidates": 0,
+      "slotsWithCandidatesPercent": 0
+    },
+    "enrollmentDeadline": {
+      "candidateValues": 0,
+      "observedOrDisputedSlots": 0,
+      "staleSlots": 0,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 16,
+      "totalSlots": 16,
+      "slotsWithCandidates": 0,
+      "slotsWithCandidatesPercent": 0
+    },
+    "expiration": {
+      "candidateValues": 0,
+      "observedOrDisputedSlots": 0,
+      "staleSlots": 0,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 16,
+      "totalSlots": 16,
+      "slotsWithCandidates": 0,
+      "slotsWithCandidatesPercent": 0
+    },
+    "reversalConditions": {
+      "candidateValues": 0,
+      "observedOrDisputedSlots": 0,
+      "staleSlots": 0,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 16,
+      "totalSlots": 16,
+      "slotsWithCandidates": 0,
+      "slotsWithCandidatesPercent": 0
+    },
+    "effectiveFrom": {
+      "candidateValues": 0,
+      "observedOrDisputedSlots": 0,
+      "staleSlots": 0,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 16,
+      "totalSlots": 16,
+      "slotsWithCandidates": 0,
+      "slotsWithCandidatesPercent": 0
+    },
+    "effectiveTo": {
+      "candidateValues": 0,
+      "observedOrDisputedSlots": 0,
+      "staleSlots": 0,
+      "unknownWithCandidates": 0,
+      "unknownWithoutCandidates": 16,
+      "totalSlots": 16,
+      "slotsWithCandidates": 0,
+      "slotsWithCandidatesPercent": 0
+    }
+  },
+  "cardRewardProgramCoverage": {
+    "acquiredProductSources": 6,
+    "acquiredSourcesWithRateCandidates": 5,
+    "acquiredSourceCandidateRates": 20,
+    "freshComparableCandidateRates": 18,
+    "freshExplicitlyEffectiveDatedRates": 0,
+    "freshUndatedRates": 18,
+    "applicabilityUnknownSources": 6,
+    "sourceDisagreements": 0,
+    "productsWithSourceDisagreements": 0,
+    "unresolvedSourceVariantGroups": 0,
+    "corroboratedRuleGroups": 6,
+    "nonCurrentRewardSourcesExcluded": 0,
+    "acquiredWelcomeOfferSourceCount": 0,
+    "acquiredWelcomeOfferCandidateCount": 0,
+    "explicitWelcomeOfferDateCandidateCount": 0,
+    "welcomeOfferCandidatesWithUnknownApplicability": 0,
+    "programTermSourceCount": 6,
+    "programTermFieldCoverageByName": {
+      "enrollmentRequirement": {
+        "sourceCount": 6,
+        "candidateValues": 0,
+        "sourcesWithCandidates": 0,
+        "unknownSources": 6,
+        "disputedSources": 0,
+        "staleSources": 0
+      },
+      "eligibility": {
+        "sourceCount": 6,
+        "candidateValues": 20,
+        "sourcesWithCandidates": 4,
+        "unknownSources": 2,
+        "disputedSources": 0,
+        "staleSources": 0
+      },
+      "exclusions": {
+        "sourceCount": 6,
+        "candidateValues": 4,
+        "sourcesWithCandidates": 4,
+        "unknownSources": 2,
+        "disputedSources": 0,
+        "staleSources": 0
+      },
+      "refundTreatment": {
+        "sourceCount": 6,
+        "candidateValues": 20,
+        "sourcesWithCandidates": 4,
+        "unknownSources": 2,
+        "disputedSources": 0,
+        "staleSources": 0
+      },
+      "expiration": {
+        "sourceCount": 6,
+        "candidateValues": 8,
+        "sourcesWithCandidates": 4,
+        "unknownSources": 2,
+        "disputedSources": 0,
+        "staleSources": 0
+      },
+      "stacking": {
+        "sourceCount": 6,
+        "candidateValues": 2,
+        "sourcesWithCandidates": 2,
+        "unknownSources": 4,
+        "disputedSources": 0,
+        "staleSources": 0
+      },
+      "effectiveFrom": {
+        "sourceCount": 6,
+        "candidateValues": 0,
+        "sourcesWithCandidates": 0,
+        "unknownSources": 6,
+        "disputedSources": 0,
+        "staleSources": 0
+      },
+      "effectiveTo": {
+        "sourceCount": 6,
+        "candidateValues": 0,
+        "sourcesWithCandidates": 0,
+        "unknownSources": 6,
+        "disputedSources": 0,
+        "staleSources": 0
+      }
+    },
+    "acquiredPostCapTierTransitions": [
+      {
+        "productId": "us-amex-gold",
+        "headlineMultiplier": "4",
+        "headlineRewardUnits": null,
+        "postCapMultiplier": "1",
+        "postCapPercentBps": null,
+        "postCapRewardUnits": null,
+        "capSpendMinor": "5000000",
+        "cadence": "calendar_annual",
+        "applicability": "unknown"
+      },
+      {
+        "productId": "us-amex-gold",
+        "headlineMultiplier": "4",
+        "headlineRewardUnits": null,
+        "postCapMultiplier": "1",
+        "postCapPercentBps": null,
+        "postCapRewardUnits": null,
+        "capSpendMinor": "2500000",
+        "cadence": "calendar_annual",
+        "applicability": "unknown"
+      },
+      {
+        "productId": "us-us-bank-business-altitude-power",
+        "headlineMultiplier": null,
+        "headlineRewardUnits": "2",
+        "postCapMultiplier": null,
+        "postCapPercentBps": null,
+        "postCapRewardUnits": "2",
+        "capSpendMinor": "500000",
+        "cadence": "quarterly",
+        "applicability": "unknown"
+      },
+      {
+        "productId": "us-us-bank-business-altitude-power",
+        "headlineMultiplier": null,
+        "headlineRewardUnits": "2",
+        "postCapMultiplier": null,
+        "postCapPercentBps": null,
+        "postCapRewardUnits": "2",
+        "capSpendMinor": "500000",
+        "cadence": "quarterly",
+        "applicability": "unknown"
+      }
+    ]
+  },
+  "ownerEffort": {
+    "catalogCardScenarios": 3,
+    "automaticBenefitDrafts": 16,
+    "manualRecordCreationActions": 0,
+    "qualificationOwnerInteractions": 0,
+    "automaticallyPersistedBonusReviewDrafts": 0,
+    "automaticallyPersistedWelcomeOfferCandidates": 0,
+    "issuerOnlyBonusReviewDrafts": 0,
+    "personalizedOfferAcceptanceDecisionsRemaining": 0,
+    "personalizedApplicabilityDecisionsRemaining": 16,
+    "elapsedTimeSavingsBaseline": "not measured"
+  },
+  "products": [
+    {
+      "productId": "us-amex-gold",
+      "databaseQualification": "encrypted_file_backed_sqlite_reopened_before_readback",
+      "databaseReopenedBeforeReadback": true,
+      "catalogBenefits": 8,
+      "preparedDrafts": 8,
+      "persistedDrafts": 8,
+      "sourceProjectedDrafts": 8,
+      "matchedBenefitCount": 8,
+      "matchedBenefitIds": [
+        "car-rental-loss-damage",
+        "dining-credit",
+        "dunkin-credit",
+        "hertz-five-star-status",
+        "hotel-collection-benefit",
+        "purchase-protection",
+        "resy-credit",
+        "uber-cash-credit"
+      ],
+      "applicabilityUnknownCount": 8,
+      "sourceCandidateCount": 2,
+      "fetchedUrlCount": 4,
+      "successfulAcquisitions": 2,
+      "failedAcquisitions": 0,
+      "bonusReviewDraftCount": 0,
+      "issuerOnlyBonusReviewDraftCount": 0,
+      "persistedBonusOfferCandidateCount": 0,
+      "bonusOwnerAcceptanceDecisionsRemaining": 0,
+      "sourceAttempts": [
+        {
+          "origin": "catalog_candidate",
+          "success": true,
+          "errorCode": null
+        },
+        {
+          "origin": "catalog_candidate",
+          "success": true,
+          "errorCode": null
+        }
+      ],
+      "cardRewardReconciliation": {
+        "state": "source_candidates_unconfirmed",
+        "candidateRateCount": 6,
+        "undatedCandidateCount": 6,
+        "explicitlyEffectiveDatedCandidateCount": 0,
+        "corroboratedGroupCount": 0,
+        "conflictCount": 0,
+        "sourceVariantCount": 0,
+        "excludedNonCurrentSourceCount": 0
+      }
+    },
+    {
+      "productId": "us-us-bank-business-altitude-power",
+      "databaseQualification": "encrypted_file_backed_sqlite_reopened_before_readback",
+      "databaseReopenedBeforeReadback": true,
+      "catalogBenefits": 4,
+      "preparedDrafts": 4,
+      "persistedDrafts": 4,
+      "sourceProjectedDrafts": 4,
+      "matchedBenefitCount": 0,
+      "matchedBenefitIds": [],
+      "applicabilityUnknownCount": 4,
+      "sourceCandidateCount": 3,
+      "fetchedUrlCount": 6,
+      "successfulAcquisitions": 2,
+      "failedAcquisitions": 1,
+      "bonusReviewDraftCount": 0,
+      "issuerOnlyBonusReviewDraftCount": 0,
+      "persistedBonusOfferCandidateCount": 0,
+      "bonusOwnerAcceptanceDecisionsRemaining": 0,
+      "sourceAttempts": [
+        {
+          "origin": "catalog_candidate",
+          "success": true,
+          "errorCode": null
+        },
+        {
+          "origin": "catalog_candidate",
+          "success": true,
+          "errorCode": null
+        },
+        {
+          "origin": "catalog_candidate",
+          "success": false,
+          "errorCode": "issuer_source_product_mismatch"
+        }
+      ],
+      "cardRewardReconciliation": {
+        "state": "source_candidates_unconfirmed",
+        "candidateRateCount": 6,
+        "undatedCandidateCount": 6,
+        "explicitlyEffectiveDatedCandidateCount": 0,
+        "corroboratedGroupCount": 3,
+        "conflictCount": 0,
+        "sourceVariantCount": 0,
+        "excludedNonCurrentSourceCount": 0
+      }
+    },
+    {
+      "productId": "us-us-bank-business-leverage",
+      "databaseQualification": "encrypted_file_backed_sqlite_reopened_before_readback",
+      "databaseReopenedBeforeReadback": true,
+      "catalogBenefits": 4,
+      "preparedDrafts": 4,
+      "persistedDrafts": 4,
+      "sourceProjectedDrafts": 4,
+      "matchedBenefitCount": 0,
+      "matchedBenefitIds": [],
+      "applicabilityUnknownCount": 4,
+      "sourceCandidateCount": 3,
+      "fetchedUrlCount": 6,
+      "successfulAcquisitions": 2,
+      "failedAcquisitions": 1,
+      "bonusReviewDraftCount": 0,
+      "issuerOnlyBonusReviewDraftCount": 0,
+      "persistedBonusOfferCandidateCount": 0,
+      "bonusOwnerAcceptanceDecisionsRemaining": 0,
+      "sourceAttempts": [
+        {
+          "origin": "catalog_candidate",
+          "success": true,
+          "errorCode": null
+        },
+        {
+          "origin": "catalog_candidate",
+          "success": true,
+          "errorCode": null
+        },
+        {
+          "origin": "catalog_candidate",
+          "success": false,
+          "errorCode": "issuer_source_product_mismatch"
+        }
+      ],
+      "cardRewardReconciliation": {
+        "state": "source_candidates_unconfirmed",
+        "candidateRateCount": 6,
+        "undatedCandidateCount": 6,
+        "explicitlyEffectiveDatedCandidateCount": 0,
+        "corroboratedGroupCount": 3,
+        "conflictCount": 0,
+        "sourceVariantCount": 0,
+        "excludedNonCurrentSourceCount": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+✔ T-PR-PAYMENT-SUGGESTION-01: exact masked suffix, posted amount, currency and order date prefill one candidate (2.705833ms)
+✔ T-PR-PAYMENT-SUGGESTION-02: ties and any missing or conflicting source fact never select a candidate (0.337917ms)
+✔ T-PR-PAYMENT-SUGGESTION-03: an existing allocation requires manual reconciliation (0.06725ms)
+✔ T-PR-PAYMENT-SUGGESTION-04: independent payment fixtures have exact unique-match coverage without false suggestions (1.822958ms)
+✔ T-PR-PAYMENT-SUGGESTION-05: merchant identity is checked in the matcher and missing transaction merchant data cannot match (0.138ms)
+✔ T-PR-PAYMENT-SUGGESTION-06: a partial existing allocation blocks a full-order exact match (0.05725ms)
+✔ a new conflicting source fact clears candidate-derived date and evidence before save (7.657041ms)
+✔ a user-edited date survives new source conflict while stale candidate evidence and review are cleared (0.116583ms)
+✔ an explicitly selected order-matched email date survives its draft but clears if new dates conflict (0.171833ms)
+✔ a refreshed unique candidate updates candidate-derived fields and selects the freshest corroborating evidence (0.113834ms)
+✔ W1 detects only repeated posted exact-description issuer credits across distinct months (8.94125ms)
+✔ W1 benefit matches require active linked card, current source, exact confirmed descriptor, and current known benefit terms (19.679042ms)
+✔ W1 accepts only exact owner-reviewed issuer observation facts and creates stable use identity (0.847541ms)
+✔ W1 detects only repeated posted exact purchase descriptions and never infers eligibility (0.239666ms)
+✔ W1 purchase candidates require exact owner-linked descriptor, linked active card and authorized current source (0.42975ms)
+✔ W1 purchase use requires explicit bounded owner amount and stable transaction identity (0.224875ms)
+✔ W1 bonus candidate requires exact active linked card, current consent, exact USD facts, and confirmed offer dates (1.697333ms)
+✔ W1 bonus suggestions disappear on mismatched card, unconfirmed offer, invalid interval, or prior reconciliation (0.232541ms)
+✔ W1 source review assertion is explicit and exact minor-unit progress remains deterministic (0.384042ms)
+✔ W1 issuer posting rejects changed values, wrong card, stale authorization, and unknown eligibility (0.15ms)
+✔ W1 exact posted refunds auto-link only with explicit refund wording and one same-merchant full purchase (7.268375ms)
+✔ authorized transaction card discovery automatically cascades into private benefit preparation and replay-safe source acquisition (521.61725ms)
+✔ A1-CARD-DISCOVERY-HIGH-VOLUME-02: 137 supported historical accounts persist in bounded worker ticks beyond the old cap (17395.832459ms)
+✔ new same-product issuer evidence refreshes only the unconfirmed private card draft (172.680833ms)
+✔ a later ambiguous account name raises one review obligation without replacing the private card match (81.232542ms)
+✔ authorized posted credits and offer-window purchases are automatically persisted once, with ambiguous attribution held (116.179917ms)
+✔ a truncated high-volume issuer history keeps one live benefit-purchase review task as candidates change (417.136875ms)
+✔ an explicitly labeled exact posted issuer refund auto-links to one persisted offer purchase and replays safely (91.824791ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19042.9775

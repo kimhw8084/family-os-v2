@@ -189,7 +189,11 @@ async function seedCardRewardTerms(productId, observations = null) {
       db.prepare(`INSERT INTO issuer_benefit_source_state
         (source_id, issuer_id, product_id, source_url, last_attempt_at, last_success_at, next_attempt_at,
          last_content_sha256, last_error_code, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)`)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
+        ON CONFLICT(source_id) DO UPDATE SET source_url = excluded.source_url,
+          last_attempt_at = excluded.last_attempt_at, last_success_at = excluded.last_success_at,
+          next_attempt_at = excluded.next_attempt_at, last_content_sha256 = excluded.last_content_sha256,
+          last_error_code = NULL, updated_at = excluded.updated_at`)
         .run(sourceId, product.issuerId, product.id, sourceUrl, now, now, new Date(Date.parse(now) + 7 * 86_400_000).toISOString(), contentSha256, now);
       db.prepare(`INSERT INTO issuer_benefit_term_snapshots
         (snapshot_id, source_id, issuer_id, product_id, source_url, content_sha256, captured_at,
@@ -748,6 +752,133 @@ test("W1 capped cash-back schedule shows the sourced cap and post-cap rate witho
   await expect(sourceClause).toContainText("Synthetic source clause");
 });
 
+test("W1 Amex Gold category caps retain the issuer-stated 1X post-cap rate", async ({ page, request }, testInfo) => {
+  test.setTimeout(90_000);
+  const product = getCardCatalogProductById("us-amex-gold");
+  const sourceUrl = "https://www.americanexpress.com/us/credit-cards/card/gold-card/";
+  const lastFour = String(1000 + Math.floor(Math.random() * 9000));
+  await page.goto("/wallet", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+  await page.getByRole("searchbox", { name: "Find a card product" }).fill("American Express Gold");
+  const escapedProductName = product.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escapedIssuer = product.issuer.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const productChoice = page.getByRole("button", { name: new RegExp(`${escapedProductName}.*${escapedIssuer}.*active listing`) }).first();
+  await expect(productChoice).toBeVisible({ timeout: 10_000 });
+  await activateControl(page, productChoice, testInfo.project.name);
+  await activateControl(page, page.getByText(`Public outline · ${product.benefits.length} benefit descriptions`), testInfo.project.name);
+  await page.getByLabel("Last four digits (optional)").fill(lastFour);
+  await activateControl(page, page.getByRole("button", { name: "Save held card" }), testInfo.project.name);
+  await seedCardRewardTerms(product.id, [{ sourceUrl, rates: [
+    { basis: "issuer_multiplier", unit: "points", multiplier: "4", capSpendMinor: "5000000", capSpendCadence: "calendar_annual",
+      appliesAboveSpendMinor: "5000000", appliesAboveSpendCadence: "calendar_annual", aboveCapMultiplier: "1",
+      scope: "4X points at restaurants worldwide. Per dollar spent on up to $50,000 in purchases per calendar year, then 1X points." },
+    { basis: "issuer_multiplier", unit: "points", multiplier: "4", capSpendMinor: "2500000", capSpendCadence: "calendar_annual",
+      appliesAboveSpendMinor: "2500000", appliesAboveSpendCadence: "calendar_annual", aboveCapMultiplier: "1",
+      scope: "4X points at U.S. supermarkets. Per dollar spent on up to $25,000 in purchases per calendar year, then 1X points for the rest of the year." },
+  ] }]);
+  const benefitsResponse = await request.get("/api/v1/wallet/benefits?limit=100");
+  expect(benefitsResponse.ok()).toBeTruthy();
+  const benefitsBody = await benefitsResponse.json();
+  const persistedRewards = benefitsBody.cardIssuerRewards.find((item) => item.productId === product.id);
+  expect(persistedRewards).toBeTruthy();
+  expect(persistedRewards.sources[0].program.terms.rewardRate.candidates.map((rate) => [rate.capSpendMinor, rate.capSpendCadence,
+    rate.appliesAboveSpendMinor, rate.appliesAboveSpendCadence, rate.aboveCapMultiplier])).toEqual([
+    ["5000000", "calendar_annual", "5000000", "calendar_annual", "1"],
+    ["2500000", "calendar_annual", "2500000", "calendar_annual", "1"],
+  ]);
+  await page.goto("/wallet/benefits", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+  const cardRewardRules = page.getByRole("region", { name: "Card reward rules" });
+  const cardRules = cardRewardRules.locator(".wallet-product-reward-list article").filter({ hasText: product.name });
+  const sourcedRates = cardRules.getByRole("list", { name: `${product.name} source reward rates` });
+  const restaurant = sourcedRates.locator("li").filter({ hasText: "4× points" }).filter({ hasText: "USD 50,000.00" });
+  await expect(restaurant).toContainText("up to USD 50,000.00 spend per calendar year");
+  await expect(restaurant).toContainText("then 1× points above USD 50,000.00");
+  const supermarket = sourcedRates.locator("li").filter({ hasText: "USD 25,000.00" });
+  await expect(supermarket).toContainText("then 1× points above USD 25,000.00");
+  await expect(cardRules).toContainText("account applicability unknown");
+  await expect(cardRules).not.toContainText("Current household earning rate");
+  const accessibility = await new AxeBuilder({ page }).include(".wallet-product-reward-intelligence").analyze();
+  expect(accessibility.violations, JSON.stringify(accessibility.violations)).toEqual([]);
+  await page.screenshot({ path: join("evidence/screens", `card-reward-amex-post-cap-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
+});
+
+test("W1 reward multiplier source conflicts remain visible with both tier schedules", async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  const product = getCardCatalogProductById("us-amex-gold");
+  const lastFour = String(1000 + Math.floor(Math.random() * 9000));
+  await page.goto("/wallet", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+  await page.getByRole("searchbox", { name: "Find a card product" }).fill("American Express Gold");
+  const escapedProductName = product.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escapedIssuer = product.issuer.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const productChoice = page.getByRole("button", { name: new RegExp(`${escapedProductName}.*${escapedIssuer}.*active listing`) }).first();
+  await expect(productChoice).toBeVisible({ timeout: 10_000 });
+  await activateControl(page, productChoice, testInfo.project.name);
+  await activateControl(page, page.getByText(`Public outline · ${product.benefits.length} benefit descriptions`), testInfo.project.name);
+  await page.getByLabel("Last four digits (optional)").fill(lastFour);
+  await activateControl(page, page.getByRole("button", { name: "Save held card" }), testInfo.project.name);
+  const scope = "X points at restaurants worldwide, up to $50,000 per calendar year, then 1X points.";
+  await seedCardRewardTerms(product.id, [
+    { sourceUrl: "https://www.americanexpress.com/us/credit-cards/card/gold-card/", rates: [{ basis: "issuer_multiplier", unit: "points",
+      multiplier: "4", capSpendMinor: "5000000", capSpendCadence: "calendar_annual", appliesAboveSpendMinor: "5000000",
+      appliesAboveSpendCadence: "calendar_annual", aboveCapMultiplier: "1", scope: `4${scope}` }] },
+    { sourceUrl: "https://www.americanexpress.com/en-us/account/get-started/gold/explore-benefits", rates: [{ basis: "issuer_multiplier", unit: "points",
+      multiplier: "5", capSpendMinor: "5000000", capSpendCadence: "calendar_annual", appliesAboveSpendMinor: "5000000",
+      appliesAboveSpendCadence: "calendar_annual", aboveCapMultiplier: "1", scope: `5${scope}` }] },
+  ]);
+  await page.goto("/wallet/benefits", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+  const cardRules = page.getByRole("region", { name: "Card reward rules" })
+    .locator(".wallet-product-reward-list article").filter({ hasText: product.name }).last();
+  await expect(cardRules).toContainText("1 source disagreement");
+  const disagreement = cardRules.locator(".wallet-product-reward-conflicts");
+  await activateControl(page, disagreement.locator("summary"), testInfo.project.name);
+  await expect(disagreement).toContainText("4× points · up to USD 50,000.00 per calendar year · then 1× points above USD 50,000.00");
+  await expect(disagreement).toContainText("5× points · up to USD 50,000.00 per calendar year · then 1× points above USD 50,000.00");
+  await expect(disagreement).toContainText("No current or personalized earning rate is selected.");
+  const accessibility = await new AxeBuilder({ page }).include(".wallet-product-reward-intelligence").analyze();
+  expect(accessibility.violations, JSON.stringify(accessibility.violations)).toEqual([]);
+  await page.screenshot({ path: join("evidence/screens", `card-reward-multiplier-conflict-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
+});
+
+test("W1 unquantified issuer threshold stays visible and excluded from spend calculations", async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  const product = getCardCatalogProductById("us-us-bank-business-altitude-power");
+  const sourceUrl = issuerBenefitSourceCandidates(product)[0];
+  const lastFour = String(1000 + Math.floor(Math.random() * 9000));
+  await page.goto("/wallet", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+  await page.getByRole("searchbox", { name: "Find a card product" }).fill(product.name);
+  const escapedProductName = product.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escapedIssuer = product.issuer.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const productChoice = page.getByRole("button", { name: new RegExp(`${escapedProductName}.*${escapedIssuer}.*active listing`) }).first();
+  await expect(productChoice).toBeVisible({ timeout: 10_000 });
+  await activateControl(page, productChoice, testInfo.project.name);
+  await activateControl(page, page.getByText(new RegExp(`Public outline · ${product.benefits.length} benefit descriptions`)), testInfo.project.name);
+  await page.getByLabel("Last four digits (optional)").fill(lastFour);
+  await activateControl(page, page.getByRole("button", { name: "Save held card" }), testInfo.project.name);
+  await expect(page.getByRole("status")).toContainText("4 benefit review drafts prepared; terms and applicability remain unknown");
+
+  const sourceClause = "You will earn 0.5 additional point (2.5 points total) on your first $5,000 spent in combined eligible Net Purchases made using a mobile wallet or a Virtual Card.";
+  await seedCardRewardTerms(product.id, [{ sourceUrl, rates: [{ basis: "threshold_total_unresolved", unit: "points", rewardUnits: "2.5",
+    capSpendMinor: "500000", spendCurrency: "USD", scope: sourceClause }] }]);
+  await page.goto("/wallet/benefits", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+  const cardRewardRules = page.getByRole("region", { name: "Card reward rules" });
+  const cardRules = cardRewardRules.locator(".wallet-product-reward-list article").filter({ hasText: product.name });
+  const sourcedRates = cardRules.getByRole("list", { name: `${product.name} source reward rates` });
+  const threshold = sourcedRates.locator("li").filter({ hasText: "2.5 points total stated" });
+  await expect(threshold).toContainText("first USD 5,000.00 spend");
+  await expect(threshold).toContainText("Accrual unit not stated · excluded from spend calculations");
+  await expect(threshold).not.toContainText("2.5 points / USD 1.00 spend");
+  await expect(cardRules).not.toContainText("Current household earning rate");
+  await page.screenshot({ path: join("evidence/screens", `card-reward-threshold-basis-unknown-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
+  const sourceDetails = threshold.locator("details");
+  await activateControl(page, sourceDetails.locator("summary"), testInfo.project.name);
+  await expect(sourceDetails).toContainText(sourceClause);
+});
+
 test("W1 dated public card promotion stays source-bound and responsive after encrypted record reload", async ({ page, request }, testInfo) => {
   test.setTimeout(90_000);
   const product = getCardCatalogProductById("us-barclays-hawaiian-airlines-world-elite");
@@ -785,7 +916,7 @@ test("W1 dated public card promotion stays source-bound and responsive after enc
   const cardRewardRules = page.getByRole("region", { name: "Card reward rules" });
   const cardRules = cardRewardRules.locator(".wallet-product-reward-list article").filter({ hasText: product.name });
   await expect(cardRules).toContainText("3× points");
-  await expect(cardRules).toContainText("spend basis not stated");
+  await expect(cardRules).toContainText("household spend calculation unavailable");
   const promotion = cardRules.locator(".wallet-product-reward-promotion");
   await expect(promotion).toContainText("Limited-time earning boost");
   await expect(promotion).toContainText("Source candidate · card eligibility unknown");

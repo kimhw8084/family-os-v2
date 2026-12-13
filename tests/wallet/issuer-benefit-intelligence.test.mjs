@@ -315,6 +315,10 @@ test("Amex Gold split issuer headings preserve source-bound reward tiers and spe
     <h3>2X POINTS</h3><h4>On Prepaid Car Rentals</h4><p>Booked through AmexTravel.com and cruises booked and paid through AmexTravel.com.</p>
     <h3>More Rewards &amp; Pay with Points Info</h3>
     <h4>Earn 1X Membership Rewards® points</h4><p>Earn 1X Membership Rewards® points on all other eligible purchases. ‡</p>
+    <h2>Dining &amp; Groceries</h2>
+    <h3>4X Points on Restaurants &amp; U.S. Supermarkets</h3>
+    <h4>4X Points at Restaurants Worldwide</h4><p>Per dollar spent on up to $50,000 in purchases per calendar year, then 1X points. ‡</p>
+    <h4>4X Points at U.S. Supermarkets</h4><p>Per dollar spent on up to $25,000 in purchases per calendar year, then 1X points for the rest of the year. ‡</p>
     <h2>Dining Credit</h2><p>Annual value $120; this amount is a benefit value, not a reward tier.</p>
     <h2>Other card offers</h2><p>Earn 9X points on unrelated promotional purchases.</p>`);
   const result = extractIssuerBenefitIntelligence({
@@ -332,9 +336,17 @@ test("Amex Gold split issuer headings preserve source-bound reward tiers and spe
   assert.equal(restaurant.unit, "points");
   assert.equal(restaurant.capSpendMinor, "5000000");
   assert.equal(restaurant.capSpendCadence, "calendar_annual");
+  assert.equal(restaurant.appliesAboveSpendMinor, "5000000");
+  assert.equal(restaurant.appliesAboveSpendCadence, "calendar_annual");
+  assert.equal(restaurant.aboveCapMultiplier, "1");
+  assert.match(restaurant.scope, /then 1X points/);
   assert.ok(grocery);
   assert.equal(grocery.capSpendMinor, "2500000");
   assert.equal(grocery.capSpendCadence, "calendar_annual");
+  assert.equal(grocery.appliesAboveSpendMinor, "2500000");
+  assert.equal(grocery.aboveCapMultiplier, "1");
+  const uncapped = rates.find((rate) => rate.multiplier === "1" && /all other eligible purchases/i.test(rate.scope));
+  assert.equal(uncapped.appliesAboveSpendMinor, undefined, "the unrelated base rate is not treated as evidence for category post-cap tiers");
   assert.ok(rates.some((rate) => rate.multiplier === "5" && /prepaid hotels/i.test(rate.scope) && /AmexTravel\.com/i.test(rate.scope)));
   assert.ok(rates.some((rate) => rate.multiplier === "3" && /On Flights/.test(rate.scope)));
   assert.ok(rates.some((rate) => rate.multiplier === "2" && /prepaid car rentals/i.test(rate.scope) && /cruises/i.test(rate.scope)));
@@ -961,6 +973,7 @@ test("legitimate multi-option and multi-period schedules are not mislabeled as c
       "Uber Cash",
       "$120 Uber Cash",
       "American Express® Gold Card Members get $10 in Uber Cash each month to use on orders and rides in the U.S. when an Amex Card is selected for the transaction. (That’s up to $120 Uber Cash annually.) Just add your Card to your Uber account to start getting your monthly Uber Cash.",
+      "You can use your Uber Cash on orders and rides with Uber in the U.S. when you select an Amex Card for your transaction.",
     ].join("\n"),
     sourceUrl: "https://www.americanexpress.com/en-us/account/get-started/gold/explore-benefits", issuerId: "amex",
     productId: "us-amex-gold", benefits: [{ id: "uber-cash-credit", title: "Uber Cash" }], capturedAt: NOW,
@@ -971,6 +984,15 @@ test("legitimate multi-option and multi-period schedules are not mislabeled as c
     { amountMinor: "12000", cadence: "annual_unspecified", scope: "maximum accumulation" },
   ], "the official monthly amount and explicit annual maximum remain separate source-bound terms");
   assert.equal(goldUber.amountMinor.state, "unknown", "a recurring allowance and its annual maximum are not one scalar credit");
+  assert.equal(goldUber.enrollmentRequirement.state, "observed_unconfirmed");
+  assert.equal(goldUber.enrollmentRequirement.value, "required",
+    "the official instruction to add the Gold Card to the Uber account is represented as a setup requirement");
+  assert.ok(goldUber.merchantConstraints.candidates.some((clause) => /orders and rides with Uber in the U\.S\./i.test(clause)),
+    "the exact in-US Uber use boundary is preserved from the benefit passage");
+  assert.ok(goldUber.eligibility.candidates.some((clause) => /when an Amex Card is selected for the transaction/i.test(clause)),
+    "the required Amex payment condition is captured without assuming account eligibility");
+  assert.equal(goldUber.applicability.state, "unknown",
+    "public terms never establish whether this source product or account is household-applicable");
 
   const uber = extractIssuerBenefitIntelligence({
     sourceText: [
@@ -1849,6 +1871,28 @@ test("card reward source reconciliation flags exact-clause disagreements without
     makeSource("issuer-b", "3", { effectiveFrom: "2026-01-01", effectiveTo: "2027-12-31" }),
   ], "2026-12-12");
   assert.equal(nonoverlappingEditions.conflictCount, 0, "a superseded, nonoverlapping source interval is not a current conflict");
+
+  const makeMultiplierSource = (sourceId, multiplier, aboveCapMultiplier = "1") => ({ sourceId, url: `https://${sourceId}.issuer.example/rewards`,
+    fetchFreshness: "fresh", editionFreshness: "unknown",
+    program: { terms: { rewardRate: { candidates: [{ basis: "issuer_multiplier", unit: "points", multiplier,
+      capSpendMinor: "5000000", capSpendCadence: "calendar_annual", appliesAboveSpendMinor: "5000000",
+      appliesAboveSpendCadence: "calendar_annual", aboveCapMultiplier,
+      scope: `${multiplier}X points at restaurants worldwide, up to $50,000 per calendar year, then ${aboveCapMultiplier}X points.` }] } } },
+  });
+  const multiplierDisagreement = reconcileCardRewardRateSources([
+    makeMultiplierSource("issuer-a", "4"), makeMultiplierSource("issuer-b", "5"),
+  ], "2026-12-12");
+  assert.equal(multiplierDisagreement.state, "source_disagreement",
+    "source reconciliation includes issuer multiplier clauses and their post-cap rate");
+  assert.equal(multiplierDisagreement.conflictCount, 1);
+  assert.deepEqual(multiplierDisagreement.conflicts[0].candidates.map((item) => item.rate.multiplier), ["4", "5"]);
+
+  const postCapDisagreement = reconcileCardRewardRateSources([
+    makeMultiplierSource("issuer-a", "4", "1"), makeMultiplierSource("issuer-b", "4", "2"),
+  ], "2026-12-12");
+  assert.equal(postCapDisagreement.conflictCount, 1,
+    "matching headline multipliers with different post-cap rates remain a source disagreement");
+  assert.deepEqual(postCapDisagreement.conflicts[0].candidates.map((item) => item.rate.aboveCapMultiplier), ["1", "2"]);
 });
 
 test("OnePay CashRewards terms persist the dated edition and distinct source-backed reward rates", () => {
@@ -3684,6 +3728,15 @@ test("compatible cross-source partial schedules deduplicate while conflicting sc
     assert.equal(monthly[0].supportingSources.length, 2);
     const evidenceSnapshots = new Set(schedule.evidence.map((item) => item.snapshotRef));
     assert.equal(evidenceSnapshots.size, 2, "stored field evidence points to both immutable source snapshots");
+    const enrollment = persisted.data.catalogHint.issuerTerms.terms.enrollmentRequirement;
+    assert.equal(enrollment.state, "observed_unconfirmed");
+    assert.equal(enrollment.value, "required", "the worker persists the linked-account setup condition for review");
+    assert.ok(enrollment.evidence.some((item) => item.snapshotRef), "the setup condition retains immutable source provenance");
+    const merchant = persisted.data.catalogHint.issuerTerms.terms.merchantConstraints;
+    assert.equal(merchant.state, "observed_unconfirmed");
+    assert.ok(merchant.candidates.some((clause) => /orders and rides with Uber in the U\.S\./i.test(clause)),
+      "the worker persists the exact merchant and territory boundary for downstream review");
+    assert.equal(persisted.data.catalogHint.issuerTerms.applicability.state, "unknown");
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE product_id = ?").get(product.id).count, 2);
 
     const beforeReplayVersion = persisted.version;
@@ -4114,6 +4167,84 @@ test("reward extraction keeps total multipliers and cashback rewards separate fr
   assert.deepEqual(doordashResult.cardRewardProgram.terms.rewardRate.value.map((rate) => rate.percentBps).sort(), ["100", "400"],
     "percentage back expressed as rewards for each dollar preserves its actual basis points");
   assert.equal(doordashResult.cardRewardProgram.applicability.state, "unknown");
+});
+
+test("U.S. Bank Business reward rules keep exact product sources and explicit additional-point totals", () => {
+  const leverage = getCardCatalogProductById("us-us-bank-business-leverage");
+  const altitude = getCardCatalogProductById("us-us-bank-business-altitude-power");
+  const leverageRules = "https://rewards.usbank.com/benefits/card/BizLeverageBenefits/program-rules";
+  const altitudeRules = "https://rewards.usbank.com/benefits/card/BizAltitudePowerVSBenefits/program-rules";
+
+  assert.equal(issuerBenefitSourceCandidates(leverage)[0], leverageRules);
+  assert.equal(issuerBenefitSourceCandidates(altitude)[0], altitudeRules);
+  assert.equal(isIssuerBenefitSourceProductRelevant(leverage, leverageRules), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(altitude, altitudeRules), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(leverage, altitudeRules), false,
+    "Business Altitude Power terms cannot seed Business Leverage");
+  assert.equal(isIssuerBenefitSourceProductRelevant(altitude, leverageRules), false,
+    "Business Leverage terms cannot seed Business Altitude Power");
+  assert.equal(isIssuerBenefitSourceProductRelevant(getCardCatalogProductById("us-us-bank-business-altitude-connect"), altitudeRules), false,
+    "the similarly named Altitude Connect card cannot inherit Power terms");
+
+  const leverageProgram = extractIssuerBenefitIntelligence({
+    sourceText: [
+      "Rewards Program",
+      "Earning Points",
+      "Cardmembers will earn 1 Point for every $1 spent in eligible Net Purchases.",
+      "Furthermore, you will earn additional Points for the following Net Purchases:",
+      "You will earn 1 additional Point (2 points total) for every $1 spent in eligible net purchases in the top two categories of spend each month excluding gas station, electric vehicle charging station and grocery purchases made at wholesale clubs and discount stores/supercenters such as Target and Walmart.",
+      "You will earn 4 additional points (5 points total) for every $1 spent in eligible Net Purchases spent on prepaid car and hotel reservations purchased in the Travel Center using your rewards credit card instead of Points.",
+      "Rewards are earned on eligible net purchases. Net Purchases are purchases minus credits and returns.",
+      "Account must be open and in good standing to earn and redeem rewards and benefits.",
+      "Points will expire at the end of the calendar quarter that is five years from the date on which they were earned.",
+    ].join("\n"),
+    sourceUrl: leverageRules, issuerId: leverage.issuerId, productId: leverage.id,
+    benefits: leverage.benefits, rewards: leverage.rewards, capturedAt: NOW,
+  }).cardRewardProgram;
+  const leverageRates = leverageProgram.terms.rewardRate.value;
+  assert.equal(leverageRates.find((rate) => /top two categories/.test(rate.scope))?.rewardUnits, "2",
+    "1 additional point plus the source-stated base is parsed as the explicit 2-point total");
+  assert.equal(leverageRates.find((rate) => /top two categories/.test(rate.scope))?.cadence, "monthly");
+  assert.equal(leverageRates.find((rate) => /prepaid car and hotel/.test(rate.scope))?.rewardUnits, "5",
+    "4 additional points plus the stated total is parsed as 5, not 4");
+  assert.equal(leverageRates.find((rate) => /1 Point for every \$1/.test(rate.scope))?.rewardUnits, "1");
+  assert.ok(leverageProgram.terms.refundTreatment.value.some((clause) => /purchases minus credits and returns/.test(clause)));
+  assert.ok(leverageProgram.terms.eligibility.value.some((clause) => /open and in good standing/.test(clause)));
+  assert.ok(leverageProgram.terms.expiration.value.some((clause) => /five years from the date/.test(clause)));
+  assert.equal(leverageProgram.terms.effectiveFrom.state, "unknown",
+    "page capture time is not substituted for an issuer effective date");
+  assert.equal(leverageProgram.terms.enrollmentRequirement.state, "unknown");
+  assert.equal(leverageProgram.applicability.state, "unknown");
+
+  const altitudeProgram = extractIssuerBenefitIntelligence({
+    sourceText: [
+      "Rewards Program",
+      "Earning Points",
+      "Cardmembers will earn 2 Points for every $1 spent in eligible Net Purchases.",
+      "You will earn 4 additional Points (6 points total) for every $1 in eligible Net Purchases spent on prepaid car and hotel reservations purchased in the Travel Center using your rewards credit card instead of Points.",
+      "You will earn 0.5 additional point (2.5 points total) on your first $5,000 spent in combined eligible Net Purchases made using a mobile wallet or a Virtual Card.",
+      "During any calendar quarter in which you spend more than $5,000 combined in purchases using a mobile wallet or Virtual Card, you will earn 2 Points for each $1 spent, with no maximum.",
+      "Rewards are earned on eligible net purchases. Net Purchases are purchases minus credits and returns.",
+      "Points will expire if there is no reward, purchase, or balance activity on your account for 12 consecutive statement cycles.",
+    ].join("\n"),
+    sourceUrl: altitudeRules, issuerId: altitude.issuerId, productId: altitude.id,
+    benefits: altitude.benefits, rewards: altitude.rewards, capturedAt: NOW,
+  }).cardRewardProgram;
+  assert.equal(altitudeProgram.terms.rewardRate.value.find((rate) => /prepaid car and hotel/.test(rate.scope))?.rewardUnits, "6");
+  const unquantifiedMobileWalletTier = altitudeProgram.terms.rewardRate.value.find((rate) => rate.basis === "threshold_total_unresolved");
+  assert.equal(unquantifiedMobileWalletTier?.rewardUnits, "2.5");
+  assert.equal(unquantifiedMobileWalletTier?.unit, "points");
+  assert.equal(unquantifiedMobileWalletTier?.capSpendMinor, "500000");
+  assert.equal(unquantifiedMobileWalletTier?.spendMinor, undefined,
+    "the source does not state a per-dollar accrual unit, so no dollar-normalized rate is fabricated");
+  const mobileWalletOverCap = altitudeProgram.terms.rewardRate.value.find((rate) => /calendar quarter/.test(rate.scope));
+  assert.equal(mobileWalletOverCap?.rewardUnits, "2");
+  assert.equal(mobileWalletOverCap?.cadence, "quarterly");
+  assert.equal(mobileWalletOverCap?.appliesAboveSpendMinor, "500000");
+  assert.equal(mobileWalletOverCap?.appliesAboveSpendCadence, "quarterly");
+  assert.ok(altitudeProgram.terms.expiration.value.some((clause) => /12 consecutive statement cycles/.test(clause)));
+  assert.equal(altitudeProgram.terms.effectiveFrom.state, "unknown");
+  assert.equal(altitudeProgram.applicability.state, "unknown");
 });
 
 test("official Chase agreement footer dates identify document editions without dating rewards terms", () => {

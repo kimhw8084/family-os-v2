@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@79";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@82";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -103,6 +103,14 @@ const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
   "us-chase-world-of-hyatt-business": Object.freeze([
     "https://creditcards.chase.com/travel-credit-cards/world-of-hyatt",
     "https://creditcards.chase.com/business-credit-cards/world-of-hyatt/hyatt-business-card",
+  ]),
+  "us-us-bank-business-altitude-power": Object.freeze([
+    "https://rewards.usbank.com/benefits/card/BizAltitudePowerVSBenefits/program-rules",
+    "https://rewards.usbank.com/benefits/card/BizAltitudePowerVSBenefits/faqs",
+  ]),
+  "us-us-bank-business-leverage": Object.freeze([
+    "https://rewards.usbank.com/benefits/card/BizLeverageBenefits/program-rules",
+    "https://rewards.usbank.com/benefits/card/BizLeverageBenefits/faqs",
   ]),
   "us-citi-strata-premier": Object.freeze([
     "https://www.citi.com/credit-cards/credit-card-rewards/citi-strata-premier-benefits",
@@ -1532,6 +1540,7 @@ function cadenceCandidate(block) {
   if (/\b(?:from\s+)?july(?:\s+1)?\s+through\s+december(?:\s+31)?\b/.test(text)) matches.push("calendar_half_2");
   if (/\b(?:per|each|every)\s+(?:calendar\s+)?month|monthly\b|\/\s*(?:month|mo)\b/.test(text)) matches.push("monthly");
   if (/\b(?:per|each|every)\s+quarter|quarterly\b/.test(text)) matches.push("quarterly");
+  if (/\b(?:during|in|for)\s+(?:any\s+|each\s+|every\s+)?calendar\s+quarter\b/.test(text)) matches.push("quarterly");
   if (/\b(?:per|each|every)\s+six months|semi[- ]annual(?:ly)?\b/.test(text)) matches.push("semiannual");
   if (/\b(?:per|each|every)\s+calendar\s+year|\bcalendar\s+yearly\b/.test(text)) matches.push("calendar_annual");
   if (/\b(?:per|each|every)\s+year|(?<!semi-)(?<!semi )\bannually\b|\byearly\b|\bannual(?:\s+\w+){0,2}\s+(?:credits?|allowances?|benefits?|bonuses?|reimbursements?)\b|\bonce\s+(?:per|a)\s+year\b|\bon\s+an\s+annual\s+basis\b/.test(text)) matches.push("annual_unspecified");
@@ -1628,13 +1637,30 @@ function rewardRateCandidates(sentences, sourceUrl = null, productId = null) {
   const amexMrTableProduct = sourceUrl === AMEX_MEMBERSHIP_REWARDS_TERMS_URL &&
     ["us-amex-everyday-preferred", "us-amex-green"].includes(productId);
   for (const sentence of sentences) {
-    // Issuers often explain a headline multiplier as “10 Points (1 base and
-    // 9 bonus Points) for every $1”. The parenthetical is explanatory, not a
-    // different rate, so remove it only for matching while retaining the
-    // complete original clause as provenance.
-    const matchText = sentence.replace(/\(\s*\d[^)]{0,100}\)/g, " ")
-      .replace(/\bbase\s+(?=(?:points?|miles?)\s+(?:for|per|each)\b)/gi, "");
+    // Some issuer rules express a total as “4 additional Points (6 points
+    // total) for every $1”. Use the explicit total; dropping every numeric
+    // parenthetical used to erase this rate entirely. Other parentheticals
+    // such as “10 Points (1 base and 9 bonus Points)” remain explanatory and
+    // are omitted from matching while the complete clause stays in evidence.
+    const additionalTotal = /\b\d{1,6}(?:,\d{3})*(?:\.\d{1,4})?\s+(?:additional|bonus)\s+(Asia Miles|Status Points|Verizon Dollars|Bonus Points?|points?|miles?)\s*\(\s*(?:for\s+a\s+total\s+of\s*)?(\d{1,6}(?:,\d{3})*(?:\.\d{1,4})?)\s+(?:total\s+)?(Asia Miles|Status Points|Verizon Dollars|Bonus Points?|points?|miles?)(?:\s+total)?\s*\)/i.exec(sentence);
+    const normalizeUnit = (value) => cleanText(value, 80).toLocaleLowerCase("en-US")
+      .replace(/^bonus\s+/, "").replace(/s$/, "");
+    const matchText = !amexMrTableProduct && additionalTotal && normalizeUnit(additionalTotal[1]) === normalizeUnit(additionalTotal[3])
+      ? sentence.replace(additionalTotal[0], `${additionalTotal[2]} ${additionalTotal[3]} total`)
+      : sentence.replace(/\(\s*\d[^)]{0,100}\)/g, " ")
+        .replace(/\bbase\s+(?=(?:points?|miles?)\s+(?:for|per|each)\b)/gi, "");
+    const firstSpendThreshold = /\bon\s+(?:your\s+)?first\s+\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)\s+spent\b/i.exec(sentence);
+    const firstSpendThresholdMinor = firstSpendThreshold ? minorUnitsFromDecimal(firstSpendThreshold[1]) : null;
     const match = unitRate.exec(matchText) ?? dollarRate.exec(matchText);
+    // Preserve the issuer's explicit reward total and spend threshold when
+    // the source never states a per-dollar accrual unit. The review UI marks
+    // this candidate unquantified so it cannot enter spend calculations.
+    if (!amexMrTableProduct && !match && additionalTotal && firstSpendThresholdMinor &&
+        normalizeUnit(additionalTotal[1]) === normalizeUnit(additionalTotal[3])) {
+      values.push({ basis: "threshold_total_unresolved", unit: cleanText(additionalTotal[3], 40),
+        rewardUnits: additionalTotal[2].replaceAll(",", ""), capSpendMinor: firstSpendThresholdMinor,
+        spendCurrency: "USD", scope: cleanText(sentence, 500) });
+    }
     if (match) {
       const spend = match[3] ?? "1";
       const spendMinor = minorUnitsFromDecimal(spend);
@@ -1643,7 +1669,7 @@ function rewardRateCandidates(sentences, sourceUrl = null, productId = null) {
         const cap = /\b(?:up to\s+a\s+)?(?:maximum|max(?:imum)?\s+of)\s+(\d[\d,]*)\s+(?:Asia Miles|Status Points|Verizon Dollars|points?|miles?)\s+(?:per|each)\s+(calendar\s+year|year|month|quarter)\b/i.exec(sentence);
         const spendCap = /\bfirst\s+\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)\s+(?:of\s+)?(?:eligible\s+)?(?:net\s+)?(?:purchases?|spend|transactions?)[^.;]{0,80}\b(?:each|per)\s+(?:monthly\s+)?billing\s+cycle\b/i.exec(sentence) ??
           /\bfirst\s+\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)[^.;]{0,80}\b(?:each|per)\s+(?:monthly\s+)?billing\s+cycle\b/i.exec(sentence);
-        const overCap = /\b(?:over|above|after)\s+\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)[^.;]{0,100}?\b(?:earn|receive)\s+(\d{1,6}(?:\.\d{1,4})?)\s+(Asia Miles|Status Points|Verizon Dollars|points?|miles?)\s+(?:for\s+)?(?:every|each|per)\s+(?:US\$|\$|USD\s*)(\d{1,6}(?:,\d{3})*(?:\.\d{1,2})?)/i.exec(sentence);
+        const overCap = /\b(?:over|above|after|more\s+than)\s+\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)[^.;]{0,180}?\b(?:earn|receive)\s+(\d{1,6}(?:\.\d{1,4})?)\s+(Asia Miles|Status Points|Verizon Dollars|points?|miles?)\s+(?:for\s+)?(?:every|each|per)\s+(?:US\$|\$|USD\s*)(\d{1,6}(?:,\d{3})*(?:\.\d{1,2})?)/i.exec(sentence);
         const spendCapMinor = spendCap ? minorUnitsFromDecimal(spendCap[1]) : null;
         const overCapSpendMinor = overCap ? minorUnitsFromDecimal(overCap[1]) : null;
         const overCapRateSpendMinor = overCap ? minorUnitsFromDecimal(overCap[4]) : null;
@@ -1661,6 +1687,7 @@ function rewardRateCandidates(sentences, sourceUrl = null, productId = null) {
           ...(spendCapMinor ? { capSpendMinor: spendCapMinor, capSpendCadence: "billing_cycle" } : {}),
           ...(overCapSpendMinor && overCapRateSpendMinor && match[1].replaceAll(",", "") === overCap[2].replaceAll(",", "") ? {
             appliesAboveSpendMinor: overCapSpendMinor,
+            ...(cadences.length === 1 ? { appliesAboveSpendCadence: cadences[0] } : {}),
             aboveCapRewardUnits: overCap[2].replaceAll(",", ""),
             aboveCapSpendMinor: overCapRateSpendMinor,
           } : {}),
@@ -1803,6 +1830,39 @@ function curatedRewardTierCandidates(rows, productId, sourceUrl) {
       const base = /^earn\s+(\d{1,3}(?:\.\d{1,2})?)\s*x\s+membership rewards\s*[®™]?\s+points?\s+on\s+all other eligible purchases\.?\s*[†‡*]*$/i.exec(sentence);
       if (!base) continue;
       candidates.push({ basis: "issuer_multiplier", multiplier: base[1], unit: "points", scope: sentence });
+    }
+    // The current Gold product page repeats the capped restaurant and grocery
+    // tiers in its benefit details and states their post-cap 1X rate there.
+    // Bind only the exact detail clause to the immediately preceding category
+    // label and an already extracted cap; never infer a post-cap rate from the
+    // separate, uncapped base-rate sentence.
+    for (let index = 0; index < rows.length; index += 1) {
+      const detail = cleanText(rows[index].text, 500);
+      const postCap = /^per dollar spent on up to \$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)\s+in purchases per calendar year, then\s+(\d{1,3}(?:\.\d{1,2})?)x\s+(?:membership rewards\s*)?points?(?:\s+for the rest of the year)?\.?\s*[†‡*]*$/i.exec(detail);
+      if (!postCap) continue;
+      let category = null;
+      let headlineMultiplier = null;
+      for (let previous = index - 1; previous >= Math.max(0, index - 5); previous -= 1) {
+        const label = cleanText(rows[previous].text, 500);
+        const categoryLabel = /^(\d{1,3}(?:\.\d{1,2})?)x\s+points?\s+at\s+(restaurants worldwide|u\.?s\.? supermarkets)$/i.exec(label);
+        if (!categoryLabel) continue;
+        headlineMultiplier = categoryLabel[1];
+        category = /restaurants worldwide/i.test(categoryLabel[2]) ? "restaurant" : "supermarket";
+        break;
+      }
+      if (!category) continue;
+      const capBaseMinor = minorUnitsFromDecimal(postCap[1]);
+      const capSpendMinor = capBaseMinor ? BigInt(capBaseMinor) : null;
+      const capSpend = capSpendMinor !== null && capSpendMinor <= BigInt(Number.MAX_SAFE_INTEGER)
+        ? capSpendMinor.toString() : null;
+      const candidate = candidates.find((rate) => rate.multiplier === headlineMultiplier &&
+        rate.capSpendMinor === capSpend && rate.capSpendCadence === "calendar_annual" &&
+        (category === "restaurant" ? /restaurants/i.test(rate.scope) : /supermarkets|grocer/i.test(rate.scope)));
+      if (!candidate) continue;
+      candidate.appliesAboveSpendMinor = capSpend;
+      candidate.appliesAboveSpendCadence = "calendar_annual";
+      candidate.aboveCapMultiplier = postCap[2];
+      candidate.scope = cleanText(`${candidate.scope} ${detail}`, 500);
     }
     return candidates.filter((value, index, all) => all.findIndex((candidate) => JSON.stringify(candidate) === JSON.stringify(value)) === index);
   }
@@ -2114,6 +2174,11 @@ function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha2
           !eligibilityClauses.includes(sentence)) eligibilityClauses.push(sentence);
     }
   }
+  // Repeated reward-rate clauses can fill the bounded evidence field before
+  // the issuer's account-standing rule. Keep explicit account, membership,
+  // and residence conditions ahead of broad “eligible net purchases” text.
+  const accountEligibilityPriority = /\b(?:account must be open|account must remain open|account remains open|in good standing|participation.{0,80}restricted to|eligible cardmembers?)\b/i;
+  eligibilityClauses.sort((left, right) => Number(accountEligibilityPriority.test(right)) - Number(accountEligibilityPriority.test(left)));
   const eligibility = evidenceField(eligibilityClauses, sourceUrl, contentSha256, capturedAt);
   const exclusions = evidenceField(sentenceCandidates(programSentences, /\b(?:will not be awarded|will not earn|do not earn|does not earn|not eligible to earn|excluded from earning|points? are not awarded)\b/i),
     sourceUrl, contentSha256, capturedAt);
@@ -2629,7 +2694,7 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
   const enrollment = fieldEvidence(benefitSpecificSentences, sourceUrl, contentSha256, capturedAt, (block) => {
     const text = block.toLocaleLowerCase("en-US");
     if (/\b(?:no|without)\s+(?:prior\s+)?(?:registration|enrollment|activation)\s+(?:is\s+)?required\b|\bautomatically\s+enrolled\b|\bcardholders? automatically earn onepay points as rewards on purchases\b/.test(text)) return ["not_required"];
-    if (/\b(?:must|need to|requires?)\b.{0,100}\b(?:register|enroll|activate|apply)\b|\b(?:registration|enrollment|activation|application)\b.{0,100}\brequired\b|\b(?:activate|activated)\b.{0,80}\b(?:by|to (?:receive|access|use|get))\b|\b(?:link|linking)\s+(?:your\s+)?apple id\b|\bclick the activation button\b|\bone-time activation\b/.test(text)) return ["required"];
+    if (/\b(?:must|need to|requires?)\b.{0,100}\b(?:register|enroll|activate|apply)\b|\b(?:registration|enrollment|activation|application)\b.{0,100}\brequired\b|\b(?:activate|activated)\b.{0,80}\b(?:by|to (?:receive|access|use|get))\b|\b(?:link|linking)\s+(?:your\s+)?apple id\b|\bclick the activation button\b|\bone-time activation\b|\b(?:add|link)\s+(?:your\s+)?[^.;]{0,80}\bcard\b[^.;]{0,100}\baccount\b/.test(text)) return ["required"];
     return [];
   });
   const merchantConstraints = [...new Set([
@@ -2637,6 +2702,7 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
     ...sentenceCandidates(benefitSpecificSentences, /\bqualifying purchases?\s+(?:are|also\s+include|include)\b[^.;]{0,240}/i),
     ...sentenceCandidates(benefitSpecificSentences, /\b(?:determined by|classified by|identified by)\s+(?:the\s+)?merchant category codes?\b/i),
     ...sentenceCandidates(benefitSpecificSentences, /\b(?:eligible|qualifying)\s+(?:DoorDash|StubHub|viagogo|Lyft|Peloton)\s+(?:orders?|purchases?|rides?|memberships?|equipment|hardware|accessories)\b[^.;]{0,160}/i),
+    ...sentenceCandidates(benefitSpecificSentences, /\b(?:use|redeem|spend)\s+(?:your\s+)?[^.;]{1,80}\b(?:on|for)\s+[^.;]{1,80}\b(?:with|at)\s+[A-Z][\w’'&.-]*(?:\s+[A-Z][\w’'&.-]*){0,2}\b[^.;]{0,80}/i),
     // Keep provider-specific membership constraints and exact merchant
     // domains as source clauses so transaction-to-benefit matching can use
     // the stated merchant boundary without guessing from the benefit title.
@@ -2648,7 +2714,7 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
     ...sentenceCandidates(benefitSpecificSentences, reversalPattern),
     ...sentenceCandidates(benefitSpecificSentences, /\b(?:minus|less|net of|adjusted for|reduced by)\b[^.;]{0,140}\b(?:returns?|refunds?|cancellations?|reversals?|adjustments?)\b/i),
   ])];
-  const eligibility = sentenceCandidates(benefitSpecificSentences, /\b(?:primary cardmembers?|primary cardholders?|only the cardmember who is the primary cardholder|eligible cardmembers?|eligible accounts?|cardmembers? in good standing|account must be open|have an open\b.{0,100}\b(?:card )?account|in order to be eligible for\b.{0,120}\bmember must|logged into\b.{0,100}\bmember account|provided their valid member account number|(?:card|account)\s*\(?\s*(?:was\s+)?opened\s+(?:prior to|before|on or after|after)\b.{0,40}\b20\d{2}|(?:once|after) you spend\b[^.;]{0,120}\b(?:aggregate|minimum|per calendar year)|after\s+\$\s*\d[\d,]*(?:\.\d{1,2})?\s+in\s+(?:qualifying\s+)?purchases?|product must be open and in good standing|not in default|U\.S\.\s*(?:consumers?|residents?)|business cardmembers?|authorized users?|additional cardmembers?|new enrollees?|Verizon (?:Wireless )?Account (?:Owners?|Managers?)|eligible purchases?|eligible orders?|eligible (?:Peloton )?(?:memberships?|equipment|hardware|accessories|rides?)|qualifying (?:DoorDash|StubHub|viagogo|Lyft|Peloton)\s+(?:orders?|purchases?|rides?)|qualifying purchases? are|prepaid Pay Now|most rental vehicles with an MSRP of|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) nights? or more|minimum (?:stay|night)s?|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) guests? per visit|you must be\b.{0,100}\b(?:member|linked|enrolled)|membership\s+must\s+be\s+linked|your Walmart\+ membership must be linked to your Account)\b/i)
+  const eligibility = sentenceCandidates(benefitSpecificSentences, /\b(?:primary cardmembers?|primary cardholders?|only the cardmember who is the primary cardholder|eligible cardmembers?|eligible accounts?|cardmembers? in good standing|account must be open|have an open\b.{0,100}\b(?:card )?account|in order to be eligible for\b.{0,120}\bmember must|logged into\b.{0,100}\bmember account|provided their valid member account number|(?:card|account)\s*\(?\s*(?:was\s+)?opened\s+(?:prior to|before|on or after|after)\b.{0,40}\b20\d{2}|(?:once|after) you spend\b[^.;]{0,120}\b(?:aggregate|minimum|per calendar year)|after\s+\$\s*\d[\d,]*(?:\.\d{1,2})?\s+in\s+(?:qualifying\s+)?purchases?|product must be open and in good standing|not in default|U\.S\.\s*(?:consumers?|residents?)|business cardmembers?|authorized users?|additional cardmembers?|new enrollees?|Verizon (?:Wireless )?Account (?:Owners?|Managers?)|eligible purchases?|eligible orders?|eligible (?:Peloton )?(?:memberships?|equipment|hardware|accessories|rides?)|qualifying (?:DoorDash|StubHub|viagogo|Lyft|Peloton)\s+(?:orders?|purchases?|rides?)|qualifying purchases? are|prepaid Pay Now|most rental vehicles with an MSRP of|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) nights? or more|minimum (?:stay|night)s?|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) guests? per visit|you must be\b.{0,100}\b(?:member|linked|enrolled)|membership\s+must\s+be\s+linked|your Walmart\+ membership must be linked to your Account|when an?\s+(?:[A-Z][\w’'&.-]*\s+){0,2}card is selected for the transaction)\b/i)
     .filter((sentence) => !reversalPattern.test(sentence));
   const exclusions = sentenceCandidates(benefitSpecificSentences, /\b(?:not eligible|will not (?:qualify|count|be eligible)|(?:do|does) not (?:qualify|include|apply|count)|not\s+treated\s+as|not\s+considered|excluding|excluded|exclusions?|cannot be combined|balance transfers?|cash advances?|cash-like transactions?|cash substitutes?|lottery tickets|casino gaming chips|racetrack wagers|similar betting transactions|checks that access your account|unauthorized or fraudulent charges|atm withdrawals|uses of atm services)\b/i);
   if (productId === "us-amex-everyday-preferred" && sourceUrl === AMEX_MEMBERSHIP_REWARDS_TERMS_URL) {
@@ -2793,8 +2859,9 @@ export function resolveIssuerBenefitField(versions, asOf, { freshnessDays = 45 }
 
 function rewardRateCandidateKey(rate) {
   if (!rate || typeof rate !== "object" || typeof rate.scope !== "string" ||
-      !["units_per_spend", "percent_of_purchase"].includes(rate.basis) || typeof rate.unit !== "string") return null;
+      !["units_per_spend", "percent_of_purchase", "issuer_multiplier"].includes(rate.basis) || typeof rate.unit !== "string") return null;
   const scope = rate.scope.normalize("NFKC").toLocaleLowerCase("en-US")
+    .replace(/\b\d{1,3}(?:\.\d{1,2})?\s*x\s+(?:membership rewards\s*)?(?:total\s+)?points?\b/gi, " reward rate ")
     .replace(/\b\d[\d,]*(?:\.\d+)?\s*x?\s+(?:asia miles|status points|verizon dollars|points?|miles?)\s+(?:for\s+)?(?:every|each|per)\s+(?:us\$|\$|usd\s*)\d[\d,]*(?:\.\d+)?\b/gi, " reward rate ")
     .replace(/\b\d{1,3}(?:\.\d{1,2})?%\s+(?:in\s+)?(?:verizon dollars|cash back|cashback)\b/gi, " reward rate ")
     .replace(/\b(?:us\$|usd)\s*\d[\d,]*(?:\.\d+)?\b|\$\s*\d[\d,]*(?:\.\d+)?/gi, " amount ")
@@ -2806,11 +2873,12 @@ function rewardRateCandidateKey(rate) {
   if (!scope) return null;
   const unit = rate.unit.toLocaleLowerCase("en-US").replace(/\bpoints\b/g, "point").replace(/\bmiles\b/g, "mile");
   return [rate.basis, unit, rate.spendCurrency ?? "unspecified",
-    rate.cadence ?? "unspecified", scope].join("\u0000");
+    rate.cadence ?? "unspecified", rate.capSpendCadence ?? "cap-cadence-unspecified", scope].join("\u0000");
 }
 
 function rewardRateCandidateMeasure(rate) {
   return JSON.stringify({
+    multiplier: rate.multiplier ?? null,
     rewardUnits: rate.rewardUnits ?? null,
     spendMinor: rate.spendMinor ?? null,
     spendCurrency: rate.spendCurrency ?? null,
@@ -2822,6 +2890,7 @@ function rewardRateCandidateMeasure(rate) {
     appliesAboveSpendCadence: rate.appliesAboveSpendCadence ?? null,
     aboveCapPercentBps: rate.aboveCapPercentBps ?? null,
     aboveCapRewardUnits: rate.aboveCapRewardUnits ?? null,
+    aboveCapMultiplier: rate.aboveCapMultiplier ?? null,
     aboveCapSpendMinor: rate.aboveCapSpendMinor ?? null,
   });
 }
