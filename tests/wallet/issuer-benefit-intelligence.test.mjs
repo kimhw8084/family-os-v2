@@ -1358,6 +1358,38 @@ test("source redirects follow only verified exact routes for the matching card p
   "a redirect that loses the product path stays blocked even when the host is approved");
 });
 
+test("Citi co-brand canonical redirects stay bound to the exact Executive and MileUp products", () => {
+  const cases = [
+    ["us-citi-aadvantage-executive", "https://creditcards.aa.com/citi-executive-card-american-airlines-direct/",
+      "https://creditcards.aa.com/credit-cards/citi-executive-card-american-airlines-direct/"],
+    ["us-citi-aadvantage-mileup", "https://creditcards.aa.com/citi-mileup-card-american-airlines-direct/",
+      "https://creditcards.aa.com/credit-cards/citi-mileup-card-american-airlines-direct/"],
+  ];
+  for (const [productId, sourceUrl, canonicalUrl] of cases) {
+    const product = getCardCatalogProductById(productId);
+    assert.equal(canonicalIssuerBenefitSourceUrl(sourceUrl, productId), canonicalUrl);
+    assert.equal(issuerBenefitSourceCandidates(product)[0], canonicalUrl);
+    assert.equal(isIssuerBenefitSourceProductRelevant(product, canonicalUrl), true);
+  }
+  const executive = getCardCatalogProductById("us-citi-aadvantage-executive");
+  const mileup = getCardCatalogProductById("us-citi-aadvantage-mileup");
+  assert.equal(isIssuerBenefitSourceProductRelevant(executive, cases[1][2]), false,
+    "MileUp canonical content cannot be attached to Executive");
+  assert.equal(isIssuerBenefitSourceProductRelevant(mileup, cases[0][2]), false,
+    "Executive canonical content cannot be attached to MileUp");
+});
+
+test("Corporate Platinum canonical redirect stays bound to the exact Amex corporate product", () => {
+  const product = getCardCatalogProductById("us-amex-corporate-platinum");
+  const sourceUrl = "https://www.americanexpress.com/en-us/business/corporate/cards/platinum-card/";
+  const canonicalUrl = "https://www.americanexpress.com/en-us/business/corporate/more-corporate-cards/platinum-card/";
+  assert.equal(canonicalIssuerBenefitSourceUrl(sourceUrl, product.id), canonicalUrl);
+  assert.equal(issuerBenefitSourceCandidates(product)[0], canonicalUrl);
+  assert.equal(isIssuerBenefitSourceProductRelevant(product, canonicalUrl), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(getCardCatalogProductById("us-amex-platinum"), canonicalUrl), false,
+    "Corporate terms cannot be attached to the consumer Platinum product");
+});
+
 test("Sapphire Reserve retired catalog paths canonicalize to current issuer pages and its exact official agreement redirect", () => {
   const product = getCardCatalogProductById("us-chase-sapphire-reserve");
   const currentProductPage = "https://www.chase.com/sapphire-cards/personal/reserve";

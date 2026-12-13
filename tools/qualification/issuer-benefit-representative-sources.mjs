@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { chmodSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -45,7 +45,7 @@ if (requestedArgs.filter((argument) => argument === "--verify-unchanged-replay")
 const requestedProductIds = requestedArgs.filter((argument) => argument !== "--verify-unchanged-replay");
 const allInScopeRequested = requestedProductIds[0] === "--all-in-scope";
 const selectedProductIds = allInScopeRequested ? requestedProductIds.slice(1) : requestedProductIds;
-if (allInScopeRequested && (selectedProductIds.length > 0 || verifyUnchangedReplay)) throw new TypeError("all_scope_qualification_does_not_accept_extra_options");
+if (allInScopeRequested && selectedProductIds.length > 0) throw new TypeError("all_scope_qualification_does_not_accept_product_ids");
 if (new Set(selectedProductIds).size !== selectedProductIds.length) throw new TypeError("duplicate_issuer_qualification_product_id");
 const catalogSnapshot = JSON.parse(readFileSync(new URL("../../packages/modules/wallet/catalog/us-credit-products-opencard-db-0.4.2.json", import.meta.url), "utf8"));
 for (const productId of selectedProductIds) {
@@ -98,6 +98,15 @@ function captureWalletUpdateFailures(repository, failures) {
   };
 }
 
+function candidateRecordFingerprints(records) {
+  return records.map((record) => ({
+    recordRef: record.recordRef,
+    version: record.version,
+    status: record.status,
+    dataSha256: createHash("sha256").update(JSON.stringify(record.data)).digest("hex"),
+  })).sort((left, right) => left.recordRef.localeCompare(right.recordRef));
+}
+
 async function qualifyProduct(productId) {
   const product = getCardCatalogProductById(productId);
   if (!product?.benefits.length) throw new Error(`representative_product_unavailable:${productId}`);
@@ -121,22 +130,29 @@ async function qualifyProduct(productId) {
       clientActionId: randomUUID(), now: capturedAt,
     });
     const fetchedUrls = [];
-    const publicSourceResponseCache = new Map();
+    const fetchTrace = [];
     let serveCachedPublicResponses = false;
+    let activeSourceFetchSequence = null;
+    let cachedReplaySourceFetchSequence = null;
+    const successfulSourceFetchSequences = new Map();
     const fetchPublicSource = async (url, options) => {
       const key = String(url);
       fetchedUrls.push(key);
       if (serveCachedPublicResponses) {
-        const cached = publicSourceResponseCache.get(key);
-        if (!cached) throw new Error("source_response_not_captured_for_replay");
+        const cached = cachedReplaySourceFetchSequence?.shift();
+        if (!cached) throw new Error("source_replay_response_sequence_exhausted");
+        if (cached.requestUrl !== key) throw new Error("source_replay_request_sequence_mismatch");
+        fetchTrace.push({ phase: "replay", requestUrl: key, status: cached.status,
+          location: cached.headers.find(([name]) => name.toLowerCase() === "location")?.[1] ?? null,
+          bodySha256: createHash("sha256").update(cached.body).digest("hex") });
         return new Response(cached.body.length ? Buffer.from(cached.body) : null, { status: cached.status, headers: cached.headers });
       }
       const response = await fetch(url, options);
-      if (!publicSourceResponseCache.has(key)) {
-        const body = Buffer.from(await response.clone().arrayBuffer());
-        const headers = [...response.headers].filter(([name]) => !["content-length", "content-encoding", "transfer-encoding"].includes(name.toLowerCase()));
-        publicSourceResponseCache.set(key, { status: response.status, headers, body });
-      }
+      const body = Buffer.from(await response.clone().arrayBuffer());
+      const headers = [...response.headers].filter(([name]) => !["content-length", "content-encoding", "transfer-encoding"].includes(name.toLowerCase()));
+      fetchTrace.push({ phase: "initial", requestUrl: key, status: response.status,
+        location: response.headers.get("location"), bodySha256: createHash("sha256").update(body).digest("hex") });
+      activeSourceFetchSequence?.push({ requestUrl: key, status: response.status, headers, body });
       return response;
     };
     const worker = createIssuerBenefitIntelligenceWorker(db, {
@@ -145,20 +161,27 @@ async function qualifyProduct(productId) {
     });
     const preparation = await worker.runOneTick({ now: capturedAt });
     if (preparation.kind !== "catalog_benefit_preparation") throw new Error(`benefit_draft_preparation_failed:${productId}`);
-    const catalogSourceCount = issuerBenefitSourceCandidates(product).length;
+    const catalogSourceUrls = issuerBenefitSourceCandidates(product);
+    const catalogSourceUrlSet = new Set(catalogSourceUrls);
+    const catalogSourceCount = catalogSourceUrls.length;
     const acquisitions = [];
     let qualificationMeasuredAt = capturedAt;
     for (let tick = 0; tick < catalogSourceCount + 10; tick += 1) {
       const tickAt = new Date(Date.parse(capturedAt) + tick).toISOString();
       qualificationMeasuredAt = tickAt;
+      activeSourceFetchSequence = [];
       const acquisition = await worker.runOneTick({ now: tickAt });
+      const sourceFetchSequence = activeSourceFetchSequence;
+      activeSourceFetchSequence = null;
       if (!acquisition.attempted) break;
       // HTTP redirects can add requests to fetchedUrls, so request-index
       // alignment does not identify the source row the worker attempted.
       // Read the worker's persisted attempt row at this unique tick instead.
-      const attemptedSource = db.prepare(`SELECT source_url AS url FROM issuer_benefit_source_state
+      const attemptedSource = db.prepare(`SELECT source_id AS sourceId, source_url AS url FROM issuer_benefit_source_state
         WHERE issuer_id = ? AND product_id = ? AND last_attempt_at = ?`).get(product.issuerId, product.id, tickAt);
-      acquisitions.push({ ...acquisition, sourceUrl: attemptedSource?.url ?? null });
+      if (acquisition.success && attemptedSource?.sourceId) successfulSourceFetchSequences.set(attemptedSource.sourceId, sourceFetchSequence);
+      acquisitions.push({ ...acquisition, sourceUrl: attemptedSource?.url ?? null,
+        sourceOrigin: attemptedSource && catalogSourceUrlSet.has(attemptedSource.url) ? "catalog_candidate" : "issuer_linked" });
     }
 
     // Prove SQLCipher file persistence and repository decryption across a real
@@ -168,51 +191,85 @@ async function qualifyProduct(productId) {
     walletRepository = captureWalletUpdateFailures(createWalletRepository(db, cryptor), walletUpdateFailures);
     let unchangedSourceReplay = null;
     if (verifyUnchangedReplay) {
-      const replaySource = db.prepare(`SELECT source_id AS sourceId FROM issuer_benefit_source_state
-        WHERE issuer_id = ? AND product_id = ? AND last_content_sha256 IS NOT NULL ORDER BY last_success_at DESC LIMIT 1`)
-        .get(product.issuerId, product.id);
-      if (!replaySource) throw new Error(`successful_source_for_replay_missing:${productId}`);
+      const replaySources = db.prepare(`SELECT source_id AS sourceId, last_attempt_at AS lastAttemptAt FROM issuer_benefit_source_state
+        WHERE issuer_id = ? AND product_id = ? AND last_content_sha256 IS NOT NULL ORDER BY last_attempt_at, source_id`)
+        .all(product.issuerId, product.id);
+      const replaySourceState = db.prepare(`SELECT source_id AS sourceId, source_url AS sourceUrl,
+        last_content_sha256 AS contentSha256 FROM issuer_benefit_source_state WHERE source_id = ?`);
+      const replaySourceDetails = replaySources.map((source) => replaySourceState.get(source.sourceId));
       const beforeSnapshots = db.prepare(`SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE product_id = ?`)
         .get(product.id).count;
-      const beforeDraftCount = walletRepository.listWalletRecords(owner, { recordType: "benefit", limit: 200 })
-        .filter((record) => record.data.accountId === cardRef && record.data.catalogHint?.productId === product.id).length;
-      const beforeBonusReviews = walletRepository.listWalletRecords(owner, { recordType: "bonus_contract", limit: 500 })
+      const candidateBenefits = () => walletRepository.listWalletRecords(owner, { recordType: "benefit", limit: 200 })
+        .filter((record) => record.data.accountId === cardRef && record.data.catalogHint?.productId === product.id);
+      const candidateBonusReviews = () => walletRepository.listWalletRecords(owner, { recordType: "bonus_contract", limit: 500 })
         .filter((record) => record.status === "active" && record.data.accountRef === cardRef &&
-          record.data.catalogHint?.productId === product.id && Array.isArray(record.data.catalogHint?.issuerOffers?.candidates))
-        .map((record) => ({ recordRef: record.recordRef, version: record.version })).sort((left, right) => left.recordRef.localeCompare(right.recordRef));
-      db.prepare(`UPDATE issuer_benefit_source_state SET next_attempt_at = ? WHERE source_id = ?`)
-        .run(new Date(Date.parse(capturedAt) - 1).toISOString(), replaySource.sourceId);
-      serveCachedPublicResponses = true;
-      const replayWorker = createIssuerBenefitIntelligenceWorker(db, {
-        walletRepository,
-        fetchImpl: fetchPublicSource,
-      });
-      const replayAt = new Date(Date.parse(capturedAt) + 120_000).toISOString();
-      const result = await replayWorker.runOneTick({ now: replayAt });
-      qualificationMeasuredAt = replayAt;
+          record.data.catalogHint?.productId === product.id && Array.isArray(record.data.catalogHint?.issuerOffers?.candidates));
+      const beforeDrafts = candidateRecordFingerprints(candidateBenefits());
+      const beforeBonusReviews = candidateRecordFingerprints(candidateBonusReviews());
+      const replayTicks = [];
+      if (replaySources.length > 0) {
+        db.prepare(`UPDATE issuer_benefit_source_state SET next_attempt_at = ?
+          WHERE issuer_id = ? AND product_id = ?`)
+          .run("9999-12-31T23:59:59.999Z", product.issuerId, product.id);
+        serveCachedPublicResponses = true;
+        const replayWorker = createIssuerBenefitIntelligenceWorker(db, { walletRepository, fetchImpl: fetchPublicSource });
+        for (let index = 0; index < replaySources.length; index += 1) {
+          const replayAt = new Date(Date.parse(capturedAt) + 120_000 + index).toISOString();
+          const expectedSourceId = replaySources[index].sourceId;
+          db.prepare(`UPDATE issuer_benefit_source_state SET next_attempt_at = ? WHERE source_id = ?`)
+            .run(new Date(Date.parse(replayAt) - 1).toISOString(), expectedSourceId);
+          cachedReplaySourceFetchSequence = (successfulSourceFetchSequences.get(expectedSourceId) ?? [])
+            .map((response) => ({ ...response, headers: [...response.headers], body: Buffer.from(response.body) }));
+          const fetchTraceStart = fetchTrace.length;
+          const result = await replayWorker.runOneTick({ now: replayAt });
+          const replaySequenceExhausted = cachedReplaySourceFetchSequence.length === 0;
+          cachedReplaySourceFetchSequence = null;
+          qualificationMeasuredAt = replayAt;
+          const attempted = db.prepare(`SELECT source_id AS sourceId FROM issuer_benefit_source_state
+            WHERE issuer_id = ? AND product_id = ? AND last_attempt_at = ?`).get(product.issuerId, product.id, replayAt);
+          const attemptedState = attempted ? replaySourceState.get(attempted.sourceId) : null;
+          const expectedState = attempted ? replaySourceDetails.find((source) => source.sourceId === attempted.sourceId) : null;
+          replayTicks.push({ attempted: result.attempted === true, succeeded: result.success === true,
+            changed: result.changed ?? null, expectedSourceSeen: Boolean(attempted && replaySources.some((source) => source.sourceId === attempted.sourceId)),
+            expectedSourceId, replaySequenceExhausted,
+            sourceId: attempted?.sourceId ?? null, sourceUrl: attemptedState?.sourceUrl ?? null,
+            expectedContentSha256: expectedState?.contentSha256 ?? null,
+            actualContentSha256: attemptedState?.contentSha256 ?? null,
+            fetchTrace: fetchTrace.slice(fetchTraceStart) });
+        }
+      }
       const afterSnapshots = db.prepare(`SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE product_id = ?`)
         .get(product.id).count;
-      const afterDraftCount = walletRepository.listWalletRecords(owner, { recordType: "benefit", limit: 200 })
-        .filter((record) => record.data.accountId === cardRef && record.data.catalogHint?.productId === product.id).length;
-      const afterBonusReviews = walletRepository.listWalletRecords(owner, { recordType: "bonus_contract", limit: 500 })
-        .filter((record) => record.status === "active" && record.data.accountRef === cardRef &&
-          record.data.catalogHint?.productId === product.id && Array.isArray(record.data.catalogHint?.issuerOffers?.candidates))
-        .map((record) => ({ recordRef: record.recordRef, version: record.version })).sort((left, right) => left.recordRef.localeCompare(right.recordRef));
+      const afterDrafts = candidateRecordFingerprints(candidateBenefits());
+      const afterBonusReviews = candidateRecordFingerprints(candidateBonusReviews());
+      const allSourcesReplayedOnce = replayTicks.length === replaySources.length &&
+        new Set(replayTicks.map((tick) => tick.sourceId).filter(Boolean)).size === replaySources.length;
+      const everyReplayUnchanged = replayTicks.every((tick) => tick.attempted && tick.succeeded && tick.changed === false &&
+        tick.expectedSourceSeen && tick.expectedSourceId === tick.sourceId && tick.replaySequenceExhausted);
       unchangedSourceReplay = {
-        attempted: result.attempted === true,
-        succeeded: result.success === true,
-        changed: result.changed ?? null,
+        attempted: replaySources.length > 0,
+        eligibleSuccessfulSourceCount: replaySources.length,
+        replayedSourceCount: replayTicks.filter((tick) => tick.attempted && tick.succeeded).length,
+        unchangedSourceCount: replayTicks.filter((tick) => tick.succeeded && tick.changed === false).length,
+        allSourcesReplayedOnce,
+        allReplaysUnchanged: everyReplayUnchanged,
         snapshotsBefore: beforeSnapshots,
         snapshotsAfter: afterSnapshots,
-        draftsBefore: beforeDraftCount,
-        draftsAfter: afterDraftCount,
+        benefitDraftRecordsBefore: beforeDrafts.length,
+        benefitDraftRecordsAfter: afterDrafts.length,
+        benefitDraftRecordsUnchanged: JSON.stringify(beforeDrafts) === JSON.stringify(afterDrafts),
         bonusReviewDraftsBefore: beforeBonusReviews.length,
         bonusReviewDraftsAfter: afterBonusReviews.length,
         bonusReviewRecordsUnchanged: JSON.stringify(beforeBonusReviews) === JSON.stringify(afterBonusReviews),
-        idempotent: result.success === true && result.changed === false && beforeSnapshots === afterSnapshots &&
-          beforeDraftCount === afterDraftCount && JSON.stringify(beforeBonusReviews) === JSON.stringify(afterBonusReviews),
+        noSuccessfulSourceAvailable: replaySources.length === 0,
+        replayTicks,
+        idempotent: replaySources.length === 0 || (allSourcesReplayedOnce && everyReplayUnchanged &&
+          beforeSnapshots === afterSnapshots && JSON.stringify(beforeDrafts) === JSON.stringify(afterDrafts) &&
+          JSON.stringify(beforeBonusReviews) === JSON.stringify(afterBonusReviews)),
       };
-      if (!unchangedSourceReplay.idempotent) throw new Error(`unchanged_source_replay_not_idempotent:${productId}:${JSON.stringify(unchangedSourceReplay)}`);
+      if (!unchangedSourceReplay.idempotent) throw new Error(`unchanged_source_replay_not_idempotent:${productId}:${JSON.stringify({
+        ...unchangedSourceReplay, initialFetchTrace: fetchTrace.filter((event) => event.phase === "initial"),
+      })}`);
     }
     const benefits = walletRepository.listWalletRecords(owner, { recordType: "benefit", limit: 200 })
       .filter((record) => record.data.accountId === cardRef && record.data.catalogHint?.productId === product.id);
@@ -289,10 +346,11 @@ async function qualifyProduct(productId) {
       .filter((candidate) => candidate.matchedPassageCount > 0).map((candidate) => candidate.benefitId)));
     const issuerTermSources = benefits.find((record) => record.data.catalogHint.issuerTerms)
       ?.data.catalogHint.issuerTerms.sources ?? [];
-    const sourceStates = db.prepare(`SELECT source_id AS sourceId, source_url AS url, last_success_at AS lastSuccessAt,
-      last_content_sha256 AS lastContentSha256, last_error_code AS lastErrorCode
+    const sourceStates = db.prepare(`SELECT source_id AS sourceId, source_url AS url, discovered_from_url AS discoveredFromUrl,
+      last_success_at AS lastSuccessAt, last_content_sha256 AS lastContentSha256, last_error_code AS lastErrorCode
       FROM issuer_benefit_source_state WHERE product_id = ? ORDER BY source_url`).all(product.id)
-      .map((state) => ({ ...state, productRelevant: isIssuerBenefitSourceProductRelevant(product, state.url) }));
+      .map((state) => ({ ...state, sourceOrigin: catalogSourceUrlSet.has(state.url) ? "catalog_candidate" : "issuer_linked",
+        productRelevant: isIssuerBenefitSourceProductRelevant(product, state.url) }));
     const latestRewardSnapshotBySource = new Map();
     for (const snapshot of snapshots) {
       if (!JSON.parse(snapshot.termsJson).cardRewardProgram) continue;
@@ -372,7 +430,7 @@ async function qualifyProduct(productId) {
       sourceCandidateCount: catalogSourceCount,
       fetchedUrlCount: fetchedUrls.length,
       sourceAttemptUrlAttribution: "persisted source-state row at each worker tick; redirect HTTP requests are not treated as separate source attempts",
-      sourceAttempts: acquisitions.map((item) => ({ url: item.sourceUrl, success: item.success,
+      sourceAttempts: acquisitions.map((item) => ({ url: item.sourceUrl, origin: item.sourceOrigin, success: item.success,
         errorCode: item.success ? null : item.errorCode ?? "unknown" })),
       successfulAcquisitions: acquisitions.filter((item) => item.success).length,
       failedAcquisitions: acquisitions.filter((item) => !item.success).length,
@@ -476,6 +534,12 @@ const sourceAcquisitionCoverage = results.reduce((coverage, product) => {
   coverage.persistedSourceSnapshots += product.sources.length;
   coverage.productsWithMatchedPassages += product.matchedBenefitCount > 0 ? 1 : 0;
   coverage.benefitOutlinesWithMatchedPassage += product.matchedBenefitCount;
+  for (const source of product.sourceStates) {
+    const key = source.sourceOrigin === "catalog_candidate" ? "catalogCandidate" : "issuerLinked";
+    coverage.sourceOriginCounts[key].knownSources += 1;
+    if (source.lastContentSha256) coverage.sourceOriginCounts[key].successfulSources += 1;
+    else if (source.lastErrorCode) coverage.sourceOriginCounts[key].failedSources += 1;
+  }
   for (const attempt of product.sourceAttempts) {
     if (attempt.success) continue;
     const code = attempt.errorCode ?? "unknown";
@@ -490,6 +554,10 @@ const sourceAcquisitionCoverage = results.reduce((coverage, product) => {
   persistedSourceSnapshots: 0,
   productsWithMatchedPassages: 0,
   benefitOutlinesWithMatchedPassage: 0,
+  sourceOriginCounts: {
+    catalogCandidate: { knownSources: 0, successfulSources: 0, failedSources: 0 },
+    issuerLinked: { knownSources: 0, successfulSources: 0, failedSources: 0 },
+  },
   failureCodes: {},
 });
 const output = {
@@ -501,6 +569,15 @@ const output = {
   sourceSectionBoundaryRegression: "covered by tests/wallet/issuer-benefit-intelligence.test.mjs",
   catalogSourceCandidateCoverage,
   sourceAcquisitionCoverage,
+  unchangedSourceReplayCoverage: verifyUnchangedReplay ? {
+    productsWithSuccessfulSource: results.filter((product) => product.successfulAcquisitions > 0).length,
+    productsWithNoSuccessfulSource: results.filter((product) => product.successfulAcquisitions === 0).length,
+    productsWithEverySuccessfulSourceReplayedUnchanged: results.filter((product) => product.successfulAcquisitions > 0 &&
+      product.unchangedSourceReplay?.idempotent === true).length,
+    successfulSourcesReplayed: results.reduce((sum, product) => sum + (product.unchangedSourceReplay?.replayedSourceCount ?? 0), 0),
+    successfulSourcesUnchanged: results.reduce((sum, product) => sum + (product.unchangedSourceReplay?.unchangedSourceCount ?? 0), 0),
+    limitation: "Every successfully acquired source is replayed once from its captured request/redirect response sequence per product; products without any successful source are counted separately.",
+  } : null,
   sourceAcquisitionFailuresByProduct: results.flatMap((product) => product.sourceAttempts
     .filter((attempt) => !attempt.success)
     .map((attempt) => ({ productId: product.productId, errorCode: attempt.errorCode ?? "unknown" }))),
@@ -551,4 +628,4 @@ const output = {
 };
 console.log(JSON.stringify(output));
 if (results.some((item) => item.persistedDrafts !== item.catalogBenefits ||
-    (verifyUnchangedReplay && item.unchangedSourceReplay?.idempotent !== true))) process.exitCode = 1;
+    (verifyUnchangedReplay && item.successfulAcquisitions > 0 && item.unchangedSourceReplay?.idempotent !== true))) process.exitCode = 1;

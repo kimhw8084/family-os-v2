@@ -2,6 +2,24 @@
 
 This runbook covers local installation, service start/stop, key setup, and encrypted offline backup recovery. It does not authorize mailbox or merchant access. Use synthetic data until the owner completes a separate onboarding and authorization step.
 
+### v74 current issuer sweep and Corporate Platinum route check — isolated candidate
+
+Use Node 26.13 or newer. The detailed all-scope JSON may contain public-source excerpts; keep raw output private and commit only the sanitized aggregate under `evidence/logs/`.
+
+```sh
+umask 077
+rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types tools/qualification/issuer-benefit-representative-sources.mjs --all-in-scope --verify-unchanged-replay > /tmp/family-os-a1-w1-all-catalog-replay-latest.json 2> /tmp/family-os-a1-w1-all-catalog-replay-latest.stderr
+```
+
+The 2026-12-13 run persisted 1,774 drafts and 310 source snapshots across 240 encrypted stores, replayed 310/310 successful sources unchanged, and matched 1,094/1,774 benefit outlines. It does not establish source precision, personal applicability, household coverage, or time saved. The sanitized result is `evidence/logs/a1-w1-issuer-source-coverage-all-240-v74-2026-12-13.json`.
+
+```sh
+umask 077
+rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types tools/qualification/issuer-benefit-representative-sources.mjs us-amex-corporate-platinum --verify-unchanged-replay > /tmp/family-os-amex-corporate-platinum-source-smoke.json 2> /tmp/family-os-amex-corporate-platinum-source-smoke.stderr
+```
+
+This selected run now fetches the current exact Corporate Platinum page, persists three benefit drafts, and replays its source unchanged. It is not a full-catalog refresh; personal applicability remains unknown. See `evidence/logs/a1-w1-amex-corporate-platinum-source-route-v74-2026-12-13.json`.
+
 ## Current R0 production state — 2026-12-06
 
 The exact public `main` release is running on the approved Mac behind private Tailscale HTTPS on port 443; the app remains bound to loopback and requires Family OS authentication. Funnel is disabled. Existing services on 8443 and 8711 returned HTTP 200 with verified TLS after their host migration; their replacement URLs are `https://family-hub.tailnet.invalid:8443/` and `https://family-hub.tailnet.invalid:8711/`. Port 8765 was not changed and is currently only routed under a prior hostname that no longer resolves; it is not verified reachable. The owner account is bootstrapped and the production application/worker are healthy at the latest read-only check (2026-12-06 03:18 America/Chicago), with no queued jobs, no successful source jobs, and no connected OAuth source. Only one household member is active; no family invitations or scoped shares exist. Web Push is configured, but no physical device is subscribed. Keep this host awake and online for polling; automation pauses when it sleeps or is unavailable.
@@ -668,7 +686,31 @@ rtk proxy python3 tools/check_bundle.py
 rtk proxy /opt/homebrew/opt/node@26/bin/node --experimental-strip-types tools/qualification/issuer-benefit-representative-sources.mjs us-chase-disney-inspire us-amex-gold --verify-unchanged-replay
 ```
 
-The source command uses temporary synthetic cards and current allowlisted public issuer pages; its exact-byte replay uses cached first responses after the first fetch. The current selected public sample found no public welcome offers and is not a catalog coverage measure. The worker creates or enriches only an unconfirmed review candidate. Public values cannot establish account acceptance, offer-window dates, spending eligibility, or bonus progress. Browser evidence and limits are recorded in `evidence/implementation/a1-w1-official-acquisition-offer-chain-2026-12-12.md` and sanitized aggregate `evidence/logs/a1-w1-official-acquisition-public-sample-2026-12-12.json`.
+The source command uses temporary synthetic cards and current allowlisted public issuer pages. Unchanged replay captures and replays each successful source's request/redirect sequence, verifies request URL identity, and checks that each sequence is fully consumed. The current selected public sample found no public welcome offers and is not a catalog coverage measure. The worker creates or enriches only an unconfirmed review candidate. Public values cannot establish account acceptance, offer-window dates, spending eligibility, or bonus progress. Browser evidence and limits are recorded in `evidence/implementation/a1-w1-official-acquisition-offer-chain-2026-12-12.md` and sanitized aggregate `evidence/logs/a1-w1-official-acquisition-public-sample-2026-12-12.json`.
+
+### v73 Citi co-brand canonical route requalification — isolated candidate
+
+```sh
+umask 077
+rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types tools/qualification/issuer-benefit-representative-sources.mjs us-citi-aadvantage-executive us-citi-aadvantage-mileup --verify-unchanged-replay > /tmp/family-os-citi-aadvantage-source-smoke.json 2> /tmp/family-os-citi-aadvantage-source-smoke.stderr
+```
+
+The last focused run acquired 3/3 sources, persisted 17 synthetic benefit drafts and one public offer review candidate, and replayed all 3 sources unchanged. Treat 13/17 outline passage matches as source candidates only; product applicability and source edition dates remain unknown. This does not refresh all-catalog coverage or household effort.
+
+### v73 all-catalog source replay qualification — isolated candidate
+
+Use Node 26.13 or newer; retain raw output privately because detailed JSON contains public-source excerpts. The committed aggregate contains counts only.
+
+```sh
+umask 077
+rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types tools/qualification/issuer-benefit-representative-sources.mjs --all-in-scope --verify-unchanged-replay > /tmp/family-os-issuer-all-scope-replay.json 2> /tmp/family-os-issuer-all-scope-replay.stderr
+rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types --test tests/wallet/issuer-transaction-reconciler.test.mjs tests/wallet/catalog-bonus-automation.test.mjs tests/purchases/automatic-observations.test.mjs tests/purchases/payment-allocation-repository.test.mjs tests/purchases/refund-wallet-effects.test.mjs tests/purchases/return-date-draft.test.mjs tests/purchases/payment-suggestion.test.mjs
+rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types --test
+rtk proxy python3 tools/check_bundle.py
+rtk proxy python3 tools/generate-release-scope.py --check
+```
+
+For aggregate-only inspection, read `evidence/logs/a1-w1-issuer-all-catalog-replay-v73-2026-12-13.json`. Successful-source replay is not a source-currentness or completeness check. Products without a successful source are counted separately. The 22-field instrumented denominator includes possibly non-applicable fields; candidate-bearing slot percentage is not semantic recall. Synthetic drafts and zero owner interactions do not measure household effort. No R0 gate or production release changes from this qualification.
 
 ### Conflict-safe issuer offer review, 2026-12-12
 

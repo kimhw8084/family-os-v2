@@ -1,0 +1,82 @@
+{
+  "capturedAt": "2026-12-13T09:00:17.213Z",
+  "qualification": "engineering_only_synthetic_households_public_official_sources",
+  "catalog": {
+    "version": "opencard-db@0.4.2",
+    "products": 428,
+    "inScopeBenefitProducts": 240,
+    "sourceScopeExcludedProducts": 7,
+    "pinnedSourceCandidates": 306
+  },
+  "persistence": {
+    "encryptedStoresClosedReopenedAndReadBack": 240,
+    "persistedBenefitDrafts": 1774,
+    "persistedSourceSnapshots": 310
+  },
+  "sourceAcquisition": {
+    "attempts": 339,
+    "successes": 310,
+    "failures": 29,
+    "origin": {
+      "catalogCandidate": { "known": 306, "success": 277, "failure": 29 },
+      "issuerLinked": { "known": 33, "success": 33, "failure": 0 }
+    },
+    "failureCodes": {
+      "issuer_source_http_status": 10,
+      "issuer_source_product_mismatch": 13,
+      "issuer_source_redirect_blocked": 5,
+      "issuer_source_type_unsupported": 1
+    },
+    "productsWithMatchedPassages": 178,
+    "benefitOutlinesWithMatchedPassages": 1094,
+    "benefitOutlinesTotal": 1774
+  },
+  "unchangedReplay": {
+    "productsWithSuccessfulSource": 220,
+    "productsWithNoSuccessfulSource": 20,
+    "successfulSourcesReplayed": 310,
+    "successfulSourcesUnchanged": 310,
+    "allSuccessfulSourcesReplayedUnchanged": true
+  },
+  "structuredTerms": {
+    "candidateValues": 6364,
+    "slotsWithCandidates": 2903,
+    "totalSlots": 39028,
+    "candidateSlotPercent": 7.44,
+    "observedOrDisputedSlots": 1463,
+    "staleSlots": 44,
+    "benefitApplicabilityUnknown": 1774,
+    "effectiveFromCandidates": 4,
+    "effectiveToCandidates": 12,
+    "enrollmentDeadlineCandidates": 5,
+    "cadenceCandidates": 208,
+    "eligibilityCandidates": 160,
+    "exclusionCandidates": 177,
+    "renewalCandidates": 27,
+    "merchantConstraintCandidates": 226
+  },
+  "rewardAndOfferTerms": {
+    "freshComparableRewardRateCandidates": 406,
+    "explicitlyEffectiveDatedRates": 3,
+    "undatedRates": 403,
+    "unresolvedProductVariantGroups": 5,
+    "welcomeOfferCandidates": 41,
+    "welcomeOfferCandidatesWithExplicitDates": 0,
+    "welcomeOfferCandidatesWithUnknownApplicability": 41
+  },
+  "syntheticOwnerEffort": {
+    "cardScenarios": 240,
+    "automaticBenefitDrafts": 1774,
+    "manualRecordCreationActions": 0,
+    "qualificationOwnerInteractions": 0,
+    "elapsedTimeSavingsBaseline": null,
+    "interpretation": "Zero interactions are a fixture property; they do not measure household effort or time saved."
+  },
+  "limitations": [
+    "No independent human adjudication of passage precision or recall was performed.",
+    "Source passage matches are candidates, not verified product applicability or account-specific terms.",
+    "Candidate-bearing slot percentage is not semantic completeness; some fields do not apply to every benefit.",
+    "Public-source qualification does not establish current household source coverage or value.",
+    "No financial or merchant actions were submitted."
+  ]
+}

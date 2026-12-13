@@ -252,6 +252,15 @@ const MAX_EVIDENCE_PER_FIELD = 5;
 const MAX_EXCLUSION_EVIDENCE = 16;
 export const MAX_DISCOVERED_ISSUER_TERM_SOURCES = 8;
 const PRODUCT_SOURCE_CANONICAL_URLS = Object.freeze({
+  "us-citi-aadvantage-executive": Object.freeze({
+    "https://creditcards.aa.com/citi-executive-card-american-airlines-direct/": "https://creditcards.aa.com/credit-cards/citi-executive-card-american-airlines-direct/",
+  }),
+  "us-citi-aadvantage-mileup": Object.freeze({
+    "https://creditcards.aa.com/citi-mileup-card-american-airlines-direct/": "https://creditcards.aa.com/credit-cards/citi-mileup-card-american-airlines-direct/",
+  }),
+  "us-amex-corporate-platinum": Object.freeze({
+    "https://www.americanexpress.com/en-us/business/corporate/cards/platinum-card/": "https://www.americanexpress.com/en-us/business/corporate/more-corporate-cards/platinum-card/",
+  }),
   "us-barclays-wyndham-rewards-earner-business": Object.freeze({
     "https://www.wyndhamrewardscreditcard.com/earner-business": "https://www.wyndhamrewardscreditcard.com/earner-business-card/",
     "https://www.wyndhamrewardscreditcard.com/earner-business-card/www.WyndhamRewards.com/terms/cardmemberrate": "https://www.wyndhamhotels.com/wyndham-rewards/earner-card-perks",

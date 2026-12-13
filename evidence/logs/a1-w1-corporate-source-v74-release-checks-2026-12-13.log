@@ -1,0 +1,20 @@
+Family OS isolated automation candidate: v74 scoped qualification
+Date: 2026-12-13
+Node: v26.13.0
+
+Command: /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types --test
+Result: PASS; 670 tests, 670 passed, 0 failed, 0 skipped.
+
+Command: python3 tools/check_bundle.py
+Result: PASS; 638 wallet IDs and 971 total requirement/test IDs preserved; bundle checksums and 45 screen contracts verified.
+
+Command: python3 tools/generate-release-scope.py --check
+Result: PASS; 971 mappings (R1=794, R2=142, R3=35).
+
+Command: node node_modules/typescript/bin/tsc --noEmit -p apps/web/tsconfig.json
+Result: PASS.
+
+Command: NEXT_TELEMETRY_DISABLED=1 node node_modules/next/dist/bin/next build apps/web
+Result: PASS; optimized production build completed.
+
+No production checkout or deployment was modified. No financial or merchant actions were submitted.

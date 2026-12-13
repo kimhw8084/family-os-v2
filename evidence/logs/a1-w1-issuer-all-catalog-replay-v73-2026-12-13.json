@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-13T08:32:53.002Z",
+  "qualification": "engineering_only_synthetic_households_public_official_sources",
+  "catalog": {
+    "products": 428,
+    "benefitProductsQualified": 240,
+    "productsExplicitlyExcludedFromSourceScope": 7
+  },
+  "sources": {
+    "catalogCandidates": 306,
+    "catalogCandidateSuccesses": 274,
+    "catalogCandidateFailures": 32,
+    "issuerLinkedTermSources": 32,
+    "issuerLinkedTermSuccesses": 32,
+    "issuerLinkedTermFailures": 0,
+    "totalSourceAttempts": 338,
+    "totalSuccesses": 306,
+    "totalFailures": 32,
+    "failureCodes": {
+      "issuer_source_http_status": 10,
+      "issuer_source_text_empty": 1,
+      "issuer_source_product_mismatch": 15,
+      "issuer_source_redirect_blocked": 5,
+      "issuer_source_type_unsupported": 1
+    },
+    "productsWithAtLeastOneSuccess": 218,
+    "productsWithNoSuccessfulSource": 22
+  },
+  "persistence": {
+    "encryptedFileBackedDatabasesClosedReopened": 240,
+    "benefitDraftsPersisted": 1774,
+    "sourceSnapshotsPersisted": 306,
+    "benefitOutlinesWithAtLeastOneMatchedPassage": 1085,
+    "productsWithAtLeastOneMatchedPassage": 175,
+    "walletProjectionWriteFailures": 0
+  },
+  "unchangedSourceReplay": {
+    "successfulSourcesReplayed": 306,
+    "successfulSourcesUnchanged": 306,
+    "productsWithSuccessfulSourceAndEveryReplayUnchanged": 218,
+    "productsWithNoSuccessfulSourceAndThereforeNoReplayQualification": 22,
+    "snapshotsOrBenefitDraftsChangedDuringReplay": 0
+  },
+  "structuredTermEvidence": {
+    "candidateBearingFieldSlots": 2862,
+    "instrumentedFieldSlots": 39028,
+    "effectiveFromCandidateRecords": 4,
+    "effectiveToCandidateRecords": 11,
+    "enrollmentDeadlineCandidateRecords": 4,
+    "freshComparableRewardRateCandidates": 387,
+    "freshComparableRewardRatesWithExplicitEffectiveDates": 3,
+    "freshComparableRewardRatesWithoutExplicitEffectiveDates": 384,
+    "publicWelcomeOfferCandidates": 39,
+    "welcomeOfferCandidatesWithExplicitDates": 0,
+    "welcomeOfferCandidatesWithUnknownApplicability": 39,
+    "personalizedBenefitApplicabilityUnknown": 1774,
+    "denominatorLimit": "The 22-field-per-benefit instrumented slot count includes fields that may not apply to a given benefit; candidate-bearing slot percentage is not semantic completeness, accuracy, or recall."
+  },
+  "ownerEffort": {
+    "automaticBenefitDraftsOnSyntheticPreseededCards": 1774,
+    "manualRecordCreationActionsInFixture": 0,
+    "qualificationOwnerInteractionsInFixture": 0,
+    "elapsedTimeSavings": "not measured",
+    "householdEffort": "not measured"
+  },
+  "relatedSyntheticWorkflowQualification": {
+    "focusedCrossModuleTestsPassed": 46,
+    "focusedCrossModuleTestsFailed": 0,
+    "fullNode26UnitTestsPassed": 668,
+    "fullNode26UnitTestsFailed": 0,
+    "fullNode26UnitTestsSkipped": 0,
+    "independentPaymentFixture": {
+      "uniqueExpectedMatches": 2,
+      "exactUniqueMatches": 2,
+      "falseSuggestions": 0,
+      "ambiguousCasesHeld": 1,
+      "noMatchCases": 5,
+      "unavailableCases": 4
+    }
+  },
+  "production": "stable production unchanged; no household source was authorized or used; no financial or merchant action was submitted",
+  "limitations": [
+    "Public-source passage matches were not independently adjudicated for precision or recall.",
+    "The qualification does not establish source completeness, current personalized issuer terms, household applicability, or a value saved.",
+    "Synthetic zero-entry counts are not household owner-effort measurements.",
+    "The report contains aggregate counts only and omits source URLs, source excerpts, and household data."
+  ]
+}

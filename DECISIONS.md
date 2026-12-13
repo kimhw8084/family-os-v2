@@ -1,5 +1,32 @@
 # Decisions
 
+## ADR-182: Canonicalize the verified American Express Corporate Platinum redirect by exact product
+
+- Status: accepted for the isolated A1/W1 candidate; stable production unchanged.
+- Decision: map only the observed American Express Corporate Platinum catalog route to the current Corporate Platinum URL for product ID `us-amex-corporate-platinum`. Keep the route invalid for consumer Platinum.
+- Reason: the old official route returns HTTP 301 to the exact current Corporate Platinum page; the worker was failing closed because the redirected route no longer contained the old corporate path. Product-scoped mapping restores source acquisition without weakening issuer-wide identity matching.
+- Verification: direct response check recorded 301 to the canonical route and 200 from that route. The encrypted selected-product worker persisted one source snapshot and three benefit drafts, matched 3/3 outlines, reopened the database, and replayed the source unchanged. One negative product-sibling test keeps Corporate terms off the consumer Platinum product.
+- Limit: passage accuracy was not independently adjudicated; all three personalized applicability values remain unknown. The selected source result does not establish household coverage or value.
+- Evidence: `packages/modules/wallet/issuer-benefit-intelligence.mjs`, `tests/wallet/issuer-benefit-intelligence.test.mjs`, and `evidence/implementation/a1-w1-amex-corporate-platinum-source-route-v74-2026-12-13.md`.
+
+## ADR-181: Canonicalize verified Citi co-brand redirects by exact card
+
+- Status: accepted for the isolated A1/W1 candidate; stable production unchanged.
+- Decision: canonicalize only the observed AA.com redirect destinations for the exact Citi / AAdvantage Executive World Legend and American Airlines AAdvantage MileUp product IDs. Keep the two routes distinct and reject cross-product assignment.
+- Reason: the catalog's issuer-owned source paths redirected to exact current card pages whose URL omitted the “AAdvantage” identity token; generic path identity matching failed closed even though each page title named its exact product. Product-scoped route evidence is more reliable than relaxing identity checks for the entire issuer host.
+- Verification: exact canonical route and two negative sibling-product checks passed. The live public worker persisted 13/13 Executive drafts and 4/4 MileUp drafts in separate encrypted databases; 3/3 source attempts succeeded, 13/17 benefit outlines matched passages, one public offer review draft persisted, and all three unchanged replays passed after close/reopen.
+- Limit: passage matches are not independently adjudicated for precision or recall. All 17 applicability values remain unknown; source edition dates are unknown. The two-product result does not replace a new all-catalog sweep or qualify household data.
+- Evidence: `packages/modules/wallet/issuer-benefit-intelligence.mjs`, `tests/wallet/issuer-benefit-intelligence.test.mjs`, `evidence/implementation/a1-w1-citi-co-brand-canonical-source-routes-2026-12-13.md`, and `evidence/logs/a1-w1-citi-co-brand-source-qualification-2026-12-13.json`.
+
+## ADR-180: Replay each issuer source's captured request sequence in qualification
+
+- Status: accepted for the isolated qualification tooling; no production worker change.
+- Decision: capture the exact request URL, redirect response, headers, and bytes per successful source attempt. On unchanged replay, serve that source's own sequence in order, require each requested URL to match, and require the sequence to be fully consumed before counting it idempotent. Do not cache only by URL because the same URL may be reached as a redirect target and as a direct source, and may return different bodies.
+- Reason: a full-catalog replay exposed one false source revision in the harness where a redirect target's first body was reused for a later direct request to the same URL. Source-local replay distinguishes a qualification-fixture defect from production source-idempotency behavior.
+- Verification: Lufthansa's two successful sources replayed 2/2 unchanged with the same snapshots and benefit-record fingerprints. The all-catalog run replayed 306/306 successful sources unchanged across 218/218 products with successful sources; 22 products had no successful source and no replay qualification. The Sapphire Reserve smoke run verified catalog-candidate and issuer-linked source classification (3 and 1 respectively).
+- Limit: replay proves worker idempotency against the captured bytes, not that public sources remain unchanged, are complete, accurate, current, or applicable to an account.
+- Evidence: `tools/qualification/issuer-benefit-representative-sources.mjs` and `evidence/implementation/a1-w1-issuer-all-catalog-replay-v73-2026-12-13.md`.
+
 ## ADR-179: Do not count an issuer-rendered page shell as benefit evidence
 
 - Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.
