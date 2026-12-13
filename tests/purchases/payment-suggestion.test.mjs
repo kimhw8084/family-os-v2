@@ -40,10 +40,10 @@ test('T-PR-PAYMENT-SUGGESTION-02: ties and any missing or conflicting source fac
   ]) assert.equal(suggestExactPurchasePayment({ ...order, ...incomplete }, [candidate()]).state, 'unavailable');
 });
 
-test('T-PR-PAYMENT-SUGGESTION-03: an already allocated Wallet purchase is not suggested a second time', () => {
+test('T-PR-PAYMENT-SUGGESTION-03: an existing allocation requires manual reconciliation', () => {
   const linkedOrder = { ...order, allocations: [{ ledgerEntryRef: 'posted-purchase-1' }] };
   assert.deepEqual(suggestExactPurchasePayment(linkedOrder, [candidate()]), {
-    state: 'none', reason: 'no_unique_exact_owner_confirmed_posted_purchase',
+    state: 'unavailable', reason: 'existing_allocations_require_manual_reconciliation',
   });
 });
 
@@ -66,7 +66,7 @@ test('T-PR-PAYMENT-SUGGESTION-04: independent payment fixtures have exact unique
     }
     if (actual.state === 'unique_exact_match' && fixture.expected.state !== 'unique_exact_match') counts.falseSuggestions += 1;
   }
-  assert.deepEqual(counts, { expectedUnique: 2, actualUnique: 2, exactUnique: 2, falseSuggestions: 0, ambiguous: 1, none: 6, unavailable: 3 });
+  assert.deepEqual(counts, { expectedUnique: 2, actualUnique: 2, exactUnique: 2, falseSuggestions: 0, ambiguous: 1, none: 5, unavailable: 4 });
 });
 
 test('T-PR-PAYMENT-SUGGESTION-05: merchant identity is checked in the matcher and missing transaction merchant data cannot match', () => {
@@ -77,4 +77,16 @@ test('T-PR-PAYMENT-SUGGESTION-05: merchant identity is checked in the matcher an
   assert.deepEqual(exactPurchasePaymentMatches({ ...order, merchant: { value: null, status: 'unknown' } }, [candidate()]), [],
     'a transaction merchant cannot be inferred from a matching amount, card suffix, and date');
   assert.equal(suggestExactPurchasePayment({ ...order, merchant: { value: ' Amazon.com ', status: 'confirmed' } }, [candidate()]).state, 'unique_exact_match');
+});
+
+test('T-PR-PAYMENT-SUGGESTION-06: a partial existing allocation blocks a full-order exact match', () => {
+  const partiallyAllocatedOrder = {
+    ...order,
+    allocations: [{ ledgerEntryRef: 'posted-purchase-partial', amountMinor: 1200, currency: 'USD' }],
+  };
+  assert.deepEqual(exactPurchasePaymentMatches(partiallyAllocatedOrder, [candidate()]), [],
+    'the exact matcher must not suggest allocating a second full-order amount');
+  assert.deepEqual(suggestExactPurchasePayment(partiallyAllocatedOrder, [candidate()]), {
+    state: 'unavailable', reason: 'existing_allocations_require_manual_reconciliation',
+  });
 });

@@ -19,6 +19,7 @@ export function exactPurchasePaymentMatches(order, candidates) {
 }
 
 export function exactPurchasePaymentMatchKey(order) {
+  if (order?.allocations !== undefined && (!Array.isArray(order.allocations) || order.allocations.length > 0)) return null;
   const reference = order?.paymentReference;
   const parsed = reference?.status === 'unverified' || reference?.status === 'confirmed'
     ? LAST_FOUR.exec(typeof reference.value === 'string' ? reference.value.trim() : '') : null;
@@ -38,6 +39,9 @@ export function exactCandidateMatchKey(candidate) {
 
 /** Suggest one owner-visible payment link only from exact source fields and a unique qualified posted Wallet purchase. */
 export function suggestExactPurchasePayment(order, candidates) {
+  if (order?.allocations !== undefined && (!Array.isArray(order.allocations) || order.allocations.length > 0)) {
+    return { state: 'unavailable', reason: 'existing_allocations_require_manual_reconciliation' };
+  }
   const reference = order?.paymentReference;
   const parsed = reference?.status === 'unverified' || reference?.status === 'confirmed'
     ? LAST_FOUR.exec(typeof reference.value === 'string' ? reference.value.trim() : '')

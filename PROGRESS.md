@@ -2,6 +2,12 @@
 
 Last updated: 2026-12-13 (America/Chicago)
 
+## 2026-12-13 — fail closed on automatic payment matches after partial allocation v70
+
+A partial payment allocation could coexist with an automatic candidate equal to the full order total. The strict matcher now withholds exact full-order candidates whenever an order has any allocation, and exposes an unavailable/manual-reconciliation state. This protects split tenders, corrections, and partial payments from appearing fully matched twice. It changes only the private recommendation projection; it creates no payment allocation or Wallet posting.
+
+Qualification: payment matcher/repository tests **10/10**, full Node 26.13 suite **665/665** with zero skips, frozen bundle integrity **638 wallet / 971 total IDs**, and **971/971** requirement mappings. Production and R0 status remain unchanged. Evidence: `evidence/implementation/a1-w1-payment-partial-allocation-safety-v70-2026-12-13.md`, `evidence/logs/a1-w1-payment-partial-allocation-match-safety-v70-2026-12-13.log`, and `evidence/logs/a1-w1-full-unit-v70-2026-12-13.log`.
+
 ## 2026-12-13 — Premium Rewards source coverage probe and insurance-cap safety v69
 
 The exact Bank of America Premium Rewards benefit page is pinned to that product, and its named purchase/travel protection headings map to the matching aggregate catalog outlines. Coverage ceilings with per-ticket, nonrefundable-fare, per-item, and annual insurance scope are retained as `coverageLimits`, not spendable credit schedules. A negative test prevents this page from seeding Premium Rewards Elite. A second source-shaped regression keeps the two $100 product-page credits at separate annual and four-year cadences instead of duplicating the combined $200 headline. Source-shaped tests pass 98/98 and the full Node suite passes 664/664 with zero skips.

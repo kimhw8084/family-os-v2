@@ -1,5 +1,14 @@
 # Decisions
 
+## ADR-178: Exact full-order payment matches stop when any allocation exists
+
+- Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.
+- Decision: the automatic exact matcher requires an order with no existing allocation records. If any allocation exists, withhold the single-full-order match and return an explicit manual-reconciliation state. Keep split, partial, or correction workflows on the existing owner-confirmed allocation path.
+- Reason: a partial allocation and a separate posted purchase matching the full order amount could otherwise produce a second full-total suggestion, overstating an order's payment coverage.
+- Safety: this is a private derived match guard. It does not create an allocation, modify a Wallet transaction, or submit an external financial action.
+- Verification: focused payment matcher/repository tests pass 10/10; the complete Node 26.13 suite passes 665/665 with zero skips; the bundle retains 638 wallet and 971 total requirement/test IDs, and all 971 release mappings pass.
+- Evidence: `packages/modules/purchases/payment-suggestion.mjs`, `tests/purchases/payment-suggestion.test.mjs`, `tests/fixtures/amazon-payment-match-evaluation-v1.json`, `evidence/implementation/a1-w1-payment-partial-allocation-safety-v70-2026-12-13.md`, and its qualification logs.
+
 ## ADR-177: Keep Premium Rewards protection caps out of credit calculations
 
 - Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.
