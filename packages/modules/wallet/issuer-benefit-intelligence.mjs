@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@82";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@83";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -66,10 +66,18 @@ const PRODUCT_SOURCE_HOSTS = Object.freeze({
   "us-barclays-wyndham-rewards-earner-business": Object.freeze(["www.wyndhamhotels.com"]),
 });
 const AMEX_MEMBERSHIP_REWARDS_TERMS_URL = "https://www.americanexpress.com/content/dam/amex/us/rewards/membership-rewards/mr-terms-conditions-november-2026.pdf";
+const AMEX_CASH_MAGNET_Q3_TERMS_URL = "https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-2026-q3-pdf-cmas/cps-lending/amex-cash-magnet-09-30-2026.pdf";
 const BOFA_PREMIUM_REWARDS_DISCLOSURE_URL = "https://secure.bankofamerica.com/apply-now-services/credit-cards/rest/get-disclosures/v1/usa/show-in-browser?cId=4079490&isMobile=true&locale=en_US&poCd=57";
 // Product-scoped official issuer benefit pages pinned by the application.
 // Community URLs cannot extend source acquisition.
 const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
+  // The archived agreement is product-specific and machine-readable even
+  // though the older application page now redirects to a generic card list.
+  // Its edition is preserved as source evidence; the filename does not make
+  // any reward rate effective for a household account.
+  "us-amex-cash-magnet": Object.freeze([
+    AMEX_CASH_MAGNET_Q3_TERMS_URL,
+  ]),
   "us-amex-everyday-preferred": Object.freeze([AMEX_MEMBERSHIP_REWARDS_TERMS_URL]),
   "us-amex-green": Object.freeze([AMEX_MEMBERSHIP_REWARDS_TERMS_URL]),
   "us-amex-gold": Object.freeze([
@@ -1365,6 +1373,16 @@ function sourceAsOfField(sourceText, sourceUrl, contentSha256, capturedAt) {
     const quote = cleanText(sourceText.slice(start, start + accurateAsOf[0].length), 500);
     return result(accurateDate, "day", [evidenceRef(sourceUrl, contentSha256, capturedAt, quote)]);
   }
+  if (sourceUrl === AMEX_CASH_MAGNET_Q3_TERMS_URL) {
+    // The PDF text layer inserts spaces between glyphs in the printed date.
+    const amexAsOf = /\bAs\s+of\s*:\s*((?:\d\s*){1,2})\s*\/\s*((?:\d\s*){1,2})\s*\/\s*((?:\d\s*){4})\b/i.exec(sourceText.slice(0, 1_200));
+    const asOfDate = amexAsOf
+      ? explicitDate(`${amexAsOf[1].replace(/\s/g, "")}/${amexAsOf[2].replace(/\s/g, "")}/${amexAsOf[3].replace(/\s/g, "")}`)
+      : null;
+    if (asOfDate && amexAsOf) {
+      return result(asOfDate, "day", [evidenceRef(sourceUrl, contentSha256, capturedAt, amexAsOf[0])]);
+    }
+  }
   let officialChaseSource = false;
   try {
     const hostname = new URL(sourceUrl).hostname;
@@ -1377,6 +1395,20 @@ function sourceAsOfField(sourceText, sourceUrl, contentSha256, capturedAt) {
       return result(legalEditionDate, "day", [evidenceRef(sourceUrl, contentSha256, capturedAt, cleanText(legalAgreementEdition[0], 500))]);
     }
   }
+  // Amex's public quarterly agreement archive encodes the edition period in
+  // the official document path. Preserve its quarter precision as edition
+  // provenance only; it does not establish benefit or reward effective dates.
+  try {
+    const url = new URL(sourceUrl);
+    const host = url.hostname.toLocaleLowerCase("en-US");
+    const archiveEdition = /\/public-site-(20\d{2})-q([1-4])-pdf-cmas\/cps-lending\/[^/]+\.pdf$/i.exec(url.pathname);
+    if ((host === "americanexpress.com" || host.endsWith(".americanexpress.com")) && archiveEdition) {
+      const [, year, quarter] = archiveEdition;
+      const archiveSegment = `public-site-${year}-q${quarter}-pdf-cmas`;
+      return result(`${year}-Q${quarter}`, "quarter",
+        [evidenceRef(sourceUrl, contentSha256, capturedAt, archiveSegment)]);
+    }
+  } catch { /* Invalid source URLs cannot establish an edition period. */ }
   return result(null, null, []);
 }
 
@@ -2129,6 +2161,26 @@ function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha2
   const promotions = relativeRewardPromotionCandidates(rows, sourceUrl, contentSha256, capturedAt);
   const promotionContext = promotions.contextSentences;
   const programSentences = [...new Set([...sentences, ...promotionContext])];
+  const hasCashMagnetRewardDollarContext = productId === "us-amex-cash-magnet" &&
+    sourceUrl === AMEX_CASH_MAGNET_Q3_TERMS_URL &&
+    /\bamerican express cash magnet\b/i.test(sourceText) &&
+    /\bhow your reward program works\b/i.test(sourceText) &&
+    /\breward dollars\b/i.test(sourceText);
+  const hasCashMagnetBillingCycleRateContext = hasCashMagnetRewardDollarContext &&
+    /\bbased on a percentage of the dollar amount of your eligible purchases during each billing period\b[\s\S]{0,180}\byou will earn a reward of\s+1\.5 percent on your eligible purchases\b/i.test(sourceText.replace(/\s+/g, " "));
+  const sourceRewardRates = (sentence) => {
+    const standard = rewardRateCandidates([sentence], sourceUrl, productId);
+    if (standard.length || !hasCashMagnetRewardDollarContext) return standard;
+    // This official agreement writes the Cash Magnet rate as "a reward of
+    // 1.5 percent" under its Reward Dollars heading. Keep this narrow to the
+    // exact issuer document/product pair; do not infer cash back from a bare
+    // percentage on other products.
+    const match = /\breward of\s+(\d{1,3}(?:\.\d{1,2})?)\s+percent\s+(?:on|for)\s+(?:your\s+)?eligible purchases\b/i.exec(sentence);
+    if (!match) return [];
+    const percentBps = minorUnitsFromDecimal(match[1]);
+    return percentBps ? [{ basis: "percent_of_purchase", unit: "Reward Dollars", percentBps,
+      cadence: hasCashMagnetBillingCycleRateContext ? "billing_cycle" : null, scope: cleanText(sentence, 500) }] : [];
+  };
   const isExcludedOrIllustrativeRate = (sentence) =>
     /^\s*(?:for example|e\.g\.)\b/i.test(sentence) ||
     /\b(?:for this promotion|during (?:the )?promotional period|additional\s+\d+(?:\.\d+)?%\s+bonus)\b/i.test(sentence) ||
@@ -2137,12 +2189,12 @@ function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha2
     /\b(?:welcome|sign[ -]?up|new account|introductory|acquisition)\s+(?:offer|bonus|reward|points?)\b/i.test(sentence);
   const earningSentenceRecords = sourceRows.flatMap((block, sourceBlockIndex) => splitSourceSentences(block)
     .map((item) => cleanText(item, 500))
-    .filter((sentence) => sentence && !isExcludedOrIllustrativeRate(sentence) && rewardRateCandidates([sentence], sourceUrl, productId).length > 0)
-    .map((sentence) => ({ sentence, sourceBlockIndex })));
+    .filter((sentence) => sentence && !isExcludedOrIllustrativeRate(sentence) && sourceRewardRates(sentence).length > 0)
+    .map((sentence) => ({ sentence, sourceBlockIndex, rates: sourceRewardRates(sentence) })));
   const earningSentences = [...new Set(earningSentenceRecords.map(({ sentence }) => sentence))];
   const rateRecords = [
-    ...earningSentenceRecords.flatMap(({ sentence, sourceBlockIndex }) =>
-      rewardRateCandidates([sentence], sourceUrl, productId).map((rate) => ({ ...rate, sourceBlockIndex }))),
+    ...earningSentenceRecords.flatMap(({ sourceBlockIndex, rates: sentenceRates }) =>
+      sentenceRates.map((rate) => ({ ...rate, sourceBlockIndex }))),
     ...curatedRewardTierCandidates(allRows, productId, sourceUrl).map((rate) => ({ ...rate, sourceBlockIndex: -1 })),
   ];
   const ratesWithEffectiveDates = [];

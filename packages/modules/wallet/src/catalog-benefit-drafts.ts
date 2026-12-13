@@ -30,7 +30,7 @@ export type CatalogBenefitHint = {
     explicitEffectiveDatesOnly: true;
     applicability: { state: "unknown"; value: null; reason: string };
     sources: Array<{
-      url: string; snapshotRef: string; capturedAt: string; sourceAsOf: string | null; sourceAsOfPrecision?: "day" | "month" | null;
+      url: string; snapshotRef: string; capturedAt: string; sourceAsOf: string | null; sourceAsOfPrecision?: "day" | "month" | "quarter" | null;
       sourceEffectiveFrom?: string | null; mediaType?: string | null;
       sourceAsOfEvidence?: Array<{ sourceUrl: string; capturedAt: string; quote: string | null; snapshotRef?: string }>;
       sourceEffectiveFromEvidence?: Array<{ sourceUrl: string; capturedAt: string; quote: string | null; snapshotRef?: string }>;

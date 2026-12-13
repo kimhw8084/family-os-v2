@@ -503,11 +503,17 @@ function editionFreshness(sourceAsOf, asOf) {
   let earliestSourceTime;
   let latestSourceTime;
   const month = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(sourceAsOf);
+  const quarter = /^(\d{4})-Q([1-4])$/.exec(sourceAsOf);
   if (month) {
     const year = Number(month[1]);
     const monthNumber = Number(month[2]);
     earliestSourceTime = Date.UTC(year, monthNumber - 1, 1);
     latestSourceTime = Math.min(Date.UTC(year, monthNumber, 1) - 1, targetTime);
+  } else if (quarter) {
+    const year = Number(quarter[1]);
+    const startMonth = (Number(quarter[2]) - 1) * 3;
+    earliestSourceTime = Date.UTC(year, startMonth, 1);
+    latestSourceTime = Math.min(Date.UTC(year, startMonth + 3, 1) - 1, targetTime);
   } else if (/^\d{4}-\d{2}-\d{2}$/.test(sourceAsOf)) {
     earliestSourceTime = Date.parse(sourceAsOf + "T00:00:00.000Z");
     latestSourceTime = earliestSourceTime;
@@ -1069,7 +1075,7 @@ export function createIssuerBenefitIntelligenceWorker(db, { walletRepository, fe
             structured_terms_json = excluded.structured_terms_json
           WHERE issuer_benefit_term_snapshots.parser_version <> excluded.parser_version`)
             .run(snapshotId, source.sourceId, source.issuerId, source.productId, document.finalUrl, contentSha256,
-            now, intelligence.source.sourceAsOfPrecision === "month" ? null : intelligence.source.sourceAsOf,
+            now, ["month", "quarter"].includes(intelligence.source.sourceAsOfPrecision) ? null : intelligence.source.sourceAsOf,
             intelligence.version, structuredTermsJson);
           const linkedTermCandidates = due.catalogSource && !due.discoveredFromUrl ? document.linkedTermCandidates ?? [] : [];
           if (linkedTermCandidates.length > 0) {

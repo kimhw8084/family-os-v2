@@ -1,0 +1,120 @@
+{
+  "qualification": "engineering_only_synthetic_households_public_official_sources",
+  "capturedAt": "2026-12-13T14:22:45.340Z",
+  "databaseQualification": "240_encrypted_file_backed_sqlite_databases_closed_reopened_and_read_back",
+  "catalog": {
+    "version": "opencard-db@0.4.2",
+    "products": 428,
+    "communityBenefitProducts": 247,
+    "benefitProducts": 240,
+    "excludedProducts": 7
+  },
+  "sourceAcquisition": {
+    "pinnedUrlCandidates": 313,
+    "attempted": 344,
+    "succeeded": 301,
+    "failed": 43,
+    "persistedSnapshots": 301,
+    "productsWithMatchedPassages": 168,
+    "matchedBenefitOutlines": 1066,
+    "sourceOrigins": {
+      "catalogCandidate": {
+        "knownSources": 313,
+        "successfulSources": 271,
+        "failedSources": 42
+      },
+      "issuerLinked": {
+        "knownSources": 31,
+        "successfulSources": 30,
+        "failedSources": 1
+      }
+    },
+    "failureCodes": {
+      "issuer_source_http_status": 26,
+      "issuer_source_product_mismatch": 9,
+      "issuer_source_redirect_blocked": 4,
+      "issuer_source_fetch_failed": 3,
+      "issuer_source_type_unsupported": 1
+    }
+  },
+  "databaseReplay": {
+    "productsWithSuccessfulSource": 213,
+    "productsWithNoSuccessfulSource": 27,
+    "successfulSourcesReplayed": 301,
+    "successfulSourcesUnchanged": 301
+  },
+  "automaticDrafts": {
+    "prepared": 1774,
+    "persisted": 1774,
+    "bonusReviewDrafts": 20,
+    "welcomeOfferCandidates": 21
+  },
+  "structuredBenefitFieldCoverage": {
+    "candidateValues": 6273,
+    "observedOrDisputedSlots": 1444,
+    "staleSlots": 44,
+    "unknownWithCandidates": 1350,
+    "unknownWithoutCandidates": 36190,
+    "totalSlots": 39028,
+    "slotsWithCandidates": 2838,
+    "slotsWithCandidatesPercent": 7.27
+  },
+  "rewardProgramCoverage": {
+    "acquiredProductSources": 301,
+    "sourcesWithRateCandidates": 138,
+    "candidateRates": 503,
+    "freshComparableRates": 489,
+    "freshExplicitlyEffectiveDatedRates": 9,
+    "freshUndatedRates": 480,
+    "unknownApplicabilitySources": 301,
+    "sourceDisagreements": 0,
+    "unresolvedSourceVariantGroups": 5,
+    "welcomeOfferCandidates": 26,
+    "unknownOfferApplicability": 26,
+    "explicitlyDatedWelcomeOffers": 0
+  },
+  "ownerEffort": {
+    "catalogCardScenarios": 240,
+    "automaticBenefitDrafts": 1774,
+    "manualRecordCreationActions": 0,
+    "qualificationOwnerInteractions": 0,
+    "automaticallyPersistedBonusReviewDrafts": 20,
+    "automaticallyPersistedWelcomeOfferCandidates": 21,
+    "issuerOnlyBonusReviewDrafts": 20,
+    "personalizedOfferAcceptanceDecisionsRemaining": 20,
+    "personalizedApplicabilityDecisionsRemaining": 1774,
+    "elapsedTimeSavingsBaseline": "not measured"
+  },
+  "zeroSuccessfulSourceProductIds": [
+    "us-alliant-visa-signature-cashback",
+    "us-amex-lowes",
+    "us-bank-of-america-free-spirit",
+    "us-barclays-aadvantage-aviator-red-world-elite",
+    "us-barclays-carnival-world-mastercard",
+    "us-barclays-frontier-business",
+    "us-bmo-escape",
+    "us-booking-com-genius-rewards-visa-signature",
+    "us-chase-ihg-premier-business",
+    "us-chase-ihg-traveler",
+    "us-citizens-spring",
+    "us-citizens-summit",
+    "us-citizens-summit-reserve",
+    "us-first-latam-airlines",
+    "us-first-latam-airlines-standard",
+    "us-fnbo-best-western-rewards",
+    "us-fnbo-best-western-rewards-premium",
+    "us-penfed-gold-visa",
+    "us-penfed-pathfinder",
+    "us-penfed-platinum-rewards",
+    "us-penfed-power-cash-rewards",
+    "us-penfed-premium-travel-rewards",
+    "us-pnc-cash-rewards-visa-signature-business",
+    "us-ubs-visa-infinite",
+    "us-ubs-visa-infinite-business",
+    "us-ubs-visa-signature",
+    "us-ubs-visa-signature-business"
+  ],
+  "precisionCaveat": "No independent human adjudication of every public-source passage was performed; candidate matches are not verified issuer applicability.",
+  "coverageSnapshotLimit": "This bulk capture preceded the targeted Cash Magnet PDF whitespace and billing-cycle refinement. That source was requalified separately afterward under parser v83; do not use this capture's quarter-only Cash Magnet date as its final result.",
+  "sourceSectionBoundaryRegression": "covered by tests/wallet/issuer-benefit-intelligence.test.mjs"
+}

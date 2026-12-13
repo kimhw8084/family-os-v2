@@ -34,7 +34,7 @@ type CatalogBenefitHint = {
     capturedAt: string;
     lastCheckedAt?: string | null;
     sources: Array<{
-      url: string; snapshotRef: string; capturedAt: string; sourceAsOf: string | null; sourceAsOfPrecision?: "day" | "month" | null;
+      url: string; snapshotRef: string; capturedAt: string; sourceAsOf: string | null; sourceAsOfPrecision?: "day" | "month" | "quarter" | null;
       sourceEffectiveFrom?: string | null; mediaType?: string | null;
       sourceAsOfEvidence?: Array<{ sourceUrl: string; capturedAt: string; quote: string | null; snapshotRef?: string }>;
       sourceEffectiveFromEvidence?: Array<{ sourceUrl: string; capturedAt: string; quote: string | null; snapshotRef?: string }>;
@@ -1223,8 +1223,8 @@ export function WalletBenefits() {
                     const href = safeProductUrl(source.url);
                     const discoveredFrom = source.discoveredFromUrl ? safeProductUrl(source.discoveredFromUrl) : null;
                     return <div key={source.snapshotRef}>
-                    <p>{href ? <a href={href} target="_blank" rel="noopener noreferrer">{new URL(href).hostname}</a> : "Issuer source"}{discoveredFrom ? <> · linked from <a href={discoveredFrom} target="_blank" rel="noopener noreferrer">{new URL(discoveredFrom).hostname}</a></> : null} · {source.mediaType === "application/pdf" ? "PDF guide" : "issuer page"} · checked {source.capturedAt.slice(0, 10)} · fetch {source.freshness === "stale" ? "stale" : source.freshness === "fresh" ? "within refresh window" : "freshness unknown"} · edition {source.editionFreshness ?? "unknown"} · {source.sourceAsOfPrecision === "month" ? "issue month" : "issue date"} {source.sourceAsOf ?? "not stated in source metadata"}{source.sourceEffectiveFrom ? <> · programs effective from {source.sourceEffectiveFrom}</> : null}</p>
-                      {source.sourceAsOfEvidence?.filter((item) => item.quote).map((item, index) => <blockquote key={source.snapshotRef + "-date-" + index}><span>source edition date</span>{item.quote}</blockquote>)}
+                    <p>{href ? <a href={href} target="_blank" rel="noopener noreferrer">{new URL(href).hostname}</a> : "Issuer source"}{discoveredFrom ? <> · linked from <a href={discoveredFrom} target="_blank" rel="noopener noreferrer">{new URL(discoveredFrom).hostname}</a></> : null} · {source.mediaType === "application/pdf" ? "PDF guide" : "issuer page"} · checked {source.capturedAt.slice(0, 10)} · fetch {source.freshness === "stale" ? "stale" : source.freshness === "fresh" ? "within refresh window" : "freshness unknown"} · edition {source.editionFreshness ?? "unknown"} · {source.sourceAsOfPrecision === "month" ? "issue month" : source.sourceAsOfPrecision === "quarter" ? "issue quarter" : "issue date"} {source.sourceAsOf ?? "not stated in source metadata"}{source.sourceEffectiveFrom ? <> · programs effective from {source.sourceEffectiveFrom}</> : null}</p>
+                      {source.sourceAsOfEvidence?.filter((item) => item.quote).map((item, index) => <blockquote key={source.snapshotRef + "-date-" + index}><span>source edition</span>{item.quote}</blockquote>)}
                     {source.sourceEffectiveFromEvidence?.filter((item) => item.quote).map((item, index) => <blockquote key={source.snapshotRef + "-effective-" + index}><span>program effective date</span>{item.quote}</blockquote>)}
                     </div>;
                   })}

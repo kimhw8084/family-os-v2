@@ -36,6 +36,15 @@
 - Limit: passage matches are not independently adjudicated for precision or recall. All 17 applicability values remain unknown; source edition dates are unknown. The two-product result does not replace a new all-catalog sweep or qualify household data.
 - Evidence: `packages/modules/wallet/issuer-benefit-intelligence.mjs`, `tests/wallet/issuer-benefit-intelligence.test.mjs`, `evidence/implementation/a1-w1-citi-co-brand-canonical-source-routes-2026-12-13.md`, and `evidence/logs/a1-w1-citi-co-brand-source-qualification-2026-12-13.json`.
 
+## ADR-181: Keep issuer issue dates and benefit effective dates separate
+
+- Status: accepted for the isolated A1/W1 candidate; stable production unchanged.
+- Decision: parse the exact “As of” date from the pinned Amex Cash Magnet agreement even when the PDF text layer splits its digits. Use adjacent source wording to attach `billing_cycle` only to the exact 1.5 percent Reward Dollars clause in that product's official reward section. Store the issuer reward unit as `Reward Dollars`; do not rewrite it as cash back, infer an effective interval, or set account applicability. Exclude the candidate from current estimates when its edition is stale.
+- Reason: the archive path only implies a quarter while the agreement provides an exact issue date. The rate sentence omits its cycle cadence, while the preceding sentence explicitly binds the Reward Dollars calculation to each billing period. Without linking these facts, the rate detail loses source-supported cadence; treating the issue date as the rate's effective date would overstate certainty.
+- Verification: public official PDF acquired and persisted through an encrypted SQLite close/reopen, then its captured response replayed unchanged. The parser keeps 2026-09-30 as a source issue date, 150 basis points per billing cycle, and null rate effective dates. The stale-edition reconciler excludes the rate from current estimates. Chromium desktop and WebKit mobile show the issue date, cadence, stale status, and unknown applicability.
+- Limit: this exact source has unknown currentness and personal applicability, zero matched benefit outlines, and no parsed enrollment or eligibility rule. All-catalog evidence remains incomplete: 301/344 successful source attempts, 27/240 product scenarios with no successful source, 1,066/1,774 matched benefit outlines without independent precision review, and only 9/489 fresh comparable reward candidates with explicit effective dates. Household effort, time saved, and value remain unmeasured.
+- Evidence: `packages/modules/wallet/issuer-benefit-intelligence.mjs`, `packages/modules/wallet/issuer-benefit-worker.mjs`, `apps/web/components/wallet-benefits.tsx`, `tests/wallet/issuer-benefit-intelligence.test.mjs`, `tests/e2e/wallet-exact-edition-freshness.spec.mjs`, and `evidence/implementation/a1-w1-issuer-benefit-exact-edition-and-cycle-v83-2026-12-13.md`.
+
 ## ADR-180: Replay each issuer source's captured request sequence in qualification
 
 - Status: accepted for the isolated qualification tooling; no production worker change.

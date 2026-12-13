@@ -74,9 +74,14 @@ function sourceEditionFreshness(sourceAsOf, now) {
   let earliest;
   let latest;
   const month = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(sourceAsOf);
+  const quarter = /^(\d{4})-Q([1-4])$/.exec(sourceAsOf);
   if (month) {
     earliest = Date.UTC(Number(month[1]), Number(month[2]) - 1, 1);
     latest = Math.min(Date.UTC(Number(month[1]), Number(month[2]), 1) - 1, target);
+  } else if (quarter) {
+    const startMonth = (Number(quarter[2]) - 1) * 3;
+    earliest = Date.UTC(Number(quarter[1]), startMonth, 1);
+    latest = Math.min(Date.UTC(Number(quarter[1]), startMonth + 3, 1) - 1, target);
   } else if (/^\d{4}-\d{2}-\d{2}$/.test(sourceAsOf)) {
     earliest = Date.parse(`${sourceAsOf}T00:00:00.000Z`);
     latest = earliest;

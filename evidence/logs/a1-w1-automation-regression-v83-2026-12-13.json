@@ -1,0 +1,27 @@
+{
+  "capturedAt": "2026-12-13",
+  "scope": "isolated candidate wallet, purchases, and persisted source/job tests; synthetic fixtures",
+  "command": "node --test tests/wallet/*.test.mjs tests/purchases/*.test.mjs tests/platform/sources-events-jobs.test.mjs",
+  "result": {
+    "tests": 430,
+    "passed": 430,
+    "failed": 0
+  },
+  "postBulkParserCase": {
+    "test": "A1-ISSUER-SOURCE-CASH-MAGNET-01",
+    "passed": 1,
+    "assertionsInclude": "exact as-of day parsing, quarter-only fallback, billing-cycle rate context, product identity, and unknown effective dates"
+  },
+  "criticalAssertions": [
+    "exact merchant payment identity and fail-closed ties",
+    "new conflicting return dates clear stale candidate evidence while preserving owner edits",
+    "Amazon order enrichment and duplicate-safe replay",
+    "refund projections and reversals reconcile wallet postings, bonus progress, and closure blockers",
+    "source changes persist review actions; unchanged replay is idempotent"
+  ],
+  "typecheck": "passed",
+  "optimizedBuild": "passed",
+  "bundleIntegrity": "638 wallet IDs and 971 unique requirements preserved",
+  "releaseScope": "971 mappings verified: R1=794, R2=142, R3=35",
+  "production": "unchanged"
+}

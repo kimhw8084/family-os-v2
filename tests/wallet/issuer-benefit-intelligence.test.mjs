@@ -2959,6 +2959,53 @@ test("A1-ISSUER-SOURCE-EXACT-PRODUCT-01: newly curated benefit pages cannot cros
   assert.equal(isIssuerBenefitSourceUrl("https://www.chase.com/sapphire-cards/personal/preferred", "chase", preferred.id), true);
 });
 
+test("A1-ISSUER-SOURCE-CASH-MAGNET-01: Amex agreement source is exact-product scoped", () => {
+  const product = getCardCatalogProductById("us-amex-cash-magnet");
+  const [sourceUrl] = issuerBenefitSourceCandidates(product);
+  assert.ok(issuerBenefitSourceCandidates(product).includes(sourceUrl));
+  assert.equal(isIssuerBenefitSourceProductRelevant(product, sourceUrl), true);
+  assert.equal(isIssuerBenefitSourceUrl(sourceUrl, product.issuerId, product.id), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(getCardCatalogProductById("us-amex-blue-cash-everyday"), sourceUrl), false,
+    "Cash Magnet terms cannot seed Blue Cash Everyday");
+  assert.equal(isIssuerBenefitSourceProductRelevant(getCardCatalogProductById("us-amex-everyday-preferred"), sourceUrl), false,
+    "Cash Magnet terms cannot seed Everyday Preferred");
+
+  const sourceText = [
+    "As of :   0 9 / 3 0 /202 6",
+    "Supplement to the Card Member Agreement",
+    "How Your Reward Program Works",
+    "American Express Cash Magnet Card",
+    "How you earn reward dollars",
+    "You will earn Reward Dollars for eligible purchases on your Cash Magnet Card.",
+    "The number of reward dollars you earn is based on a percentage of the dollar amount of your eligible purchases during each billing period.",
+    "You will earn a reward of 1.5 percent on your eligible purchases.",
+    "Credits for eligible purchases will reduce the number of reward dollars you earn.",
+  ].join("\n");
+  const result = extractIssuerBenefitIntelligence({ sourceText, sourceUrl, issuerId: product.issuerId,
+    productId: product.id, benefits: product.benefits, rewards: product.rewards, capturedAt: NOW });
+  const program = result.cardRewardProgram;
+  assert.equal(program.terms.rewardRate.state, "observed_unconfirmed");
+  assert.deepEqual(program.terms.rewardRate.value.map(({ basis, unit, percentBps, cadence, effectiveFrom, effectiveTo }) =>
+    ({ basis, unit, percentBps, cadence, effectiveFrom, effectiveTo })), [{
+    basis: "percent_of_purchase", unit: "Reward Dollars", percentBps: "150", cadence: "billing_cycle",
+    effectiveFrom: null, effectiveTo: null,
+  }]);
+  assert.equal(program.terms.refundTreatment.state, "observed_unconfirmed");
+  assert.equal(program.applicability.state, "unknown");
+  assert.equal(program.currentness, "unknown_until_explicit_source_edition_or_effective_date");
+  assert.equal(result.source.sourceAsOf, "2026-09-30");
+  assert.equal(result.source.sourceAsOfPrecision, "day");
+  assert.equal(result.source.sourceEffectiveFrom, null,
+    "the agreement as-of date does not become a reward effective date");
+
+  const quarterOnly = extractIssuerBenefitIntelligence({ sourceText: sourceText.replace(/^As of\s*:.*$/m, ""),
+    sourceUrl, issuerId: product.issuerId, productId: product.id, benefits: product.benefits, rewards: product.rewards, capturedAt: NOW });
+  assert.equal(quarterOnly.source.sourceAsOf, "2026-Q3",
+    "when the agreement header date is absent, the official archive path supplies quarter-only provenance");
+  assert.equal(quarterOnly.source.sourceAsOfPrecision, "quarter");
+  assert.equal(quarterOnly.source.sourceEffectiveFrom, null);
+});
+
 test("A1-ISSUER-SOURCE-EXACT-PRODUCT-02: Premium Rewards benefit headings map to their exact aggregate outlines", () => {
   const product = getCardCatalogProductById("us-bank-of-america-premium-rewards");
   const otherProduct = getCardCatalogProductById("us-bank-of-america-premium-rewards-elite");

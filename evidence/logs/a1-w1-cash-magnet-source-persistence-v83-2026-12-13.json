@@ -1,0 +1,98 @@
+{
+  "qualification": "engineering_only_synthetic_households_public_official_sources",
+  "capturedAt": "2026-12-13T14:34:54.029Z",
+  "databaseQualification": "1_encrypted_file_backed_sqlite_databases_closed_reopened_and_read_back",
+  "catalogScope": {
+    "catalogProducts": 428,
+    "benefitProducts": 240
+  },
+  "sourceAcquisition": {
+    "attempted": 2,
+    "succeeded": 1,
+    "failed": 1,
+    "persistedSnapshots": 1,
+    "failedRouteCode": {
+      "issuer_source_product_mismatch": 1
+    }
+  },
+  "databaseReplay": {
+    "successfulSourcesReplayed": 1,
+    "successfulSourcesUnchanged": 1,
+    "unchanged": true
+  },
+  "card": {
+    "productId": "us-amex-cash-magnet",
+    "preparedBenefitDrafts": 1,
+    "persistedBenefitDrafts": 1,
+    "matchedBenefitOutlines": 0,
+    "source": [
+      {
+        "url": "https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-2026-q3-pdf-cmas/cps-lending/amex-cash-magnet-09-30-2026.pdf",
+        "contentSha256": "482587727b019e5e15bd11ef0f3fe81903bb03060b2795bbfe82cab48127ff35",
+        "parserVersion": "issuer-benefit-intelligence@83",
+        "sourceAsOf": "2026-09-30",
+        "sourceAsOfPrecision": "day",
+        "sourceEffectiveFrom": null
+      }
+    ],
+    "sourceAsOf": [
+      {
+        "sourceAsOf": "2026-09-30",
+        "sourceAsOfPrecision": "day",
+        "sourceEffectiveFrom": null,
+        "freshness": "fresh",
+        "editionFreshness": "stale"
+      }
+    ],
+    "rewardProgram": [
+      {
+        "fetchFreshness": "fresh",
+        "editionFreshness": "stale",
+        "sourceAsOf": "2026-09-30",
+        "currentness": "unknown_until_explicit_source_edition_or_effective_date",
+        "applicability": "unknown",
+        "rateCandidates": [
+          {
+            "basis": "percent_of_purchase",
+            "unit": "Reward Dollars",
+            "percentBps": "150",
+            "cadence": "billing_cycle",
+            "effectiveFrom": null,
+            "effectiveTo": null
+          }
+        ],
+        "exclusionCandidates": 2,
+        "refundTreatmentCandidates": 5,
+        "expirationCandidates": 0,
+        "enrollmentRequirement": "unknown",
+        "eligibility": "unknown"
+      }
+    ],
+    "reconciliation": {
+      "state": "no_source_rate_match",
+      "candidateRateCount": 0,
+      "undatedCandidateCount": 0,
+      "explicitlyEffectiveDatedCandidateCount": 0,
+      "corroboratedGroupCount": 0,
+      "conflictCount": 0,
+      "sourceVariantCount": 0,
+      "excludedNonCurrentSourceCount": 1,
+      "conflicts": [],
+      "sourceVariants": [],
+      "method": "Only exact normalized clause structure is compared; paraphrased clauses remain separate candidates. No candidate is selected for household calculations or treated as personally applicable."
+    }
+  },
+  "ownerEffort": {
+    "catalogCardScenarios": 1,
+    "automaticBenefitDrafts": 1,
+    "manualRecordCreationActions": 0,
+    "qualificationOwnerInteractions": 0,
+    "automaticallyPersistedBonusReviewDrafts": 0,
+    "automaticallyPersistedWelcomeOfferCandidates": 0,
+    "issuerOnlyBonusReviewDrafts": 0,
+    "personalizedOfferAcceptanceDecisionsRemaining": 0,
+    "personalizedApplicabilityDecisionsRemaining": 1,
+    "elapsedTimeSavingsBaseline": "not measured"
+  },
+  "precisionCaveat": "No independent human adjudication of every public-source passage was performed; candidate matches are not verified issuer applicability."
+}
