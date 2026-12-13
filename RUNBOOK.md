@@ -684,4 +684,15 @@ rtk proxy python3 tools/check_bundle.py
 rtk proxy python3 tools/generate-release-scope.py --check
 ```
 
+### A1/W1 exact benefit-purchase review chain
+
+On the isolated candidate, verify the worker-to-inbox path with a synthetic encrypted issuer fixture. It confirms that exact posted merchant matches create one grouped private review task, the task opens the matching benefit workflow, and each transaction still requires the owner to confirm any actual applied amount. It does not authorize a live issuer source or deployment.
+
+```sh
+rtk proxy /opt/homebrew/opt/node@26/bin/node --experimental-strip-types --test tests/wallet/issuer-transaction-reconciler.test.mjs tests/platform/action-center.test.mjs
+rtk proxy /opt/homebrew/opt/node@26/bin/node tools/run-e2e.mjs tests/e2e/wallet-benefit-issuer-candidates.spec.mjs --grep='posted owner-configured' --workers=1
+```
+
+Rendered evidence and the exact Node 26.13 command/results are in `evidence/implementation/a1-w1-purchase-benefit-review-inbox-2026-12-13.md` and `evidence/logs/a1-w1-benefit-purchase-review-e2e-2026-12-13.log`.
+
 The conflict fixture verifies that separately captured 60,000-point/$4,000 and 75,000-point/$6,000 candidates remain unresolved after encrypted persistence and replay; neither is entered as accepted account terms. The UI presents community hints as unverified references, and does not fill the personal confirmation checkbox. These synthetic checks do not qualify household coverage, source precision, or savings. Latest logs and screenshots are under `evidence/logs/a1-w1-official-offer-*-final-2026-12-12.log` and `evidence/screens/wallet-bonus-*-candidate-*`.

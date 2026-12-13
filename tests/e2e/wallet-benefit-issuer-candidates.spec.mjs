@@ -11,6 +11,8 @@ import { createImportBatch, createArtifactMetadata } from "../../packages/platfo
 import { createPlaidTransactionsService } from "../../packages/platform/connectors/plaid-transactions.mjs";
 import { getCardCatalogProductById } from "../../packages/modules/wallet/card-catalog.mjs";
 import { issuerBenefitPurchaseUseRecordRef, issuerBenefitUseRecordRef } from "../../packages/modules/wallet/src/issuer-benefit-candidates.ts";
+import { createWalletRepository } from "../../packages/modules/wallet/persistence.mjs";
+import { createIssuerTransactionReconciler } from "../../packages/modules/wallet/issuer-transaction-reconciler.mjs";
 
 const origin = process.env.FAMILY_OS_ORIGIN || "http://127.0.0.1:3100";
 const dataDirectory = process.env.FAMILY_OS_E2E_DATA_DIR;
@@ -137,6 +139,18 @@ async function seedCleanEvidence() {
   } finally { db.close(); payloadCrypto.close(); }
 }
 
+function runIssuerTransactionReconciliation(now) {
+  const { db, payloadCrypto } = openTestDatabase();
+  try {
+    const membership = db.prepare("SELECT user_id AS userId, household_id AS householdId FROM household_memberships WHERE role = 'owner' AND status = 'active' ORDER BY created_at LIMIT 1").get();
+    if (!membership) throw new Error("Synthetic owner bootstrap is required");
+    const principal = resolvePrincipal(db, membership);
+    const walletRepository = createWalletRepository(db, payloadCrypto.cryptor);
+    const plaidTransactionsService = createPlaidTransactionsService(db, { cryptor: payloadCrypto.cryptor });
+    return createIssuerTransactionReconciler(db, { walletRepository, plaidTransactionsService }).runOneTick({ now });
+  } finally { db.close(); payloadCrypto.close(); }
+}
+
 function cardRecord(recordRef, issuerAccountRef) {
   const provenance = { sourceId: "synthetic.e2e_fixture", evidenceRef: recordRef, capturedAt: NOW, asOf: "2026-12-05", policyVersion: "fixture-v1" };
   const issuer = CATALOG_PRODUCT.issuer;
@@ -162,6 +176,73 @@ function cardRecord(recordRef, issuerAccountRef) {
     catalogSignupBonusHint: CATALOG_PRODUCT.signupBonus,
   };
 }
+
+test("posted owner-configured benefit purchases arrive in the private action inbox and open the matching workflow", async ({ page, request }, testInfo) => {
+  test.setTimeout(90_000);
+  const source = seedAuthorizedIssuerObservations("SYNTHETIC BENEFIT INBOX");
+  const artifactRef = await seedCleanEvidence();
+  const accountRef = randomUUID();
+  const card = await request.post("/api/v1/wallet/records", {
+    headers: { origin },
+    data: { recordRef: accountRef, clientActionId: randomUUID(), recordType: "card_account", data: cardRecord(accountRef, source.issuerAccountRef) },
+  });
+  expect(card.status(), await card.text()).toBe(201);
+  const initial = await (await request.get("/api/v1/wallet/benefits?limit=100")).json();
+  const pattern = initial.recurringPurchases.find((candidate) => candidate.issuerAccountRef === source.issuerAccountRef);
+  expect(pattern).toBeTruthy();
+  expect(initial.issuerPurchaseCandidates).toHaveLength(0);
+
+  const benefitRef = randomUUID();
+  const benefit = await request.post("/api/v1/wallet/benefits", {
+    headers: { origin, "content-type": "application/json" },
+    data: { recordRef: benefitRef, clientActionId: randomUUID(), data: {
+      label: "Synthetic monthly merchant benefit", accountRef, currency: "USD", cap: "50.00", cadence: "monthly",
+      timezone: "America/Chicago", anniversaryAnchor: null, effectiveFrom: "2026-01-01", effectiveTo: null,
+      scope: "account", enrollmentRequirement: "not_required", enrollmentState: "unknown", termsState: "unknown",
+      sourceEvidenceRef: artifactRef, sourceLabel: "Synthetic private issuer benefit terms", sourceAsOf: "2026-01-01",
+      ownerConfirmedTerms: true, ownerConfirmedEnrollment: false, issuerCreditMatch: null,
+      issuerPurchaseMatch: { version: 1, descriptor: pattern.descriptor, sourceEvidenceRef: pattern.sourceEvidenceRef,
+        sourceAsOf: pattern.sourceAsOf, observedCount: pattern.observedCount, distinctMonthCount: pattern.distinctMonthCount,
+        ownerConfirmed: true },
+    } },
+  });
+  expect(benefit.status(), await benefit.text()).toBe(201);
+
+  const configuredWorkspace = await request.get("/api/v1/wallet/benefits?limit=100");
+  const configuredBody = await configuredWorkspace.json();
+  expect(configuredBody.issuerPurchaseCandidates).toHaveLength(4);
+  expect(configuredBody.issuerPurchaseCandidates.every((candidate) => candidate.benefitRef === benefitRef)).toBe(true);
+
+  const reconciliation = runIssuerTransactionReconciliation("2026-12-05T12:05:00.000Z");
+  expect(reconciliation).toMatchObject({ attempted: true, success: true, purchaseReviewActionsCreated: 1 });
+  const inboxResponse = await request.get("/api/v1/actions");
+  expect(inboxResponse.status()).toBe(200);
+  const inbox = await inboxResponse.json();
+  const reviews = inbox.actions.filter((action) => action.title === "Review possible benefit use");
+  expect(reviews).toHaveLength(1, "the inbox aggregates all outstanding matches for the same benefit into one workflow task");
+  expect(reviews.every((action) => action.workflowHref === `/wallet/benefits?benefitRef=${benefitRef}`)).toBe(true);
+  expect(reviews.every((action) => action.sourceRef === null)).toBe(true);
+  expect(reviews[0].timingApplicable).toBe(false);
+
+  await page.goto("/actions");
+  await expect(page.getByRole("heading", { name: "Actions", exact: true })).toBeVisible();
+  const actionRows = page.locator('section[aria-labelledby="actions-title"] ol > li');
+  await expect(actionRows).toHaveCount(1);
+  await expect(actionRows.first()).not.toContainText("Timing unknown");
+  const reviewLink = page.getByRole("link", { name: "Review benefit use", exact: true }).first();
+  await expect(reviewLink).toBeVisible();
+  await page.screenshot({ path: join("evidence/screens", `issuer-purchase-review-inbox-${testInfo.project.name}.png`), animations: "disabled", caret: "hide", fullPage: true });
+  await reviewLink.click();
+  await expect(page).toHaveURL(new RegExp(`/wallet/benefits\\?benefitRef=${benefitRef}`));
+  const purchaseSection = page.getByRole("region", { name: "Possible benefit purchases" });
+  await expect(purchaseSection).toBeVisible();
+  await expect(purchaseSection.locator(".wallet-purchase-match-row")).toHaveCount(4);
+  await purchaseSection.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join("evidence/screens", `issuer-purchase-review-workflow-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
+  if (testInfo.project.name.endsWith("mobile")) {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  }
+});
 
 test("W1-CATALOG-06 / issuer credit review retains automatic catalog benefit prefill context", async ({ page, request }, testInfo) => {
   test.setTimeout(90_000);

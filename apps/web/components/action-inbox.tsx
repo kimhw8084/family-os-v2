@@ -10,7 +10,7 @@ type Action = {
   actionId: string; version: number; title: string; state: string; priority: number;
   ownerId: string; assigneeUserId: string | null; assigneeName: string | null; eventType: string;
   sourceRef: string | null; purchaseItemRef?: string; workflowHref?: string; workflowLabel?: string;
-  deadline: Deadline; returnDecisionReminder?: ReturnDecisionReminder; canDelegate: boolean;
+  deadline: Deadline; timingApplicable?: boolean; returnDecisionReminder?: ReturnDecisionReminder; canDelegate: boolean;
   canAcknowledge: boolean; canDefer: boolean; canComplete: boolean;
 };
 type Member = { userId: string; name: string; role: string };
@@ -116,7 +116,7 @@ export function ActionInbox() {
           <div className={styles.actionHeader}>
             <div><h3>{action.title}</h3><p className={styles.meta}>{action.state.replaceAll("_", " ")}{action.ownerId === action.assigneeUserId ? " · Yours" : action.assigneeName ? ` · ${action.assigneeName}` : " · Unassigned"}</p></div>
           </div>
-          <ActionTiming eventType={action.eventType} deadline={action.deadline} reminder={action.returnDecisionReminder} />
+          {action.timingApplicable !== false && <ActionTiming eventType={action.eventType} deadline={action.deadline} reminder={action.returnDecisionReminder} />}
           <div className={styles.controls}>
             {action.workflowHref && <a className="button button-primary" href={action.workflowHref}>{action.workflowLabel ?? "Review"}</a>}
             {!action.workflowHref && action.purchaseItemRef && <a className="button button-primary" href={`/orders?itemRef=${encodeURIComponent(action.purchaseItemRef)}`}>Review item</a>}

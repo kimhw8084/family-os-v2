@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { resolvePrincipal } from "../../platform/authz/index.mjs";
-import { createActionInTransaction } from "../../platform/actions/index.mjs";
+import { createActionInTransaction, transitionAction } from "../../platform/actions/index.mjs";
 import { calculateBenefitBalance, validateBenefitUse } from "./src/benefit-workflow.ts";
 import { validateBonusActivityData } from "./src/bonus-workflow.ts";
-import { issuerBenefitCreditCandidates, issuerBenefitUseRecordRef } from "./src/issuer-benefit-candidates.ts";
+import { issuerBenefitCreditCandidates, issuerBenefitPurchaseCandidates, issuerBenefitUseRecordRef } from "./src/issuer-benefit-candidates.ts";
 import { issuerBonusActivityCandidates, issuerBonusActivityRecordRef, issuerBonusRefundCandidates } from "./src/issuer-bonus-candidates.ts";
 import { discoverIssuerCardAccounts } from "./issuer-card-discovery.mjs";
 import { getCardCatalogMetadata, getCardCatalogProductById } from "./card-catalog.mjs";
@@ -15,6 +15,7 @@ const MAX_DISCOVERED_CARDS_PER_TICK = 100;
 const PRINCIPAL_SETTING_PREFIX = "issuer_benefit_reconcile_";
 const CARD_DISCOVERY_NAMESPACE = "acf19e1d-6248-5522-9939-6a3cbb49a26f";
 const CARD_DISCOVERY_ACTION_NAMESPACE = "fd7218f2-4c0c-5b67-8ab8-137d5938c297";
+const PURCHASE_REVIEW_ACTION_KIND = "wallet.issuer_purchase_use_review";
 
 function digest(value) {
   return createHash("sha256").update(value).digest("hex");
@@ -406,6 +407,76 @@ function ensureProjectionReviewAction(db, principal, recordRef, sourceFingerprin
   return create.immediate();
 }
 
+function purchaseReviewObligationKey(benefitRef, candidates) {
+  const identity = candidates.map((candidate) => ({ observationRef: candidate.observationRef,
+    sourceFingerprint: candidate.sourceFingerprint })).sort((left, right) => left.observationRef.localeCompare(right.observationRef));
+  return `issuer-benefit-purchase-review:${benefitRef}:${digest(stableJson(identity))}`;
+}
+
+function ensurePurchaseReviewAction(db, principal, benefitRef, obligationKey, now) {
+  const existing = db.prepare("SELECT action_id FROM actions WHERE obligation_key = ? AND subject_ref = ?")
+    .get(obligationKey, benefitRef);
+  if (existing) return false;
+  return db.transaction(() => {
+    const raced = db.prepare("SELECT action_id FROM actions WHERE obligation_key = ? AND subject_ref = ?")
+      .get(obligationKey, benefitRef);
+    if (raced) return false;
+    createActionInTransaction(db, principal, {
+      subjectRef: benefitRef,
+      obligationKey,
+      kind: PURCHASE_REVIEW_ACTION_KIND,
+      label: "Review possible benefit use",
+      priority: 3,
+      now,
+    });
+    return true;
+  }).immediate();
+}
+
+function reconcilePurchaseReviewActions(db, principal, candidates, now, { closeStale }) {
+  const activeObligations = new Set();
+  let created = 0;
+  const candidatesByBenefit = new Map();
+  for (const candidate of candidates) {
+    if (candidate.posting !== "posted") continue;
+    const sourceFingerprint = candidate.sourceFingerprint;
+    if (!/^[a-f0-9]{64}$/.test(sourceFingerprint ?? "")) continue;
+    const entries = candidatesByBenefit.get(candidate.benefitRef) ?? [];
+    entries.push({ observationRef: candidate.observationRef, sourceFingerprint });
+    candidatesByBenefit.set(candidate.benefitRef, entries);
+  }
+  for (const [benefitRef, benefitCandidates] of candidatesByBenefit) {
+    const obligationKey = purchaseReviewObligationKey(benefitRef, benefitCandidates);
+    activeObligations.add(obligationKey);
+    if (ensurePurchaseReviewAction(db, principal, benefitRef, obligationKey, now)) created += 1;
+  }
+
+  if (!closeStale) return created;
+  const transitionRows = db.prepare(`SELECT a.action_id AS actionId, a.obligation_key AS obligationKey, a.state,
+    e.version AS version FROM actions a JOIN entity_registry e ON e.entity_ref = a.action_id
+    WHERE a.kind = ? AND e.household_id = ? AND e.owner_id = ? AND e.deleted_at IS NULL`)
+    .all(PURCHASE_REVIEW_ACTION_KIND, principal.householdId, principal.userId);
+  for (const row of transitionRows) {
+    if (activeObligations.has(row.obligationKey) || !["proposed", "open", "acknowledged", "deferred"].includes(row.state)) continue;
+    const clientActionId = uuidV5(CARD_DISCOVERY_ACTION_NAMESPACE,
+      `issuer-purchase-review-withdraw:${row.actionId}:${row.version}`);
+    try {
+      transitionAction(db, principal, row.actionId, {
+        expectedVersion: row.version,
+        clientActionId,
+        command: "dismiss",
+        reasonCode: "other",
+        now,
+      });
+    } catch (error) {
+      // A concurrent owner action wins; the next source pass will observe its
+      // latest state and leave completed or dismissed tasks alone.
+      if (error?.code !== "version_conflict") throw error;
+    }
+  }
+  return created;
+}
+
 function readProjectionRecord(walletRepository, principal, recordRef) {
   try { return walletRepository.readWalletRecord(principal, recordRef, { access: "full" }); }
   catch { return null; }
@@ -539,7 +610,7 @@ function reconcileOwner(db, walletRepository, transactionService, principal, now
   const cards = cardRows.filter((card) => card.data?.lifecycle !== "not_held" &&
     /^[a-f0-9]{64}$/.test(card.data?.issuerAccountRef ?? ""));
   const counts = { benefitCreated: 0, benefitUpdated: 0, benefitArchived: 0, bonusCreated: 0, bonusUpdated: 0,
-    bonusArchived: 0, bonusRefundCreated: 0, sourceConflicts: 0, reviewActionsCreated: 0 };
+    bonusArchived: 0, bonusRefundCreated: 0, sourceConflicts: 0, reviewActionsCreated: 0, purchaseReviewActionsCreated: 0 };
   if (!history.observations.length) return { scanned: 0, ...counts, cardDiscovery, ambiguousCredits: 0, truncated: history.truncated };
   if (cards.length === 0) return { scanned: history.observations.length, ...counts, cardDiscovery,
     ambiguousCredits: 0, truncated: history.truncated };
@@ -568,6 +639,18 @@ function reconcileOwner(db, walletRepository, transactionService, principal, now
     const card = cards.find((candidate) => candidate.recordRef === rule.accountId) ?? null;
     return issuerBenefitCreditCandidates({ rule, card, observations: history.observations, seenEvidenceRefs });
   });
+  const purchaseCandidates = rules.flatMap((rule) => {
+    const card = cards.find((candidate) => candidate.recordRef === rule.accountId) ?? null;
+    return issuerBenefitPurchaseCandidates({ rule, card, observations: history.observations, seenEvidenceRefs });
+  });
+  const purchasesByObservation = new Map();
+  for (const candidate of purchaseCandidates) {
+    const entries = purchasesByObservation.get(candidate.observationRef) ?? [];
+    entries.push(candidate);
+    purchasesByObservation.set(candidate.observationRef, entries);
+  }
+  const exactPurchaseCandidates = [...purchasesByObservation.values()].filter((entries) => entries.length === 1)
+    .map((entries) => ({ ...entries[0], sourceFingerprint: fingerprintsByRef.get(entries[0].observationRef) }));
   const creditsByObservation = new Map();
   for (const candidate of creditCandidates) {
     const entries = creditsByObservation.get(candidate.observationRef) ?? [];
@@ -772,6 +855,9 @@ function reconcileOwner(db, walletRepository, transactionService, principal, now
     if (result.actionCreated) counts.reviewActionsCreated += 1;
     if (result.record) replaceRecord(allBonusRows, result.record);
   }
+
+  counts.purchaseReviewActionsCreated = reconcilePurchaseReviewActions(db, principal, exactPurchaseCandidates, now,
+    { closeStale: !history.truncated && history.observations.length > 0 });
 
   return {
     scanned: history.observations.length,

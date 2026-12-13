@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { createWalletRepository } from "../../packages/modules/wallet/persistence.mjs";
 import { createPayloadCryptor } from "../../packages/platform/crypto/index.mjs";
-import { calculateBenefitBalance } from "../../packages/modules/wallet/src/benefit-workflow.ts";
+import { calculateBenefitBalance, validateBenefitUse } from "../../packages/modules/wallet/src/benefit-workflow.ts";
 import { bonusProgress } from "../../packages/modules/wallet/src/bonus-workflow.ts";
-import { issuerBenefitUseRecordRef } from "../../packages/modules/wallet/src/issuer-benefit-candidates.ts";
+import { issuerBenefitPurchaseUseRecordRef, issuerBenefitUseRecordRef } from "../../packages/modules/wallet/src/issuer-benefit-candidates.ts";
 import { issuerBonusActivityRecordRef } from "../../packages/modules/wallet/src/issuer-bonus-candidates.ts";
 import { createIssuerTransactionReconciler } from "../../packages/modules/wallet/issuer-transaction-reconciler.mjs";
 import { getCardCatalogMetadata, getCardCatalogProductById } from "../../packages/modules/wallet/card-catalog.mjs";
@@ -209,7 +209,10 @@ test("authorized posted credits and offer-window purchases are automatically per
   const ambiguousRuleA = makeRule({ id: randomUUID(), cardRef, label: "Shared credit A", descriptor: "SHARED CREDIT", evidenceRef: sourceEvidence });
   const ambiguousRuleB = makeRule({ id: randomUUID(), cardRef, label: "Shared credit B", descriptor: "SHARED CREDIT", evidenceRef: sourceEvidence });
   const cappedRule = { ...makeRule({ id: randomUUID(), cardRef, label: "Capped credit", descriptor: "CAP CREDIT", evidenceRef: sourceEvidence }), capMinor: 5_000 };
-  for (const rule of [streamingRule, travelRule, duplicateTravelRule, ambiguousRuleA, ambiguousRuleB, cappedRule]) {
+  const purchaseRule = { ...makeRule({ id: randomUUID(), cardRef, label: "Grocery monthly benefit", descriptor: "UNUSED CREDIT", evidenceRef: sourceEvidence }),
+    issuerPurchaseMatch: { version: 1, descriptor: "GROCERY MARKET", sourceEvidenceRef: sourceEvidence, sourceAsOf: DATE,
+      observedCount: 2, distinctMonthCount: 2, ownerConfirmed: true } };
+  for (const rule of [streamingRule, travelRule, duplicateTravelRule, ambiguousRuleA, ambiguousRuleB, cappedRule, purchaseRule]) {
     seedRecord(walletRepository, owner, { recordRef: rule.id, recordType: "benefit", data: rule });
   }
 
@@ -242,7 +245,7 @@ test("authorized posted credits and offer-window purchases are automatically per
     assert.deepEqual(first, {
       attempted: true, success: true, scanned: observations.length,
       benefitCreated: 2, benefitUpdated: 0, benefitArchived: 0, bonusCreated: 1, bonusUpdated: 0,
-      bonusArchived: 0, bonusRefundCreated: 0, sourceConflicts: 0, reviewActionsCreated: 0, ambiguousCredits: 2, truncated: false,
+      bonusArchived: 0, bonusRefundCreated: 0, sourceConflicts: 0, reviewActionsCreated: 0, purchaseReviewActionsCreated: 1, ambiguousCredits: 2, truncated: false,
       cardDiscovery: { created: 0, alreadyPresent: 0, deferredCandidates: 0, ambiguousOrUnsupported: 0, conflicts: 0,
         reviewActionsCreated: 0, totalCandidates: 1, accountGroupsTruncated: false, historyTruncated: false },
     });
@@ -283,6 +286,15 @@ test("authorized posted credits and offer-window purchases are automatically per
     assert.equal(progress.unresolvedActivityMinor, purchase.amountMinor,
       "automatic spend tracking does not claim issuer eligibility or count toward the welcome bonus");
 
+    const purchaseReview = listActionInbox(db, owner).actions.find((action) => action.title === "Review possible benefit use");
+    assert.ok(purchaseReview, "a newly observed exact purchase match creates an inbox task without guessing applied amount or eligibility");
+    assert.equal(purchaseReview.workflowHref, `/wallet/benefits?benefitRef=${encodeURIComponent(purchaseRule.id)}`);
+    assert.equal(purchaseReview.sourceRef, null, "the inbox does not expose a raw bank observation reference");
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM actions WHERE kind = 'wallet.issuer_purchase_use_review' AND subject_ref = ?")
+      .get(purchaseRule.id).count, 1);
+    assert.equal(listActionInbox(db, principal("user_member_001")).actions.some((action) => action.title === "Review possible benefit use"), false,
+      "owner-private purchase review tasks are not visible to another household member");
+
     const beforeUse = benefitUse.version;
     const beforeBonus = bonusActivity.version;
     const replay = reconciler.runOneTick({ now: "2026-12-07T12:01:01.000Z" });
@@ -295,8 +307,29 @@ test("authorized posted credits and offer-window purchases are automatically per
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM wallet_records WHERE household_id = ? AND owner_id = ? AND record_type = 'bonus_posting'")
       .get(owner.householdId, owner.userId).count, 1, "replay creates no duplicate bonus activities");
 
+    purchase.amountMinor = 12_500;
+    const correctedPurchase = reconciler.runOneTick({ now: "2026-12-07T12:02:02.000Z" });
+    assert.equal(correctedPurchase.purchaseReviewActionsCreated, 1, "a corrected source fact produces a new review obligation");
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM actions WHERE kind = 'wallet.issuer_purchase_use_review' AND subject_ref = ? AND state = 'dismissed'")
+      .get(purchaseRule.id).count, 1, "the old source-version task is withdrawn when its evidence changes");
+    assert.equal(listActionInbox(db, owner).actions.filter((action) => action.title === "Review possible benefit use").length, 1,
+      "only the current source-version review remains actionable");
+
+    const purchaseUseRef = issuerBenefitPurchaseUseRecordRef(purchaseRule.id, purchase.observationRef);
+    const purchaseUseData = validateBenefitUse(purchaseUseRef, {
+      benefitRef: purchaseRule.id, amount: "4.00", date: purchase.transactionDate, subjectMemberId: null,
+      subjectEligibilityState: "not_applicable", posting: "posted", evidenceState: "unknown",
+      sourceEvidenceRef: `familyos://issuer-observation/${purchase.observationRef}`, sourceLabel: "Owner confirmed synthetic applied amount",
+      sourceAsOf: DATE, ownerConfirmedUse: true,
+    }, purchaseRule, { now: NOW, evidenceAvailable: true, existingUses: [] });
+    seedRecord(walletRepository, owner, { recordRef: purchaseUseRef, recordType: "benefit_use", data: purchaseUseData });
+    const purchaseUseReviewed = reconciler.runOneTick({ now: "2026-12-07T12:03:03.000Z" });
+    assert.equal(purchaseUseReviewed.purchaseReviewActionsCreated, 0);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM actions WHERE kind = 'wallet.issuer_purchase_use_review' AND subject_ref = ? AND state = 'dismissed'")
+      .get(purchaseRule.id).count, 2, "the review task closes once the owner records the exact applied amount");
+
     credit.amountMinor = -1_700;
-    const correctedCredit = reconciler.runOneTick({ now: "2026-12-07T12:02:02.000Z" });
+    const correctedCredit = reconciler.runOneTick({ now: "2026-12-07T12:04:04.000Z" });
     assert.equal(correctedCredit.benefitUpdated, 1);
     const correctedUse = walletRepository.readWalletRecord(owner, benefitUseRef);
     assert.equal(correctedUse.data.amountMinor, 1_700);
@@ -304,7 +337,7 @@ test("authorized posted credits and offer-window purchases are automatically per
     assert.equal(calculateBenefitBalance(streamingRule, [correctedUse.data], NOW).confirmedUsed.minor, 1_700);
 
     credit.sourceAuthorized = false;
-    const revokedSource = reconciler.runOneTick({ now: "2026-12-07T12:03:03.000Z" });
+    const revokedSource = reconciler.runOneTick({ now: "2026-12-07T12:05:05.000Z" });
     assert.equal(revokedSource.benefitArchived, 1);
     assert.equal(walletRepository.readWalletRecord(owner, benefitUseRef).status, "archived");
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM actions WHERE kind = 'wallet.issuer_transaction_review' AND subject_ref = ?")
@@ -351,7 +384,7 @@ test("an explicitly labeled exact posted issuer refund auto-links to one persist
     assert.deepEqual(first, {
       attempted: true, success: true, scanned: 2, benefitCreated: 0,
       benefitUpdated: 0, benefitArchived: 0, bonusCreated: 2, bonusUpdated: 0, bonusArchived: 0,
-      bonusRefundCreated: 1, sourceConflicts: 0, reviewActionsCreated: 0, ambiguousCredits: 0, truncated: false,
+      bonusRefundCreated: 1, sourceConflicts: 0, reviewActionsCreated: 0, purchaseReviewActionsCreated: 0, ambiguousCredits: 0, truncated: false,
       cardDiscovery: { created: 0, alreadyPresent: 0, deferredCandidates: 0, ambiguousOrUnsupported: 0, conflicts: 0,
         reviewActionsCreated: 0, totalCandidates: 1, accountGroupsTruncated: false, historyTruncated: false },
     });

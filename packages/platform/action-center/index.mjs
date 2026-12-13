@@ -26,6 +26,7 @@ const ACTION_TITLES = Object.freeze({
   'source.import_review': 'Review imported source',
   'wallet.issuer_terms_review': 'Review issuer benefit terms',
   'wallet.issuer_card_discovery_review': 'Review changed card match',
+  'wallet.issuer_purchase_use_review': 'Review possible benefit use',
 });
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,179}$/;
 const SAFE_KIND = /^[a-z][a-z0-9_.-]{1,63}$/;
@@ -217,18 +218,22 @@ function actionOutput(db, principal, row, memberNames) {
   const gmailReceiptReview = row.action_kind === 'purchases.gmail_receipt_review';
   const issuerBenefitTermsReview = row.action_kind === 'wallet.issuer_terms_review';
   const issuerCardDiscoveryReview = row.action_kind === 'wallet.issuer_card_discovery_review';
+  const issuerPurchaseUseReview = row.action_kind === 'wallet.issuer_purchase_use_review';
   const purchaseItemRef = (purchaseDeadlineReview || purchaseReturnDecisionReminder || refundReversalReturn) && row.owner_id === principal.userId && canSeeReference(db, principal, row.subject_ref)
     ? row.subject_ref : undefined;
   const workflowHref = issuerBenefitTermsReview && access.access === 'full' && row.owner_id === principal.userId && canSeeReference(db, principal, row.subject_ref)
     ? `/wallet/benefits?benefitRef=${encodeURIComponent(row.subject_ref)}`
     : issuerCardDiscoveryReview && access.access === 'full' && row.owner_id === principal.userId && canSeeReference(db, principal, row.subject_ref)
     ? '/wallet'
+    : issuerPurchaseUseReview && access.access === 'full' && row.owner_id === principal.userId && canSeeReference(db, principal, row.subject_ref)
+    ? `/wallet/benefits?benefitRef=${encodeURIComponent(row.subject_ref)}`
     : refundReversalPayment && access.access === 'full' ? '/refunds'
     : gmailReceiptReview && access.access === 'full' && row.owner_id === principal.userId ? '/returns'
     : refundReversalReturn && purchaseItemRef ? `/orders?itemRef=${encodeURIComponent(purchaseItemRef)}`
       : undefined;
   const workflowLabel = issuerBenefitTermsReview && workflowHref ? 'Review benefit terms'
     : issuerCardDiscoveryReview && workflowHref ? 'Review card match'
+    : issuerPurchaseUseReview && workflowHref ? 'Review benefit use'
     : refundReversalPayment ? 'Review refund' : gmailReceiptReview && workflowHref ? 'Review return package' : refundReversalReturn && purchaseItemRef ? 'Review item' : undefined;
   let returnDecisionReminder;
   if (purchaseReturnDecisionReminder && purchaseItemRef) {
@@ -262,6 +267,7 @@ function actionOutput(db, principal, row, memberNames) {
     ...(workflowHref ? { workflowHref } : {}),
     ...(workflowLabel ? { workflowLabel } : {}),
     ...(returnDecisionReminder ? { returnDecisionReminder } : {}),
+    ...(issuerPurchaseUseReview ? { timingApplicable: false } : {}),
     deadline: due,
     canDelegate: access.access === 'full' && row.owner_id === principal.userId,
     canAcknowledge: access.access === 'full' && ['proposed', 'open'].includes(row.state) && (row.owner_id === principal.userId || row.assignee_user_id === principal.userId),
