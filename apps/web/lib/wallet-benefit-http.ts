@@ -102,9 +102,9 @@ function issuerBenefitSnapshotEvidenceAvailable(
   const ref = ISSUER_BENEFIT_SNAPSHOT_REF.exec(reference)?.[1]?.toLowerCase();
   const productId = catalogHint?.productId;
   const benefitId = catalogHint?.benefitId;
-  if (!ref || typeof productId !== "string" || typeof benefitId !== "string" || catalogHint?.version !== "opencard-db@0.4.2") return false;
+  if (!ref || !catalogHint || typeof productId !== "string" || typeof benefitId !== "string") return false;
   const product = getCardCatalogProductById(productId);
-  if (!product || typeof product.issuerId !== "string") return false;
+  if (!product || typeof product.issuerId !== "string" || catalogHint.version !== product.catalogSourceId) return false;
   const projectedSource = catalogHint.issuerTerms && typeof catalogHint.issuerTerms === "object"
     ? (catalogHint.issuerTerms as Record<string, unknown>).sources : null;
   if (!Array.isArray(projectedSource) || !projectedSource.some((source) => source && typeof source === "object" &&
@@ -567,10 +567,12 @@ export async function createCatalogBenefitDrafts(runtime: Runtime, request: Requ
     const existing = stored<Stored>(runtime, principal, "benefit").map((item) => {
       const raw = item.data.catalogHint;
       const hint = raw && typeof raw === "object" ? raw as Record<string, unknown> : null;
+      const productId = typeof hint?.productId === "string" ? hint.productId : null;
+      const product = productId ? getCardCatalogProductById(productId) : null;
       return {
         accountId: String(item.data.accountId ?? ""),
-        catalogHint: hint?.version === "opencard-db@0.4.2" && typeof hint.productId === "string" && typeof hint.benefitId === "string"
-          ? { version: "opencard-db@0.4.2" as const, productId: hint.productId, benefitId: hint.benefitId }
+        catalogHint: product && typeof productId === "string" && hint && hint.version === product.catalogSourceId && typeof hint.benefitId === "string"
+          ? { version: String(product.catalogSourceId), productId, benefitId: hint.benefitId }
           : null,
       };
     });

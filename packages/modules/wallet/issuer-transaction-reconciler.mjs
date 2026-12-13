@@ -82,7 +82,7 @@ function discoveredCardData(candidate, product, recordRef, capturedAt) {
   const unknown = (reason) => ({ status: "unknown", value: null, provenance,
     reason: `Issuer account discovery cannot establish personalized terms. ${reason}` });
   const productProvenance = {
-    sourceId: `opencard-db@${getCardCatalogMetadata().version.split("@").at(-1)}`,
+    sourceId: product.catalogSourceId,
     evidenceRef: product.id,
     capturedAt,
     asOf: product.lastVerified,
@@ -147,7 +147,7 @@ function refreshedDiscoveredCardData(record, candidate, product, capturedAt) {
     issuerDiscoveryMatch: candidate.match,
     catalogSnapshotVersion: getCardCatalogMetadata().version,
     catalogProductProvenance: {
-      sourceId: `opencard-db@${getCardCatalogMetadata().version.split("@").at(-1)}`,
+      sourceId: product.catalogSourceId,
       evidenceRef: product.id,
       capturedAt,
       asOf: product.lastVerified,

@@ -155,7 +155,7 @@ export function WalletCards() {
       issuerDiscoveryMatch: candidate.match ?? record.data.issuerDiscoveryMatch,
       catalogSnapshotVersion: candidate.catalogVersion,
       catalogProductProvenance: {
-        sourceId: `opencard-db@${candidate.catalogVersion.split("@").at(-1)}`,
+        sourceId: candidate.product.catalogSourceId,
         evidenceRef: candidate.product.id,
         capturedAt: new Date().toISOString(),
         asOf: candidate.product.lastVerified,
@@ -258,7 +258,7 @@ export function WalletCards() {
         ? "The owner confirmed this held card from an exact catalog match to a private provider account name; issuer records were not independently checked."
         : "Entered by the owner; not independently verified against issuer records." };
     const catalogProvenance = input.selectedProduct ? {
-      sourceId: input.source?.catalogVersion ?? "opencard-db@0.4.2",
+      sourceId: input.selectedProduct.catalogSourceId,
       evidenceRef: input.selectedProduct.id,
       capturedAt,
       asOf: input.selectedProduct.lastVerified,

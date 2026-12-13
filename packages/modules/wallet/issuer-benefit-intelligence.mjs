@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@83";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@85";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -60,6 +60,7 @@ const KNOWN_REFERRAL_HOSTS = new Set(["cards.barclaycardus.com", "www.wyndhamrew
 // exact hostnames are present in the pinned community product snapshot and
 // each hostname is dedicated to the matching co-branded card product.
 const PRODUCT_SOURCE_HOSTS = Object.freeze({
+  "us-synchrony-mylowes-pro-rewards-amex": Object.freeze(["www.lowes.com"]),
   "us-barclays-holland-america-line-rewards-visa": Object.freeze(["www.hollandamericavisa.com"]),
   "us-barclays-priceline-vip-rewards-visa": Object.freeze(["www.pricelinevisa.com"]),
   "us-barclays-rci-elite-rewards-world-mastercard": Object.freeze(["www.rcimastercard.com"]),
@@ -67,6 +68,10 @@ const PRODUCT_SOURCE_HOSTS = Object.freeze({
 });
 const AMEX_MEMBERSHIP_REWARDS_TERMS_URL = "https://www.americanexpress.com/content/dam/amex/us/rewards/membership-rewards/mr-terms-conditions-november-2026.pdf";
 const AMEX_CASH_MAGNET_Q3_TERMS_URL = "https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-2026-q3-pdf-cmas/cps-lending/amex-cash-magnet-09-30-2026.pdf";
+const AMEX_LOWES_BUSINESS_REWARDS_TERMS_URL = "https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-2021-08-31-pdf-cma/lowes-business-rewards-card-08-31-2021.pdf";
+const MYLOWES_PRO_SYNCHRONY_TERMS_URL = "https://businessapply.syf.com/cs/groups/public/documents/eb_tcdoc/CML/eb061339.html";
+const MYLOWES_BUSINESS_CREDIT_URL = "https://www.lowes.com/l/Credit/business-credit-center";
+const MYLOWES_PRO_TERMS_URL = "https://www.lowes.com/l/about/terms-and-conditions-of-use";
 const BOFA_PREMIUM_REWARDS_DISCLOSURE_URL = "https://secure.bankofamerica.com/apply-now-services/credit-cards/rest/get-disclosures/v1/usa/show-in-browser?cId=4079490&isMobile=true&locale=en_US&poCd=57";
 // Product-scoped official issuer benefit pages pinned by the application.
 // Community URLs cannot extend source acquisition.
@@ -77,6 +82,14 @@ const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
   // any reward rate effective for a household account.
   "us-amex-cash-magnet": Object.freeze([
     AMEX_CASH_MAGNET_Q3_TERMS_URL,
+  ]),
+  "us-amex-lowes": Object.freeze([
+    AMEX_LOWES_BUSINESS_REWARDS_TERMS_URL,
+  ]),
+  "us-synchrony-mylowes-pro-rewards-amex": Object.freeze([
+    MYLOWES_PRO_SYNCHRONY_TERMS_URL,
+    MYLOWES_BUSINESS_CREDIT_URL,
+    MYLOWES_PRO_TERMS_URL,
   ]),
   "us-amex-everyday-preferred": Object.freeze([AMEX_MEMBERSHIP_REWARDS_TERMS_URL]),
   "us-amex-green": Object.freeze([AMEX_MEMBERSHIP_REWARDS_TERMS_URL]),
@@ -387,6 +400,12 @@ const PRODUCT_SOURCE_CANONICAL_URLS = Object.freeze({
   }),
 });
 const CURATED_BENEFIT_HEADING_ALIASES = Object.freeze({
+  "us-synchrony-mylowes-pro-rewards-amex": Object.freeze({
+    "pro-rewards-points": [
+      /^make purchases with the card and earn mylowe.?s rewards points\b/i,
+      /^earning mylowe.?s rewards points\b/i,
+    ],
+  }),
   "us-amex-everyday-preferred": Object.freeze({
     "extra-points-30-purchases": [/^50%\s+extra points\b/i],
   }),
@@ -1310,6 +1329,19 @@ function sourceAsOfField(sourceText, sourceUrl, contentSha256, capturedAt) {
   const result = (value, precision, evidence) => ({
     value, precision, evidence, effectiveFrom: effectiveFromDate, effectiveFromEvidence,
   });
+  if (sourceUrl === MYLOWES_PRO_SYNCHRONY_TERMS_URL &&
+      /new card accounts will be automatically enrolled into the mylowe.?s pro rewards program/i.test(sourceText)) {
+    // Synchrony hosts several Lowe's credit agreements on one page. The
+    // October 1, 2026 disclosures elsewhere on that page concern APRs, not
+    // this points program. Bind edition provenance to the MLPRA terms footer.
+    const revision = /\bBRC\s+MLPRA\s+MLPRC\s+COMBO\s+MPOS\s+\(REV\s+(0?[1-9]|1[0-2])\/(20\d{2})\)/i.exec(sourceText);
+    if (revision) {
+      const month = String(Number(revision[1])).padStart(2, "0");
+      return { value: `${revision[2]}-${month}`, precision: "month",
+        evidence: [evidenceRef(sourceUrl, contentSha256, capturedAt, revision[0])],
+        effectiveFrom: null, effectiveFromEvidence: [] };
+    }
+  }
   const markerPattern = /\b(?:guide to benefits|benefit guide)\b[^.!?]{0,180}\b(?:benefit|coverage|terms?)\b[^.!?]{0,80}\b(?:in effect|effective)\s+as of\b/gi;
   for (const marker of sourceText.matchAll(markerPattern)) {
     const tail = sourceText.slice(marker.index + marker[0].length, marker.index + marker[0].length + 48);
@@ -1401,6 +1433,14 @@ function sourceAsOfField(sourceText, sourceUrl, contentSha256, capturedAt) {
   try {
     const url = new URL(sourceUrl);
     const host = url.hostname.toLocaleLowerCase("en-US");
+    const archiveDay = /\/public-site-(20\d{2})-(\d{2})-(\d{2})-pdf-cma\/[^/]+\.pdf$/i.exec(url.pathname);
+    if ((host === "americanexpress.com" || host.endsWith(".americanexpress.com")) && archiveDay) {
+      const [, year, month, day] = archiveDay;
+      const issueDate = `${year}-${month}-${day}`;
+      if (isDateOnly(issueDate)) {
+        return result(issueDate, "day", [evidenceRef(sourceUrl, contentSha256, capturedAt, `public-site-${year}-${month}-${day}-pdf-cma`)]);
+      }
+    }
     const archiveEdition = /\/public-site-(20\d{2})-q([1-4])-pdf-cmas\/cps-lending\/[^/]+\.pdf$/i.exec(url.pathname);
     if ((host === "americanexpress.com" || host.endsWith(".americanexpress.com")) && archiveEdition) {
       const [, year, quarter] = archiveEdition;
@@ -1665,6 +1705,7 @@ function rewardRateCandidates(sentences, sourceUrl = null, productId = null) {
   const inlineMultiplier = /\b(\d{1,3}(?:\.\d{1,2})?)\s*x\s+((?:total\s+)?points?)\s+(?:on|for)\s+([^.;]{5,430})/i;
   const unitRate = /\b(\d{1,6}(?:,\d{3})*(?:\.\d{1,4})?)\s*x?\s+(Asia Miles|Status Points|Verizon Dollars|Bonus Points?|points?|miles?)(?:\s+total)?\s+(?:for\s+)?(?:every|each|per)\s+(?:US\$|\$|USD\s*)(\d{1,6}(?:,\d{3})*(?:\.\d{1,2})?)(?:\s*(?:U\.?S\.?\s*)?(?:dollars?|USD))?\b/i;
   const dollarRate = /\b(\d{1,6}(?:,\d{3})*(?:\.\d{1,4})?)\s*x?\s+(Asia Miles|Status Points|Verizon Dollars|Bonus Points?|points?|miles?)(?:\s+total)?\s+(?:for\s+)?(?:every|each|per)\s+(?:U\.?S\.?\s+)?(?:dollar|USD)\b/i;
+  const oneDollarUnitRate = /\b(\d{1,6}(?:,\d{3})*|one|two|three|four|five|six|seven|eight|nine|ten)\s+(Asia Miles|Status Points|Verizon Dollars|Bonus Points?|points?|miles?)\s+(?:for\s+)?(?:every|each|per)\s+(?:1|one)\s+(?:U\.?S\.?\s+)?dollars?\b/i;
   const percentRate = /\b(\d{1,3}(?:\.\d{1,2})?)%\s+(?:in\s+)?(Verizon Dollars|cash back|cashback)(?:\s+rewards?)?\s+(?:for|on|at|with)\b/i;
   const amexMrTableProduct = sourceUrl === AMEX_MEMBERSHIP_REWARDS_TERMS_URL &&
     ["us-amex-everyday-preferred", "us-amex-green"].includes(productId);
@@ -1684,6 +1725,7 @@ function rewardRateCandidates(sentences, sourceUrl = null, productId = null) {
     const firstSpendThreshold = /\bon\s+(?:your\s+)?first\s+\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)\s+spent\b/i.exec(sentence);
     const firstSpendThresholdMinor = firstSpendThreshold ? minorUnitsFromDecimal(firstSpendThreshold[1]) : null;
     const match = unitRate.exec(matchText) ?? dollarRate.exec(matchText);
+    const oneDollarMatch = match ? null : oneDollarUnitRate.exec(matchText);
     // Preserve the issuer's explicit reward total and spend threshold when
     // the source never states a per-dollar accrual unit. The review UI marks
     // this candidate unquantified so it cannot enter spend calculations.
@@ -1725,6 +1767,14 @@ function rewardRateCandidates(sentences, sourceUrl = null, productId = null) {
           } : {}),
           scope: cleanText(sentence, 500),
         });
+      }
+    }
+    if (oneDollarMatch) {
+      const rewardUnits = countValue(oneDollarMatch[1]);
+      if (rewardUnits !== null && rewardUnits > 0) {
+        values.push({ basis: "units_per_spend", unit: cleanText(oneDollarMatch[2], 40),
+          rewardUnits: String(rewardUnits), spendMinor: "100", spendCurrency: "USD", cadence: null,
+          scope: cleanText(sentence, 500) });
       }
     }
     const multiplier = inlineMultiplier.exec(sentence);
@@ -2138,6 +2188,13 @@ function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha2
       if (inProductSection) rows.push(row);
     }
   }
+  if (productId === "us-synchrony-mylowes-pro-rewards-amex" && sourceUrl === MYLOWES_PRO_SYNCHRONY_TERMS_URL) {
+    // Synchrony concatenates several Lowe's card agreements. Start reward
+    // analysis at the product's automatic-enrollment clause so the preceding
+    // APR and payment terms cannot contaminate this card's reward evidence.
+    const start = rows.findIndex((row) => /new card accounts will be automatically enrolled into the mylowe.?s pro rewards program/i.test(row.text));
+    if (start >= 0) rows = rows.slice(start);
+  }
   const earningHeading = /\b(?:earning|earn|how to earn|earnings?)\b.{0,60}\b(?:points?|miles?|rewards?|cash back|cashback)\b|\b(?:rewards?|points?|miles?)\s+(?:program|earning|earnings?)\b/i;
   const begins = rows.flatMap((row, index) => row.heading && (earningHeading.test(row.text) ||
     (productId === "us-bank-of-america-premium-rewards" && /^\d+(?:\.\d+)?\s+points?$/i.test(row.text))) ? [index] : []);
@@ -2169,6 +2226,13 @@ function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha2
   const hasCashMagnetBillingCycleRateContext = hasCashMagnetRewardDollarContext &&
     /\bbased on a percentage of the dollar amount of your eligible purchases during each billing period\b[\s\S]{0,180}\byou will earn a reward of\s+1\.5 percent on your eligible purchases\b/i.test(sourceText.replace(/\s+/g, " "));
   const sourceRewardRates = (sentence) => {
+    if (productId === "us-synchrony-mylowes-pro-rewards-amex" && sourceUrl === MYLOWES_PRO_SYNCHRONY_TERMS_URL &&
+        /^any foreign mcc will earn one point for every 1 u\.?s\.? dollar spent regardless of the category\.?$/i.test(sentence)) {
+      // This clause confirms the base rate for a subset of transactions; it
+      // does not define a third earning tier alongside the all-other-purchase
+      // rate. Preserve it in merchant constraints without double-counting it.
+      return [];
+    }
     const standard = rewardRateCandidates([sentence], sourceUrl, productId);
     if (standard.length || !hasCashMagnetRewardDollarContext) return standard;
     // This official agreement writes the Cash Magnet rate as "a reward of
@@ -2219,7 +2283,7 @@ function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha2
   }
   for (const rate of ratesWithEffectiveDates) delete rate.sourceBlockIndex;
   const rates = structuredArrayField(ratesWithEffectiveDates, sourceUrl, contentSha256, capturedAt, "card reward rate");
-  const eligibilityClauses = sentenceCandidates(programSentences, /\b(?:account must be open|account must remain open|account remains open|open with active charging privileges|in good standing|participation.{0,80}restricted to|cardmember.{0,80}eligible|eligible net purchases|purchases? minus credits? and returns?|Hawaii residents|address as of)\b/i);
+  const eligibilityClauses = sentenceCandidates(programSentences, /\b(?:account must be open|account must remain open|account remains open|open with active charging privileges|in good standing|participation.{0,80}restricted to|cardmember.{0,80}eligible|eligible net purchases|purchases? minus credits? and returns?|Hawaii residents|address as of|organization.{0,100}(?:eligible|not eligible)|card must be saved to|myLowe.?s pro rewards account)\b/i);
   if (productId === "us-amex-everyday-preferred" && sourceUrl === AMEX_MEMBERSHIP_REWARDS_TERMS_URL) {
     for (const sentence of programSentences) {
       if (/\b(?:make|complete)\s+\d{1,3}\s+or\s+more\s+(?:separate\s+)?purchases?\b.{0,120}\bbilling period\b/i.test(sentence) &&
@@ -2232,9 +2296,13 @@ function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha2
   const accountEligibilityPriority = /\b(?:account must be open|account must remain open|account remains open|in good standing|participation.{0,80}restricted to|eligible cardmembers?)\b/i;
   eligibilityClauses.sort((left, right) => Number(accountEligibilityPriority.test(right)) - Number(accountEligibilityPriority.test(left)));
   const eligibility = evidenceField(eligibilityClauses, sourceUrl, contentSha256, capturedAt);
-  const exclusions = evidenceField(sentenceCandidates(programSentences, /\b(?:will not be awarded|will not earn|do not earn|does not earn|not eligible to earn|excluded from earning|points? are not awarded)\b/i),
+  const exclusions = evidenceField(sentenceCandidates(programSentences, /\b(?:will not be awarded|will not earn|do not earn|does not earn|not eligible to earn|excluded from earning|points? are not awarded|eligible purchases? do not include|not eligible to earn points)\b/i),
     sourceUrl, contentSha256, capturedAt);
-  const refundTreatment = evidenceField(sentenceCandidates(programSentences, /\b(?:returns?|credits?|refunds?|reversals?|adjustments?)\b.{0,160}\b(?:net\s+(?:eligible\s+)?purchases?|points?|miles?|rewards?|subtract|deduct|reverse|adjust|earn|awarded)\b|\bnet\s+(?:eligible\s+)?purchases?\b.{0,160}\b(?:returns?|credits?|refunds?|rewards?|points?)\b/i),
+  const merchantConstraints = evidenceField(sentenceCandidates(programSentences,
+    /\b(?:merchant category code|special retailers|foreign mcc|merchant.?s mcc|merchant code|third-party payment account|third-party delivery|merchant must|purchases at (?:lowe.?s|restaurants|office supply|wireless))\b/i),
+    sourceUrl, contentSha256, capturedAt);
+  const refundTreatment = evidenceField(sentenceCandidates(programSentences,
+    /\b(?:net\s+(?:eligible\s+)?purchases?|purchases?)\b.{0,120}\b(?:minus|less|net of|subtract(?:ed)?)\b.{0,100}\b(?:credits?|returns?|refunds?|adjustments?)\b|\b(?:credits?|returns?|refunds?|adjustments?)(?:\s*(?:,|and|or)\s*(?:credits?|returns?|refunds?|adjustments?)){0,3}\b.{0,120}\b(?:are|will be|were|may be)?\s*(?:deducted|subtracted|excluded|reduced)\b.{0,80}\b(?:from\s+)?(?:purchases?|net\s+purchases?|points?|miles?|rewards?|earnings?)\b|\b(?:credits?|returns?|refunds?|adjustments?)\b.{0,100}\b(?:reduce|reduces|reduced|reverse|reverses|reversed|deduct|deducted|subtract|subtracted|adjust|adjusted)\b.{0,100}\b(?:points?|miles?|rewards?|earnings?)\b|\b(?:points?|miles?|rewards?|earnings?)\b.{0,100}\b(?:reversed|reduced|deducted|adjusted|removed)\b.{0,80}\b(?:returns?|refunds?|credits?|adjustments?|purchases?)\b/i),
     sourceUrl, contentSha256, capturedAt);
   const expiration = evidenceField(sentenceCandidates(programSentences,
     /\b(?:points?|miles?|rewards?)\b.{0,100}\b(?:do not expire|never expire|will not expire|expire|expiration|forfeit(?:ed|ure)?|lose all)\b|\b(?:points?|miles?|rewards?)\b.{0,100}\b(?:will be )?lost\b.{0,60}\b(?:when|upon)\b.{0,50}\b(?:account|card account)\b.{0,40}\bclos(?:ed|ure)\b/i),
@@ -2243,7 +2311,19 @@ function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha2
     sourceUrl, contentSha256, capturedAt);
   const effectiveFrom = effectiveDateField(earningSentences, "from", sourceUrl, contentSha256, capturedAt);
   const effectiveTo = effectiveDateField(earningSentences, "to", sourceUrl, contentSha256, capturedAt);
-  const enrollmentRequirement = amexMrTable?.automaticEnrollment === true
+  const lowesProgramLinkSentence = productId === "us-synchrony-mylowes-pro-rewards-amex" && sourceUrl === MYLOWES_PRO_SYNCHRONY_TERMS_URL
+    ? programSentences.find((sentence) => /your card must be saved to your mylowe.?s pro rewards account/i.test(sentence)) ?? null
+    : null;
+  const lowesAutomaticEnrollmentSentence = lowesProgramLinkSentence
+    ? programSentences.find((sentence) => /new card accounts will be automatically enrolled into the mylowe.?s pro rewards program/i.test(sentence)) ?? null
+    : null;
+  const enrollmentRequirement = lowesAutomaticEnrollmentSentence && lowesProgramLinkSentence
+    ? { state: "observed_unconfirmed", value: "program_account_and_card_link_required",
+      candidates: ["program_account_and_card_link_required"],
+      evidence: [lowesAutomaticEnrollmentSentence, lowesProgramLinkSentence].map((quote) =>
+        ({ value: "program_account_and_card_link_required", ...evidenceRef(sourceUrl, contentSha256, capturedAt, quote) })),
+      reason: "New card accounts are automatically enrolled, but the official terms require an eligible organization and the card to be saved to its MyLowe’s PRO Rewards Account." }
+    : amexMrTable?.automaticEnrollment === true
     ? { state: "observed_unconfirmed", value: "not_required", candidates: ["not_required"],
       evidence: [{ value: "not_required", ...evidenceRef(sourceUrl, contentSha256, capturedAt, amexMrTable.enrollmentQuote) }],
       reason: "The exact product row is marked automatically enrolled in Membership Rewards; this does not confirm a held account's enrollment." }
@@ -2256,7 +2336,7 @@ function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha2
     terms: { enrollmentRequirement, rewardRate: rates,
       acquisitionOffers: structuredArrayField(acquisitionWelcomeOfferCandidates(rows, sourceUrl, contentSha256, capturedAt), sourceUrl, contentSha256, capturedAt, "issuer welcome offer"),
       rewardPromotions: structuredArrayField(promotions.candidates, sourceUrl, contentSha256, capturedAt, "effective reward promotion"),
-      eligibility, exclusions, refundTreatment, expiration, stacking, effectiveFrom, effectiveTo },
+      eligibility, exclusions, merchantConstraints, refundTreatment, expiration, stacking, effectiveFrom, effectiveTo },
     applicability: { state: "unknown", value: null, reason: "Official product text cannot establish the held account's personalized terms or household eligibility." },
     currentness: "unknown_until_explicit_source_edition_or_effective_date",
     coverage: {

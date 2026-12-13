@@ -970,7 +970,7 @@ function propagateToBenefitDrafts(db, walletRepository, principal, product, card
     const data = benefit?.data;
     const hint = data?.catalogHint;
     if (benefit?.recordType !== "benefit" || !data || data.accountId !== cardRef ||
-        !hint || hint.version !== "opencard-db@0.4.2" || hint.productId !== product.id ||
+        !hint || hint.version !== product.catalogSourceId || hint.productId !== product.id ||
         typeof hint.benefitId !== "string") continue;
     const issuerTerms = mergedBenefitTerms(db, product, hint.benefitId, now);
     const { lastCheckedAt: _lastCheckedAt, ...storedIssuerTerms } = issuerTerms;

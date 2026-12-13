@@ -6,7 +6,7 @@ import {
   registerEntity,
   resolvePrincipal,
 } from '../../platform/authz/index.mjs';
-import { isPinnedPublicIdentifierCatalogUrl, PINNED_PUBLIC_CATALOG_VERSION } from './catalog-public-source-allowlist.mjs';
+import { isCatalogSourceIdForProduct, isPinnedPublicIdentifierCatalogUrl, PINNED_PUBLIC_CATALOG_VERSION } from './catalog-public-source-allowlist.mjs';
 
 const PURPOSE = 'family-os.wallet.record.v1';
 const RECORD_SCHEMA_VERSION = 1;
@@ -119,7 +119,7 @@ function isPinnedCatalogSourceUrl(value, root, path) {
   const topLevelCatalogUrl = root?.catalogSnapshotVersion === PINNED_PUBLIC_CATALOG_VERSION &&
     isPinnedPublicIdentifierCatalogUrl(root?.catalogProductId, value) &&
     (path[0] === 'catalogOfficialUrl' || path[0] === 'catalogSources');
-  const benefitCatalogUrl = root?.catalogHint?.version === PINNED_PUBLIC_CATALOG_VERSION &&
+  const benefitCatalogUrl = isCatalogSourceIdForProduct(root?.catalogHint?.productId, root?.catalogHint?.version) &&
     isPinnedPublicIdentifierCatalogUrl(root?.catalogHint?.productId, value) && path[0] === 'catalogHint' &&
     (path[1] === 'officialUrl' || path[1] === 'sourceUrls');
   return topLevelCatalogUrl || benefitCatalogUrl;

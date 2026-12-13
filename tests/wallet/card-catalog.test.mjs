@@ -14,19 +14,42 @@ test("W1-CATALOG-01: pinned US product snapshot reports its measured fields with
   assert.equal(metadata.version, "opencard-db@0.4.2");
   assert.equal(metadata.sourceCommit, "b3f34f81b2a0f11a36a5eab4ce5ce5eaa109ea6a");
   assert.equal(metadata.sourceSha256, "3bd65d8237c4d3835656c45a5cb480319117a06abb4358e0b46db989966ac73d");
-  assert.equal(metadata.productCount, 428);
+  assert.equal(metadata.productCount, 429);
+  assert.equal(metadata.communitySnapshotProductCount, 428);
+  assert.equal(metadata.issuerCuratedProductCount, 1);
   assert.deepEqual(metadata.fieldCoverage, {
-    issuer: 428,
-    officialProductUrl: 407,
-    citedSources: 412,
-    lastVerified: 421,
+    issuer: 429,
+    officialProductUrl: 408,
+    citedSources: 413,
+    lastVerified: 422,
     annualFee: 399,
-    rewardStructure: 421,
+    rewardStructure: 422,
     signupBonus: 245,
-    benefitDescriptions: 240,
+    benefitDescriptions: 241,
   });
-  assert.equal(metadata.coverage, "community_snapshot_not_complete");
+  assert.equal(metadata.coverage, "community_snapshot_with_issuer_curated_additions");
   assert.equal(metadata.accountTerms, "never_established_by_this_catalog");
+});
+
+test("current Lowe's PRO Rewards Amex stays distinct from the legacy Amex product and names Synchrony as issuer", () => {
+  const product = getCardCatalogProductById("us-synchrony-mylowes-pro-rewards-amex");
+  assert.ok(product);
+  assert.equal(product.name, "MyLowe’s PRO Rewards American Express Card");
+  assert.equal(product.catalogSourceId, "family-os-issuer-curated@2026-12-13");
+  assert.equal(product.issuerId, "synchrony");
+  assert.equal(product.status, "active");
+  assert.equal(product.annualFee, null);
+  assert.equal(product.signupBonus, null);
+  assert.equal(product.benefits.length, 4);
+  assert.equal(product.officialUrl, "https://businessapply.syf.com/cs/groups/public/documents/eb_tcdoc/CML/eb061339.html");
+  assert.equal(product.sourceCount, 3);
+  assert.equal(product.sourceOmissionCount, 0);
+  assert.equal(getCardCatalogProductById("us-amex-lowes").issuerId, "amex");
+  assert.equal(getCardCatalogProductById("us-amex-lowes").catalogSourceId, "opencard-db@0.4.2");
+  const discovered = matchCardCatalogAccountName("MyLowe’s PRO Rewards American Express Card");
+  assert.equal(discovered.status, "candidate");
+  assert.equal(discovered.product.id, product.id);
+  assert.equal(searchCardCatalogProducts("MyLowe’s PRO Rewards American Express", { limit: 4 })[0]?.id, product.id);
 });
 
 test("legacy Wells Fargo Bilt listing does not expose successor Bilt Card 2.0 URLs as issuer evidence", () => {

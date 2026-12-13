@@ -26,7 +26,7 @@ type BenefitBalance = {
   unresolvedUsage: Money; confirmedRemaining: Money; expectedRemainingAfterPending: Money;
 };
 type CatalogBenefitHint = {
-  version: "opencard-db@0.4.2"; productId: string; benefitId: string; title: string; description: string;
+  version: string; productId: string; benefitId: string; title: string; description: string;
   category: string | null; attribution: "issuer" | "co-brand" | "network" | "community"; officialUrl: string | null; officialUrlWithheld: boolean;
   sourceUrls: string[]; sourceCount: number; sourceOmissionCount: number; lastVerified: string | null; sourceScopeNote: string | null; applicability: "unknown";
   issuerTerms?: {

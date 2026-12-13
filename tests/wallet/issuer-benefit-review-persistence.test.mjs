@@ -189,3 +189,78 @@ test("issuer source changes persist one owner-private review action; unchanged r
     close();
   }
 });
+
+test("issuer-curated card evidence automatically propagates into encrypted benefit drafts", async () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "curated-benefit-source-test", resolveKey: () => Buffer.alloc(32, 0x5b) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const product = getCardCatalogProductById("us-synchrony-mylowes-pro-rewards-amex");
+  const sourceUrl = "https://businessapply.syf.com/cs/groups/public/documents/eb_tcdoc/CML/eb061339.html";
+  const sourceText = [
+    "MYLOWE’S PRO REWARDS AMERICAN EXPRESS CARD REWARDS PROGRAM TERMS.",
+    "New Card accounts will be automatically enrolled into the MyLowe's PRO Rewards Program.",
+    "To earn Points, your organization must be eligible and your Card must be saved to your MyLowe's PRO Rewards Account.",
+    "Make Purchases with the Card and Earn MyLowe's Rewards Points",
+    "The Primary Accountholder or Authorized Buyer can earn Points on eligible net purchases (purchases minus credits, returns and adjustments).",
+    "Special Retailer Purchases. From time to time, the Card account may be eligible to earn 2 Points for every 1 U.S. dollar spent on Eligible Purchases at selected U.S. retailers. Such Eligible Purchases are determined by the merchant category code (MCC).",
+    "All Other Purchases. All other Eligible Purchases will earn one point for every 1 U.S. dollar spent.",
+    "Eligible Purchases do not include balance transfers, cash advances, disputed transactions, unauthorized or fraudulent transactions, interest, finance charges and fees associated with your Card account.",
+    "Points earned from an Eligible Purchase post only if the Card account is open and in good standing at the end of the Statement Period.",
+    "If your Card account is closed before Points are calculated or credited, you may forfeit all uncredited Points.",
+    "BRC MLPRA MLPRC COMBO MPOS (REV 10/2026)",
+  ].join("\n");
+  const cardRef = randomUUID();
+  try {
+    walletRepository.createWalletRecord(owner, {
+      recordRef: cardRef, recordType: "card_account", schemaVersion: 1, status: "active",
+      data: { id: cardRef, lifecycle: "active", catalogProductId: product.id,
+        catalogSnapshotVersion: getCardCatalogMetadata().version }, clientActionId: randomUUID(), now: NOW,
+    });
+    const worker = createIssuerBenefitIntelligenceWorker(db, {
+      walletRepository,
+      fetchImpl: async (url) => {
+        assert.equal(String(url), sourceUrl, "the worker requests only the pinned issuer source selected for this test");
+        return new Response(`<html><body>${sourceText}</body></html>`, { status: 200, headers: { "content-type": "text/html" } });
+      },
+    });
+
+    const prepared = await worker.runOneTick({ now: NOW });
+    assert.equal(prepared.kind, "catalog_benefit_preparation");
+    assert.equal(prepared.createdCount, 4);
+    const sourceRows = db.prepare("SELECT source_url AS sourceUrl FROM issuer_benefit_source_state WHERE product_id = ?")
+      .all(product.id);
+    for (const row of sourceRows) {
+      if (row.sourceUrl !== sourceUrl) db.prepare("UPDATE issuer_benefit_source_state SET next_attempt_at = ? WHERE product_id = ? AND source_url = ?")
+        .run("2027-01-01T00:00:00.000Z", product.id, row.sourceUrl);
+    }
+
+    const acquisition = await worker.runOneTick({ now: NOW });
+    assert.equal(acquisition.success, true);
+    const benefit = catalogBenefitDraftCommands({ accountRef: cardRef, productId: product.id, now: NOW }).drafts
+      .find((draft) => draft.data.catalogHint.benefitId === "pro-rewards-points");
+    const persisted = walletRepository.readWalletRecord(owner, benefit.recordRef);
+    const hint = persisted.data.catalogHint;
+    assert.equal(hint.version, product.catalogSourceId,
+      "the benefit record retains issuer-curated identity instead of being relabeled as community catalog data");
+    assert.equal(hint.issuerTerms.state, "source_candidates_unconfirmed");
+    assert.equal(hint.issuerTerms.applicability.state, "unknown");
+    assert.equal(hint.issuerTerms.sources.length, 1);
+    assert.equal(hint.issuerTerms.sources[0].url, sourceUrl);
+    assert.equal(hint.issuerTerms.sources[0].matchedBenefit, true);
+    assert.equal(hint.issuerTerms.coverage.matchedSourceCount, 1);
+    assert.equal(hint.issuerTerms.terms.effectiveFrom.state, "unknown",
+      "an October 2026 source edition is not represented as a reward effective date");
+    const source = JSON.parse(db.prepare("SELECT structured_terms_json AS termsJson FROM issuer_benefit_term_snapshots WHERE product_id = ? AND source_url = ?")
+      .get(product.id, sourceUrl).termsJson);
+    assert.equal(source.cardRewardProgram.terms.enrollmentRequirement.value, "program_account_and_card_link_required",
+      "program enrollment and card-link terms remain on the distinct issuer reward program, not the benefit outline");
+    assert.ok(source.cardRewardProgram.terms.rewardRate.value.some((rate) => rate.rewardUnits === "2" && rate.spendMinor === "100"));
+    assert.equal(source.cardRewardProgram.applicability.state, "unknown");
+    assert.equal(persisted.data.ownerConfirmedTerms, false);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE product_id = ? AND source_url = ?")
+      .get(product.id, sourceUrl).count, 1);
+  } finally {
+    close();
+  }
+});

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { isPinnedPublicIdentifierCatalogUrl } from './catalog-public-source-allowlist.mjs';
+import { catalogSourceIdForProduct, isPinnedPublicIdentifierCatalogUrl } from './catalog-public-source-allowlist.mjs';
 
 const SNAPSHOT_PATH = new URL('./catalog/us-credit-products-opencard-db-0.4.2.json', import.meta.url);
 const SNAPSHOT = JSON.parse(readFileSync(fileURLToPath(SNAPSHOT_PATH), 'utf8'));
@@ -23,6 +23,40 @@ const WYNDHAM_BUSINESS_CARD_URL = 'https://www.wyndhamrewardscreditcard.com/earn
 const AMEX_PLATINUM_BENEFITS_URL = 'https://www.americanexpress.com/us/credit-cards/card/platinum/';
 const AMEX_GOLD_BENEFITS_URL = 'https://www.americanexpress.com/en-us/account/get-started/gold/explore-benefits';
 const LEGACY_BILT_TRANSITION_URL = 'https://support.biltrewards.com/hc/en-us/articles/40834037331085-Bilt-Card-2-0-Transition';
+const MYLOWES_PRO_SYNCHRONY_TERMS_URL = 'https://businessapply.syf.com/cs/groups/public/documents/eb_tcdoc/CML/eb061339.html';
+const MYLOWES_BUSINESS_CREDIT_URL = 'https://www.lowes.com/l/Credit/business-credit-center';
+const MYLOWES_PRO_TERMS_URL = 'https://www.lowes.com/l/about/terms-and-conditions-of-use';
+// Kept separate from OpenCard DB's legacy Amex Lowe's row: current product
+// identity and official terms name Synchrony as the issuer.
+const ISSUER_CURATED_PRODUCTS = Object.freeze([Object.freeze({
+  id: 'us-synchrony-mylowes-pro-rewards-amex',
+  catalogSourceId: catalogSourceIdForProduct('us-synchrony-mylowes-pro-rewards-amex'),
+  name: 'MyLowe’s PRO Rewards American Express Card',
+  issuer: 'Synchrony Bank',
+  issuerId: 'synchrony',
+  status: 'active',
+  segment: 'business',
+  annualFee: null,
+  rewards: { structure: 'official_terms_required', currency_label: 'MyLowe’s PRO Rewards Points', rate_type: 'points', categories: [] },
+  signupBonus: null,
+  benefits: [
+    { id: 'pro-rewards-points', title: 'MyLowe’s PRO Rewards Points', category: 'rewards',
+      description: 'Card points depend on the organization’s loyalty eligibility and status, selected merchant category codes, eligible net purchases, and linked MyLowe’s PRO Rewards terms. Account-specific eligibility and current terms remain unconfirmed.',
+      source: 'issuer', sourceUrl: MYLOWES_PRO_SYNCHRONY_TERMS_URL },
+    { id: 'lowes-everyday-discount', title: 'Lowe’s 5% Everyday Discount', category: 'shopping',
+      description: 'The official Lowe’s credit page describes 5% off eligible U.S. Lowe’s store and Lowes.com purchases charged to eligible Lowe’s credit products; exclusions and combination rules apply, and account eligibility remains unconfirmed.',
+      source: 'co-brand', sourceUrl: MYLOWES_BUSINESS_CREDIT_URL },
+    { id: 'lowes-new-card-points-offer', title: 'New Card Lowe’s Points Offer', category: 'rewards',
+      description: 'The official Lowe’s credit page describes an introductory earning rate for a limited period after opening; offer availability, personalized terms, and account eligibility remain unconfirmed.',
+      source: 'co-brand', sourceUrl: MYLOWES_BUSINESS_CREDIT_URL },
+    { id: 'lowes-new-account-discount', title: 'New Account In-Store Discount', category: 'shopping',
+      description: 'The official Lowe’s credit page describes a one-time, in-store discount for qualifying new credit accounts; it must be requested at purchase and has a stated maximum and exclusions.',
+      source: 'co-brand', sourceUrl: MYLOWES_BUSINESS_CREDIT_URL },
+  ],
+  officialUrl: MYLOWES_PRO_SYNCHRONY_TERMS_URL,
+  sources: [MYLOWES_PRO_SYNCHRONY_TERMS_URL, MYLOWES_BUSINESS_CREDIT_URL, MYLOWES_PRO_TERMS_URL],
+  lastVerified: '2026-12-13',
+})]);
 function archivedProductScopeNote(capturedOn, evidenceUrl) {
   return Object.freeze({
     note: `Only an archived product-page capture dated ${capturedOn} is indexed. Current card availability and account-specific terms remain unknown; no benefits, rates, fees, or bonuses are prefilled.`,
@@ -171,9 +205,8 @@ function safeCitationUrls(product) {
 function isKnownPublicIdentifierCardPath(product, value) {
   try {
     const url = new URL(value);
-    return product?.issuerId === 'barclays' && url.protocol === 'https:' && url.hostname === 'cards.barclaycardus.com' &&
-      !url.username && !url.password && !url.port && !url.search && !url.hash &&
-      isPinnedPublicIdentifierCatalogUrl(product.id, url.toString());
+    return url.protocol === 'https:' && !url.username && !url.password && !url.port && !url.search && !url.hash &&
+      isPinnedPublicIdentifierCatalogUrl(product?.id, url.toString());
   } catch { return false; }
 }
 
@@ -221,7 +254,10 @@ function validSnapshot(snapshot) {
 
 if (!validSnapshot(SNAPSHOT)) throw new TypeError('Wallet card catalog snapshot failed validation');
 
-const PRODUCTS = Object.freeze(SNAPSHOT.products.map((product) => Object.freeze(product)));
+const PRODUCTS = Object.freeze([
+  ...SNAPSHOT.products.map((product) => Object.freeze(product)),
+  ...ISSUER_CURATED_PRODUCTS,
+]);
 const ALL_ISSUER_NAMES = Object.freeze([...new Set(PRODUCTS.flatMap(issuerNames))].sort((left, right) => right.length - left.length));
 
 function safeProduct(product) {
@@ -234,6 +270,7 @@ function safeProduct(product) {
     ? safeOfficialUrl : null;
   return Object.freeze({
     id: plainText(product.id, 100),
+    catalogSourceId: typeof product.catalogSourceId === 'string' ? product.catalogSourceId : SNAPSHOT.catalogVersion,
     name: plainText(product.name, 160),
     issuer: plainText(product.issuer, 120),
     issuerId: plainText(product.issuerId, 80),
@@ -268,7 +305,8 @@ function safeProduct(product) {
       description: catalogBenefitText(benefit.description, 500),
       source: sourceScopeExcluded ? 'community'
         : ['issuer', 'co-brand', 'network', 'community'].includes(benefit.source) ? benefit.source : 'community',
-      sourceUrl: [AMEX_PLATINUM_BENEFITS_URL, AMEX_GOLD_BENEFITS_URL, CHASE_PREFERRED_BENEFITS_URL,
+      sourceUrl: [MYLOWES_PRO_SYNCHRONY_TERMS_URL, MYLOWES_BUSINESS_CREDIT_URL, MYLOWES_PRO_TERMS_URL,
+        AMEX_PLATINUM_BENEFITS_URL, AMEX_GOLD_BENEFITS_URL, CHASE_PREFERRED_BENEFITS_URL,
         CHASE_RESERVE_CURRENT_BENEFITS_URL,
         CHASE_RESERVE_BENEFIT_GUIDE_URL, ONEPAY_REWARDS_TERMS_URL, WYNDHAM_BUSINESS_CARD_URL].includes(benefit.sourceUrl) ? benefit.sourceUrl : null,
     })).filter((benefit) => benefit.id && benefit.title),
@@ -293,6 +331,8 @@ export function getCardCatalogMetadata() {
     license: SNAPSHOT.license,
     sourceUrl: SNAPSHOT.sourceUrl,
     productCount: PRODUCTS.length,
+    communitySnapshotProductCount: SNAPSHOT.products.length,
+    issuerCuratedProductCount: ISSUER_CURATED_PRODUCTS.length,
     fieldCoverage: Object.freeze({
       issuer: has((product) => Boolean(product.issuer)),
       officialProductUrl: PRODUCTS.filter((product) => Boolean(safeProduct(product).officialUrl)).length,
@@ -303,7 +343,7 @@ export function getCardCatalogMetadata() {
       signupBonus: PRODUCTS.filter((product) => Boolean(safeProduct(product).signupBonus)).length,
       benefitDescriptions: PRODUCTS.filter((product) => safeProduct(product).benefits.length > 0).length,
     }),
-    coverage: 'community_snapshot_not_complete',
+    coverage: 'community_snapshot_with_issuer_curated_additions',
     accountTerms: 'never_established_by_this_catalog',
   });
 }

@@ -75,6 +75,38 @@ test("catalog draft IDs are stable across retry and existing owner drafts are no
   assert.equal(result.drafts.some((draft) => draft.data.catalogHint.benefitId === first.drafts[1].data.catalogHint.benefitId), true);
 });
 
+test("issuer-curated benefit drafts keep exact source identity through idempotent preparation", () => {
+  const productId = "us-synchrony-mylowes-pro-rewards-amex";
+  const product = getCardCatalogProductById(productId);
+  const first = catalogBenefitDraftCommands({ accountRef: ACCOUNT, productId, now: NOW });
+  assert.equal(first.drafts.length, 4);
+  assert.equal(first.drafts.every((draft) => draft.data.catalogHint.version === product.catalogSourceId), true);
+  assert.equal(product.catalogSourceId, "family-os-issuer-curated@2026-12-13");
+
+  const ignoredCommunityIdentity = catalogBenefitDraftCommands({
+    accountRef: ACCOUNT,
+    productId,
+    existing: [{ accountId: ACCOUNT, catalogHint: {
+      version: "opencard-db@0.4.2", productId, benefitId: first.drafts[0].data.catalogHint.benefitId,
+    } }],
+    now: NOW,
+  });
+  assert.equal(ignoredCommunityIdentity.drafts.length, 4,
+    "a community snapshot identity cannot suppress a draft for a separately issuer-curated product");
+  assert.equal(ignoredCommunityIdentity.alreadyPreparedCount, 0);
+
+  const exactReplay = catalogBenefitDraftCommands({
+    accountRef: ACCOUNT,
+    productId,
+    existing: first.drafts.map((draft) => ({ accountId: ACCOUNT, catalogHint: {
+      version: draft.data.catalogHint.version, productId, benefitId: draft.data.catalogHint.benefitId,
+    } })),
+    now: NOW,
+  });
+  assert.equal(exactReplay.drafts.length, 0);
+  assert.equal(exactReplay.alreadyPreparedCount, 4);
+});
+
 test("catalog draft creation rejects malformed account and discontinued or unsupported products", () => {
   assert.throws(() => catalogBenefitDraftCommands({ accountRef: "not-a-uuid", productId: PRODUCT, now: NOW }), /account_reference_invalid/);
   assert.throws(() => catalogBenefitDraftCommands({ accountRef: ACCOUNT, productId: "not-a-product", now: NOW }), /catalog_product_unavailable/);

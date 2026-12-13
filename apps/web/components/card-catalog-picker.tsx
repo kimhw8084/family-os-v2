@@ -13,6 +13,7 @@ export type CardCatalogBenefit = {
 
 export type CardCatalogProduct = {
   id: string;
+  catalogSourceId: string;
   name: string;
   issuer: string;
   issuerId: string;
@@ -36,6 +37,8 @@ export type CardCatalogProduct = {
 type CatalogMetadata = {
   version: string;
   productCount: number;
+  communitySnapshotProductCount: number;
+  issuerCuratedProductCount: number;
   coverage: string;
   accountTerms: string;
   fieldCoverage: { benefitDescriptions: number };
@@ -103,7 +106,7 @@ export function CardCatalogPicker({ selectedProductId, onSelect }: {
       aria-describedby="card-catalog-source"
     />
     <p id="card-catalog-source" className={styles.sourceNote}>
-      {metadata ? `${metadata.version} · ${metadata.productCount} US products in this snapshot` : "Pinned public community snapshot"}
+      {metadata ? `${metadata.version} · ${metadata.communitySnapshotProductCount} community products + ${metadata.issuerCuratedProductCount} issuer-curated addition${metadata.issuerCuratedProductCount === 1 ? "" : "s"}` : "Pinned public community snapshot"}
       {metadata ? ` · benefit descriptions for ${metadata.fieldCoverage.benefitDescriptions} products` : ""}
       {" · not proof of your account terms"}
     </p>

@@ -7,7 +7,7 @@ const RECORD_NAMESPACE = "a2dd1d8a-2b10-5d6e-9a72-0d42d2b1ee05";
 const ACTION_NAMESPACE = "640f0dcc-a859-5ad2-9aaf-bbf561fddbf0";
 
 export type CatalogBenefitHint = {
-  version: "opencard-db@0.4.2";
+  version: string;
   productId: string;
   benefitId: string;
   title: string;
@@ -82,8 +82,9 @@ export function catalogBenefitDraftCommands(input: {
   const product = getCardCatalogProductById(input.productId);
   if (!product || (product.status !== "active" && input.allowHeldAccount !== true)) throw new TypeError("catalog_product_unavailable");
   const now = input.now ?? new Date().toISOString();
+  const catalogSourceId = product.catalogSourceId;
   const existingKeys = new Set((input.existing ?? [])
-    .filter((item) => item.accountId === input.accountRef && item.catalogHint?.version === "opencard-db@0.4.2" && item.catalogHint.productId === product.id)
+    .filter((item) => item.accountId === input.accountRef && item.catalogHint?.version === catalogSourceId && item.catalogHint?.productId === product.id)
     .map((item) => item.catalogHint!.benefitId));
   const seen = new Set<string>();
   const drafts: CatalogBenefitDraftCommand[] = [];
@@ -123,7 +124,7 @@ export function catalogBenefitDraftCommands(input: {
       ownerConfirmedEnrollment: false,
     }, { now, evidenceAvailable: false });
     const catalogHint: CatalogBenefitHint = {
-      version: "opencard-db@0.4.2",
+      version: catalogSourceId,
       productId: input.productId,
       benefitId: hint.id,
       title: hint.title,

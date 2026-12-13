@@ -10,8 +10,10 @@ test("W1-CATALOG-05: owner finds a card, reviews its public outline, and persist
   const catalogResponse = await request.get("/api/v1/wallet/card-catalog?q=Sapphire%20Preferred&limit=8");
   expect(catalogResponse.status()).toBe(200);
   const catalog = await catalogResponse.json();
-  expect(catalog.metadata.productCount).toBe(428);
-  expect(catalog.metadata.coverage).toBe("community_snapshot_not_complete");
+  expect(catalog.metadata.productCount).toBe(429);
+  expect(catalog.metadata.communitySnapshotProductCount).toBe(428);
+  expect(catalog.metadata.issuerCuratedProductCount).toBe(1);
+  expect(catalog.metadata.coverage).toBe("community_snapshot_with_issuer_curated_additions");
   expect(catalog.products.some((product: { id: string }) => product.id === "us-chase-sapphire-preferred")).toBe(true);
   const preferredProduct = catalog.products.find((product: { id: string }) => product.id === "us-chase-sapphire-preferred");
   const expectedBenefitCount = preferredProduct.benefits.length;
@@ -71,6 +73,60 @@ test("W1-CATALOG-05: owner finds a card, reviews its public outline, and persist
   for (const reference of await references.all()) await expect(reference).toHaveAttribute("href", /^https:\/\//);
   await savedCard.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `evidence/screens/wallet-card-catalog-${testInfo.project.name}.png` });
+});
+
+test("A1-CATALOG-MYLOWES-01: issuer-curated Synchrony product keeps its own source through private benefit preparation", async ({ page, request }, testInfo) => {
+  const catalogResponse = await request.get("/api/v1/wallet/card-catalog?q=MyLowe%E2%80%99s%20PRO%20Rewards%20American%20Express&limit=8");
+  expect(catalogResponse.status()).toBe(200);
+  const catalog = await catalogResponse.json();
+  const product = catalog.products.find((item: { id: string }) => item.id === "us-synchrony-mylowes-pro-rewards-amex");
+  expect(product).toMatchObject({
+    catalogSourceId: "family-os-issuer-curated@2026-12-13",
+    name: "MyLowe’s PRO Rewards American Express Card",
+    issuer: "Synchrony Bank",
+    issuerId: "synchrony",
+    segment: "business",
+    status: "active",
+    annualFee: null,
+    signupBonus: null,
+    sourceCount: 3,
+  });
+  expect(product.benefits).toHaveLength(4);
+
+  await page.goto("/wallet", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+  const search = page.getByRole("searchbox", { name: "Find a card product" });
+  await search.fill("MyLowe’s PRO Rewards American Express");
+  const productChoice = page.getByRole("button", { name: /MyLowe’s PRO Rewards American Express Card.*Synchrony Bank.*business.*active listing/ });
+  await expect(productChoice).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText(/428 community products \+ 1 issuer-curated addition/)).toBeVisible();
+  await activateControl(page, productChoice, testInfo.project.name);
+  await expect(page.getByRole("textbox", { name: "Issuer" })).toHaveValue("Synchrony Bank");
+  await expect(page.getByRole("textbox", { name: "Product" })).toHaveValue("MyLowe’s PRO Rewards American Express Card");
+  await expect(page.getByText(/not proof of your account terms/)).toBeVisible();
+  await page.getByText("Public outline · 4 benefit descriptions").click();
+  await expect(page.getByRole("link", { name: "Open issuer product page" })).toHaveAttribute("href", "https://businessapply.syf.com/cs/groups/public/documents/eb_tcdoc/CML/eb061339.html");
+
+  const lastFour = String(1000 + Math.floor(Math.random() * 9000));
+  await page.getByLabel("Last four digits (optional)").fill(lastFour);
+  await activateControl(page, page.getByRole("button", { name: "Save held card" }), testInfo.project.name);
+  await expect(page.getByRole("status")).toContainText("4 benefit review drafts prepared; terms and applicability remain unknown.");
+  const records = (await (await request.get("/api/v1/wallet/records?recordType=card_account&limit=200")).json()).records as Array<{ recordRef: string; data: Record<string, unknown> }>;
+  const saved = records.find((record) => record.data.lastFour === lastFour);
+  expect(saved?.data.catalogProductId).toBe("us-synchrony-mylowes-pro-rewards-amex");
+  expect(saved?.data.catalogProductProvenance).toMatchObject({
+    sourceId: "family-os-issuer-curated@2026-12-13",
+    evidenceRef: "us-synchrony-mylowes-pro-rewards-amex",
+  });
+  expect(saved?.data.annualFee).toMatchObject({ status: "unknown", value: null });
+  expect(saved?.data.bonus).toMatchObject({ status: "unknown", value: null });
+  const benefitWorkspace = await (await request.get("/api/v1/wallet/benefits?limit=100")).json();
+  const prepared = benefitWorkspace.benefits.filter((item: { rule: { accountId: string; catalogHint?: { productId: string; applicability: string }; status: string; ownerConfirmedTerms: boolean } }) => item.rule.accountId === saved?.recordRef);
+  expect(prepared).toHaveLength(4);
+  expect(prepared.every((item: { rule: { catalogHint?: { productId: string; applicability: string }; status: string; ownerConfirmedTerms: boolean } }) =>
+    item.rule.catalogHint?.productId === "us-synchrony-mylowes-pro-rewards-amex" && item.rule.catalogHint.applicability === "unknown" && item.rule.status === "unknown" && item.rule.ownerConfirmedTerms === false)).toBe(true);
+  expect(prepared.every((item: { rule: { catalogHint?: { version: string } } }) =>
+    item.rule.catalogHint?.version === "family-os-issuer-curated@2026-12-13")).toBe(true);
 });
 
 test("A1-CATALOG-SOURCE-VERSION-01: legacy Wells Fargo Bilt never links to the successor card generation", async ({ page, request }, testInfo) => {

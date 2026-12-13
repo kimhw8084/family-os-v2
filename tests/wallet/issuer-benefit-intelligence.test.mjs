@@ -2089,6 +2089,64 @@ test("OnePay's official account agreement supports only a product-scoped automat
     "a OnePay agreement clause cannot populate another Synchrony card's enrollment term");
 });
 
+test("current Lowe's PRO Amex terms keep the Synchrony product, edition, rate, merchant, and account-link evidence separate", () => {
+  const product = getCardCatalogProductById("us-synchrony-mylowes-pro-rewards-amex");
+  const legacy = getCardCatalogProductById("us-amex-lowes");
+  const sourceUrl = "https://businessapply.syf.com/cs/groups/public/documents/eb_tcdoc/CML/eb061339.html";
+  assert.ok(issuerBenefitSourceCandidates(product).includes(sourceUrl));
+  assert.equal(isIssuerBenefitSourceUrl(sourceUrl, "synchrony", product.id), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(product, sourceUrl), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(legacy, sourceUrl), false,
+    "current Synchrony terms cannot update the legacy American Express product row");
+  assert.equal(isIssuerBenefitSourceProductRelevant(product,
+    "https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-2021-08-31-pdf-cma/lowes-business-rewards-card-08-31-2021.pdf"), false,
+  "the legacy Amex agreement cannot cross-seed the current Synchrony-issued product");
+
+  const sourceText = [
+    "The information about the costs of the card described above is accurate as of October 1, 2026.",
+    "MYLOWE’S PRO REWARDS AMERICAN EXPRESS CARD REWARDS PROGRAM TERMS (CREDIT REWARDS TERMS).",
+    "New Card accounts will be automatically enrolled into the MyLowe's PRO Rewards Program.",
+    "To earn Points, your organization must be eligible and your Card must be saved to your MyLowe's PRO Rewards Account.",
+    "Make Purchases with the Card and Earn MyLowe's Rewards Points",
+    "The Primary Accountholder or Authorized Buyer can earn Points on eligible net purchases (purchases minus credits, returns and adjustments).",
+    "Special Retailer Purchases. From time to time, the Card account may be eligible to earn 2 Points for every 1 U.S. dollar spent on Eligible Purchases at selected U.S. retailers. As of April 2026, Special Retailers include dining establishments, office supply stores, and wireless telephone service providers. Such Eligible Purchases are determined by the merchant category code (MCC).",
+    "All Other Purchases. All other Eligible Purchases will earn one point for every 1 U.S. dollar spent.",
+    "Any foreign MCC will earn one point for every 1 U.S. dollar spent regardless of the category.",
+    "Eligible Purchases do not include balance transfers, cash advances, disputed transactions, unauthorized or fraudulent transactions, interest, finance charges and fees associated with your Card account.",
+    "Points earned from an Eligible Purchase post only if the Card account is open and in good standing at the end of the Statement Period.",
+    "If your Card account is closed before Points are calculated or credited, you may forfeit all uncredited Points.",
+    "(1/2026) BRC MLPRA MLPRC COMBO MPOS (REV 10/2026)",
+  ].join("\n");
+  const benefit = product.benefits.find((item) => item.id === "pro-rewards-points");
+  const result = extractIssuerBenefitIntelligence({ sourceText, sourceUrl, issuerId: "synchrony", productId: product.id,
+    benefits: [benefit], rewards: product.rewards, capturedAt: NOW, mediaType: "text/html" });
+  const program = result.cardRewardProgram;
+  assert.equal(result.source.sourceAsOf, "2026-10");
+  assert.equal(result.source.sourceAsOfPrecision, "month",
+    "APR dates in the combined agreement are not assigned to the points-program edition");
+  assert.equal(result.source.sourceEffectiveFrom, null,
+    "a revision month and an April category list do not invent a reward effective date");
+  assert.equal(program.terms.enrollmentRequirement.value, "program_account_and_card_link_required");
+  assert.deepEqual(program.terms.rewardRate.value.map(({ rewardUnits, unit, spendMinor, spendCurrency }) =>
+    ({ rewardUnits, unit, spendMinor, spendCurrency })), [
+    { rewardUnits: "2", unit: "Points", spendMinor: "100", spendCurrency: "USD" },
+    { rewardUnits: "1", unit: "point", spendMinor: "100", spendCurrency: "USD" },
+  ]);
+  assert.ok(program.terms.eligibility.value.some((clause) => clause.includes("must be saved to your MyLowe's PRO Rewards Account")));
+  assert.ok(program.terms.merchantConstraints.value.some((clause) => clause.includes("merchant category code")));
+  assert.ok(program.terms.exclusions.value.some((clause) => clause.includes("balance transfers, cash advances")));
+  assert.ok(program.terms.expiration.value.some((clause) => clause.includes("forfeit all uncredited Points")));
+  assert.equal(program.terms.refundTreatment.state, "observed_unconfirmed");
+  assert.equal(program.terms.refundTreatment.value.length, 1,
+    "only explicit net-purchase accounting is classified as return/refund treatment");
+  assert.match(program.terms.refundTreatment.value[0], /eligible net purchases \(purchases minus credits, returns and adjustments\)/);
+  assert.doesNotMatch(program.terms.refundTreatment.value.join(" "), /Credit Rewards Terms|foreign MCC/,
+    "nearby credit/reward and merchant-rate language is not refund accounting");
+  assert.equal(program.applicability.state, "unknown");
+  assert.ok(result.candidates[0].matchedPassageCount > 0,
+    "the card's reward-program heading and terms prepare a source-bound draft automatically");
+});
+
 test("Amex Membership Rewards PDF rows stay product-scoped and keep source edition separate from effective dates", () => {
   const sourceUrl = "https://www.americanexpress.com/content/dam/amex/us/rewards/membership-rewards/mr-terms-conditions-november-2026.pdf";
   const sourceText = [

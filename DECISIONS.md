@@ -1,5 +1,32 @@
 # Decisions
 
+## ADR-186: Keep issuer-curated card provenance separate from the community snapshot
+
+- Status: accepted for the isolated A1/W1 candidate; stable production unchanged.
+- Decision: attach the issuer-curated source identity to the product projection and saved card provenance rather than labeling the row as an OpenCard product. Keep the community source commit and version intact, but report the mixed catalog composition separately in the picker.
+- Reason: the new Synchrony product was not present in the OpenCard 0.4.2 snapshot. Reusing that source identity would misstate evidence provenance, and describing all 429 rows as one community snapshot would conceal the added catalog origin.
+- Verification: catalog unit tests check both source identities. Rendered Chromium desktop and WebKit mobile flows search the exact product, show “428 community products + 1 issuer-curated addition,” save the held-card fixture with the curated source ID, and persist four unknown-eligibility benefit drafts. Card discovery and transaction-reconciler unit tests pass 27/27; typecheck and optimized build pass.
+- Limit: this origin label does not establish personal account terms or source coverage. Two official Lowe’s source pages still fail closed in the live worker run; stable production and all R0 gate statuses are unchanged.
+- Evidence: `packages/modules/wallet/card-catalog.mjs`, `apps/web/components/card-catalog-picker.tsx`, `apps/web/components/wallet-cards.tsx`, `packages/modules/wallet/issuer-transaction-reconciler.mjs`, `tests/wallet/card-catalog.test.mjs`, `tests/e2e/wallet-card-catalog.spec.ts`, and `evidence/implementation/a1-w1-mylowes-issuer-source-automation-v85-2026-12-13.md`.
+
+## ADR-187: Bind issuer-curated provenance through benefit automation
+
+- Status: accepted for the isolated A1/W1 candidate; stable production unchanged.
+- Decision: each prepared benefit draft carries the exact source identity of its catalog product. Encrypted URL validation, idempotent draft detection, API evidence checks, and worker propagation must all verify that identity against the same pinned product. Community rows keep `opencard-db@0.4.2`; the Synchrony Lowe’s product keeps `family-os-issuer-curated@2026-12-13`. Never use one source identity to suppress, authorize, or overwrite another product's draft.
+- Reason: the card record retained issuer-curated provenance while the benefit writer, API, and worker still required the community version. That mismatch allowed initial drafts but could block source evidence persistence and later source-driven updates.
+- Verification: a synthetic worker regression creates the held-card record, automatically prepares four drafts, acquires the exact pinned issuer source, persists it in encrypted SQLite, and verifies that the matching benefit draft receives its linked source while personal applicability and rule-effective dates remain unknown. A rendered Chromium desktop/WebKit mobile test verifies API readback preserves the curated source identity. The wallet/purchase persistence suite passes 350/350; typecheck, optimized build, frozen bundle (638 wallet / 971 IDs), and 971-ID scope checks pass.
+- Limit: the actual source run still acquired only 1/3 pinned Lowe’s pages and matched 1/4 benefit outlines. This is one curated product; it does not establish source completeness, term accuracy, household applicability, time saved, or savings.
+- Evidence: `packages/modules/wallet/catalog-public-source-allowlist.mjs`, `packages/modules/wallet/src/catalog-benefit-drafts.ts`, `packages/modules/wallet/persistence.mjs`, `packages/modules/wallet/issuer-benefit-worker.mjs`, `apps/web/lib/wallet-benefit-http.ts`, `tests/wallet/issuer-benefit-review-persistence.test.mjs`, and `evidence/implementation/a1-w1-curated-source-chain-v86-2026-12-13.md`.
+
+## ADR-185: Require an accounting relation before classifying reward refund treatment
+
+- Status: accepted for the isolated A1/W1 candidate; stable production unchanged.
+- Decision: classify issuer wording as reward refund treatment only when the clause links purchases, net purchases, returns, refunds, credits, or adjustments to reward reduction/reversal or to a net-purchase calculation. Preserve known issuer phrasings such as “net purchases subtract credits and returns,” “returns, credits and adjustments are deducted from purchases,” and credits that reduce reward earnings. Do not classify nearby headings, generic credit/reward terminology, or MCC/rate clauses as refund rules.
+- Reason: the prior broad matcher could interpret “Credit Rewards Terms” as a reward-credit adjustment and could surface merchant-rate language as refund treatment. A narrow pattern then dropped valid clauses that describe the same accounting relation in the opposite word order. Both false positives and false negatives undermine downstream transaction/bonus reconciliation.
+- Verification: regression covers the Lowe’s Synchrony text, Amex Cash Magnet credits, Premium Rewards net purchases, and U.S. Bank Altitude Reserve refund wording. Issuer parser tests pass 111/111; wallet plus relevant purchase suites pass 348/348. Live selected-source persistence stores one Lowe’s net-purchase refund candidate, not the nearby heading or MCC clause. The independent payment-matcher and edited-return-date browser regressions remain green.
+- Limit: source parsing and database persistence use public and synthetic evidence only. Personal eligibility, live household terms, refund accuracy, effort reduction, and savings remain unqualified; stable production and all R0 gate statuses are unchanged.
+- Evidence: `packages/modules/wallet/issuer-benefit-intelligence.mjs`, `tests/wallet/issuer-benefit-intelligence.test.mjs`, `evidence/implementation/a1-w1-mylowes-issuer-source-automation-v85-2026-12-13.md`, and `evidence/logs/a1-w1-mylowes-issuer-source-qualification-v85-2026-12-13.json`.
+
 ## ADR-184: Cascade newly discovered exact cards into private benefit and bonus review candidates
 
 - Status: retained for the isolated automation candidate; stable production unchanged.
