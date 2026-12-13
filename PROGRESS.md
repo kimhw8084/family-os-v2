@@ -2,6 +2,10 @@
 
 Last updated: 2026-12-13 (America/Chicago)
 
+## 2026-12-13 — bounded integrated-candidate qualification
+
+On candidate `9ced1b91040be88fbacde8848b1acd5f01904769`, a focused persisted-workflow corpus passed **84/84** Node 26.13 tests across payment suggestions and allocations, Amazon order persistence/replay and update conflicts, exact return-date review, refund corrections/reversals, wallet bonus effects, and worker fanout. Two Chromium desktop rendered journeys passed (**2/2**) in an isolated temporary copy: purchase-to-Wallet linking and refund/reversal follow-up through bonus and payment actions. No production source or release status changed. The rolling evidence records synthetic coverage limits and owner gates: `evidence/implementation/a1-w1-integrated-candidate-current.md`.
+
 ## 2026-12-13 — source-backed Hyatt acquisition offers now retain certificate rewards (v79 candidate)
 
 The issuer parser previously discarded Chase's personal World of Hyatt fixed-night acquisition award because it only projected cash, points, and miles. It now extracts the four-night award from the card-bounded `NEW CARDMEMBER OFFER` passage, carries it as a certificate through the worker's private review draft, and renders a review form with `4 Free Nights`, $5,000 qualifying spend, and the stated three-month window. The distinct business-card offer remains 70,000 Bonus Points with $7,000 and three months; the neighboring card section cannot leak into either candidate. Account acceptance, offer dates, and applicability remain unknown. A source-boundary audit also found and rejected the abbreviated business rewards-agreement URL on the personal card before acquisition.
