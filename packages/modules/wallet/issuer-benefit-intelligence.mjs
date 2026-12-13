@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@65";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@66";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -1445,6 +1445,9 @@ function amountScope(sentence, match, matches, index) {
   if (per) return `per ${cleanText(per[1], 100)}`;
   const accumulation = /\b(?:total\s+)?maximum\s+(?:annual\s+)?(?:accumulation|cap|limit)\b/i.exec(before);
   if (accumulation) return cleanText(accumulation[0], 120).toLocaleLowerCase("en-US");
+  if (/\bup\s+to\b/i.test(`${before} ${match[0]}`) && /\b(?:annually|annual(?:ly)?|calendar\s+year|per\s+year|each\s+year)\b/i.test(after)) {
+    return "maximum accumulation";
+  }
   const maximum = /\b(?:total\s+)?maximum\s+(?:of\b|amount\b|value\b)?/i.exec(before);
   if (maximum && /\b(?:annually|annual|calendar\s+year|per\s+year|each\s+year)\b/i.test(after)) return "total maximum accumulation";
   if (maximum) return cleanText(maximum[0], 120).toLocaleLowerCase("en-US").trim();
@@ -2258,7 +2261,10 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
     if (unitScopedMaximum) localCadences = [];
     if (scope && /\bmaximum\b/.test(scope)) {
       const capCadences = cadenceCandidate(sentence.slice(match.index + match[0].length, localEnd));
-      if (capCadences.length === 1) localCadences = capCadences;
+      const annualCapCadences = capCadences.filter((cadence) =>
+        ["annual_unspecified", "calendar_annual", "anniversary"].includes(cadence));
+      if (annualCapCadences.length === 1) localCadences = annualCapCadences;
+      else if (capCadences.length === 1) localCadences = capCadences;
     }
     const assignedCadences = unitScopedMaximum ? [null]
       : localCadences.length === 1 ? localCadences
@@ -2318,7 +2324,10 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
       const schedule = { amountMinor, currency: "USD", kind: heading.kind, cadence: heading.cadence ?? null };
       const duplicate = amountScheduleValues.some((item) => item.amountMinor === schedule.amountMinor &&
         item.kind === schedule.kind && item.cadence === schedule.cadence && !item.effectiveFrom && !item.effectiveTo);
-      if (duplicate) continue;
+      const lessSpecificHeadingDuplicate = schedule.cadence === null && amountScheduleValues.some((item) =>
+        item.amountMinor === schedule.amountMinor && item.kind === schedule.kind &&
+        (typeof item.cadence === "string" || typeof item.scope === "string") && !item.effectiveFrom && !item.effectiveTo);
+      if (duplicate || lessSpecificHeadingDuplicate) continue;
       amountScheduleValues.push(schedule);
       amountScheduleEvidence.push([
         evidenceRef(sourceUrl, contentSha256, capturedAt, heading.quote),

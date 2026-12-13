@@ -786,7 +786,7 @@ test("effective-dated benefit schedules separate a per-booking credit from its a
   assert.equal(result.candidates[0].state, "source_match_unconfirmed");
   assert.deepEqual(terms.amountSchedule.value, [
     { amountMinor: "25000", currency: "USD", kind: "statement_credit", cadence: null, scope: "each prepaid booking" },
-    { amountMinor: "50000", currency: "USD", kind: "statement_credit", cadence: "annual_unspecified" },
+    { amountMinor: "50000", currency: "USD", kind: "statement_credit", cadence: "annual_unspecified", scope: "maximum accumulation" },
     { amountMinor: "25000", currency: "USD", kind: "statement_credit", cadence: null, effectiveFrom: "2026-01-01" },
     { amountMinor: "50000", currency: "USD", kind: "statement_credit", cadence: "calendar_annual", scope: "total maximum accumulation", effectiveFrom: "2026-01-01" },
   ], "undated copy and explicitly effective schedules remain separate rather than sharing an inferred date");
@@ -812,7 +812,7 @@ test("effective-dated benefit schedules separate a per-booking credit from its a
   }).candidates[0].terms.amountSchedule.value;
   assert.deepEqual(summary, [
     { amountMinor: "25000", currency: "USD", kind: "statement_credit", cadence: null, scope: "each prepaid booking" },
-    { amountMinor: "50000", currency: "USD", kind: "statement_credit", cadence: "annual_unspecified" },
+    { amountMinor: "50000", currency: "USD", kind: "statement_credit", cadence: "annual_unspecified", scope: "maximum accumulation" },
   ], "a nearby booking scope does not leak to an annual aggregate amount");
 });
 
@@ -828,7 +828,7 @@ test("annual credit caps do not leak their cadence to a per-transaction maximum"
     productId: product.id, benefits: [benefit], capturedAt: NOW,
   });
   assert.deepEqual(result.candidates[0].terms.amountSchedule.value, [
-    { amountMinor: "50000", currency: "USD", kind: "statement_credit", cadence: "annual_unspecified" },
+    { amountMinor: "50000", currency: "USD", kind: "statement_credit", cadence: "annual_unspecified", scope: "maximum accumulation" },
     { amountMinor: "25000", currency: "USD", kind: "statement_credit", cadence: null, scope: "per transaction" },
   ], "the per-transaction ceiling is not represented as a second annual benefit allowance");
   assert.ok(result.candidates[0].terms.amountSchedule.evidence[1].quote.includes("maximum of $250 per transaction"));
@@ -930,6 +930,22 @@ test("a single issuer cadence in a benefit section binds a separately stated cre
 });
 
 test("legitimate multi-option and multi-period schedules are not mislabeled as conflicting scalar terms", () => {
+  const goldUber = extractIssuerBenefitIntelligence({
+    sourceText: [
+      "Uber Cash",
+      "$120 Uber Cash",
+      "American Express® Gold Card Members get $10 in Uber Cash each month to use on orders and rides in the U.S. when an Amex Card is selected for the transaction. (That’s up to $120 Uber Cash annually.) Just add your Card to your Uber account to start getting your monthly Uber Cash.",
+    ].join("\n"),
+    sourceUrl: "https://www.americanexpress.com/en-us/account/get-started/gold/explore-benefits", issuerId: "amex",
+    productId: "us-amex-gold", benefits: [{ id: "uber-cash-credit", title: "Uber Cash" }], capturedAt: NOW,
+  }).candidates[0].terms;
+  assert.equal(goldUber.amountSchedule.state, "observed_unconfirmed");
+  assert.deepEqual(goldUber.amountSchedule.value.map(({ amountMinor, cadence, scope }) => ({ amountMinor, cadence, scope: scope ?? null })), [
+    { amountMinor: "1000", cadence: "monthly", scope: null },
+    { amountMinor: "12000", cadence: "annual_unspecified", scope: "maximum accumulation" },
+  ], "the official monthly amount and explicit annual maximum remain separate source-bound terms");
+  assert.equal(goldUber.amountMinor.state, "unknown", "a recurring allowance and its annual maximum are not one scalar credit");
+
   const uber = extractIssuerBenefitIntelligence({
     sourceText: [
       "Uber Cash",
@@ -3059,7 +3075,7 @@ test("issuer-specific source fixtures persist scoped benefit schedules across Am
     {
       productId: "us-capital-one-venture-x", benefitId: "annual-travel-credit",
       passage: "Receive up to $300 in statement credits each calendar year for eligible bookings through Capital One Travel. Effective on 2026-01-01 and valid through 2026-12-31.",
-      schedules: [{ amountMinor: "30000", currency: "USD", kind: "statement_credit", cadence: "calendar_annual" }],
+      schedules: [{ amountMinor: "30000", currency: "USD", kind: "statement_credit", cadence: "calendar_annual", scope: "maximum accumulation" }],
     },
   ];
 
@@ -3122,6 +3138,93 @@ test("issuer-specific source fixtures persist scoped benefit schedules across Am
     } finally {
       close();
     }
+  }
+});
+
+test("compatible cross-source partial schedules deduplicate while conflicting scopes remain separate", async () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "issuer-cross-source-schedule-test", resolveKey: () => Buffer.alloc(32, 0x52) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const product = getCardCatalogProductById("us-amex-gold");
+  const benefit = product.benefits.find((item) => item.id === "uber-cash-credit");
+  const urls = issuerBenefitSourceCandidates(product);
+  assert.equal(urls.length, 2);
+  const passages = new Map([
+    [urls[0], `<html><body><h2>Uber Cash</h2><p>American Express Gold Card Members get $10 in Uber Cash each month to use on orders and rides in the U.S. when an Amex Card is selected for the transaction. (That’s up to $120 Uber Cash annually.) Just add your Card to your Uber account to start getting your monthly Uber Cash.</p></body></html>`],
+    [urls[1], `<html><body><h2>$120 Uber Cash</h2><p>Get $10 in Uber Cash each month when you add your Gold Card to your Uber account.</p><p>You can use your Uber Cash on orders and rides with Uber in the U.S. when you select an Amex Card for your transaction.</p></body></html>`],
+  ]);
+  const cardRef = randomUUID();
+  const draft = catalogBenefitDraftCommands({ accountRef: cardRef, productId: product.id, now: NOW }).drafts
+    .find((item) => item.data.catalogHint.benefitId === benefit.id);
+  try {
+    walletRepository.createWalletRecord(owner, {
+      recordRef: cardRef, recordType: "card_account", schemaVersion: 1, status: "active",
+      data: { id: cardRef, lifecycle: "active", catalogProductId: product.id,
+        catalogSnapshotVersion: getCardCatalogMetadata().version }, clientActionId: randomUUID(), now: NOW,
+    });
+    walletRepository.createWalletRecord(owner, {
+      recordRef: draft.recordRef, recordType: "benefit", schemaVersion: 1, status: "active",
+      data: draft.data, clientActionId: draft.clientActionId, now: NOW,
+    });
+    const worker = createIssuerBenefitIntelligenceWorker(db, {
+      walletRepository,
+      fetchImpl: async (url) => {
+        const text = passages.get(String(url));
+        assert.ok(text, "worker fetches only the two allowlisted official product sources");
+        return new Response(text, { status: 200, headers: { "content-type": "text/html" } });
+      },
+    });
+    assert.equal((await worker.runOneTick({ now: NOW })).kind, "catalog_benefit_preparation");
+    for (const url of urls) {
+      const acquired = await worker.runOneTick({ now: NOW });
+      assert.equal(acquired.success, true, `${url} is persisted before terms projection`);
+    }
+
+    const persisted = walletRepository.readWalletRecord(owner, draft.recordRef);
+    const schedule = persisted.data.catalogHint.issuerTerms.terms.amountSchedule;
+    assert.equal(schedule.state, "unknown",
+      "fresh captures do not become effective terms when neither issuer page gives an effective date");
+    assert.equal(schedule.value, null);
+    const annual = schedule.candidates.filter((item) => item.amountMinor === "12000");
+    assert.equal(annual.length, 1, "a generic exact-value headline reconciles with the sole compatible explicit annual cap");
+    assert.equal(annual[0].cadence, "annual_unspecified");
+    assert.equal(annual[0].scope, "maximum accumulation");
+    assert.equal(annual[0].supportingSources.length, 2, "both official source snapshots remain attributable");
+    const monthly = schedule.candidates.filter((item) => item.amountMinor === "1000");
+    assert.equal(monthly.length, 1, "matching monthly schedules are deduplicated across issuer pages");
+    assert.equal(monthly[0].cadence, "monthly");
+    assert.equal(monthly[0].supportingSources.length, 2);
+    const evidenceSnapshots = new Set(schedule.evidence.map((item) => item.snapshotRef));
+    assert.equal(evidenceSnapshots.size, 2, "stored field evidence points to both immutable source snapshots");
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE product_id = ?").get(product.id).count, 2);
+
+    const beforeReplayVersion = persisted.version;
+    for (const url of urls) {
+      const replay = await worker.runOneTick({ now: "2026-12-14T12:00:00.000Z" });
+      assert.equal(replay.success, true);
+      assert.equal(replay.changed, false, `${url} unchanged bytes do not create a new terms revision`);
+    }
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE product_id = ?").get(product.id).count, 2);
+    assert.equal(walletRepository.readWalletRecord(owner, draft.recordRef).version, beforeReplayVersion,
+      "replaying the two fresh source pages is idempotent for persisted wallet records");
+
+    passages.set(urls[0], `<html><body><h2>Uber Cash</h2><p>Receive $120 in Uber Cash per eligible transaction.</p></body></html>`);
+    const changedPage = await worker.runOneTick({ now: "2026-12-21T12:00:00.000Z" });
+    assert.equal(changedPage.success, true);
+    assert.equal(changedPage.changed, true);
+    const afterConflict = walletRepository.readWalletRecord(owner, draft.recordRef)
+      .data.catalogHint.issuerTerms.terms.amountSchedule;
+    const competingAmounts = afterConflict.candidates.filter((item) => item.amountMinor === "12000");
+    assert.equal(competingAmounts.length, 3,
+      "the historical generic headline, annual maximum, and independently scoped per-transaction term remain separate when profiles conflict");
+    assert.ok(competingAmounts.some((item) => item.scope === "maximum accumulation" && item.cadence === "annual_unspecified"));
+    assert.ok(competingAmounts.some((item) => item.scope === "per eligible transaction" && item.cadence === null));
+    assert.ok(competingAmounts.some((item) => item.scope === undefined && item.cadence === null),
+      "a generic older snapshot is not enriched with one of two incompatible newer term profiles");
+    assert.equal(afterConflict.state, "unknown", "the changed candidate still lacks an effective date");
+  } finally {
+    close();
   }
 });
 
@@ -3587,7 +3690,7 @@ test("worker persists stale-edition benefit evidence as historical candidates in
     assert.equal(JSON.parse(snapshot.termsJson).source.sourceAsOf, "2026-06-11");
     assert.deepEqual(captured.terms.amountSchedule.value, [
       { amountMinor: "25000", currency: "USD", kind: "statement_credit", cadence: null, scope: "each prepaid booking" },
-      { amountMinor: "50000", currency: "USD", kind: "statement_credit", cadence: "annual_unspecified" },
+      { amountMinor: "50000", currency: "USD", kind: "statement_credit", cadence: "annual_unspecified", scope: "maximum accumulation" },
       { amountMinor: "25000", currency: "USD", kind: "statement_credit", cadence: null, effectiveFrom: "2026-01-01" },
       { amountMinor: "50000", currency: "USD", kind: "statement_credit", cadence: "calendar_annual", scope: "total maximum accumulation", effectiveFrom: "2026-01-01" },
     ], "the product-page parser does not leak unrelated annual travel, dining, lounge, or DoorDash amounts into this benefit");
@@ -3602,8 +3705,11 @@ test("worker persists stale-edition benefit evidence as historical candidates in
     assert.equal(terms.amountSchedule.state, "stale",
       "a recently fetched document with an old explicit edition date never projects its schedule as current");
     assert.equal(terms.amountSchedule.value, null);
-    assert.equal(terms.amountSchedule.candidates.length, captured.terms.amountSchedule.value.length,
-      "historical schedule candidates remain available for evidence review");
+    for (const historical of captured.terms.amountSchedule.value) {
+      assert.ok(terms.amountSchedule.candidates.some((candidate) => Object.entries(historical)
+        .every(([key, value]) => candidate[key] === value)),
+      "every historical schedule remains available with its full term specificity for evidence review");
+    }
     assert.equal(terms.reversalConditions.state, "stale",
       "clauses from an old issuer edition remain historical even when the fetch just succeeded");
     assert.equal(terms.reversalConditions.value, null);

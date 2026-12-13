@@ -571,6 +571,64 @@ function mergeClauseField(entries, dated, asOf, allValues, allEvidence) {
   return { state: "unknown", value: null, candidates: allValues, evidence: allEvidence.slice(0, 10), reason: "No current fresh official-source clause was found." };
 }
 
+function reconcileAmountScheduleCandidateSources(candidates) {
+  const groups = new Map();
+  for (const candidate of candidates) {
+    const { sourceUrl, snapshotRef, supportingSources: _supportingSources, cadence: _cadence, scope: _scope, ...term } = candidate;
+    const key = JSON.stringify(term);
+    const group = groups.get(key) ?? [];
+    group.push(candidate);
+    groups.set(key, group);
+  }
+
+  const output = [];
+  for (const group of groups.values()) {
+    if (group.length < 2) {
+      output.push(...group);
+      continue;
+    }
+    const explicitProfiles = new Set(group
+      .filter((item) => typeof item.cadence === "string" || typeof item.scope === "string")
+      .map((item) => JSON.stringify([item.cadence ?? null, item.scope ?? null])));
+    if (explicitProfiles.size > 1) {
+      output.push(...group);
+      continue;
+    }
+    const cadences = [...new Set(group.map((item) => item.cadence).filter((item) => typeof item === "string"))];
+    const scopes = [...new Set(group.map((item) => item.scope).filter((item) => typeof item === "string"))];
+    if (cadences.length > 1 || scopes.length > 1) {
+      output.push(...group);
+      continue;
+    }
+
+    const specificity = (item) => Number(typeof item.cadence === "string") + Number(typeof item.scope === "string");
+    const ranked = [...group].sort((a, b) => specificity(b) - specificity(a) ||
+      String(a.snapshotRef ?? "").localeCompare(String(b.snapshotRef ?? "")) ||
+      String(a.sourceUrl ?? "").localeCompare(String(b.sourceUrl ?? "")));
+    const primary = ranked[0];
+    const sourceMap = new Map();
+    for (const item of group) {
+      for (const source of [
+      ...(Array.isArray(item.supportingSources) ? item.supportingSources : []),
+      ...(typeof item.sourceUrl === "string" && typeof item.snapshotRef === "string"
+        ? [{ sourceUrl: item.sourceUrl, snapshotRef: item.snapshotRef }] : []),
+      ]) {
+        if (typeof source?.sourceUrl !== "string" || typeof source?.snapshotRef !== "string") continue;
+        sourceMap.set(source.snapshotRef + "\u0000" + source.sourceUrl, source);
+      }
+    }
+    const supportingSources = [...sourceMap.values()].sort((a, b) =>
+      a.snapshotRef.localeCompare(b.snapshotRef) || a.sourceUrl.localeCompare(b.sourceUrl));
+    output.push({
+      ...primary,
+      ...(cadences.length === 1 ? { cadence: cadences[0] } : {}),
+      ...(scopes.length === 1 ? { scope: scopes[0] } : {}),
+      supportingSources,
+    });
+  }
+  return output;
+}
+
 function mergeField(entries, fieldName, asOf) {
   if (fieldName === "sourceClauses") {
     const candidates = [];
@@ -724,7 +782,9 @@ function mergeField(entries, fieldName, asOf) {
       if (canonicalSets.length > 1 && canonicalSets.some((value) => value !== canonicalSets[0])) hasConflict = true;
     }
     const safeCurrent = current.map(({ sourceId: _sourceId, ...item }) => item);
-    const safeCandidates = allCandidates;
+    const safeCandidates = fieldName === "amountSchedule"
+      ? reconcileAmountScheduleCandidateSources(allCandidates)
+      : allCandidates;
     const sawStaleEdition = entries.some((entry) => entry.field?.state !== "unknown" &&
       editionFreshness(entry.snapshot.sourceAsOf, asOf) === "stale");
     if (sourceDisputed || hasConflict) {
