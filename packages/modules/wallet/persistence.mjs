@@ -127,10 +127,11 @@ function isPinnedCatalogSourceUrl(value, root, path) {
 
 function issuerTermSnapshotUrls(db, data) {
   const productId = data?.catalogHint?.productId;
-  const sources = data?.catalogHint?.issuerTerms?.sources;
-  if (typeof productId !== 'string' || !Array.isArray(sources)) return new Set();
+  const termSources = data?.catalogHint?.issuerTerms?.sources;
+  const offerSources = data?.catalogHint?.issuerOffers?.sources;
+  if (typeof productId !== 'string' || (!Array.isArray(termSources) && !Array.isArray(offerSources))) return new Set();
   const urls = new Set();
-  for (const source of sources) {
+  for (const source of [...(Array.isArray(termSources) ? termSources : []), ...(Array.isArray(offerSources) ? offerSources : [])]) {
     const snapshotRef = source?.snapshotRef;
     if (!OPAQUE_UUID.test(snapshotRef ?? '')) continue;
     const row = db?.prepare(`SELECT source_url AS sourceUrl FROM issuer_benefit_term_snapshots
@@ -141,7 +142,7 @@ function issuerTermSnapshotUrls(db, data) {
 }
 
 function isIssuerTermSnapshotUrl(value, path, sourceUrls) {
-  return path[0] === 'catalogHint' && path[1] === 'issuerTerms' && sourceUrls.has(value);
+  return path[0] === 'catalogHint' && (path[1] === 'issuerTerms' || path[1] === 'issuerOffers') && sourceUrls.has(value);
 }
 
 function isCurrencyCode(value) {

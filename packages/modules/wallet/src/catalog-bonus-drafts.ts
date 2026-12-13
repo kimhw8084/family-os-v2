@@ -17,6 +17,8 @@ export type BonusCatalogPrefill = {
   rewardValue: string;
   minimumSpend: string;
   windowMonths: number | null;
+  startsOn?: string | null;
+  endsOn?: string | null;
   description: string;
   catalogAsOf: string | null;
   sourceLabel: string;
@@ -26,15 +28,27 @@ export type BonusCatalogPrefill = {
 };
 
 export type CatalogBonusHint = {
-  kind: "community_signup_bonus_reference";
-  source: "OpenCard DB";
-  catalogVersion: "opencard-db@0.4.2";
+  kind: "community_signup_bonus_reference" | "issuer_acquisition_offer_review";
+  source?: "OpenCard DB" | "official issuer page";
+  catalogVersion?: "opencard-db@0.4.2";
   productId: string;
   catalogAsOf: string | null;
   windowMonths: number | null;
   description: string;
   officialProductUrl: string | null;
   ownerOfferVerified: false;
+  issuerOnly?: true;
+  issuerOffers?: {
+    version: 1;
+    state: "source_candidates_unconfirmed" | "no_public_offer_candidate";
+    reconciliationState: "single_public_candidate_unconfirmed" | "multiple_public_candidates_unreconciled" | "no_public_candidate";
+    applicability: "unknown";
+    checkedSourceCount: number;
+    partialCoverage: true;
+    candidates: Array<Record<string, unknown>>;
+    sources: Array<Record<string, unknown>>;
+    reason: string;
+  };
 };
 
 export type CatalogBonusDraftCommand = {

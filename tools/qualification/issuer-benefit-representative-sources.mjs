@@ -121,12 +121,27 @@ async function qualifyProduct(productId) {
       clientActionId: randomUUID(), now: capturedAt,
     });
     const fetchedUrls = [];
+    const publicSourceResponseCache = new Map();
+    let serveCachedPublicResponses = false;
+    const fetchPublicSource = async (url, options) => {
+      const key = String(url);
+      fetchedUrls.push(key);
+      if (serveCachedPublicResponses) {
+        const cached = publicSourceResponseCache.get(key);
+        if (!cached) throw new Error("source_response_not_captured_for_replay");
+        return new Response(cached.body.length ? Buffer.from(cached.body) : null, { status: cached.status, headers: cached.headers });
+      }
+      const response = await fetch(url, options);
+      if (!publicSourceResponseCache.has(key)) {
+        const body = Buffer.from(await response.clone().arrayBuffer());
+        const headers = [...response.headers].filter(([name]) => !["content-length", "content-encoding", "transfer-encoding"].includes(name.toLowerCase()));
+        publicSourceResponseCache.set(key, { status: response.status, headers, body });
+      }
+      return response;
+    };
     const worker = createIssuerBenefitIntelligenceWorker(db, {
       walletRepository,
-      fetchImpl: async (url, options) => {
-        fetchedUrls.push(String(url));
-        return fetch(url, options);
-      },
+      fetchImpl: fetchPublicSource,
     });
     const preparation = await worker.runOneTick({ now: capturedAt });
     if (preparation.kind !== "catalog_benefit_preparation") throw new Error(`benefit_draft_preparation_failed:${productId}`);
@@ -161,11 +176,16 @@ async function qualifyProduct(productId) {
         .get(product.id).count;
       const beforeDraftCount = walletRepository.listWalletRecords(owner, { recordType: "benefit", limit: 200 })
         .filter((record) => record.data.accountId === cardRef && record.data.catalogHint?.productId === product.id).length;
+      const beforeBonusReviews = walletRepository.listWalletRecords(owner, { recordType: "bonus_contract", limit: 500 })
+        .filter((record) => record.status === "active" && record.data.accountRef === cardRef &&
+          record.data.catalogHint?.productId === product.id && Array.isArray(record.data.catalogHint?.issuerOffers?.candidates))
+        .map((record) => ({ recordRef: record.recordRef, version: record.version })).sort((left, right) => left.recordRef.localeCompare(right.recordRef));
       db.prepare(`UPDATE issuer_benefit_source_state SET next_attempt_at = ? WHERE source_id = ?`)
         .run(new Date(Date.parse(capturedAt) - 1).toISOString(), replaySource.sourceId);
+      serveCachedPublicResponses = true;
       const replayWorker = createIssuerBenefitIntelligenceWorker(db, {
         walletRepository,
-        fetchImpl: (url, options) => fetch(url, options),
+        fetchImpl: fetchPublicSource,
       });
       const replayAt = new Date(Date.parse(capturedAt) + 120_000).toISOString();
       const result = await replayWorker.runOneTick({ now: replayAt });
@@ -174,6 +194,10 @@ async function qualifyProduct(productId) {
         .get(product.id).count;
       const afterDraftCount = walletRepository.listWalletRecords(owner, { recordType: "benefit", limit: 200 })
         .filter((record) => record.data.accountId === cardRef && record.data.catalogHint?.productId === product.id).length;
+      const afterBonusReviews = walletRepository.listWalletRecords(owner, { recordType: "bonus_contract", limit: 500 })
+        .filter((record) => record.status === "active" && record.data.accountRef === cardRef &&
+          record.data.catalogHint?.productId === product.id && Array.isArray(record.data.catalogHint?.issuerOffers?.candidates))
+        .map((record) => ({ recordRef: record.recordRef, version: record.version })).sort((left, right) => left.recordRef.localeCompare(right.recordRef));
       unchangedSourceReplay = {
         attempted: result.attempted === true,
         succeeded: result.success === true,
@@ -182,9 +206,13 @@ async function qualifyProduct(productId) {
         snapshotsAfter: afterSnapshots,
         draftsBefore: beforeDraftCount,
         draftsAfter: afterDraftCount,
-        idempotent: result.success === true && result.changed === false && beforeSnapshots === afterSnapshots && beforeDraftCount === afterDraftCount,
+        bonusReviewDraftsBefore: beforeBonusReviews.length,
+        bonusReviewDraftsAfter: afterBonusReviews.length,
+        bonusReviewRecordsUnchanged: JSON.stringify(beforeBonusReviews) === JSON.stringify(afterBonusReviews),
+        idempotent: result.success === true && result.changed === false && beforeSnapshots === afterSnapshots &&
+          beforeDraftCount === afterDraftCount && JSON.stringify(beforeBonusReviews) === JSON.stringify(afterBonusReviews),
       };
-      if (!unchangedSourceReplay.idempotent) throw new Error(`unchanged_source_replay_not_idempotent:${productId}`);
+      if (!unchangedSourceReplay.idempotent) throw new Error(`unchanged_source_replay_not_idempotent:${productId}:${JSON.stringify(unchangedSourceReplay)}`);
     }
     const benefits = walletRepository.listWalletRecords(owner, { recordType: "benefit", limit: 200 })
       .filter((record) => record.data.accountId === cardRef && record.data.catalogHint?.productId === product.id);
@@ -197,6 +225,7 @@ async function qualifyProduct(productId) {
       const rewardProgram = terms.cardRewardProgram ?? null;
       const rewardRates = rewardProgram?.terms?.rewardRate?.candidates ?? [];
       const rewardPromotions = rewardProgram?.terms?.rewardPromotions?.candidates ?? [];
+      const acquisitionOffers = rewardProgram?.terms?.acquisitionOffers?.candidates ?? [];
       return {
         url: snapshot.sourceUrl,
         contentSha256: snapshot.contentSha256,
@@ -214,6 +243,14 @@ async function qualifyProduct(productId) {
           candidateRateCount: rewardRates.length,
           explicitlyEffectiveDatedRateCount: rewardRates.filter((rate) => rate.effectiveFrom || rate.effectiveTo).length,
           candidatePromotionCount: rewardPromotions.length,
+          acquisitionOfferCandidates: acquisitionOffers.map((offer) => ({
+            rewardKind: offer.rewardKind, rewardUnitLabel: offer.rewardUnitLabel, rewardValue: offer.rewardValue,
+            minimumSpend: offer.minimumSpend ?? null, windowMonths: offer.windowMonths ?? null,
+            startsOn: offer.startsOn ?? null, endsOn: offer.endsOn ?? null,
+            effectiveDateState: offer.effectiveDateState ?? "unknown",
+            applicability: offer.applicability?.state ?? "unknown",
+          })),
+          acquisitionOfferCandidateCount: acquisitionOffers.length,
           promotions: rewardPromotions.map((promotion) => ({
             basis: promotion.basis,
             bonusRateBps: promotion.bonusRateBps,
@@ -275,6 +312,10 @@ async function qualifyProduct(productId) {
         program: JSON.parse(snapshot.termsJson).cardRewardProgram };
     });
     const cardRewardReconciliation = reconcileCardRewardRateSources(cardRewardSources, capturedAt.slice(0, 10));
+    const bonusReviewDrafts = walletRepository.listWalletRecords(owner, { recordType: "bonus_contract", limit: 500 })
+      .filter((record) => record.status === "active" && record.data.accountRef === cardRef &&
+        record.data.catalogHint?.productId === product.id && Array.isArray(record.data.catalogHint?.issuerOffers?.candidates));
+    const bonusOfferCandidates = bonusReviewDrafts.flatMap((record) => record.data.catalogHint.issuerOffers.candidates);
     const structuredFields = Object.fromEntries(fieldNames.map((fieldName) => {
       const fieldRows = benefits.map((record) => {
         const field = record.data.catalogHint.issuerTerms?.terms?.[fieldName];
@@ -337,6 +378,11 @@ async function qualifyProduct(productId) {
       failedAcquisitions: acquisitions.filter((item) => !item.success).length,
       failedSources: acquisitions.flatMap((item) => item.success ? [] : [{ url: item.sourceUrl, code: item.errorCode ?? "unknown" }]),
       propagatedDraftUpdates: acquisitions.reduce((sum, item) => sum + (item.propagatedCount ?? 0), 0),
+      propagatedBonusReviewUpdates: acquisitions.reduce((sum, item) => sum + (item.bonusPropagatedCount ?? 0), 0),
+      bonusReviewDraftCount: bonusReviewDrafts.length,
+      issuerOnlyBonusReviewDraftCount: bonusReviewDrafts.filter((record) => record.data.catalogHint.issuerOnly === true).length,
+      persistedBonusOfferCandidateCount: bonusOfferCandidates.length,
+      bonusOwnerAcceptanceDecisionsRemaining: bonusReviewDrafts.filter((record) => record.data.ownerConfirmedTerms !== true).length,
       walletProjectionWriteFailures: walletUpdateFailures.map((failure) => ({
         benefitId: benefits.find((record) => record.recordRef === failure.recordRef)?.data.catalogHint?.benefitId ?? null,
         code: failure.code,
@@ -478,6 +524,14 @@ const output = {
     unresolvedSourceVariantGroups: results.reduce((sum, product) => sum + product.cardRewardReconciliation.sourceVariantCount, 0),
     corroboratedRuleGroups: results.reduce((sum, product) => sum + product.cardRewardReconciliation.corroboratedGroupCount, 0),
     nonCurrentRewardSourcesExcluded: results.reduce((sum, product) => sum + product.cardRewardReconciliation.excludedNonCurrentSourceCount, 0),
+    acquiredWelcomeOfferSourceCount: results.reduce((sum, product) => sum + product.cardRewardSources.filter((source) =>
+      (source.program.terms.acquisitionOffers?.candidates?.length ?? 0) > 0).length, 0),
+    acquiredWelcomeOfferCandidateCount: results.reduce((sum, product) => sum + product.cardRewardSources.reduce((count, source) =>
+      count + (source.program.terms.acquisitionOffers?.candidates?.length ?? 0), 0), 0),
+    explicitWelcomeOfferDateCandidateCount: results.reduce((sum, product) => sum + product.cardRewardSources.reduce((count, source) =>
+      count + (source.program.terms.acquisitionOffers?.candidates ?? []).filter((offer) => offer.startsOn || offer.endsOn).length, 0), 0),
+    welcomeOfferCandidatesWithUnknownApplicability: results.reduce((sum, product) => sum + product.cardRewardSources.reduce((count, source) =>
+      count + (source.program.terms.acquisitionOffers?.candidates ?? []).filter((offer) => offer.applicability?.state !== "confirmed").length, 0), 0),
     qualificationLimit: "Reward rates and time-bound promotion candidates are source-backed parsing outputs persisted through encrypted database close/reopen. No rate is considered current or household-applicable without explicit evidence and owner qualification.",
   },
   precisionCaveat: "No independent human adjudication of every public-source passage was performed; candidate matches are not verified issuer applicability.",
@@ -487,6 +541,10 @@ const output = {
     automaticBenefitDrafts: results.reduce((sum, item) => sum + item.preparedDrafts, 0),
     manualRecordCreationActions: 0,
     qualificationOwnerInteractions: 0,
+    automaticallyPersistedBonusReviewDrafts: results.reduce((sum, item) => sum + item.bonusReviewDraftCount, 0),
+    automaticallyPersistedWelcomeOfferCandidates: results.reduce((sum, item) => sum + item.persistedBonusOfferCandidateCount, 0),
+    issuerOnlyBonusReviewDrafts: results.reduce((sum, item) => sum + item.issuerOnlyBonusReviewDraftCount, 0),
+    personalizedOfferAcceptanceDecisionsRemaining: results.reduce((sum, item) => sum + item.bonusOwnerAcceptanceDecisionsRemaining, 0),
     personalizedApplicabilityDecisionsRemaining: results.reduce((sum, item) => sum + item.ownerEffort.personalizedApplicabilityDecisionsRemaining, 0),
     elapsedTimeSavingsBaseline: "not measured",
   },

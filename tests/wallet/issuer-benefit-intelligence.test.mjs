@@ -439,6 +439,17 @@ test("Disney Inspire official sections automatically populate distinct credit an
 
   assert.equal(result.candidates.length, 3);
   assert.ok([streaming, resort, tickets].every((candidate) => candidate?.matchedPassageCount > 0));
+  const welcomeOffers = result.cardRewardProgram.terms.acquisitionOffers;
+  assert.equal(welcomeOffers.state, "observed_unconfirmed");
+  assert.deepEqual(welcomeOffers.value.map(({ rewardKind, rewardValue, rewardUnitLabel, minimumSpend, windowMonths }) =>
+    ({ rewardKind, rewardValue, rewardUnitLabel, minimumSpend, windowMonths })), [{
+    rewardKind: "cash", rewardValue: "200.00", rewardUnitLabel: "statement credit", minimumSpend: "1000.00", windowMonths: 3,
+  }]);
+  assert.equal(welcomeOffers.value[0].startsOn, null);
+  assert.equal(welcomeOffers.value[0].endsOn, null);
+  assert.equal(welcomeOffers.value[0].evidence[0].sourceUrl, sourceUrl);
+  assert.equal(welcomeOffers.value[0].applicability.state, "unknown",
+    "issuer offer terms are only public candidates and do not assert this household account accepted them");
   assert.ok(streaming.terms.amountSchedule.candidates.some((candidate) =>
     candidate.amountMinor === "1000" && candidate.kind === "statement_credit" && candidate.cadence === "monthly"));
   assert.equal(streaming.terms.cadence.state, "observed_unconfirmed");
@@ -482,6 +493,45 @@ test("Disney Inspire official sections automatically populate distinct credit an
   });
   assert.equal(otherProductResult.candidates.some((candidate) => candidate.matchedPassageCount > 0), false,
     "Disney Inspire section aliases cannot seed the separate Disney Premier card");
+});
+
+test("issuer welcome offer intelligence preserves loyalty currency, qualifying spend, duration, and account uncertainty", () => {
+  const product = getCardCatalogProductById("us-amex-gold");
+  const sourceUrl = issuerBenefitSourceCandidates(product).find((url) => url.includes("americanexpress.com"));
+  assert.ok(sourceUrl, "the fixture is bound to an allowlisted product-specific issuer route");
+  const sourceText = htmlToIssuerText(`<html><body>
+    <h2>Welcome offer</h2>
+    <p>Earn 60,000 Membership Rewards points after you spend $4,000 in eligible purchases on your new Card within your first 6 months of Card Membership.</p>
+  </body></html>`);
+  const result = extractIssuerBenefitIntelligence({ sourceText, sourceUrl, issuerId: product.issuerId, productId: product.id,
+    benefits: product.benefits, rewards: product.rewards, capturedAt: NOW });
+  assert.deepEqual(result.cardRewardProgram.terms.acquisitionOffers.value.map(({ rewardKind, rewardUnitLabel, rewardValue, minimumSpend, windowMonths }) =>
+    ({ rewardKind, rewardUnitLabel, rewardValue, minimumSpend, windowMonths })), [{
+    rewardKind: "points", rewardUnitLabel: "Membership Rewards points", rewardValue: "60000", minimumSpend: "4000.00", windowMonths: 6,
+  }]);
+  const offer = result.cardRewardProgram.terms.acquisitionOffers.value[0];
+  assert.equal(offer.startsOn, null);
+  assert.equal(offer.endsOn, null);
+  assert.equal(offer.effectiveDateState, "unknown");
+  assert.equal(offer.applicability.state, "unknown");
+  assert.equal(offer.evidence[0].sourceUrl, sourceUrl);
+  assert.equal(offer.evidence[0].quote, "Earn 60,000 Membership Rewards points after you spend $4,000 in eligible purchases on your new Card within your first 6 months of Card Membership.");
+});
+
+test("issuer welcome offer dates are extracted only from the same supported promotional passage", () => {
+  const product = getCardCatalogProductById("us-chase-disney-inspire");
+  const sourceUrl = issuerBenefitSourceCandidates(product)[0];
+  const sourceText = htmlToIssuerText(`<html><body><h2>Welcome offer</h2>
+    <p>New cardmember offer: earn a $200 statement credit after spending $1,000 in the first 3 months, valid from January 1, 2027 through March 31, 2027.</p>
+  </body></html>`);
+  const result = extractIssuerBenefitIntelligence({ sourceText, sourceUrl, issuerId: product.issuerId, productId: product.id,
+    benefits: product.benefits, rewards: product.rewards, capturedAt: NOW });
+  assert.deepEqual(result.cardRewardProgram.terms.acquisitionOffers.value.map(({ rewardValue, minimumSpend, windowMonths, startsOn, endsOn }) =>
+    ({ rewardValue, minimumSpend, windowMonths, startsOn, endsOn })), [{
+    rewardValue: "200.00", minimumSpend: "1000.00", windowMonths: 3, startsOn: "2027-01-01", endsOn: "2027-03-31",
+  }]);
+  assert.equal(result.cardRewardProgram.terms.acquisitionOffers.value[0].effectiveDateState, "observed_unconfirmed");
+  assert.equal(result.cardRewardProgram.terms.acquisitionOffers.value[0].applicability.state, "unknown");
 });
 
 test("Disney unmarked redemption section cannot contaminate streaming terms in the encrypted worker projection", async () => {
@@ -2441,6 +2491,8 @@ test("Capital One official benefit summaries keep Venture X terms out of neighbo
   assert.equal(result.cardRewardProgram.coverage.matchedRateCount, 0,
     "multipliers on neighboring card variants do not become Venture X rates without an explicit unit statement");
   assert.deepEqual(result.cardRewardProgram.terms.rewardRate.candidates, []);
+  assert.deepEqual(result.cardRewardProgram.terms.acquisitionOffers.candidates, [],
+    "public welcome offers for neighboring Venture variants are not projected onto Venture X");
   assert.equal(result.source.sourceAsOf, null);
 });
 

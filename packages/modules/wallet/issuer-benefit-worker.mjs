@@ -5,6 +5,7 @@ import { extractPublicPdfText } from "../../platform/importers/index.mjs";
 import { getCardCatalogMetadata, getCardCatalogProductById } from "./card-catalog.mjs";
 import { catalogBenefitDraftCommands } from "./src/catalog-benefit-drafts.ts";
 import { catalogBonusDraftCommand } from "./src/catalog-bonus-drafts.ts";
+import { validateBonusContractData } from "./src/bonus-workflow.ts";
 import { canonicalIssuerBenefitSourceUrl, ISSUER_BENEFIT_INTELLIGENCE_VERSION, resolveIssuerBenefitField } from "./issuer-benefit-intelligence.mjs";
 import { issuerBenefitReviewObligation } from "./issuer-benefit-review.mjs";
 import { extractIssuerBenefitIntelligence, htmlToIssuerText, isIssuerBenefitSourceUrl, isIssuerBenefitSourceRedirectAllowed, issuerBenefitLinkedTermCandidates,
@@ -302,6 +303,169 @@ function latestSnapshots(db, issuerId, productId) {
       const terms = JSON.parse(row.termsJson);
       return { ...row, sourceAsOf: row.sourceAsOf ?? terms.source?.sourceAsOf ?? null };
     });
+}
+
+function majorAmountToMinor(value) {
+  if (typeof value !== "string") return null;
+  const match = /^(0|[1-9]\d{0,11})(?:\.(\d{1,2}))?$/.exec(value);
+  if (!match) return null;
+  const minor = BigInt(match[1]) * 100n + BigInt((match[2] ?? "").padEnd(2, "0"));
+  return minor > 0n && minor <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(minor) : null;
+}
+
+function projectedWelcomeOfferCandidates(db, product, now) {
+  const asOf = now.slice(0, 10);
+  const bySource = new Map();
+  for (const snapshot of latestSnapshots(db, product.issuerId, product.id)) {
+    const prior = bySource.get(snapshot.sourceId);
+    if (!prior || prior.capturedAt < snapshot.capturedAt) bySource.set(snapshot.sourceId, snapshot);
+  }
+  const sources = [...bySource.values()].sort((left, right) => left.sourceId.localeCompare(right.sourceId)).map((snapshot) => {
+    const checkedAt = snapshot.sourceLastCheckedAt ?? snapshot.capturedAt;
+    const ageDays = Math.floor((Date.parse(now) - Date.parse(checkedAt)) / 86_400_000);
+    const freshness = Number.isFinite(ageDays) && ageDays >= 0 && ageDays <= 45 ? "fresh"
+      : Number.isFinite(ageDays) && ageDays > 45 ? "stale" : "unknown";
+    return { snapshot, checkedAt, freshness, editionFreshness: editionFreshness(snapshot.sourceAsOf, asOf) };
+  });
+  const grouped = new Map();
+  for (const source of sources) {
+    let structured;
+    try { structured = JSON.parse(source.snapshot.termsJson); } catch { continue; }
+    const offerField = structured?.cardRewardProgram?.terms?.acquisitionOffers;
+    const candidates = Array.isArray(offerField?.candidates) ? offerField.candidates : [];
+    for (const candidate of candidates) {
+      if (candidate?.basis !== "issuer_welcome_offer_candidate" ||
+          !["cash", "points", "miles"].includes(candidate.rewardKind) || typeof candidate.rewardUnitLabel !== "string" ||
+          !/^[1-9]\d{0,11}(?:\.\d{1,2})?$/.test(candidate.rewardValue ?? "")) continue;
+      const rewardMinor = candidate.rewardKind === "cash" ? majorAmountToMinor(candidate.rewardValue) : null;
+      const rewardUnits = candidate.rewardKind === "cash" ? null : Number(candidate.rewardValue);
+      if ((candidate.rewardKind === "cash" && !rewardMinor) || (candidate.rewardKind !== "cash" &&
+          (!Number.isSafeInteger(rewardUnits) || rewardUnits <= 0))) continue;
+      const minimumSpendMinor = majorAmountToMinor(candidate.minimumSpend);
+      const exactTerms = {
+        rewardKind: candidate.rewardKind,
+        rewardUnitLabel: candidate.rewardUnitLabel,
+        rewardMinor,
+        rewardUnits,
+        minimumSpendMinor,
+        windowMonths: Number.isSafeInteger(candidate.windowMonths) ? candidate.windowMonths : null,
+        startsOn: typeof candidate.startsOn === "string" ? candidate.startsOn : null,
+        endsOn: typeof candidate.endsOn === "string" ? candidate.endsOn : null,
+        effectiveDateState: candidate.effectiveDateState === "observed_unconfirmed" ? "observed_unconfirmed" : "unknown",
+      };
+      const key = JSON.stringify(exactTerms);
+      const row = grouped.get(key) ?? { ...exactTerms, sources: [] };
+      const sourceEvidence = Array.isArray(candidate.evidence) ? candidate.evidence.find((item) => item?.sourceUrl === source.snapshot.sourceUrl) : null;
+      row.sources.push({
+        url: source.snapshot.sourceUrl,
+        snapshotRef: source.snapshot.snapshotRef,
+        capturedAt: source.snapshot.capturedAt,
+        sourceAsOf: source.snapshot.sourceAsOf,
+        freshness: source.freshness,
+        editionFreshness: source.editionFreshness,
+        evidenceQuote: typeof sourceEvidence?.quote === "string" ? sourceEvidence.quote : null,
+        evidenceQuoteOmitted: sourceEvidence?.quoteOmitted === "long_numeric_identifier_guard" ? sourceEvidence.quoteOmitted : null,
+      });
+      grouped.set(key, row);
+    }
+  }
+  const candidates = [...grouped.values()].map((candidate) => ({
+    ...candidate,
+    sources: candidate.sources.sort((left, right) => left.url.localeCompare(right.url)),
+    corroboratingSourceCount: candidate.sources.length,
+    applicability: { state: "unknown", reason: "Public product terms do not establish which personalized offer this account received or accepted." },
+    currentness: candidate.effectiveDateState === "observed_unconfirmed"
+      ? candidate.sources.some((source) => source.freshness === "fresh" && source.editionFreshness !== "stale")
+        ? (candidate.startsOn && candidate.startsOn > asOf) || (candidate.endsOn && candidate.endsOn < asOf)
+          ? "outside_explicit_source_dates" : "inside_explicit_source_dates"
+        : "unknown_due_to_source_freshness"
+      : "unknown_without_explicit_offer_dates",
+  })).sort((left, right) => left.rewardKind.localeCompare(right.rewardKind)
+    || (left.rewardMinor ?? Number.MAX_SAFE_INTEGER) - (right.rewardMinor ?? Number.MAX_SAFE_INTEGER)
+    || (left.rewardUnits ?? Number.MAX_SAFE_INTEGER) - (right.rewardUnits ?? Number.MAX_SAFE_INTEGER)
+    || (left.minimumSpendMinor ?? Number.MAX_SAFE_INTEGER) - (right.minimumSpendMinor ?? Number.MAX_SAFE_INTEGER)
+    || (left.windowMonths ?? Number.MAX_SAFE_INTEGER) - (right.windowMonths ?? Number.MAX_SAFE_INTEGER)
+    || (left.startsOn ?? "").localeCompare(right.startsOn ?? "")
+    || (left.endsOn ?? "").localeCompare(right.endsOn ?? ""));
+  const reconciliationState = candidates.length > 1 ? "multiple_public_candidates_unreconciled"
+    : candidates.length === 1 ? "single_public_candidate_unconfirmed" : "no_public_candidate";
+  return {
+    version: 1,
+    state: candidates.length ? "source_candidates_unconfirmed" : "no_public_offer_candidate",
+    reconciliationState,
+    applicability: "unknown",
+    checkedSourceCount: sources.length,
+    partialCoverage: true,
+    candidates,
+    sources: sources.map((source) => ({ url: source.snapshot.sourceUrl, snapshotRef: source.snapshot.snapshotRef,
+      capturedAt: source.snapshot.capturedAt, sourceAsOf: source.snapshot.sourceAsOf, freshness: source.freshness,
+      editionFreshness: source.editionFreshness })),
+    reason: candidates.length
+      ? "Official source offer candidates are not the cardholder's accepted offer. Verify account-specific terms and dates before tracking spend."
+      : "No supported offer was extracted from the checked product sources. Personalized application offers may differ or be unavailable in public pages.",
+  };
+}
+
+function issuerOfferReviewDraftCommand(walletRepository, principal, product, card, issuerOffers, now) {
+  if (issuerOffers.state !== "source_candidates_unconfirmed" || issuerOffers.candidates.length === 0) return null;
+  let existing;
+  try { existing = walletRepository.listWalletRecords(principal, { recordType: "bonus_contract", limit: 500 }); }
+  catch { return null; }
+  const stableName = `issuer-acquisition-review\u0000${card.recordRef}\u0000${product.id}\u0000${getCardCatalogMetadata().version}`;
+  const recordRef = uuidV5(WORKER_NAMESPACE, stableName);
+  if (existing.some((record) => record.status === "active" && record.data?.accountRef === card.recordRef &&
+      record.data?.offerType === "welcome" && (record.data?.ownerConfirmedTerms === true || record.recordRef !== recordRef))) return null;
+  const validated = validateBonusContractData(recordRef, {
+    title: `Official issuer welcome offer review · ${product.name}`,
+    offerType: "welcome", rewardKind: "status", rewardValue: "Review issuer terms", currency: "USD",
+    minimumSpend: null, startsOn: null, endsOn: null, accountRef: card.recordRef,
+    sourceLabel: "Official issuer source candidates · account terms unknown", sourceEvidenceRef: null,
+    sourceAsOf: null, ownerConfirmedTerms: false,
+  }, now);
+  const data = {
+    ...validated, recordRef, id: recordRef,
+    catalogHint: {
+      kind: "issuer_acquisition_offer_review", source: "official issuer page", productId: product.id,
+      catalogAsOf: null, windowMonths: null, description: issuerOffers.reason, officialProductUrl: null,
+      ownerOfferVerified: false, issuerOnly: true, issuerOffers,
+    },
+  };
+  return { recordRef, clientActionId: uuidV5(WORKER_NAMESPACE,
+    `${recordRef}\u0000issuer-acquisition-review\u0000${sha256(JSON.stringify(data))}`), data };
+}
+
+function propagateToBonusDraft(db, walletRepository, principal, product, card, now) {
+  const communityCommand = catalogBonusDraftCommand(card, now);
+  const issuerOffers = projectedWelcomeOfferCandidates(db, product, now);
+  const command = communityCommand ?? issuerOfferReviewDraftCommand(walletRepository, principal, product, card, issuerOffers, now);
+  if (!command) return false;
+  let contract = null;
+  try { contract = walletRepository.readWalletRecord(principal, command.recordRef); } catch {}
+  if (!contract) {
+    const data = communityCommand
+      ? { ...command.data, catalogHint: { ...command.data.catalogHint, issuerOffers } }
+      : command.data;
+    try {
+      walletRepository.createWalletRecord(principal, {
+        recordRef: command.recordRef, recordType: "bonus_contract", schemaVersion: 1, status: "active",
+        data, clientActionId: command.clientActionId, now,
+      });
+      return true;
+    } catch { return false; }
+  }
+  if (contract.recordType !== "bonus_contract" || contract.status !== "active" || contract.data?.ownerConfirmedTerms === true ||
+      contract.data?.accountRef !== card.recordRef || contract.data?.catalogHint?.productId !== product.id ||
+      (communityCommand && contract.data?.catalogHint?.kind !== "community_signup_bonus_reference") ||
+      (!communityCommand && contract.data?.catalogHint?.kind !== "issuer_acquisition_offer_review")) return false;
+  if (JSON.stringify(contract.data.catalogHint.issuerOffers ?? null) === JSON.stringify(issuerOffers)) return false;
+  const data = { ...contract.data, catalogHint: { ...contract.data.catalogHint, issuerOffers } };
+  const actionId = uuidV5(WORKER_NAMESPACE, `${contract.recordRef}\u0000issuer-welcome-offers\u0000${sha256(JSON.stringify(issuerOffers))}`);
+  try {
+    walletRepository.updateWalletRecord(principal, contract.recordRef, {
+      expectedVersion: contract.version, clientActionId: actionId, data, status: contract.status, now,
+    });
+    return true;
+  } catch { return false; }
 }
 
 function editionFreshness(sourceAsOf, asOf) {
@@ -734,6 +898,7 @@ function propagateToBenefitDrafts(db, walletRepository, principal, product, card
 function propagateToProductAccounts(db, walletRepository, product, now) {
   const catalogVersion = getCardCatalogMetadata().version;
   let propagatedCount = 0;
+  let bonusPropagatedCount = 0;
   for (const row of sourceRows(db)) {
     let principal;
     let card;
@@ -745,8 +910,9 @@ function propagateToProductAccounts(db, walletRepository, product, now) {
         !["active", "discovered"].includes(card.data.lifecycle) ||
         card.data.catalogSnapshotVersion !== catalogVersion || card.data.catalogProductId !== product.id) continue;
     propagatedCount += propagateToBenefitDrafts(db, walletRepository, principal, product, card.recordRef, now);
+    if (propagateToBonusDraft(db, walletRepository, principal, product, card, now)) bonusPropagatedCount += 1;
   }
-  return propagatedCount;
+  return { propagatedCount, bonusPropagatedCount };
 }
 
 function failureCode(error) {
@@ -827,12 +993,13 @@ export function createIssuerBenefitIntelligenceWorker(db, { walletRepository, fe
           }
         });
         persist.immediate();
-        const propagatedCount = propagateToProductAccounts(db, walletRepository, due.product, now);
+        const propagated = propagateToProductAccounts(db, walletRepository, due.product, now);
         return {
           attempted: true, success: true, changed, snapshotId,
           matchedBenefits: intelligence.coverage.matchedBenefits,
           totalBenefits: intelligence.coverage.totalCatalogBenefits,
-          propagatedCount, discoveredSourceCount: discoveredCount, coverage: "partial",
+          propagatedCount: propagated.propagatedCount, bonusPropagatedCount: propagated.bonusPropagatedCount,
+          discoveredSourceCount: discoveredCount, coverage: "partial",
         };
       } catch (error) {
         const code = failureCode(error);

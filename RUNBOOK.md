@@ -652,3 +652,36 @@ rtk proxy /opt/homebrew/opt/node@26/bin/node --experimental-strip-types --test t
 ```
 
 The current sanitized result is `evidence/logs/a1-w1-amex-mr-source-persistence-v64-2026-12-12.json`. Source edition month and fetch freshness do not establish a rule-effective date. Card rate candidates and account eligibility remain unselected/unknown until exact terms and owner applicability are supported. The source-mismatch attempt is an explicit failed-closed exception. This is one product's engineering qualification, not household source coverage or time savings.
+
+### A1/W1 official acquisition-offer candidate checks
+
+Run these focused candidate checks on the isolated branch. The worker test uses temporary encrypted SQLite and synthetic issuer HTML; the browser test uses the isolated synthetic E2E account. These checks do not authorize household source use or production rollout.
+
+```sh
+rtk proxy /opt/homebrew/opt/node@26/bin/node --experimental-strip-types --test tests/wallet/catalog-bonus-automation.test.mjs
+rtk proxy /opt/homebrew/opt/node@26/bin/node --experimental-strip-types --test --test-name-pattern='Disney Inspire official sections|issuer welcome offer intelligence|Capital One official benefit summaries' tests/wallet/issuer-benefit-intelligence.test.mjs
+rtk proxy /opt/homebrew/opt/node@26/bin/node tools/run-e2e.mjs tests/e2e/wallet-bonus-catalog-hints.spec.ts
+rtk npm run typecheck
+rtk npm run build
+rtk npm run release:scope:check
+rtk proxy python3 tools/check_bundle.py
+rtk proxy /opt/homebrew/opt/node@26/bin/node --experimental-strip-types tools/qualification/issuer-benefit-representative-sources.mjs us-chase-disney-inspire us-amex-gold --verify-unchanged-replay
+```
+
+The source command uses temporary synthetic cards and current allowlisted public issuer pages; its exact-byte replay uses cached first responses after the first fetch. The current selected public sample found no public welcome offers and is not a catalog coverage measure. The worker creates or enriches only an unconfirmed review candidate. Public values cannot establish account acceptance, offer-window dates, spending eligibility, or bonus progress. Browser evidence and limits are recorded in `evidence/implementation/a1-w1-official-acquisition-offer-chain-2026-12-12.md` and sanitized aggregate `evidence/logs/a1-w1-official-acquisition-public-sample-2026-12-12.json`.
+
+### Conflict-safe issuer offer review, 2026-12-12
+
+Re-run the scoped synthetic workflow on Node 26.13 or newer:
+
+```sh
+rtk proxy /opt/homebrew/opt/node@26/bin/node --experimental-strip-types --test tests/wallet/catalog-bonus-automation.test.mjs
+rtk proxy /opt/homebrew/opt/node@26/bin/node --experimental-strip-types --test --test-name-pattern='Disney Inspire official sections|issuer welcome offer intelligence|issuer welcome offer dates|Capital One official benefit summaries' tests/wallet/issuer-benefit-intelligence.test.mjs
+rtk proxy env FAMILY_OS_E2E_ARTIFACT_TAG=issuer-offer-review /opt/homebrew/opt/node@26/bin/node tools/run-e2e.mjs tests/e2e/wallet-bonus-catalog-hints.spec.ts
+rtk proxy env PATH=/opt/homebrew/opt/node@26/bin:$PATH npm run typecheck
+rtk proxy env PATH=/opt/homebrew/opt/node@26/bin:$PATH NEXT_TELEMETRY_DISABLED=1 npm run build
+rtk proxy python3 tools/check_bundle.py
+rtk proxy python3 tools/generate-release-scope.py --check
+```
+
+The conflict fixture verifies that separately captured 60,000-point/$4,000 and 75,000-point/$6,000 candidates remain unresolved after encrypted persistence and replay; neither is entered as accepted account terms. The UI presents community hints as unverified references, and does not fill the personal confirmation checkbox. These synthetic checks do not qualify household coverage, source precision, or savings. Latest logs and screenshots are under `evidence/logs/a1-w1-official-offer-*-final-2026-12-12.log` and `evidence/screens/wallet-bonus-*-candidate-*`.

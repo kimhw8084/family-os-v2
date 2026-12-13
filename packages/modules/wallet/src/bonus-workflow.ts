@@ -29,15 +29,17 @@ export type WalletBonusContract = BonusContract & {
   sourceAsOf: string | null;
   ownerConfirmedTerms: boolean;
   catalogHint?: {
-    kind: "community_signup_bonus_reference";
-    source: "OpenCard DB";
-    catalogVersion: string;
+    kind: "community_signup_bonus_reference" | "issuer_acquisition_offer_review";
+    source?: "OpenCard DB" | "official issuer page";
+    catalogVersion?: string;
     productId: string;
     catalogAsOf: string | null;
     windowMonths: number | null;
     description: string;
     officialProductUrl: string | null;
     ownerOfferVerified: false;
+    issuerOnly?: true;
+    issuerOffers?: Record<string, unknown>;
   };
 };
 

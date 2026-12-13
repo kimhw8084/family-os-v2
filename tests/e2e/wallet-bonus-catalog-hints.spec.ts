@@ -185,7 +185,9 @@ test("persisted catalog candidate is visible as unconfirmed and opens the minima
 
   await page.goto("/wallet/bonuses");
   const offer = page.locator("article.bonus-offer");
-  await expect(offer).toContainText("estimated terms");
+  await expect(offer.locator(".order-card-heading h3")).toHaveText("Welcome offer reference");
+  await expect(offer.locator(".order-card-heading p")).toHaveText("Community catalog · amount and eligibility unverified");
+  await expect(offer).toContainText("unverified reference");
   await expect(offer).toContainText("Community catalog reference · not account-specific");
   await expect(offer).toContainText("Snapshot as of 2026-07-24");
   await expect(offer).toContainText("3-month duration is a hint, not your account deadline");
@@ -194,13 +196,13 @@ test("persisted catalog candidate is visible as unconfirmed and opens the minima
   await expect(page.locator("details.bonus-catalog-hints")).toHaveCount(0,
     "a persisted candidate replaces the duplicate form-prefill hint");
   if (testInfo.project.name.includes("mobile")) {
-    const button = offer.getByRole("button", { name: "Review accepted offer" });
+    const button = offer.getByRole("button", { name: "Compare account offer" });
     expect((await button.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   }
   const screenshotDirectory = resolve(process.cwd(), "evidence/screens");
   await mkdir(screenshotDirectory, { recursive: true });
   await page.screenshot({ path: join(screenshotDirectory, `wallet-bonus-persisted-candidate-${testInfo.project.name}.png`), fullPage: false });
-  await offer.getByRole("button", { name: "Review accepted offer" }).click();
+  await offer.getByRole("button", { name: "Compare account offer" }).click();
   const form = page.locator("details.bonus-manual-entry").nth(0).locator("form.wallet-form");
   await expect(form.locator('[name="rewardValue"]')).toHaveValue("75000");
   await expect(form.locator('[name="minimumSpend"]')).toHaveValue("5000.00");
@@ -246,8 +248,148 @@ test("a reference without an issuer URL remains explicit and actionable without 
   await expect(offer).toContainText("Linked account · Barclays Arrival World Mastercard");
   await expect(offer).toContainText("No issuer product link in the catalog");
   await expect(offer.getByRole("link")).toHaveCount(0);
-  await expect(offer.getByRole("button", { name: "Review accepted offer" })).toBeVisible();
+  await expect(offer.getByRole("button", { name: "Compare account offer" })).toBeVisible();
   await page.screenshot({ path: join(process.cwd(), "evidence/screens", `wallet-bonus-reference-no-issuer-url-${test.info().project.name}.png`) });
+});
+
+test("official public offer candidates open a safe review draft without asserting account acceptance", async ({ page }, testInfo) => {
+  const offerRef = "88888888-2222-4333-8444-555555555555";
+  const sourceUrl = "https://creditcards.chase.com/rewards-credit-cards/disney/inspire";
+  const issuerOffers = {
+    version: 1, state: "source_candidates_unconfirmed", reconciliationState: "multiple_public_candidates_unreconciled",
+    applicability: "unknown", checkedSourceCount: 2, partialCoverage: true,
+    reason: "Public terms do not establish personalized account applicability.",
+    sources: [{ url: sourceUrl, snapshotRef: "99999999-2222-4333-8444-555555555555", capturedAt: "2026-12-07T12:00:00.000Z", sourceAsOf: null, freshness: "fresh", editionFreshness: "unknown" }],
+    candidates: [{
+      rewardKind: "cash", rewardUnitLabel: "statement credit", rewardMinor: 20_000, rewardUnits: null,
+      minimumSpendMinor: 100_000, windowMonths: 3, startsOn: null, endsOn: null, effectiveDateState: "unknown",
+      corroboratingSourceCount: 1,
+      applicability: { state: "unknown", reason: "Public product terms do not establish which offer this account received." },
+      currentness: "unknown_without_explicit_offer_dates",
+      sources: [{ url: sourceUrl, snapshotRef: "99999999-2222-4333-8444-555555555555", capturedAt: "2026-12-07T12:00:00.000Z",
+        sourceAsOf: null, checkedAt: "2026-12-07T12:00:00.000Z", freshness: "fresh", editionFreshness: "unknown",
+        evidenceQuote: "New cardmember offer: earn a $200 statement credit after spending $1,000 in the first 3 months.", evidenceQuoteOmitted: null }],
+    }, {
+      rewardKind: "cash", rewardUnitLabel: "statement credit", rewardMinor: 30_000, rewardUnits: null,
+      minimumSpendMinor: 300_000, windowMonths: 3, startsOn: null, endsOn: null, effectiveDateState: "unknown",
+      corroboratingSourceCount: 1,
+      applicability: { state: "unknown", reason: "Public product terms do not establish which offer this account received." },
+      currentness: "unknown_without_explicit_offer_dates",
+      sources: [{ url: sourceUrl, snapshotRef: "99999999-2222-4333-8444-666666666666", capturedAt: "2026-12-07T12:00:01.000Z",
+        sourceAsOf: null, checkedAt: "2026-12-07T12:00:01.000Z", freshness: "fresh", editionFreshness: "unknown",
+        evidenceQuote: "New cardmember offer: earn a $300 statement credit after spending $3,000 in the first 3 months.", evidenceQuoteOmitted: null }],
+    }],
+  };
+  await page.route("**/api/v1/wallet/bonus-progress*", (route) => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify({
+      offers: [{ contract: {
+        recordRef: offerRef, title: "200 statement credit welcome offer", offerType: "welcome",
+        reward: { kind: "cash", value: "20000", currency: "USD" }, accountRef: cardRef,
+        currency: "USD", thresholdMinor: 100_000, startsOn: null, endsOn: null, status: "estimated",
+        sourceLabel: "Community catalog hint · opencard-db@0.4.2", sourceEvidenceRef: null, sourceAsOf: null,
+        ownerConfirmedTerms: false,
+        catalogHint: { kind: "community_signup_bonus_reference", source: "OpenCard DB", catalogVersion: "opencard-db@0.4.2",
+          productId: "us-chase-sapphire-preferred", catalogAsOf: "2026-07-24", windowMonths: 3,
+          description: "Synthetic fixture", officialProductUrl: "https://issuer.example/chase-card", ownerOfferVerified: false, issuerOffers },
+      }, progress: { status: "unknown", confirmedSpend: null, pendingSpend: null, unresolvedActivityMinor: 0,
+        threshold: { minor: 100_000, currency: "USD" }, remainingConfirmed: null,
+        explanation: "Offer applicability is unknown until owner review." }, activities: [], returnForecast: null, issuerActivityCandidates: [] }],
+      liveSource: "not_connected", sourceCoverage: "unknown",
+      issuerCoverage: { state: "not_connected", checkedCount: 0, authorizedCount: 0, moreAvailable: false },
+    }),
+  }));
+  await page.route("**/api/v1/wallet/records*", (route) => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify({ records: [catalogCard], nextCursor: null }),
+  }));
+  await page.goto("/wallet/bonuses");
+  const offer = page.locator("article.bonus-offer");
+  await expect(offer.locator(".order-card-heading h3")).toHaveText("Welcome offer reference");
+  await expect(offer.locator(".order-card-heading p")).toHaveText("Community catalog · amount and eligibility unverified");
+  await expect(offer.locator(".state-chip")).toHaveText("unverified reference");
+  await expect(offer).toContainText("Conflicting public offer candidates · no variant selected");
+  await expect(offer).toContainText("Official pages disagree on the offer terms");
+  await expect(offer).toContainText("USD 200.00 · USD 1000.00 minimum spend · 3 months stated · exact offer dates unknown");
+  await expect(offer).toContainText("account acceptance unknown");
+  const source = offer.getByRole("link", { name: "Open captured issuer source" }).first();
+  await expect(source).toHaveAttribute("href", sourceUrl);
+  await expect(source).toHaveAttribute("rel", "noopener noreferrer");
+  if (testInfo.project.name.includes("mobile")) {
+    expect((await offer.getByRole("button", { name: "Review terms" }).first().boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  }
+  const screenshotDirectory = resolve(process.cwd(), "evidence/screens");
+  await mkdir(screenshotDirectory, { recursive: true });
+  await page.screenshot({ path: join(screenshotDirectory, `wallet-bonus-official-offer-candidate-${testInfo.project.name}.png`), fullPage: false });
+  await offer.getByRole("button", { name: "Review terms" }).first().click();
+  const disclosure = page.locator("details.bonus-manual-entry").nth(0);
+  const form = disclosure.locator("form.wallet-form");
+  await expect(form.locator('[name="title"]')).toHaveValue("200.00 statement credit welcome offer");
+  await expect(form.locator('[name="rewardKind"]')).toHaveValue("cash");
+  await expect(form.locator('[name="rewardValue"]')).toHaveValue("200.00");
+  await expect(form.locator('[name="minimumSpend"]')).toHaveValue("1000.00");
+  await expect(form.locator('[name="accountRef"]')).toHaveValue(cardRef);
+  await expect(form.locator('[name="startsOn"]')).toHaveValue("");
+  await expect(form.locator('[name="endsOn"]')).toHaveValue("");
+  await expect(form.locator('[name="sourceEvidenceRef"]')).toHaveValue(sourceUrl);
+  await expect(form.locator('[name="sourceAsOf"]')).toHaveValue("");
+  await expect(form.getByRole("checkbox", { name: /verified my account accepted this offer/ })).not.toBeChecked();
+  await expect(page.getByRole("status")).toContainText("Account applicability remains unknown");
+});
+
+test("issuer-only candidate remains actionable when the community catalog has no usable bonus hint", async ({ page }, testInfo) => {
+  const sourceUrl = "https://creditcards.chase.com/rewards-credit-cards/disney/inspire";
+  const issuerOffers = {
+    version: 1, state: "source_candidates_unconfirmed", reconciliationState: "single_public_candidate_unconfirmed",
+    applicability: "unknown", checkedSourceCount: 1, partialCoverage: true,
+    reason: "Public terms do not establish personalized account applicability.", sources: [],
+    candidates: [{ rewardKind: "cash", rewardUnitLabel: "statement credit", rewardMinor: 20_000, rewardUnits: null,
+      minimumSpendMinor: 100_000, windowMonths: 3, startsOn: null, endsOn: null, effectiveDateState: "unknown",
+      corroboratingSourceCount: 1, applicability: { state: "unknown", reason: "Account acceptance remains unknown." },
+      currentness: "unknown_without_explicit_offer_dates", sources: [{ url: sourceUrl,
+        snapshotRef: "99999999-3333-4333-8444-555555555555", capturedAt: "2026-12-07T12:00:00.000Z", sourceAsOf: null,
+        checkedAt: "2026-12-07T12:00:00.000Z", freshness: "fresh", editionFreshness: "unknown",
+        evidenceQuote: "Earn a $200 statement credit after spending $1,000 in the first 3 months.", evidenceQuoteOmitted: null }] }],
+  };
+  await page.route("**/api/v1/wallet/bonus-progress*", (route) => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify({ offers: [{ contract: {
+      recordRef: "88888888-3333-4333-8444-555555555555", title: "Official issuer welcome offer review · Disney Inspire Visa Card",
+      offerType: "welcome", reward: { kind: "status", value: "Review issuer terms", currency: null }, accountRef: cardRef,
+      currency: "USD", thresholdMinor: null, startsOn: null, endsOn: null, status: "estimated",
+      sourceLabel: "Official issuer source candidates · account terms unknown", sourceEvidenceRef: null, sourceAsOf: null,
+      ownerConfirmedTerms: false, catalogHint: { kind: "issuer_acquisition_offer_review", source: "official issuer page",
+        productId: "us-chase-disney-inspire", catalogAsOf: null, windowMonths: null,
+        description: issuerOffers.reason, officialProductUrl: null, ownerOfferVerified: false, issuerOnly: true, issuerOffers },
+    }, progress: { status: "unknown", confirmedSpend: null, pendingSpend: null, unresolvedActivityMinor: 0,
+      threshold: null, remainingConfirmed: null, explanation: "Issuer terms need owner review." },
+    activities: [], returnForecast: null, issuerActivityCandidates: [] }], liveSource: "not_connected", sourceCoverage: "unknown",
+    issuerCoverage: { state: "not_connected", checkedCount: 0, authorizedCount: 0, moreAvailable: false } }),
+  }));
+  const cardWithoutHint = { ...catalogCard, data: { ...catalogCard.data,
+    product: { value: "Disney Inspire Visa Card", status: "confirmed" }, catalogProductId: "us-chase-disney-inspire",
+    catalogSignupBonusHint: null, catalogOfficialUrl: sourceUrl } };
+  await page.route("**/api/v1/wallet/records*", (route) => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify({ records: [cardWithoutHint], nextCursor: null }),
+  }));
+  await page.goto("/wallet/bonuses");
+  const offer = page.locator("article.bonus-offer");
+  await expect(offer.locator(".state-chip")).toHaveText("issuer candidate");
+  await expect(offer).toContainText("Official issuer terms candidate · account acceptance unknown");
+  await expect(offer).toContainText("Official issuer text was captured for this card product");
+  await expect(offer).toContainText("USD 200.00 · USD 1000.00 minimum spend");
+  await expect(page.locator("details.bonus-catalog-hints")).toHaveCount(0);
+  await expect(offer.getByRole("button", { name: "Review terms" })).toBeVisible();
+  if (testInfo.project.name.includes("mobile")) {
+    expect((await offer.getByRole("button", { name: "Review terms" }).boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  }
+  const screenshotDirectory = resolve(process.cwd(), "evidence/screens");
+  await mkdir(screenshotDirectory, { recursive: true });
+  await page.screenshot({ path: join(screenshotDirectory, `wallet-bonus-issuer-only-candidate-${testInfo.project.name}.png`), fullPage: false });
+  await offer.getByRole("button", { name: "Review terms" }).click();
+  const form = page.locator("details.bonus-manual-entry").nth(0).locator("form.wallet-form");
+  await expect(form.locator('[name="title"]')).toHaveValue("200.00 statement credit welcome offer");
+  await expect(form.locator('[name="minimumSpend"]')).toHaveValue("1000.00");
+  await expect(form.locator('[name="accountRef"]')).toHaveValue(cardRef);
+  await expect(form.locator('[name="sourceEvidenceRef"]')).toHaveValue(sourceUrl);
+  await expect(form.getByRole("checkbox", { name: /verified my account accepted this offer/ })).not.toBeChecked();
 });
 
 async function activatePrefill(page: import("@playwright/test").Page) {

@@ -4,6 +4,56 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { walletBonusCatalogPrefill, type BonusCatalogPrefill } from "../lib/wallet-bonus-catalog-hints";
 
+type IssuerOfferSource = {
+  url: string;
+  snapshotRef: string;
+  capturedAt: string;
+  sourceAsOf: string | null;
+  freshness: "fresh" | "stale" | "unknown";
+  editionFreshness: string;
+  evidenceQuote: string | null;
+  evidenceQuoteOmitted: string | null;
+};
+type IssuerAcquisitionOfferCandidate = {
+  rewardKind: "cash" | "points" | "miles";
+  rewardUnitLabel: string;
+  rewardMinor: number | null;
+  rewardUnits: number | null;
+  minimumSpendMinor: number | null;
+  windowMonths: number | null;
+  startsOn: string | null;
+  endsOn: string | null;
+  effectiveDateState: "observed_unconfirmed" | "unknown";
+  corroboratingSourceCount: number;
+  applicability: { state: "unknown"; reason: string };
+  currentness: string;
+  sources: IssuerOfferSource[];
+};
+type IssuerOffersProjection = {
+  version: 1;
+  state: "source_candidates_unconfirmed" | "no_public_offer_candidate";
+  reconciliationState: "single_public_candidate_unconfirmed" | "multiple_public_candidates_unreconciled" | "no_public_candidate";
+  applicability: "unknown";
+  checkedSourceCount: number;
+  partialCoverage: true;
+  candidates: IssuerAcquisitionOfferCandidate[];
+  sources: Array<Record<string, unknown>>;
+  reason: string;
+};
+type WalletBonusCatalogHint = {
+  kind: "community_signup_bonus_reference" | "issuer_acquisition_offer_review";
+  source?: "OpenCard DB" | "official issuer page";
+  catalogVersion?: string;
+  productId: string;
+  catalogAsOf: string | null;
+  windowMonths: number | null;
+  description: string;
+  officialProductUrl: string | null;
+  ownerOfferVerified: false;
+  issuerOnly?: true;
+  issuerOffers?: IssuerOffersProjection;
+};
+
 type WalletBonusContract = {
   recordRef: string;
   title: string;
@@ -20,17 +70,7 @@ type WalletBonusContract = {
   sourceEvidenceRef: string | null;
   sourceAsOf: string | null;
   ownerConfirmedTerms: boolean;
-  catalogHint?: {
-    kind: "community_signup_bonus_reference";
-    source: "OpenCard DB";
-    catalogVersion: string;
-    productId: string;
-    catalogAsOf: string | null;
-    windowMonths: number | null;
-    description: string;
-    officialProductUrl: string;
-    ownerOfferVerified: false;
-  };
+  catalogHint?: WalletBonusCatalogHint;
 };
 
 type WalletBonusActivity = {
@@ -120,6 +160,53 @@ function rewardLabel(reward: WalletBonusContract["reward"]) {
   if (reward.kind === "cash" && reward.currency) return formatUsdMinor(Number(reward.value));
   const unit = reward.kind === "points" ? "points" : reward.kind === "miles" ? "miles" : "";
   return unit ? `${reward.value} ${unit}` : reward.value;
+}
+
+function issuerOfferPrefill(
+  contract: WalletBonusContract,
+  candidate: IssuerAcquisitionOfferCandidate,
+  card: Card | undefined,
+): BonusCatalogPrefill | null {
+  const source = candidate.sources.find((item) => {
+    try { return new URL(item.url).protocol === "https:" && Boolean(item.snapshotRef); }
+    catch { return false; }
+  });
+  if (!source || !card) return null;
+  const rewardValue = candidate.rewardKind === "cash"
+    ? Number.isSafeInteger(candidate.rewardMinor) && candidate.rewardMinor !== null
+      ? `${Math.floor(candidate.rewardMinor / 100)}.${String(candidate.rewardMinor % 100).padStart(2, "0")}` : null
+    : Number.isSafeInteger(candidate.rewardUnits) && candidate.rewardUnits !== null ? String(candidate.rewardUnits) : null;
+  if (!rewardValue) return null;
+  const minimumSpend = Number.isSafeInteger(candidate.minimumSpendMinor) && candidate.minimumSpendMinor !== null
+    ? `${Math.floor(candidate.minimumSpendMinor / 100)}.${String(candidate.minimumSpendMinor % 100).padStart(2, "0")}` : "";
+  const sourceAsOf = typeof source.sourceAsOf === "string" && /^\d{4}-\d{2}-\d{2}$/.test(source.sourceAsOf)
+    ? source.sourceAsOf : null;
+  return {
+    key: `${contract.recordRef}:issuer:${candidate.sources.map((item) => item.snapshotRef).sort().join(":")}:${rewardValue}`,
+    cardRef: card.recordRef,
+    productName: cardLabel(card),
+    title: `${rewardValue} ${candidate.rewardUnitLabel} welcome offer`,
+    rewardKind: candidate.rewardKind,
+    rewardUnitLabel: candidate.rewardUnitLabel,
+    rewardValue,
+    minimumSpend,
+    windowMonths: candidate.windowMonths,
+    startsOn: candidate.startsOn,
+    endsOn: candidate.endsOn,
+    description: source.evidenceQuote ?? "Issuer source terms were captured without an attributable short passage.",
+    catalogAsOf: null,
+    sourceLabel: "Official issuer offer candidate · account applicability unknown",
+    sourceAsOf,
+    sourceEvidenceRef: source.url,
+    officialUrl: source.url,
+  };
+}
+
+function issuerOfferCurrentnessLabel(value: string) {
+  if (value === "inside_explicit_source_dates") return "within dated source terms";
+  if (value === "outside_explicit_source_dates") return "outside dated source terms";
+  if (value === "unknown_due_to_source_freshness") return "source freshness insufficient";
+  return "offer dates not stated";
 }
 
 function issuerCandidateFingerprint(candidate: IssuerBonusCandidate) {
@@ -355,7 +442,9 @@ export function WalletBonusCenter() {
 
   function prefillCatalogOffer(hint: BonusCatalogPrefill) {
     setCatalogBonusPrefill(hint);
-    setMessage("Draft ready for review.");
+    setMessage(hint.sourceLabel.startsWith("Official issuer offer candidate")
+      ? "Official source terms loaded for review. Account applicability remains unknown."
+      : "Draft ready for review.");
     if (bonusOfferDisclosure.current) bonusOfferDisclosure.current.open = true;
     window.requestAnimationFrame(() => bonusOfferTitle.current?.focus());
   }
@@ -405,8 +494,8 @@ export function WalletBonusCenter() {
             <label>Reward amount or description<input name="rewardValue" maxLength={40} autoComplete="off" placeholder="300.00 or 50000" defaultValue={catalogBonusPrefill?.rewardValue ?? ""} required /></label>
             <label>Minimum spend in USD<input name="minimumSpend" inputMode="decimal" maxLength={20} autoComplete="off" placeholder="Leave blank if the source does not state it" defaultValue={catalogBonusPrefill?.minimumSpend ?? ""} /></label>
             <label>Card account (optional)<select name="accountRef" defaultValue={catalogBonusPrefill?.cardRef ?? ""}><option value="">Unlinked · unknown account</option>{cards.map((card) => <option key={card.recordRef} value={card.recordRef}>{cardLabel(card)}</option>)}</select></label>
-            <label>Offer starts on (exact date)<input name="startsOn" type="date" /></label>
-            <label>Offer ends on (exact date)<input name="endsOn" type="date" /></label>
+            <label>Offer starts on (exact date)<input name="startsOn" type="date" defaultValue={catalogBonusPrefill?.startsOn ?? ""} /></label>
+            <label>Offer ends on (exact date)<input name="endsOn" type="date" defaultValue={catalogBonusPrefill?.endsOn ?? ""} /></label>
             <label>Source label<input name="sourceLabel" maxLength={120} autoComplete="off" placeholder="Issuer offer notice" defaultValue={catalogBonusPrefill?.sourceLabel ?? ""} /></label>
             <label>Source URL or clean private artifact reference<input name="sourceEvidenceRef" maxLength={400} autoComplete="off" placeholder="https://issuer.example/... or artifact:<UUID>" defaultValue={catalogBonusPrefill?.sourceEvidenceRef ?? ""} /></label>
             <label>Source checked on<input name="sourceAsOf" type="date" defaultValue={catalogBonusPrefill?.sourceAsOf ?? ""} /></label>
@@ -446,27 +535,72 @@ export function WalletBonusCenter() {
       }} disabled={refreshing}>{refreshing ? "Refreshing…" : "Refresh"}</button></div>
       {loadError && offers.length > 0 && <p className="bonus-load-error" role="alert">Refresh failed. Showing the last loaded records, which may be stale. {loadError}</p>}
       {loading ? <p role="status">Loading private offers…</p> : loadError && offers.length === 0 ? <div className="empty-box bonus-load-empty" role="alert"><h3 className="empty-title">Bonus records unavailable</h3><p className="empty-copy">{loadError}</p><button className="button" type="button" onClick={() => void refresh()} disabled={refreshing}>{refreshing ? "Retrying…" : "Retry bonus records"}</button></div> : offers.length === 0 ? <div className="empty-box"><h3 className="empty-title">No offers imported</h3><p className="empty-copy">{liveSource === "not_connected" ? "No issuer offer feed is connected. Gmail can import Amazon order and return messages; it does not import issuer bonus terms or prove transaction eligibility." : liveSource === "unknown" ? "Issuer connection status could not be checked. Source coverage remains unknown; review the saved integrations before relying on this empty view." : liveSource === "no_authorized_observations" ? "An issuer connection is active, but no authorized transactions have been captured yet. Source coverage remains unknown." : "No bonus offers are available in the current source snapshot."}</p><Link className="button" href="/integrations">Review available sources</Link></div> :
-        <div className="order-list">{offers.filter(({ contract }) => !(contract.catalogHint?.kind === "community_signup_bonus_reference" &&
+        <div className="order-list">{offers.filter(({ contract }) => !(
+          (contract.catalogHint?.kind === "community_signup_bonus_reference" || contract.catalogHint?.kind === "issuer_acquisition_offer_review") &&
           offers.some((other) => other.contract.accountRef === contract.accountRef && other.contract.offerType === "welcome" && other.contract.ownerConfirmedTerms)))
           .map(({ contract, progress, activities, returnForecast, issuerActivityCandidates = [] }) => {
           const confirmed = progress.confirmedSpend?.minor ?? null;
           const threshold = progress.threshold?.minor ?? null;
           const percentage = confirmed !== null && threshold !== null && threshold > 0 ? Number(BigInt(confirmed) * 100n / BigInt(threshold)) : null;
           const selectedIssuerDecisionCount = issuerActivityCandidates.filter((candidate) => issuerCandidateDecisions.has(`${contract.recordRef}:${candidate.observationRef}`)).length;
+          const unconfirmedCommunityReference = contract.catalogHint?.kind === "community_signup_bonus_reference" && !contract.ownerConfirmedTerms;
+          const offerHeading = unconfirmedCommunityReference ? "Welcome offer reference" : contract.title;
+          const offerSummary = contract.catalogHint?.issuerOnly
+            ? "Official issuer terms candidate · account acceptance unknown"
+            : unconfirmedCommunityReference
+              ? "Community catalog · amount and eligibility unverified"
+              : `${contract.offerType.replaceAll("_", " ")} · ${rewardLabel(contract.reward)} · ${contract.thresholdMinor === null ? "minimum spend unknown" : formatUsdMinor(contract.thresholdMinor)}`;
+          const termStateLabel = contract.ownerConfirmedTerms ? "owner-confirmed terms"
+            : contract.catalogHint?.issuerOnly ? "issuer candidate"
+              : unconfirmedCommunityReference ? "unverified reference" : "estimated terms";
           return <article className="order-card bonus-offer" key={contract.recordRef}>
-            <div className="order-card-heading"><div><h3>{contract.title}</h3><p className="muted-small">{contract.offerType.replaceAll("_", " ")} · {rewardLabel(contract.reward)} · {contract.thresholdMinor === null ? "minimum spend unknown" : formatUsdMinor(contract.thresholdMinor)}</p></div>
-              <span className={`state-chip ${contract.ownerConfirmedTerms ? "state-clean" : ""}`}>{contract.ownerConfirmedTerms ? "owner-confirmed terms" : "estimated terms"}</span></div>
+            <div className="order-card-heading"><div><h3>{offerHeading}</h3><p className="muted-small">{offerSummary}</p></div>
+              <span className={`state-chip ${contract.ownerConfirmedTerms ? "state-clean" : ""}`}>{termStateLabel}</span></div>
             {contract.accountRef && cards.some((card) => card.recordRef === contract.accountRef) && <p className="muted-small">Linked account · {cardLabel(cards.find((card) => card.recordRef === contract.accountRef)!)}</p>}
-            {contract.catalogHint?.kind === "community_signup_bonus_reference" && <div className="bonus-catalog-reference" role="note">
-              <p>Community catalog reference · not account-specific. Amount and eligibility are unverified. {contract.catalogHint.catalogAsOf ? `Snapshot as of ${contract.catalogHint.catalogAsOf}.` : "Snapshot date unknown."} {contract.catalogHint.windowMonths ? `Its ${contract.catalogHint.windowMonths}-month duration is a hint, not your account deadline.` : "No account deadline is known."}</p>
-              {contract.catalogHint.officialProductUrl
-                ? <a href={contract.catalogHint.officialProductUrl} target="_blank" rel="noopener noreferrer">Open general issuer product page</a>
-                : <span className="muted-small">No issuer product link in the catalog</span>}
-              {(() => {
-                const card = cards.find((candidate) => candidate.recordRef === contract.accountRef);
-                const prefill = card ? walletBonusCatalogPrefill(card) : null;
-                return prefill ? <button className="button" type="button" onClick={() => prefillCatalogOffer(prefill)}>Review accepted offer</button> : null;
-              })()}
+            {contract.catalogHint && <div className="bonus-catalog-reference" role="note">
+              {contract.catalogHint.kind === "community_signup_bonus_reference"
+                ? <p>Community catalog reference · not account-specific. Amount and eligibility are unverified. {contract.catalogHint.catalogAsOf ? `Snapshot as of ${contract.catalogHint.catalogAsOf}.` : "Snapshot date unknown."} {contract.catalogHint.windowMonths ? `Its ${contract.catalogHint.windowMonths}-month duration is a hint, not your account deadline.` : "No account deadline is known."}</p>
+                : <p>Official issuer text was captured for this card product. The account-specific offer and deadline remain unknown until you compare it with your issuer account.</p>}
+              {contract.catalogHint.kind === "community_signup_bonus_reference" && <>
+                {contract.catalogHint.officialProductUrl
+                  ? <a href={contract.catalogHint.officialProductUrl} target="_blank" rel="noopener noreferrer">Open general issuer product page</a>
+                  : <span className="muted-small">No issuer product link in the catalog</span>}
+                {(() => {
+                  const card = cards.find((candidate) => candidate.recordRef === contract.accountRef);
+                  const prefill = card ? walletBonusCatalogPrefill(card) : null;
+                  return prefill ? <button className="button" type="button" onClick={() => prefillCatalogOffer(prefill)}>Compare account offer</button> : null;
+                })()}
+              </>}
+              {contract.catalogHint.issuerOffers && <div className="bonus-issuer-offers" aria-label="Official issuer welcome offer candidates">
+                <strong>{contract.catalogHint.issuerOffers.reconciliationState === "multiple_public_candidates_unreconciled"
+                  ? "Conflicting public offer candidates · no variant selected"
+                  : "Official page candidates · applicability unknown"}</strong>
+                {contract.catalogHint.issuerOffers.reconciliationState === "multiple_public_candidates_unreconciled" &&
+                  <p>Official pages disagree on the offer terms. Compare each source and the dates shown in your issuer account before using any values.</p>}
+                {contract.catalogHint.issuerOffers.candidates.length === 0
+                  ? <p>{contract.catalogHint.issuerOffers.checkedSourceCount} captured source{contract.catalogHint.issuerOffers.checkedSourceCount === 1 ? "" : "s"} checked; no supported welcome offer was extracted. {contract.catalogHint.issuerOffers.reason}</p>
+                  : <ul>{contract.catalogHint.issuerOffers.candidates.map((candidate, index) => {
+                    const card = cards.find((item) => item.recordRef === contract.accountRef);
+                    const prefill = issuerOfferPrefill(contract, candidate, card);
+                    const terms = [
+                      candidate.rewardKind === "cash" && candidate.rewardMinor !== null ? formatUsdMinor(candidate.rewardMinor)
+                        : candidate.rewardUnits !== null ? `${candidate.rewardUnits.toLocaleString()} ${candidate.rewardUnitLabel}` : "Reward unknown",
+                      candidate.minimumSpendMinor !== null ? `${formatUsdMinor(candidate.minimumSpendMinor)} minimum spend` : "minimum spend unknown",
+                      candidate.windowMonths !== null ? `${candidate.windowMonths} months stated` : "duration unknown",
+                      candidate.startsOn || candidate.endsOn ? `${candidate.startsOn ?? "start unknown"} → ${candidate.endsOn ?? "end unknown"}` : "exact offer dates unknown",
+                    ];
+                    return <li key={`${index}:${candidate.sources.map((source) => source.snapshotRef).join(":")}`}>
+                      <div><span>{terms.join(" · ")}</span><small>{candidate.corroboratingSourceCount} source{candidate.corroboratingSourceCount === 1 ? "" : "s"} · {issuerOfferCurrentnessLabel(candidate.currentness)} · account acceptance unknown</small>
+                        {candidate.sources.map((source) => <span className="bonus-issuer-source" key={source.snapshotRef}>
+                          <a href={source.url} target="_blank" rel="noopener noreferrer">Open captured issuer source</a>
+                          <small>{source.freshness} capture · {source.sourceAsOf ? `edition ${source.sourceAsOf}` : "edition date unknown"}{source.evidenceQuote ? ` · “${source.evidenceQuote}”` : ""}</small>
+                        </span>)}
+                      </div>
+                      {prefill && <button className="button" type="button" onClick={() => prefillCatalogOffer(prefill)}>Review terms</button>}
+                    </li>;
+                  })}</ul>}
+                <p>These public terms never establish the offer on this account. Review the issuer account and exact dates before confirming; no bonus spend is attributed automatically.</p>
+              </div>}
             </div>}
             <div className="bonus-progress-grid"><div><span>Confirmed eligible spend</span><strong>{progress.confirmedSpend ? formatUsdMinor(progress.confirmedSpend.minor) : "Unknown"}</strong></div>
               <div><span>Pending eligible spend</span><strong>{progress.pendingSpend ? formatUsdMinor(progress.pendingSpend.minor) : "Unknown"}</strong></div>

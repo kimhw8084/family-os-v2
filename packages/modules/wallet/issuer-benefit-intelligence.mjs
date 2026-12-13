@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@64";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@65";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -1743,6 +1743,106 @@ function relativeRewardPromotionCandidates(rows, sourceUrl, contentSha256, captu
   };
 }
 
+function majorDecimalFromText(value) {
+  if (typeof value !== "string") return null;
+  const match = /^(\d{1,12}(?:,\d{3})*)(?:\.(\d{1,2}))?$/.exec(value.trim());
+  if (!match) return null;
+  const whole = match[1].replaceAll(",", "");
+  const minor = BigInt(whole) * 100n + BigInt((match[2] ?? "").padEnd(2, "0"));
+  if (minor <= 0n || minor > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+  return `${whole}.${(match[2] ?? "").padEnd(2, "0")}`;
+}
+
+function countValue(value) {
+  if (/^\d{1,2}$/.test(value)) return Number(value);
+  const words = new Map([["one", 1], ["two", 2], ["three", 3], ["four", 4], ["five", 5], ["six", 6],
+    ["seven", 7], ["eight", 8], ["nine", 9], ["ten", 10], ["eleven", 11], ["twelve", 12]]);
+  return words.get(value.toLocaleLowerCase("en-US")) ?? null;
+}
+
+function acquisitionWelcomeOfferCandidates(rows, sourceUrl, contentSha256, capturedAt) {
+  const segments = [];
+  let heading = "";
+  for (const row of rows) {
+    const text = cleanText(row.text, 1800);
+    if (!text) continue;
+    if (row.heading) { heading = text; continue; }
+    for (const sentence of splitSourceSentences(text).map((value) => cleanText(value, 700)).filter(Boolean)) {
+      segments.push({ heading, sentence });
+    }
+  }
+
+  const candidates = [];
+  const cashReward = /\b(?:earn|receive|get|enjoy)\s+(?:a\s+)?\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)\s+(cash\s*back|cashback|statement\s+credit|cash\s+bonus)\b/i;
+  const unitReward = /\b(?:earn|receive|get|enjoy)\s+((?:\d{1,3}(?:,\d{3})+|\d{1,12}))\s+(?:(bonus)\s+)?(membership\s+rewards\s+points|hilton\s+honors\s+points|marriott\s+bonvoy\s+points|aadvantage\s+miles|lifemiles|points?|miles?)\b/i;
+  const spendPatterns = [
+    /\bspend(?:ing)?\s+(?:at\s+least\s+)?(?:a\s+total\s+of\s+)?\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)/i,
+    /\b(?:purchases?|charges?)\s+(?:total(?:ing)?|of|worth)\s+\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)/i,
+    /\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)\s+(?:in|on)\s+(?:eligible\s+)?(?:net\s+)?purchases?\b/i,
+  ];
+  const duration = /\b(?:within|in|over|during|for)\s+(?:the\s+|your\s+)?(?:(?:first|initial)\s+)?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(?:calendar\s+)?months?\b/i;
+  for (const { heading: headingText, sentence } of segments) {
+    const welcomeContext = /\b(?:welcome|sign[ -]?up|new\s+cardmember|new\s+member|acquisition)\s+(?:cardmember\s+)?(?:offer|bonus|reward|points?|miles?)\b/i.test(`${headingText} ${sentence}`);
+    const cash = cashReward.exec(sentence);
+    const unit = unitReward.exec(sentence);
+    if ((!cash && !unit) || (!welcomeContext && !(unit && unit[2]))) continue;
+
+    const spendValues = spendPatterns.map((pattern) => pattern.exec(sentence)?.[1]).filter(Boolean)
+      .map(majorDecimalFromText).filter(Boolean);
+    const distinctSpendValues = [...new Set(spendValues)];
+    const spendMajor = distinctSpendValues.length === 1 ? distinctSpendValues[0] : null;
+    const durationMatch = duration.exec(sentence);
+    const durationMonths = durationMatch ? countValue(durationMatch[1]) : null;
+    let rewardKind = null;
+    let rewardUnitLabel = null;
+    let rewardValue = null;
+    if (cash) {
+      rewardKind = "cash";
+      rewardUnitLabel = cleanText(cash[2], 60).toLocaleLowerCase("en-US");
+      rewardValue = majorDecimalFromText(cash[1]);
+    } else if (unit) {
+      const units = BigInt(unit[1].replaceAll(",", ""));
+      if (units > 0n && units <= BigInt(Number.MAX_SAFE_INTEGER)) {
+        rewardUnitLabel = cleanText(unit[3], 60);
+        rewardKind = /\bmiles?\b/i.test(rewardUnitLabel) || /lifemiles/i.test(rewardUnitLabel) ? "miles" : "points";
+        rewardValue = units.toString();
+      }
+    }
+    if (!rewardKind || !rewardUnitLabel || !rewardValue) continue;
+
+    const end = effectiveDateField([sentence], "to", sourceUrl, contentSha256, capturedAt);
+    const start = effectiveDateField([sentence], "from", sourceUrl, contentSha256, capturedAt);
+    const value = {
+      basis: "issuer_welcome_offer_candidate",
+      rewardKind,
+      rewardUnitLabel,
+      rewardValue,
+      currency: "USD",
+      minimumSpend: spendMajor,
+      windowMonths: durationMonths,
+      startsOn: start.state === "observed_unconfirmed" ? start.value : null,
+      endsOn: end.state === "observed_unconfirmed" ? end.value : null,
+      effectiveDateState: start.state === "observed_unconfirmed" || end.state === "observed_unconfirmed" ? "observed_unconfirmed" : "unknown",
+      applicability: { state: "unknown", reason: "A public product offer does not establish the offer presented to or accepted by this account." },
+      eligibility: /\b(?:eligible|cardmember|cardholder|account|purchases?|spend)\b/i.test(sentence) ? [sentence] : [],
+      exclusions: /\b(?:not eligible|excluded|excluding|does not qualify|do not qualify|may not qualify|ineligible)\b/i.test(sentence) ? [sentence] : [],
+      scope: cleanText(`${headingText ? `${headingText}: ` : ""}${sentence}`, 500),
+      evidence: [evidenceRef(sourceUrl, contentSha256, capturedAt, sentence)],
+    };
+    if (!candidates.some((candidate) => JSON.stringify(candidate) === JSON.stringify(value))) candidates.push(value);
+  }
+
+  // Multiple product offers on one public page are often alternate card
+  // variants. Curated product routes are section-scoped above; other pages
+  // fail closed until there is only one distinguishable offer.
+  const variants = new Set(candidates.map((candidate) => JSON.stringify([
+    candidate.rewardKind, candidate.rewardUnitLabel, candidate.rewardValue, candidate.minimumSpend,
+    candidate.windowMonths, candidate.startsOn, candidate.endsOn,
+  ])));
+  if (variants.size > 1) return [];
+  return candidates;
+}
+
 function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha256, capturedAt, rewards, productId) {
   const amexMrTable = sourceUrl === AMEX_MEMBERSHIP_REWARDS_TERMS_URL
     ? amexMrConsumerCardData(sourceText, productId) : null;
@@ -1846,7 +1946,9 @@ function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha2
     state: rates.state === "unknown" ? "no_source_rate_match" : "source_candidates_unconfirmed",
     sourceAsOf: null,
     sourceEffectiveFrom: null,
-    terms: { enrollmentRequirement, rewardRate: rates, rewardPromotions: structuredArrayField(promotions.candidates, sourceUrl, contentSha256, capturedAt, "effective reward promotion"),
+    terms: { enrollmentRequirement, rewardRate: rates,
+      acquisitionOffers: structuredArrayField(acquisitionWelcomeOfferCandidates(rows, sourceUrl, contentSha256, capturedAt), sourceUrl, contentSha256, capturedAt, "issuer welcome offer"),
+      rewardPromotions: structuredArrayField(promotions.candidates, sourceUrl, contentSha256, capturedAt, "effective reward promotion"),
       eligibility, exclusions, refundTreatment, expiration, stacking, effectiveFrom, effectiveTo },
     applicability: { state: "unknown", value: null, reason: "Official product text cannot establish the held account's personalized terms or household eligibility." },
     currentness: "unknown_until_explicit_source_edition_or_effective_date",
