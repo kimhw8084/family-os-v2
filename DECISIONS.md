@@ -1,5 +1,14 @@
 # Decisions
 
+## ADR-177: Keep Premium Rewards protection caps out of credit calculations
+
+- Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.
+- Decision: pin Bank of America's Premium Rewards benefit page only to the exact Premium Rewards product. Map its named travel and purchase protection passages to the catalog's aggregate outlines. On insurance-category benefits, classify bounded coverage for tickets, nonrefundable fares, eligible items, and personal property as `coverageLimits`; never project those caps as spendable credit schedules. Do not broaden the match to the Premium Rewards Elite card.
+- Reason: the existing benefit catalog aggregates several insurer-defined protections under one outline. The exact official page names those components, but public rendering and local worker acquisition differ: local HTTP responses currently contain no extractable benefit passages.
+- Verification: two product-scoped regressions include a negative Elite case, verify per-ticket, fare, per-claim, per-item, and annual caps remain insurance limits, and keep two $100 credits at distinct annual and four-year cadences without inheriting the combined $200 headline. Live SQLCipher worker qualification persisted two official snapshots and seven synthetic drafts but matched 0/7 outlines; no term is marked current or applicable. A representative 21-product qualification closed/reopened all 21 encrypted databases and replayed all 21 unchanged source sets idempotently (44/44 acquisitions, 99/137 outline passages). Issuer suite 98/98, full Node suite 664/664, bundle integrity 638/971, and release-scope map 971/971 pass.
+- Limit: current raw-page acquisition produces no benefit candidates; source coverage and effective dates remain unknown. No household owner effort or applicability was measured.
+- Evidence: `packages/modules/wallet/issuer-benefit-intelligence.mjs`, `tests/wallet/issuer-benefit-intelligence.test.mjs`, `evidence/implementation/a1-w1-bofa-premium-rewards-source-and-coverage-caps-v69-2026-12-13.md`, and `evidence/implementation/a1-w1-issuer-representative-21-v69-2026-12-13.md`; sanitized replay metrics are in `evidence/logs/a1-w1-issuer-source-coverage-v69-2026-12-13.json`.
+
 ## ADR-176: Pin the public Altitude Reserve FAQ for card-level reward lifecycle terms
 
 - Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.

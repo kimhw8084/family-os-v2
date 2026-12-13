@@ -2734,6 +2734,85 @@ test("A1-ISSUER-SOURCE-EXACT-PRODUCT-01: newly curated benefit pages cannot cros
   assert.equal(isIssuerBenefitSourceUrl("https://www.chase.com/sapphire-cards/personal/preferred", "chase", preferred.id), true);
 });
 
+test("A1-ISSUER-SOURCE-EXACT-PRODUCT-02: Premium Rewards benefit headings map to their exact aggregate outlines", () => {
+  const product = getCardCatalogProductById("us-bank-of-america-premium-rewards");
+  const otherProduct = getCardCatalogProductById("us-bank-of-america-premium-rewards-elite");
+  const sourceUrl = "https://www.bankofamerica.com/credit-cards/premium-benefits/";
+  assert.ok(issuerBenefitSourceCandidates(product).includes(sourceUrl));
+  assert.equal(isIssuerBenefitSourceProductRelevant(product, sourceUrl), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(otherProduct, sourceUrl), false,
+    "the issuer page H1 is scoped to Premium Rewards and cannot seed Premium Rewards Elite");
+
+  const sourceText = htmlToIssuerText(`<html><body>
+    <h1>Premium Rewards card benefits</h1>
+    <h2>Emergency Travel Benefits</h2>
+    <h3>Trip Delay Reimbursement</h3>
+    <p>Eligible expenses can be reimbursed up to $500 per ticket after a covered travel delay longer than 12 hours.</p>
+    <h3>Trip Cancellation/Interruption</h3>
+    <p>Eligible nonrefundable passenger fares can be reimbursed up to $2,500.</p>
+    <h2>Purchase Benefits</h2>
+    <h3>Purchase Security</h3>
+    <p>Eligible items may be repaired, replaced, or reimbursed if stolen or damaged within 90 days, up to $10,000 per claim.</p>
+    <h3>Return Protection</h3>
+    <p>Eligible personal property may receive reimbursement when the retailer refuses a return within 90 days, up to $250 per item and $1,000 annually.</p>
+    <h2>Automotive Benefits</h2>
+    <h3>Auto Rental Collision Damage Waiver</h3>
+    <p>Rental collision and theft coverage is supplemental; decline the rental agency waiver.</p>
+  </body></html>`);
+  const result = extractIssuerBenefitIntelligence({ sourceText, sourceUrl, issuerId: product.issuerId,
+    productId: product.id, benefits: product.benefits, rewards: product.rewards, capturedAt: NOW, mediaType: "text/html" });
+  const byId = new Map(result.candidates.map((candidate) => [candidate.benefitId, candidate]));
+  assert.ok(byId.get("travel-insurance-protections").matchedPassageCount >= 2,
+    "the named travel coverage components are associated with the aggregate travel protection outline");
+  assert.ok(byId.get("purchase-protections").matchedPassageCount >= 2,
+    "purchase security and return protection are associated with the aggregate purchase protection outline");
+  assert.ok(byId.get("auto-rental-cdw").matchedPassageCount > 0);
+  assert.ok(byId.get("travel-insurance-protections").terms.coverageLimits.candidates.some((item) => item.amountMinor === "50000"),
+    "a per-ticket trip-delay maximum remains an insurance coverage limit");
+  assert.ok(byId.get("travel-insurance-protections").terms.coverageLimits.candidates.some((item) => item.amountMinor === "250000"),
+    "nonrefundable-fare reimbursement stays insurance evidence");
+  assert.ok(byId.get("purchase-protections").terms.coverageLimits.candidates.some((item) => item.amountMinor === "1000000"));
+  assert.ok(byId.get("purchase-protections").terms.coverageLimits.candidates.some((item) => item.amountMinor === "25000"));
+  assert.ok(byId.get("purchase-protections").terms.coverageLimits.candidates.some((item) => item.amountMinor === "100000"));
+  assert.equal(byId.get("purchase-protections").terms.amountSchedule.state, "unknown",
+    "insurance claim limits do not become spendable statement credits");
+  assert.equal(byId.get("purchase-protections").terms.applicability.state, "unknown");
+});
+
+test("A1-ISSUER-SOURCE-EXACT-PRODUCT-03: Premium Rewards issuer credit cycles stay separate and undated", () => {
+  const product = getCardCatalogProductById("us-bank-of-america-premium-rewards");
+  const sourceUrl = product.officialUrl;
+  const sourceText = htmlToIssuerText(`<html><body>
+    <h1>Premium Rewards card details</h1>
+    <h2>Travel statement credits</h2>
+    <h3>Get up to $200 in combined travel statement credits</h3>
+    <p>Get up to $100 in Airline Incidental Statement Credits annually for eligible airline services and fees</p>
+    <p>Get up to $100 in Airport Security Statement Credits for application fees every four years</p>
+    <h2>Visa Signature Luxury Hotel Collection</h2>
+    <p>Book eligible hotel properties through the network program.</p>
+    <h2>Concierge Service</h2>
+    <p>Get assistance with travel planning, dining, and event reservations.</p>
+  </body></html>`);
+  const result = extractIssuerBenefitIntelligence({ sourceText, sourceUrl, issuerId: product.issuerId,
+    productId: product.id, benefits: product.benefits, rewards: product.rewards, capturedAt: NOW, mediaType: "text/html" });
+  const byId = new Map(result.candidates.map((candidate) => [candidate.benefitId, candidate]));
+  const airline = byId.get("airline-incidental-credit");
+  const security = byId.get("airport-security-credit");
+  const airlineCredit = airline.terms.amountSchedule.candidates.find((item) => item.amountMinor === "10000");
+  const securityCredit = security.terms.amountSchedule.candidates.find((item) => item.amountMinor === "10000");
+  assert.equal(airlineCredit?.cadence, "annual_unspecified");
+  assert.equal(securityCredit?.cadence, "every_4_years");
+  assert.equal(airline.terms.amountSchedule.candidates.some((item) => item.amountMinor === "20000"), false,
+    "the combined $200 headline is not assigned to either individual benefit");
+  assert.equal(security.terms.amountSchedule.candidates.some((item) => item.amountMinor === "20000"), false);
+  assert.ok(byId.get("visa-signature-hotel-collection").matchedPassageCount > 0);
+  assert.ok(byId.get("visa-signature-concierge").matchedPassageCount > 0);
+  assert.equal(airline.terms.effectiveFrom.state, "unknown");
+  assert.equal(security.terms.effectiveTo.state, "unknown");
+  assert.equal(airline.terms.applicability.state, "unknown");
+  assert.equal(result.source.sourceAsOf, null, "capture time is not promoted to an issuer edition or effective date");
+});
+
 test("current Bilt Card 2.0 issuer terms cannot be attached to the legacy Wells Fargo Bilt catalog product", () => {
   const legacyProduct = getCardCatalogProductById("us-wells-fargo-bilt");
   const currentBiltTerms = "https://www.biltrewards.com/terms/bilt-card-offer-terms";

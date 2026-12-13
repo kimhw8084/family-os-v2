@@ -1,6 +1,20 @@
 # Family OS v2 progress
 
-Last updated: 2026-12-12 (America/Chicago)
+Last updated: 2026-12-13 (America/Chicago)
+
+## 2026-12-13 — Premium Rewards source coverage probe and insurance-cap safety v69
+
+The exact Bank of America Premium Rewards benefit page is pinned to that product, and its named purchase/travel protection headings map to the matching aggregate catalog outlines. Coverage ceilings with per-ticket, nonrefundable-fare, per-item, and annual insurance scope are retained as `coverageLimits`, not spendable credit schedules. A negative test prevents this page from seeding Premium Rewards Elite. A second source-shaped regression keeps the two $100 product-page credits at separate annual and four-year cadences instead of duplicating the combined $200 headline. Source-shaped tests pass 98/98 and the full Node suite passes 664/664 with zero skips.
+
+The production worker fetched and persisted two official page snapshots (HTTP 200) and all seven private synthetic benefit drafts, but the raw page bodies exposed **0/7** matched benefit outlines. The publicly rendered page has current benefit content, while these raw responses have none for the worker to extract. Accordingly, no benefit term or household calculation was populated; all seven applicability states stay unknown. This is a source-acquisition limitation, not live benefit automation. The synthetic run has zero manual record-creation steps because records are seeded and does not measure household effort. Stable production, R0 gates, and the 971-ID specification remain unchanged.
+
+The 21-product representative source qualification also passed encrypted close/reopen and unchanged-source replay for **21/21** databases. It acquired **44/44** public source attempts, matched **99/137** benefit outlines, and persisted candidates in **455/3,014** structured term slots (**15.1%**). Five source editions were explicit and all were stale; 39 had unknown editions. All **71** fresh comparable reward-rate candidates lack explicit effective dates, and all **5** welcome-offer candidates have unknown applicability and no explicit offer dates. The 99 passage matches have no independent precision adjudication; actual owner effort and elapsed-time savings remain unmeasured. The synthetic sample leaves **4** offer-acceptance decisions and **137** applicability decisions owner-specific.
+
+Evidence: `evidence/implementation/a1-w1-bofa-premium-rewards-source-and-coverage-caps-v69-2026-12-13.md`, `evidence/implementation/a1-w1-issuer-representative-21-v69-2026-12-13.md`, sanitized aggregate metrics in `evidence/logs/a1-w1-issuer-source-coverage-v69-2026-12-13.json`, `evidence/logs/a1-w1-bofa-premium-rewards-source-live-v69-2026-12-13.json`, `evidence/logs/a1-w1-issuer-benefit-intelligence-v69-2026-12-13.log`, and `evidence/logs/a1-w1-full-unit-v69-2026-12-13.log`.
+
+## 2026-12-13 — Amazon automation outcome and independent risk audit v69
+
+The 26-message synthetic parser sample classified all labels and explicit facts correctly, but includes only 12 order messages: 8/12 qualify for automatic observation and 174/417 declared normalized order/item fields contain unverified values. Four cases stay exceptions, and the scenario estimate retains 3 order confirmations plus 15 item disposition decisions. This is not live mailbox coverage or measured household effort. A separate persisted integration/regression slice passed 107/107 tests across order enrichment and replay, owner isolation, return/refund-to-wallet effects, payment candidate collisions, edited-date conflicts, and exact merchant checks. Both independently reported defects remain fixed. Stable production and R0 qualification remain unchanged. Evidence: `evidence/implementation/a1-w1-amazon-automation-and-risk-audit-v69-2026-12-13.md` and its sanitized JSON/TAP logs.
 
 ## 2026-12-12 — Effective issuer cadence, closure terms, and persisted source qualification v68
 
@@ -12,7 +26,7 @@ The 240-product SQLCipher close/reopen qualification read back **1,774/1,774** b
 
 Across 240 synthetic product scenarios, the worker automatically prepared 1,774 benefit drafts with zero manual record-creation actions. This does not measure household time saved: all **1,774** personal applicability decisions remain unresolved, **39/39** acquired welcome-offer candidates lack explicit dates, and the source-match corpus has not been fully independently adjudicated. No false-match rate or actual owner effort is established. Stable production, the R0 gate status, and the deferred 971-ID scope are unchanged.
 
-Verification: issuer parser/worker **96/96**, full Node suite **662/662** with zero skips, TypeScript typecheck, optimized build, bundle integrity (**638 preserved wallet / 971 total IDs**), and 971-ID mapping pass. Evidence: `evidence/implementation/a1-w1-issuer-source-cadence-and-closure-v68-2026-12-12.md` and the sanitized source/replay metrics in `evidence/logs/a1-w1-issuer-source-coverage-v68-2026-12-12.json`.
+Verification: issuer parser/worker **98/98**, full Node suite **664/664** with zero skips, bundle integrity (**638 preserved wallet / 971 total IDs**), and 971-ID mapping pass. Evidence: `evidence/implementation/a1-w1-issuer-source-cadence-and-closure-v68-2026-12-12.md` and the sanitized source/replay metrics in `evidence/logs/a1-w1-issuer-source-coverage-v68-2026-12-12.json`.
 
 ## 2026-12-12 — Issuer term source expansion and insurance-limit correction v67
 

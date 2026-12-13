@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@68";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@69";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -152,6 +152,11 @@ const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
   "us-us-bank-altitude-reserve": Object.freeze([
     "https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits/faqs",
     "https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits/program-rules",
+  ]),
+  "us-bank-of-america-premium-rewards": Object.freeze([
+    // This issuer benefit page is explicitly linked from the exact Premium
+    // Rewards product page and its H1 names that card product.
+    "https://www.bankofamerica.com/credit-cards/premium-benefits/",
   ]),
   "us-us-bank-flexperks-travel-rewards": Object.freeze([
     "https://rewards.usbank.com/benefits/card/FlexPerksTravelBenefits/faqs",
@@ -325,6 +330,24 @@ const PRODUCT_SOURCE_CANONICAL_URLS = Object.freeze({
 const CURATED_BENEFIT_HEADING_ALIASES = Object.freeze({
   "us-amex-everyday-preferred": Object.freeze({
     "extra-points-30-purchases": [/^50%\s+extra points\b/i],
+  }),
+  "us-bank-of-america-premium-rewards": Object.freeze({
+    "airline-incidental-credit": [/^get up to \$\s*100 in airline incidental statement credits\b/i],
+    "airport-security-credit": [/^get up to \$\s*100 in airport security statement credits\b/i],
+    "travel-insurance-protections": [
+      /^trip delay reimbursement\b/i,
+      /^trip cancellation\s*\/\s*interruption\b/i,
+      /^baggage delay\b/i,
+      /^lost luggage reimbursement\b/i,
+      /^travel and emergency assistance services\b/i,
+      /^emergency evacuation and transportation coverage\b/i,
+    ],
+    "purchase-protections": [
+      /^purchase security\b/i,
+      /^warranty manager service\b/i,
+      /^return protection\b/i,
+    ],
+    "visa-signature-concierge": [/^concierge service\b/i],
   }),
   "us-barclays-wyndham-rewards-earner-business": Object.freeze({
     "diamond-status": [/^get diamond!?$/i],
@@ -2153,7 +2176,7 @@ function amountKindForMatch(sentence, matches, index, benefit) {
       /\breimburse\w*\b[\s\S]{0,120}\bstatement credits?\b/i.test(clause));
   if (statementCreditReimbursement) localKinds = localKinds.filter((kind) => kind !== "fee_reimbursement");
   const insuranceLimitContext = benefit?.category === "insurance" && /\$\s*\d/.test(sentence) &&
-    /\b(?:coverage|covered (?:traveler|person|trip|loss|expense|reason)|theft|collision damage|medical (?:services|expenses?)|emergency evacuation|baggage delay|lost luggage|per (?:trip|occurrence|claim|incident)|prepaid non-refundable travel expenses?|store (?:won't|will not) accept|eligible items?)\b/i.test(sentence);
+    /\b(?:coverage|covered (?:traveler|person|trip|loss|expense|reason)|covered travel delay|theft|collision damage|medical (?:services|expenses?)|emergency evacuation|baggage delay|lost luggage|per (?:ticket|(?:eligible )?item|trip|occurrence|claim|incident)|non[- ]?refundable passenger fares?|prepaid non[- ]?refundable travel expenses?|store (?:won't|will not) accept|retailer (?:does not|will not|won't) accept|eligible items?|personal property)\b/i.test(sentence);
   if (insuranceLimitContext && !localKinds.some((kind) => ["estimated_value", "reward_units", "statement_credit"].includes(kind)) &&
       localKinds.every((kind) => kind === "fee_reimbursement" || kind === "insurance_limit")) return "insurance_limit";
   if (localKinds.length === 1) return localKinds[0];
