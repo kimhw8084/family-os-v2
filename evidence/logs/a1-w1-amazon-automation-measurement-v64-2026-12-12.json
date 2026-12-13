@@ -1,0 +1,51 @@
+{
+  "measuredAtLocalDate": "2026-12-12",
+  "qualification": "engineering_only_synthetic_email_fixtures_and_worker_evidence",
+  "fixtureSets": [
+    { "name": "familyos-amazon-mail-independent-v7", "cases": 21, "sourceCoverage": "unknown" },
+    { "name": "familyos-amazon-email-template-expansion-v1", "cases": 5, "sourceCoverage": "unknown" }
+  ],
+  "parserEvaluation": {
+    "cases": 26,
+    "workflows": { "order": 12, "lifecycle": 10, "nonOrder": 4 },
+    "fixtureOracleClassificationAccuracy": 1,
+    "falsePositiveCandidates": 0,
+    "falseNegativeCandidates": 0,
+    "explicitFactCompleteness": 1,
+    "expectedReasonAccuracy": 1,
+    "deterministicParserReplayRate": 1,
+    "noHumanAdjudication": true
+  },
+  "automaticOrderObservation": {
+    "eligible": 8,
+    "orderCases": 12,
+    "eligibilityRate": 0.6667,
+    "normalizedOrders": 11,
+    "automaticallyObservedItemUnits": 13,
+    "eligibleRecordFieldPopulation": { "present": 156, "total": 343, "rate": 0.4548, "allValuesUnverified": true },
+    "overallRecordFieldPopulation": { "present": 174, "total": 417, "rate": 0.4173, "allValuesUnverified": true },
+    "exceptions": 4,
+    "exceptionRate": 0.3333
+  },
+  "databasePersistenceEvidence": {
+    "syntheticMessages": 26,
+    "orderReviewCandidates": 11,
+    "automaticallyObservedOrders": 8,
+    "lifecycleEventCandidates": 21,
+    "replayDuplicates": 0,
+    "deduplicatedMessages": 26
+  },
+  "ownerEffort": {
+    "orderConfirmations": 3,
+    "knownItemKeepReturnDecisions": 15,
+    "elapsedTimeSavings": "not_measured"
+  },
+  "sourceCoverage": "unknown; synthetic fixtures do not measure an owner mailbox or Amazon account",
+  "safety": {
+    "returnEligibilityInferred": false,
+    "genericReturnWindowAssumed": false,
+    "dropOffEligibilityInferred": false,
+    "financialOrMerchantActionsSubmitted": false
+  },
+  "qualificationLimit": "Parser fixtures, SQLite worker integration, and browser flows are engineering evidence only. They do not establish source coverage, correctness against the household's messages, actual owner effort, or live Amazon reconciliation."
+}

@@ -37,10 +37,15 @@ const REPRESENTATIVE_PRODUCT_IDS = [
 // Optional product IDs keep a focused source qualification reproducible without
 // repeating the full public-source sweep. --all-in-scope runs every projected
 // product with source-backed benefit outlines.
-const requestedProductIds = process.argv.slice(2);
+const requestedArgs = process.argv.slice(2);
+const verifyUnchangedReplay = requestedArgs.includes("--verify-unchanged-replay");
+if (requestedArgs.filter((argument) => argument === "--verify-unchanged-replay").length > 1) {
+  throw new TypeError("duplicate_unchanged_replay_option");
+}
+const requestedProductIds = requestedArgs.filter((argument) => argument !== "--verify-unchanged-replay");
 const allInScopeRequested = requestedProductIds[0] === "--all-in-scope";
 const selectedProductIds = allInScopeRequested ? requestedProductIds.slice(1) : requestedProductIds;
-if (allInScopeRequested && selectedProductIds.length > 0) throw new TypeError("all_scope_qualification_does_not_accept_product_ids");
+if (allInScopeRequested && (selectedProductIds.length > 0 || verifyUnchangedReplay)) throw new TypeError("all_scope_qualification_does_not_accept_extra_options");
 if (new Set(selectedProductIds).size !== selectedProductIds.length) throw new TypeError("duplicate_issuer_qualification_product_id");
 const catalogSnapshot = JSON.parse(readFileSync(new URL("../../packages/modules/wallet/catalog/us-credit-products-opencard-db-0.4.2.json", import.meta.url), "utf8"));
 for (const productId of selectedProductIds) {
@@ -127,8 +132,10 @@ async function qualifyProduct(productId) {
     if (preparation.kind !== "catalog_benefit_preparation") throw new Error(`benefit_draft_preparation_failed:${productId}`);
     const catalogSourceCount = issuerBenefitSourceCandidates(product).length;
     const acquisitions = [];
+    let qualificationMeasuredAt = capturedAt;
     for (let tick = 0; tick < catalogSourceCount + 10; tick += 1) {
       const tickAt = new Date(Date.parse(capturedAt) + tick).toISOString();
+      qualificationMeasuredAt = tickAt;
       const acquisition = await worker.runOneTick({ now: tickAt });
       if (!acquisition.attempted) break;
       // HTTP redirects can add requests to fetchedUrls, so request-index
@@ -144,6 +151,41 @@ async function qualifyProduct(productId) {
     db.close();
     db = openDatabase(databasePath, { encryptionKey: databaseKey });
     walletRepository = captureWalletUpdateFailures(createWalletRepository(db, cryptor), walletUpdateFailures);
+    let unchangedSourceReplay = null;
+    if (verifyUnchangedReplay) {
+      const replaySource = db.prepare(`SELECT source_id AS sourceId FROM issuer_benefit_source_state
+        WHERE issuer_id = ? AND product_id = ? AND last_content_sha256 IS NOT NULL ORDER BY last_success_at DESC LIMIT 1`)
+        .get(product.issuerId, product.id);
+      if (!replaySource) throw new Error(`successful_source_for_replay_missing:${productId}`);
+      const beforeSnapshots = db.prepare(`SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE product_id = ?`)
+        .get(product.id).count;
+      const beforeDraftCount = walletRepository.listWalletRecords(owner, { recordType: "benefit", limit: 200 })
+        .filter((record) => record.data.accountId === cardRef && record.data.catalogHint?.productId === product.id).length;
+      db.prepare(`UPDATE issuer_benefit_source_state SET next_attempt_at = ? WHERE source_id = ?`)
+        .run(new Date(Date.parse(capturedAt) - 1).toISOString(), replaySource.sourceId);
+      const replayWorker = createIssuerBenefitIntelligenceWorker(db, {
+        walletRepository,
+        fetchImpl: (url, options) => fetch(url, options),
+      });
+      const replayAt = new Date(Date.parse(capturedAt) + 120_000).toISOString();
+      const result = await replayWorker.runOneTick({ now: replayAt });
+      qualificationMeasuredAt = replayAt;
+      const afterSnapshots = db.prepare(`SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE product_id = ?`)
+        .get(product.id).count;
+      const afterDraftCount = walletRepository.listWalletRecords(owner, { recordType: "benefit", limit: 200 })
+        .filter((record) => record.data.accountId === cardRef && record.data.catalogHint?.productId === product.id).length;
+      unchangedSourceReplay = {
+        attempted: result.attempted === true,
+        succeeded: result.success === true,
+        changed: result.changed ?? null,
+        snapshotsBefore: beforeSnapshots,
+        snapshotsAfter: afterSnapshots,
+        draftsBefore: beforeDraftCount,
+        draftsAfter: afterDraftCount,
+        idempotent: result.success === true && result.changed === false && beforeSnapshots === afterSnapshots && beforeDraftCount === afterDraftCount,
+      };
+      if (!unchangedSourceReplay.idempotent) throw new Error(`unchanged_source_replay_not_idempotent:${productId}`);
+    }
     const benefits = walletRepository.listWalletRecords(owner, { recordType: "benefit", limit: 200 })
       .filter((record) => record.data.accountId === cardRef && record.data.catalogHint?.productId === product.id);
     const snapshots = db.prepare(`SELECT snapshot_id AS snapshotRef, source_id AS sourceId, source_url AS sourceUrl,
@@ -223,7 +265,7 @@ async function qualifyProduct(productId) {
     const cardRewardSources = [...latestRewardSnapshotBySource.values()].map((snapshot) => {
       const state = sourceStates.find((item) => item.sourceId === snapshot.sourceId);
       const checkedAt = state?.lastContentSha256 === snapshot.contentSha256 ? state.lastSuccessAt : snapshot.capturedAt;
-      const ageDays = Number.isFinite(Date.parse(checkedAt)) ? Math.floor((Date.parse(capturedAt) - Date.parse(checkedAt)) / 86_400_000) : NaN;
+      const ageDays = Number.isFinite(Date.parse(checkedAt)) ? Math.floor((Date.parse(qualificationMeasuredAt) - Date.parse(checkedAt)) / 86_400_000) : NaN;
       const sourceAsOf = snapshot.sourceAsOf ?? JSON.parse(snapshot.termsJson).source?.sourceAsOf ?? null;
       return { sourceId: snapshot.sourceId, url: snapshot.sourceUrl, snapshotRef: snapshot.snapshotRef,
         capturedAt: snapshot.capturedAt, lastCheckedAt: checkedAt,
@@ -270,6 +312,7 @@ async function qualifyProduct(productId) {
       issuer: product.issuer,
       databaseQualification: "encrypted_file_backed_sqlite_reopened_before_readback",
       databaseReopenedBeforeReadback: true,
+      unchangedSourceReplay,
       catalogBenefits: product.benefits.length,
       preparedDrafts: preparation.createdCount ?? 0,
       persistedDrafts: benefits.length,
@@ -449,4 +492,5 @@ const output = {
   },
 };
 console.log(JSON.stringify(output));
-if (results.some((item) => item.persistedDrafts !== item.catalogBenefits)) process.exitCode = 1;
+if (results.some((item) => item.persistedDrafts !== item.catalogBenefits ||
+    (verifyUnchangedReplay && item.unchangedSourceReplay?.idempotent !== true))) process.exitCode = 1;

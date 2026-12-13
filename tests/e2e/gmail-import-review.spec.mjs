@@ -1017,7 +1017,9 @@ test("T-PR029-DELIVERY-01: unique mailbox item matches show separate unverified 
   await page.screenshot({ path: `evidence/screens/pr029-delivery-item-return-decision-${testInfo.project.name}.png` });
 
   await page.goto("/returns");
-  const returnItem = page.locator(".import-card").filter({ hasText: "No date confirmed for this item" });
+  const returnItem = page.locator(".import-card")
+    .filter({ hasText: "Synthetic desk lamp" })
+    .filter({ hasText: "No date confirmed for this item" });
   await expect(returnItem).toContainText("Synthetic desk lamp");
   await expect(returnItem).toContainText("No item deadline found");
   await expect(returnItem).toContainText("Email does not confirm eligibility");

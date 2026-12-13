@@ -641,3 +641,14 @@ rtk proxy npm run release:scope:check
 ```
 
 The current sanitized report is `evidence/logs/a1-w1-issuer-benefit-coverage-summary-v62-2026-12-12.json`. It excludes public source URLs and excerpts. Current measurement: 301/332 persisted source attempts; 1,102/1,774 matched outlines; 2,876/39,028 candidate-bearing fields (7.37%), 45 stale; 2/254 fresh comparable reward candidates explicitly dated; four variants unresolved; zero corroborated rule groups; and 1,774 unknown personalized applicability decisions. This is engineering evidence only. Do not use synthetic candidates as confirmed household terms or claim source coverage/time savings from fixtures.
+
+### Parser v64 exact-product public-source qualification and replay
+
+Run this focused source check with the supported Node runtime. It uses a synthetic card and encrypted temporary database, closes/reopens the database before reading records, then repeats an unchanged public fetch and verifies one snapshot and one draft remain. Full source payload output is written outside the repository; publish only the sanitized result.
+
+```sh
+rtk proxy /opt/homebrew/opt/node@26/bin/node tools/qualification/issuer-benefit-representative-sources.mjs us-amex-everyday-preferred --verify-unchanged-replay > /tmp/family-os-amex-source-v64.json
+rtk proxy /opt/homebrew/opt/node@26/bin/node --experimental-strip-types --test tests/wallet/issuer-benefit-intelligence.test.mjs tests/purchases/payment-suggestion.test.mjs tests/wallet/issuer-transaction-reconciler.test.mjs tests/wallet/issuer-bonus-candidates.test.mjs tests/wallet/catalog-bonus-automation.test.mjs tests/purchases/automatic-observations.test.mjs tests/purchases/refund-wallet-effects.test.mjs tests/purchases/return-date-draft.test.mjs
+```
+
+The current sanitized result is `evidence/logs/a1-w1-amex-mr-source-persistence-v64-2026-12-12.json`. Source edition month and fetch freshness do not establish a rule-effective date. Card rate candidates and account eligibility remain unselected/unknown until exact terms and owner applicability are supported. The source-mismatch attempt is an explicit failed-closed exception. This is one product's engineering qualification, not household source coverage or time savings.

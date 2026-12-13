@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@62";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@64";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -65,9 +65,12 @@ const PRODUCT_SOURCE_HOSTS = Object.freeze({
   "us-barclays-rci-elite-rewards-world-mastercard": Object.freeze(["www.rcimastercard.com"]),
   "us-barclays-wyndham-rewards-earner-business": Object.freeze(["www.wyndhamhotels.com"]),
 });
+const AMEX_MEMBERSHIP_REWARDS_TERMS_URL = "https://www.americanexpress.com/content/dam/amex/us/rewards/membership-rewards/mr-terms-conditions-november-2026.pdf";
 // Product-scoped official issuer benefit pages pinned by the application.
 // Community URLs cannot extend source acquisition.
 const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
+  "us-amex-everyday-preferred": Object.freeze([AMEX_MEMBERSHIP_REWARDS_TERMS_URL]),
+  "us-amex-green": Object.freeze([AMEX_MEMBERSHIP_REWARDS_TERMS_URL]),
   "us-amex-gold": Object.freeze([
     "https://www.americanexpress.com/en-us/account/get-started/gold/explore-benefits",
   ]),
@@ -315,6 +318,9 @@ const PRODUCT_SOURCE_CANONICAL_URLS = Object.freeze({
   }),
 });
 const CURATED_BENEFIT_HEADING_ALIASES = Object.freeze({
+  "us-amex-everyday-preferred": Object.freeze({
+    "extra-points-30-purchases": [/^50%\s+extra points\b/i],
+  }),
   "us-barclays-wyndham-rewards-earner-business": Object.freeze({
     "diamond-status": [/^get diamond!?$/i],
     "wholesale-club-credit": [
@@ -479,6 +485,14 @@ const CURATED_REWARD_TIER_SOURCE_SECTIONS = Object.freeze({
   }),
 });
 const CURATED_PRODUCT_VARIANT_SOURCE_SCOPES = Object.freeze({
+  "us-amex-everyday-preferred": Object.freeze({
+    sourceUrl: AMEX_MEMBERSHIP_REWARDS_TERMS_URL,
+    tableProduct: "Amex EveryDay Preferred Credit Card",
+  }),
+  "us-amex-green": Object.freeze({
+    sourceUrl: AMEX_MEMBERSHIP_REWARDS_TERMS_URL,
+    tableProduct: "American Express Classic Green Card",
+  }),
   "us-chase-sapphire-preferred": Object.freeze({
     sourceUrl: "https://www.chase.com/personal/credit-cards/offerdetails/chasesapphire",
     begin: /^chase sapphire preferred\b/i,
@@ -780,7 +794,7 @@ function benefitEvidenceBlocks(lines, benefit, productId, allBenefits = [benefit
   }));
   const variantScope = CURATED_PRODUCT_VARIANT_SOURCE_SCOPES[productId];
   let rows = allRows;
-  if (variantScope && sourceUrl === variantScope.sourceUrl) {
+  if (variantScope && !variantScope.tableProduct && sourceUrl === variantScope.sourceUrl) {
     let inProductSection = false;
     const scopedRows = [];
     for (const row of allRows) {
@@ -1008,7 +1022,81 @@ function pdfBenefitHeading(value, productId, benefits) {
   return isBenefit ? title : null;
 }
 
-function issuerSourceLines(sourceText, mediaType, productId, benefits) {
+const AMEX_MR_CONSUMER_CARD_ROSTER = Object.freeze([
+  "Amex EveryDay Preferred Credit Card",
+  "American Express Classic Green Card",
+  "American Express Senior Green Card",
+  "American Express Traditional Green Card",
+  "Centurion Card",
+]);
+
+function amexMrConsumerCardData(sourceText, productId) {
+  const scope = CURATED_PRODUCT_VARIANT_SOURCE_SCOPES[productId];
+  if (typeof scope?.tableProduct !== "string") return null;
+  const chunks = sourceText.split(/\r?\n[ \t]*\r?\n+/)
+    .map((chunk) => chunk.split(/\r?\n/).map((line) => cleanText(line, 1800)));
+  const normalize = (value) => cleanText(value, 300).replace(/[®™©]/g, "")
+    .replace(/\s+/g, " ").trim().toLocaleLowerCase("en-US");
+  for (let index = 0; index < chunks.length - 1; index += 1) {
+    const rosterLines = chunks[index];
+    const productHeaderIndex = rosterLines.findIndex((line) => /^Product Name\s+Automatically$/i.test(line));
+    const enrolledHeaderIndex = rosterLines.findIndex((line, lineIndex) =>
+      lineIndex > productHeaderIndex && /^Enrolled\?$/i.test(line));
+    if (productHeaderIndex < 0 || enrolledHeaderIndex !== productHeaderIndex + 1) continue;
+    const roster = [];
+    for (let lineIndex = 0; lineIndex < rosterLines.length; lineIndex += 1) {
+      const line = rosterLines[lineIndex];
+      const everyday = /^Amex EveryDay®?\s+(Yes|No)$/i.exec(line);
+      if (everyday) {
+        const next = rosterLines[lineIndex + 1];
+        if (!/^(?:Preferred )?Credit Card$/i.test(next ?? "")) return null;
+        roster.push({ name: `Amex EveryDay ${next}`, automaticEnrollment: everyday[1].toLocaleLowerCase("en-US") === "yes",
+          rowQuote: `${line} ${next}` });
+        lineIndex += 1;
+      } else {
+        const americanExpress = /^American Express®?\s+(Yes|No)$/i.exec(line);
+        if (americanExpress) {
+          const next = rosterLines[lineIndex + 1];
+          if (!/^(?:Classic|Senior|Traditional) Green Card$/i.test(next ?? "")) return null;
+          roster.push({ name: `American Express ${next}`, automaticEnrollment: americanExpress[1].toLocaleLowerCase("en-US") === "yes",
+            rowQuote: `${line} ${next}` });
+          lineIndex += 1;
+        } else {
+          const centurion = /^Centurion®? Card\s+(Yes|No)$/i.exec(line);
+          if (centurion) roster.push({ name: "Centurion Card", automaticEnrollment: centurion[1].toLocaleLowerCase("en-US") === "yes", rowQuote: line });
+        }
+      }
+    }
+    const normalizedTarget = normalize(scope.tableProduct);
+    if (!roster.some((row) => normalize(row.name) === normalizedTarget)) continue;
+    if (roster.length !== AMEX_MR_CONSUMER_CARD_ROSTER.length ||
+        roster.some((row, index) => normalize(row.name) !== normalize(AMEX_MR_CONSUMER_CARD_ROSTER[index]))) return null;
+    const targetIndex = roster.findIndex((row) => normalize(row.name) === normalizedTarget);
+    if (targetIndex < 0) return null;
+
+    const detailLines = chunks[index + 1];
+    if (!detailLines.some((line) => /^Annual\s+Additional points on some purchases$/i.test(line))) return null;
+    const rowStarts = detailLines.flatMap((line, lineIndex) =>
+      /^(?:None|\$\d{1,4}(?:,\d{3})*(?:\.\d{2})?)\s+\S/i.test(line) ? [lineIndex] : []);
+    if (rowStarts.length !== roster.length) return null;
+    const start = rowStarts[targetIndex];
+    const end = rowStarts[targetIndex + 1] ?? detailLines.length;
+    const row = detailLines.slice(start, end).filter((line) => !/^Page\s+\d+\s+of\s+\d+$/i.test(line));
+    if (row.length === 0) return null;
+    return {
+      lines: splitSourceSentences(cleanText(row.join(" "), 20_000))
+        .map((sentence) => cleanText(sentence, 1800)).filter(Boolean),
+      automaticEnrollment: roster[targetIndex].automaticEnrollment,
+      enrollmentQuote: `${rosterLines[productHeaderIndex]} ${rosterLines[productHeaderIndex + 1]} ${roster[targetIndex].rowQuote}`,
+    };
+  }
+  return null;
+}
+
+function issuerSourceLines(sourceText, mediaType, productId, benefits, sourceUrl = null) {
+  if (sourceUrl === AMEX_MEMBERSHIP_REWARDS_TERMS_URL) {
+    return mediaType === "application/pdf" ? amexMrConsumerCardData(sourceText, productId)?.lines ?? [] : [];
+  }
   const sourceLines = sourceText.split(/\r?\n/).map((line) => cleanText(line, 1800));
   if (mediaType !== "application/pdf") return sourceLines;
   const lines = [];
@@ -1101,6 +1189,16 @@ function sourceAsOfField(sourceText, sourceUrl, contentSha256, capturedAt) {
     const value = `${monthEdition[2]}-${month}`;
     const quote = cleanText(monthEdition[0], 500);
     return result(value, "month", [evidenceRef(sourceUrl, contentSha256, capturedAt, quote)]);
+  }
+  if (sourceUrl === AMEX_MEMBERSHIP_REWARDS_TERMS_URL) {
+    const editionHeader = cleanText(sourceText.slice(0, 2_000), 2_000);
+    const edition = /^Membership Rewards\s*®?\s+Program Terms and Conditions\s+Last Updated:\s*(January|February|March|April|May|June|July|August|September|October|November|December)\s+(20\d{2})\b/i.exec(editionHeader);
+    if (edition) {
+      const month = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
+        .indexOf(edition[1].toLocaleLowerCase("en-US")) + 1;
+      const value = `${edition[2]}-${String(month).padStart(2, "0")}`;
+      return result(value, "month", [evidenceRef(sourceUrl, contentSha256, capturedAt, edition[0])]);
+    }
   }
   // Some public program terms publish their edition date directly below the
   // terms title. Keep it as source edition provenance only; it does not set a
@@ -1387,12 +1485,14 @@ function minorUnitsFromDecimal(value) {
   return minor > 0n && minor <= BigInt(Number.MAX_SAFE_INTEGER) ? minor.toString() : null;
 }
 
-function rewardRateCandidates(sentences) {
+function rewardRateCandidates(sentences, sourceUrl = null, productId = null) {
   const values = [];
   const inlineMultiplier = /\b(\d{1,3}(?:\.\d{1,2})?)\s*x\s+((?:total\s+)?points?)\s+(?:on|for)\s+([^.;]{5,430})/i;
   const unitRate = /\b(\d{1,6}(?:,\d{3})*(?:\.\d{1,4})?)\s*x?\s+(Asia Miles|Status Points|Verizon Dollars|Bonus Points?|points?|miles?)(?:\s+total)?\s+(?:for\s+)?(?:every|each|per)\s+(?:US\$|\$|USD\s*)(\d{1,6}(?:,\d{3})*(?:\.\d{1,2})?)(?:\s*(?:U\.?S\.?\s*)?(?:dollars?|USD))?\b/i;
   const dollarRate = /\b(\d{1,6}(?:,\d{3})*(?:\.\d{1,4})?)\s*x?\s+(Asia Miles|Status Points|Verizon Dollars|Bonus Points?|points?|miles?)(?:\s+total)?\s+(?:for\s+)?(?:every|each|per)\s+(?:U\.?S\.?\s+)?(?:dollar|USD)\b/i;
   const percentRate = /\b(\d{1,3}(?:\.\d{1,2})?)%\s+(?:in\s+)?(Verizon Dollars|cash back|cashback)(?:\s+rewards?)?\s+(?:for|on|at|with)\b/i;
+  const amexMrTableProduct = sourceUrl === AMEX_MEMBERSHIP_REWARDS_TERMS_URL &&
+    ["us-amex-everyday-preferred", "us-amex-green"].includes(productId);
   for (const sentence of sentences) {
     // Issuers often explain a headline multiplier as “10 Points (1 base and
     // 9 bonus Points) for every $1”. The parenthetical is explanatory, not a
@@ -1452,6 +1552,34 @@ function rewardRateCandidates(sentences) {
           cadence: cadences.length === 1 ? cadences[0] : null,
           scope: cleanText(sentence, 500),
         });
+      }
+    }
+    if (amexMrTableProduct) {
+      const additionalPoints = /\b(\d{1,3})\s+additional points?\s+\(for a total of\s+(\d{1,3})\s+points?\)\s+(?:on|for)\s+([^.;]{5,430})/i.exec(sentence);
+      if (additionalPoints) {
+        const spendCap = /\bfirst\s+\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)[^.;]{0,90}\b(?:in|per)\s+(?:a\s+)?(calendar\s+year|year|month|quarter)\b/i.exec(sentence);
+        const spendMinor = minorUnitsFromDecimal("1");
+        const hasExplicitDollarBasis = /\b(?:for\s+each|for\s+every|per)\s+(?:eligible\s+)?dollar\s+charged\b/i.test(sentence);
+        const capMinor = spendCap ? minorUnitsFromDecimal(spendCap[1]) : null;
+        values.push({
+          basis: hasExplicitDollarBasis ? "units_per_spend" : "issuer_multiplier",
+          ...(hasExplicitDollarBasis ? { rewardUnits: additionalPoints[2], spendMinor, spendCurrency: "USD" }
+            : { multiplier: additionalPoints[2] }),
+          additionalRewardUnits: additionalPoints[1],
+          unit: "points",
+          ...(capMinor ? { capSpendMinor: capMinor, capSpendCadence: /calendar\s+year/i.test(spendCap[2]) ? "calendar_annual"
+            : spendCap[2].toLocaleLowerCase("en-US") === "year" ? "annual_unspecified" : spendCap[2].toLocaleLowerCase("en-US") } : {}),
+          scope: cleanText(sentence, 500),
+        });
+      }
+      const purchaseCountBonus = /(\d{1,3}(?:\.\d{1,2})?)%\s+extra points?\b/i.exec(sentence);
+      const purchaseCount = /\b(?:make|complete)\s+(\d{1,3})\s+or\s+more\s+(?:separate\s+)?purchases?\b/i.exec(sentence);
+      if (purchaseCountBonus && purchaseCount && /\bbilling period\b/i.test(sentence)) {
+        const bonusRateBps = minorUnitsFromDecimal(purchaseCountBonus[1]);
+        const refundTreatment = /\b(?:less|minus|net of|reduced by)\b[^.;]{0,120}\b(?:returns?|refunds?|credits?|adjustments?)\b/i.exec(sentence);
+        if (bonusRateBps) values.push({ basis: "percentage_of_base_earnings", bonusRateBps, unit: "points",
+          cadence: "billing_cycle", eligibility: `${purchaseCount[1]} or more purchases in a billing period`,
+          ...(refundTreatment ? { refundTreatment: cleanText(refundTreatment[0], 180) } : {}), scope: cleanText(sentence, 500) });
       }
     }
     if (/^\s*onepay points are earned on purchases as follows\b/i.test(sentence)) {
@@ -1616,6 +1744,9 @@ function relativeRewardPromotionCandidates(rows, sourceUrl, contentSha256, captu
 }
 
 function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha256, capturedAt, rewards, productId) {
+  const amexMrTable = sourceUrl === AMEX_MEMBERSHIP_REWARDS_TERMS_URL
+    ? amexMrConsumerCardData(sourceText, productId) : null;
+  if (sourceUrl === AMEX_MEMBERSHIP_REWARDS_TERMS_URL && (!amexMrTable || lines.length === 0)) return null;
   if (!rewards || typeof rewards !== "object" || !Array.isArray(rewards.categories)) return null;
   const allRows = lines.map((line) => ({
     heading: line.startsWith("\uE000"),
@@ -1624,7 +1755,7 @@ function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha2
   }));
   const variantScope = CURATED_PRODUCT_VARIANT_SOURCE_SCOPES[productId];
   let rows = allRows;
-  if (variantScope && sourceUrl === variantScope.sourceUrl) {
+  if (variantScope && !variantScope.tableProduct && sourceUrl === variantScope.sourceUrl) {
     let inProductSection = false;
     rows = [];
     for (const row of allRows) {
@@ -1657,12 +1788,12 @@ function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha2
     /\b(?:welcome|sign[ -]?up|new account|introductory|acquisition)\s+(?:offer|bonus|reward|points?)\b/i.test(sentence);
   const earningSentenceRecords = sourceRows.flatMap((block, sourceBlockIndex) => splitSourceSentences(block)
     .map((item) => cleanText(item, 500))
-    .filter((sentence) => sentence && !isExcludedOrIllustrativeRate(sentence) && rewardRateCandidates([sentence]).length > 0)
+    .filter((sentence) => sentence && !isExcludedOrIllustrativeRate(sentence) && rewardRateCandidates([sentence], sourceUrl, productId).length > 0)
     .map((sentence) => ({ sentence, sourceBlockIndex })));
   const earningSentences = [...new Set(earningSentenceRecords.map(({ sentence }) => sentence))];
   const rateRecords = [
     ...earningSentenceRecords.flatMap(({ sentence, sourceBlockIndex }) =>
-      rewardRateCandidates([sentence]).map((rate) => ({ ...rate, sourceBlockIndex }))),
+      rewardRateCandidates([sentence], sourceUrl, productId).map((rate) => ({ ...rate, sourceBlockIndex }))),
     ...curatedRewardTierCandidates(allRows, productId, sourceUrl).map((rate) => ({ ...rate, sourceBlockIndex: -1 })),
   ];
   const ratesWithEffectiveDates = [];
@@ -1687,8 +1818,14 @@ function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha2
   }
   for (const rate of ratesWithEffectiveDates) delete rate.sourceBlockIndex;
   const rates = structuredArrayField(ratesWithEffectiveDates, sourceUrl, contentSha256, capturedAt, "card reward rate");
-  const eligibility = evidenceField(sentenceCandidates(programSentences, /\b(?:account must be open|account must remain open|in good standing|participation.{0,80}restricted to|cardmember.{0,80}eligible|eligible net purchases|purchases? minus credits? and returns?|Hawaii residents|address as of)\b/i),
-    sourceUrl, contentSha256, capturedAt);
+  const eligibilityClauses = sentenceCandidates(programSentences, /\b(?:account must be open|account must remain open|in good standing|participation.{0,80}restricted to|cardmember.{0,80}eligible|eligible net purchases|purchases? minus credits? and returns?|Hawaii residents|address as of)\b/i);
+  if (productId === "us-amex-everyday-preferred" && sourceUrl === AMEX_MEMBERSHIP_REWARDS_TERMS_URL) {
+    for (const sentence of programSentences) {
+      if (/\b(?:make|complete)\s+\d{1,3}\s+or\s+more\s+(?:separate\s+)?purchases?\b.{0,120}\bbilling period\b/i.test(sentence) &&
+          !eligibilityClauses.includes(sentence)) eligibilityClauses.push(sentence);
+    }
+  }
+  const eligibility = evidenceField(eligibilityClauses, sourceUrl, contentSha256, capturedAt);
   const exclusions = evidenceField(sentenceCandidates(programSentences, /\b(?:will not be awarded|will not earn|do not earn|does not earn|not eligible to earn|excluded from earning|points? are not awarded)\b/i),
     sourceUrl, contentSha256, capturedAt);
   const refundTreatment = evidenceField(sentenceCandidates(programSentences, /\b(?:returns?|credits?|refunds?|reversals?|adjustments?)\b.{0,160}\b(?:net\s+(?:eligible\s+)?purchases?|points?|miles?|rewards?|subtract|deduct|reverse|adjust|earn|awarded)\b|\bnet\s+(?:eligible\s+)?purchases?\b.{0,160}\b(?:returns?|credits?|refunds?|rewards?|points?)\b/i),
@@ -1699,11 +1836,17 @@ function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha2
     sourceUrl, contentSha256, capturedAt);
   const effectiveFrom = effectiveDateField(earningSentences, "from", sourceUrl, contentSha256, capturedAt);
   const effectiveTo = effectiveDateField(earningSentences, "to", sourceUrl, contentSha256, capturedAt);
+  const enrollmentRequirement = amexMrTable?.automaticEnrollment === true
+    ? { state: "observed_unconfirmed", value: "not_required", candidates: ["not_required"],
+      evidence: [{ value: "not_required", ...evidenceRef(sourceUrl, contentSha256, capturedAt, amexMrTable.enrollmentQuote) }],
+      reason: "The exact product row is marked automatically enrolled in Membership Rewards; this does not confirm a held account's enrollment." }
+    : { state: "unknown", value: null, candidates: [], evidence: [],
+      reason: "No product-scoped automatic enrollment row was found in the official source." };
   return {
     state: rates.state === "unknown" ? "no_source_rate_match" : "source_candidates_unconfirmed",
     sourceAsOf: null,
     sourceEffectiveFrom: null,
-    terms: { rewardRate: rates, rewardPromotions: structuredArrayField(promotions.candidates, sourceUrl, contentSha256, capturedAt, "effective reward promotion"),
+    terms: { enrollmentRequirement, rewardRate: rates, rewardPromotions: structuredArrayField(promotions.candidates, sourceUrl, contentSha256, capturedAt, "effective reward promotion"),
       eligibility, exclusions, refundTreatment, expiration, stacking, effectiveFrom, effectiveTo },
     applicability: { state: "unknown", value: null, reason: "Official product text cannot establish the held account's personalized terms or household eligibility." },
     currentness: "unknown_until_explicit_source_edition_or_effective_date",
@@ -2199,6 +2342,12 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
   const eligibility = sentenceCandidates(benefitSpecificSentences, /\b(?:primary cardmembers?|primary cardholders?|only the cardmember who is the primary cardholder|eligible cardmembers?|eligible accounts?|cardmembers? in good standing|account must be open|have an open\b.{0,100}\b(?:card )?account|in order to be eligible for\b.{0,120}\bmember must|logged into\b.{0,100}\bmember account|provided their valid member account number|(?:card|account)\s*\(?\s*(?:was\s+)?opened\s+(?:prior to|before|on or after|after)\b.{0,40}\b20\d{2}|(?:once|after) you spend\b[^.;]{0,120}\b(?:aggregate|minimum|per calendar year)|after\s+\$\s*\d[\d,]*(?:\.\d{1,2})?\s+in\s+(?:qualifying\s+)?purchases?|product must be open and in good standing|not in default|U\.S\.\s*(?:consumers?|residents?)|business cardmembers?|authorized users?|additional cardmembers?|new enrollees?|Verizon (?:Wireless )?Account (?:Owners?|Managers?)|eligible purchases?|eligible orders?|eligible (?:Peloton )?(?:memberships?|equipment|hardware|accessories|rides?)|qualifying (?:DoorDash|StubHub|viagogo|Lyft|Peloton)\s+(?:orders?|purchases?|rides?)|qualifying purchases? are|prepaid Pay Now|most rental vehicles with an MSRP of|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) nights? or more|minimum (?:stay|night)s?|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) guests? per visit|you must be\b.{0,100}\b(?:member|linked|enrolled)|membership\s+must\s+be\s+linked|your Walmart\+ membership must be linked to your Account)\b/i)
     .filter((sentence) => !reversalPattern.test(sentence));
   const exclusions = sentenceCandidates(benefitSpecificSentences, /\b(?:not eligible|will not (?:qualify|count|be eligible)|(?:do|does) not (?:qualify|include|apply|count)|not\s+treated\s+as|not\s+considered|excluding|excluded|exclusions?|cannot be combined|balance transfers?|cash advances?|cash-like transactions?|cash substitutes?|lottery tickets|casino gaming chips|racetrack wagers|similar betting transactions|checks that access your account|unauthorized or fraudulent charges|atm withdrawals|uses of atm services)\b/i);
+  if (productId === "us-amex-everyday-preferred" && sourceUrl === AMEX_MEMBERSHIP_REWARDS_TERMS_URL) {
+    for (const sentence of benefitSpecificSentences) {
+      if (/\b(?:make|complete)\s+\d{1,3}\s+or\s+more\s+(?:separate\s+)?purchases?\b.{0,120}\bbilling period\b/i.test(sentence) &&
+          !eligibility.includes(sentence)) eligibility.push(sentence);
+    }
+  }
   const rewardExclusions = sentenceCandidates(benefitSpecificSentences, /\b(?:will not earn|won't earn|does not earn|doesn't earn|do not earn|don't earn|not earn)\b[^.;]{0,160}\b(?:points?|miles?|cash back|rewards?|units?)\b/i);
   const renewal = sentenceCandidates(benefitSpecificSentences, /\brenew\w*\b/i)
     // Account-year definitions, anniversary allowances, and merchant posting
@@ -2211,7 +2360,7 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
   const expiration = sentenceCandidates(benefitSpecificSentences, /\b(?:expires?|expiration|end date|valid through|redeem by|use by|forfeit\w*|(?:available|eligible|active|offer|membership|benefit|status|subscription|promo) through|(?:continues?|continuing)\b[^.!?]{0,100}\bthrough\s+(?:the\s+)?end\s+of\s+(?:the\s+)?(?:calendar\s+)?(?:year|month|quarter)|(?:through|until)\s+(?:\d{1,2}\/\d{1,2}\/20\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+20\d{2}))\b/i)
     .filter((sentence) => !/\b(?:delays? by the merchant|transaction date)\b/i.test(sentence) ||
       /\b(?:expires?|expiration|valid through|redeem by|use by|forfeit\w*)\b/i.test(sentence));
-  const rewardRate = structuredArrayField(rewardRateCandidates(benefitSpecificSentences), sourceUrl, contentSha256, capturedAt, "reward rate");
+  const rewardRate = structuredArrayField(rewardRateCandidates(benefitSpecificSentences, sourceUrl, productId), sourceUrl, contentSha256, capturedAt, "reward rate");
   const rewardUnits = structuredArrayField(rewardUnitAwardCandidates(benefitSpecificSentences), sourceUrl, contentSha256, capturedAt, "fixed reward-unit award");
   const discountRate = structuredArrayField(discountRateCandidates(benefitSpecificSentences, benefit, productId, sourceUrl), sourceUrl, contentSha256, capturedAt, "percentage discount");
   const benefitUnits = structuredArrayField(benefitUnitCandidates(benefitSpecificSentences), sourceUrl, contentSha256, capturedAt, "non-monetary benefit quantity");
@@ -2271,7 +2420,7 @@ export function extractIssuerBenefitIntelligence({
   const sha256 = contentSha256 ?? normalizedTextSha256;
   if (typeof sha256 !== "string" || !/^[a-f0-9]{64}$/.test(sha256)) throw new TypeError("issuer_content_hash_invalid");
   const sourceAsOf = sourceAsOfField(normalized, url.toString(), sha256, capturedAt);
-  const lines = issuerSourceLines(normalized, mediaType, productId, benefits);
+  const lines = issuerSourceLines(normalized, mediaType, productId, benefits, url.toString());
   const cardRewards = cardRewardProgramIntelligence(normalized, lines, url.toString(), sha256, capturedAt, rewards, productId);
   const candidates = benefits.flatMap((benefit) => {
     if (!benefit || typeof benefit.id !== "string" || typeof benefit.title !== "string") return [];

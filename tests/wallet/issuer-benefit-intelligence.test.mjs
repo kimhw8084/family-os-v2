@@ -1697,6 +1697,94 @@ test("OnePay's official account agreement supports only a product-scoped automat
     "a OnePay agreement clause cannot populate another Synchrony card's enrollment term");
 });
 
+test("Amex Membership Rewards PDF rows stay product-scoped and keep source edition separate from effective dates", () => {
+  const sourceUrl = "https://www.americanexpress.com/content/dam/amex/us/rewards/membership-rewards/mr-terms-conditions-november-2026.pdf";
+  const sourceText = [
+    "Membership Rewards", "®", "Program Terms and Conditions", "Last Updated: November 2026",
+    "Consumer Cards", "Product Name   Automatically", "Enrolled?",
+    "Amex EveryDay®   Yes", "Preferred Credit Card",
+    "American Express®   Yes", "Classic Green Card",
+    "American Express®   No", "Senior Green Card",
+    "American Express®   No", "Traditional Green Card",
+    "Centurion® Card   Yes", "",
+    "Annual Additional points on some purchases", "Enrollment Fee", "(1)",
+    "None   2 additional points (for a total of 3 points) on the first $6,000 of eligible purchases in a calendar year at U.S. supermarkets.",
+    "1 additional point (for a total of 2 points) on gasoline at U.S. gas stations.",
+    "50% extra points - make 30 or more separate purchases of goods or services in a billing period and earn 50% extra points on those purchases (less returns and credits).",
+    "Purchases do not include cash advances, balance transfers, prepaid cards, or cash equivalents.",
+    "Extra points are typically awarded after the billing period.",
+    "None   2 additional points (for a total of 3 points) for each dollar charged on eligible travel purchases.",
+    "2 additional points (for a total of 3 points) for each dollar charged on eligible transit purchases.",
+    "2 additional points (for a total of 3 points) for each dollar charged at restaurants.",
+    "$40   No", "$40   No", "None   For details about earning points, contact the issuer.",
+    "Page 12 of 18",
+  ].join("\n");
+  const productResult = (productId) => {
+    const product = getCardCatalogProductById(productId);
+    return extractIssuerBenefitIntelligence({
+      sourceText, sourceUrl, issuerId: product.issuerId, productId: product.id,
+      benefits: product.benefits, rewards: product.rewards, capturedAt: NOW, mediaType: "application/pdf",
+    });
+  };
+
+  const everyday = productResult("us-amex-everyday-preferred");
+  const everydayRates = everyday.cardRewardProgram.terms.rewardRate.value;
+  assert.equal(everyday.source.sourceAsOf, "2026-11", "PDF publication month is recorded at month precision");
+  assert.equal(everyday.source.sourceEffectiveFrom, null, "source edition is not promoted to a rule start date");
+  assert.equal(everyday.cardRewardProgram.terms.enrollmentRequirement.value, "not_required");
+  assert.ok(everyday.cardRewardProgram.terms.enrollmentRequirement.evidence[0].quote.includes("Automatically Enrolled?"));
+  assert.equal(everyday.cardRewardProgram.applicability.state, "unknown");
+  assert.equal(everydayRates.length, 3);
+  assert.deepEqual(everydayRates.map(({ basis, multiplier, rewardUnits, bonusRateBps, capSpendMinor, capSpendCadence }) =>
+    ({ basis, multiplier, rewardUnits, bonusRateBps, capSpendMinor, capSpendCadence })), [
+    { basis: "issuer_multiplier", multiplier: "3", rewardUnits: undefined, bonusRateBps: undefined,
+      capSpendMinor: "600000", capSpendCadence: "calendar_annual" },
+    { basis: "issuer_multiplier", multiplier: "2", rewardUnits: undefined, bonusRateBps: undefined,
+      capSpendMinor: undefined, capSpendCadence: undefined },
+    { basis: "percentage_of_base_earnings", multiplier: undefined, rewardUnits: undefined, bonusRateBps: "5000",
+      capSpendMinor: undefined, capSpendCadence: undefined },
+  ]);
+  const purchaseBonus = everyday.candidates.find((candidate) => candidate.benefitId === "extra-points-30-purchases");
+  assert.equal(purchaseBonus.state, "source_match_unconfirmed");
+  assert.equal(purchaseBonus.terms.rewardRate.value[0].bonusRateBps, "5000");
+  assert.ok(purchaseBonus.terms.eligibility.value.some((clause) => clause.includes("30 or more separate purchases")));
+  assert.ok(purchaseBonus.terms.exclusions.value.some((clause) => clause.includes("cash advances")));
+  assert.ok(purchaseBonus.terms.reversalConditions.value.some((clause) => /less returns and credits/i.test(clause)));
+  assert.match(everydayRates[2].refundTreatment, /returns and credits/i,
+    "transaction reward reconciliation retains the source-stated return adjustment on the 30-purchase bonus");
+  assert.equal(purchaseBonus.terms.applicability.state, "unknown");
+  assert.equal(purchaseBonus.terms.effectiveFrom.state, "unknown");
+
+  const green = productResult("us-amex-green");
+  assert.equal(green.cardRewardProgram.terms.enrollmentRequirement.value, "not_required");
+  const greenRates = green.cardRewardProgram.terms.rewardRate.value;
+  assert.equal(greenRates.length, 3);
+  assert.ok(greenRates.every((rate) => rate.basis === "units_per_spend" && rate.rewardUnits === "3" && rate.spendMinor === "100"));
+  assert.ok(greenRates.some((rate) => rate.scope.includes("eligible travel purchases")));
+  assert.ok(greenRates.some((rate) => rate.scope.includes("eligible transit purchases")));
+  assert.ok(greenRates.some((rate) => rate.scope.includes("at restaurants")));
+  assert.ok(greenRates.every((rate) => !rate.scope.includes("supermarkets")), "adjacent EveryDay rates cannot leak into Green");
+  assert.ok(greenRates.every((rate) => rate.effectiveFrom === null && rate.effectiveTo === null));
+
+  const unrelated = productResult("us-amex-gold");
+  assert.equal(unrelated.cardRewardProgram, null, "the PDF is unavailable to Amex products without a scoped row map");
+  assert.equal(issuerBenefitSourceCandidates(getCardCatalogProductById("us-amex-gold")).includes(sourceUrl), false);
+  const wrongMediaType = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl, issuerId: getCardCatalogProductById("us-amex-everyday-preferred").issuerId,
+    productId: "us-amex-everyday-preferred", benefits: getCardCatalogProductById("us-amex-everyday-preferred").benefits,
+    rewards: getCardCatalogProductById("us-amex-everyday-preferred").rewards, capturedAt: NOW, mediaType: "text/plain",
+  });
+  assert.equal(wrongMediaType.cardRewardProgram, null, "the source-specific table parser requires PDF media");
+
+  const malformed = sourceText.replace("Classic Green Card", "Legacy Green Card");
+  const preferred = getCardCatalogProductById("us-amex-everyday-preferred");
+  const malformedResult = extractIssuerBenefitIntelligence({
+    sourceText: malformed, sourceUrl, issuerId: preferred.issuerId, productId: preferred.id,
+    benefits: preferred.benefits, rewards: preferred.rewards, capturedAt: NOW, mediaType: "application/pdf",
+  });
+  assert.equal(malformedResult.cardRewardProgram, null, "unrecognized product order fails closed instead of parsing the whole PDF");
+});
+
 test("HTML heading boundaries prevent adjacent benefit amounts leaking into another benefit", () => {
   const sourceText = htmlToIssuerText("<h2>Streaming Credit</h2><p>Receive up to $7 in statement credits each month for streaming subscriptions.</p><h2>Hotel Credit</h2><p>Receive up to $600 in statement credits per calendar year for qualifying hotel bookings.</p>");
   const result = extractIssuerBenefitIntelligence({

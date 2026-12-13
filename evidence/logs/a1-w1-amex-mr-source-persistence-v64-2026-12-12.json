@@ -1,0 +1,76 @@
+{
+  "capturedAt": "2026-12-13T02:45:31.619Z",
+  "qualification": "engineering_only_synthetic_households_public_official_source",
+  "productId": "us-amex-everyday-preferred",
+  "parserVersion": "issuer-benefit-intelligence@64",
+  "source": {
+    "url": "https://www.americanexpress.com/content/dam/amex/us/rewards/membership-rewards/mr-terms-conditions-november-2026.pdf",
+    "mediaType": "application/pdf",
+    "sourceAsOf": "2026-11",
+    "sourceAsOfPrecision": "month",
+    "sourceEffectiveFrom": null,
+    "fetchFreshness": "fresh",
+    "editionFreshness": "fresh"
+  },
+  "acquisition": {
+    "attempted": 2,
+    "succeeded": 1,
+    "failedClosed": 1,
+    "failureCodes": ["issuer_source_product_mismatch"],
+    "matchedBenefitOutlines": 1,
+    "catalogBenefitOutlines": 1
+  },
+  "structuredCardTerms": {
+    "rewardRateCandidateCount": 3,
+    "multipliers": ["3", "2"],
+    "supermarketAnnualCapMinorUsd": "600000",
+    "purchaseBonusRateBps": "5000",
+    "purchaseBonusCadence": "billing_cycle",
+    "purchaseBonusThreshold": 30,
+    "purchaseBonusReturnTreatmentPresent": true,
+    "explicitRewardRuleDateCount": 0,
+    "automaticEnrollment": {
+      "state": "observed_unconfirmed",
+      "value": "not_required",
+      "evidenceCount": 1
+    },
+    "accountApplicability": "unknown",
+    "ruleCurrentness": "unknown_until_explicit_source_edition_or_effective_date"
+  },
+  "independentPdfTextOracle": {
+    "extractor": "pdftotext -layout",
+    "exactProductPage": 12,
+    "supermarketCapUsd": 6000,
+    "purchaseThreshold": 30,
+    "bonusRatePercent": 50,
+    "returnsAndCreditsAdjustment": true,
+    "separatePageContainsTwentyPurchaseText": true
+  },
+  "persistence": {
+    "database": "encrypted_file_backed_sqlite",
+    "closedAndReopenedBeforeReadback": true,
+    "automaticBenefitDrafts": 1,
+    "persistedBenefitDrafts": 1,
+    "sourceProjectionChanges": 1,
+    "benefitReversalConditionCandidates": 1,
+    "unchangedSourceReplay": {
+      "attempted": true,
+      "succeeded": true,
+      "changed": false,
+      "snapshotsBefore": 1,
+      "snapshotsAfter": 1,
+      "draftsBefore": 1,
+      "draftsAfter": 1,
+      "idempotent": true
+    }
+  },
+  "ownerEffort": {
+    "manualRecordCreationActions": 0,
+    "qualificationOwnerInteractions": 0,
+    "personalizedApplicabilityDecisionsRemaining": 1,
+    "actualHouseholdTimeSavings": "not_measured"
+  },
+  "liveHouseholdRecordsUsed": false,
+  "externalFinancialOrMerchantActionsSubmitted": false,
+  "qualificationLimit": "This is one exact product and one public source using a synthetic account. The failed product-mismatch source stayed fail-closed. The source edition does not establish a reward-rule effective date or held-account eligibility."
+}
