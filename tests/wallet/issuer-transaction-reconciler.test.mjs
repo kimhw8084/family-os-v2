@@ -347,6 +347,63 @@ test("authorized posted credits and offer-window purchases are automatically per
   }
 });
 
+test("a truncated high-volume issuer history keeps one live benefit-purchase review task as candidates change", () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "issuer-purchase-truncated-test", resolveKey: () => Buffer.alloc(32, 0x5a) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const cardRef = randomUUID();
+  const accountRef = createHash("sha256").update("synthetic-truncated-issuer-account").digest("hex");
+  const sourceEvidence = `familyos://issuer-observation/${randomUUID()}`;
+  seedRecord(walletRepository, owner, { recordRef: cardRef, recordType: "card_account", data: {
+    id: cardRef, lifecycle: "active", issuerAccountRef: accountRef,
+    product: { status: "confirmed", value: "Synthetic issuer card", provenance: null },
+  } });
+  const rule = { ...makeRule({ id: randomUUID(), cardRef, label: "Travel merchant benefit", descriptor: "UNUSED CREDIT", evidenceRef: sourceEvidence }),
+    issuerPurchaseMatch: { version: 1, descriptor: "SYNTHETIC TRAVEL MERCHANT", sourceEvidenceRef: sourceEvidence, sourceAsOf: DATE,
+      observedCount: 2, distinctMonthCount: 2, ownerConfirmed: true } };
+  seedRecord(walletRepository, owner, { recordRef: rule.id, recordType: "benefit", data: rule });
+
+  const filler = Array.from({ length: 24_997 }, (_, index) => makeObservation({ amountMinor: 125, name: `UNMATCHED PURCHASE ${index}`,
+    accountRef, observationRef: createHash("sha256").update(`synthetic-unmatched-${index}`).digest("hex").replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-4$3-8$4-$5") }));
+  let purchases = [
+    makeObservation({ amountMinor: 2_400, name: "SYNTHETIC TRAVEL MERCHANT", accountRef, date: "2026-09-18" }),
+    makeObservation({ amountMinor: 1_800, name: "SYNTHETIC TRAVEL MERCHANT", accountRef, date: "2026-10-18" }),
+    makeObservation({ amountMinor: 3_100, name: "SYNTHETIC TRAVEL MERCHANT", accountRef, date: "2026-11-18" }),
+    makeObservation({ amountMinor: 2_700, name: "SYNTHETIC TRAVEL MERCHANT", accountRef, date: "2026-12-01" }),
+  ];
+  const service = {
+    listTransactions(_principal, { cursor = null, limit }) {
+      const offset = cursor ? Number(cursor) : 0;
+      const observations = [...purchases, ...filler];
+      const items = observations.slice(offset, offset + limit);
+      return { items, nextCursor: offset + items.length < observations.length ? String(offset + items.length) : null };
+    },
+  };
+  const reconciler = createIssuerTransactionReconciler(db, { walletRepository, plaidTransactionsService: service });
+  const actionCount = () => db.prepare(`SELECT COUNT(*) AS count FROM actions a JOIN entity_registry e ON e.entity_ref = a.action_id
+    WHERE a.kind = 'wallet.issuer_purchase_use_review' AND a.subject_ref = ? AND e.household_id = ? AND e.owner_id = ? AND e.deleted_at IS NULL
+      AND a.state IN ('proposed', 'open', 'acknowledged', 'deferred', 'ready_for_owner', 'human_asserted', 'blocked')`)
+    .get(rule.id, owner.householdId, owner.userId).count;
+  try {
+    const first = reconciler.runOneTick({ now: NOW });
+    assert.equal(first.truncated, true, "the fixture reaches the reconciler's 25,000-observation bound");
+    assert.equal(first.purchaseReviewActionsCreated, 1);
+    assert.equal(actionCount(), 1);
+
+    purchases = [...purchases, makeObservation({ amountMinor: 2_900, name: "SYNTHETIC TRAVEL MERCHANT", accountRef, date: "2026-12-02" })];
+    const changed = reconciler.runOneTick({ now: "2026-12-07T12:01:00.000Z" });
+    assert.equal(changed.truncated, true);
+    assert.equal(changed.purchaseReviewActionsCreated, 0, "a changed set uses the existing live route when prior history cannot be fully checked");
+    assert.equal(actionCount(), 1, "a high-volume replay cannot multiply open review tasks for one benefit");
+    assert.equal(listActionInbox(db, owner).actions.filter((action) => action.title === "Review possible benefit use").length, 1);
+
+    const replay = reconciler.runOneTick({ now: "2026-12-07T12:02:00.000Z" });
+    assert.equal(replay.purchaseReviewActionsCreated, 0);
+    assert.equal(actionCount(), 1, "unchanged truncated replay retains one grouped task");
+  } finally { close(); }
+});
+
 test("an explicitly labeled exact posted issuer refund auto-links to one persisted offer purchase and replays safely", () => {
   const { db, principal, close } = fixture();
   const owner = principal();

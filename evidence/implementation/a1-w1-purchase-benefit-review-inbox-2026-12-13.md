@@ -9,7 +9,7 @@ The source worker already stores authorized issuer observations, and the benefit
 
 ## Qualification result
 
-The synthetic encrypted database fixture contains four recurring exact merchant purchases and one owner-configured benefit match. The workspace exposes 4/4 candidates; a persistent worker tick creates one grouped action; the action remains private and links to the correct benefit. A changed observation replaces the prior source-version task, unchanged replay adds none, and the task is withdrawn after the owner records the exact applied amount. This represents a workflow trigger and grouping improvement, not automatic benefit-use determination.
+The synthetic encrypted database fixture contains four recurring exact merchant purchases and one owner-configured benefit match. The workspace exposes 4/4 candidates; a persistent worker tick creates one grouped action; the action remains private and links to the correct benefit. A changed observation replaces the prior source-version task, unchanged replay adds none, and the task is withdrawn after the owner records the exact applied amount. A second worker test crosses the 25,000-observation bound, introduces a fifth current purchase while older history remains unchecked, and confirms that the existing live workflow route is reused instead of multiplying open tasks. This represents workflow triggering and grouping, not automatic benefit-use determination.
 
 No live transaction data or household effort was used. One benefit rule and its exact merchant descriptor still require owner confirmation. An owner must confirm the actual amount applied to the benefit; no auto-recorded use, savings, precision, or time saving is claimed. Issuer provider coverage remains unknown. Purchase evidence remains visible on the benefit screen even if the inbox task is acknowledged.
 
@@ -17,8 +17,8 @@ No live transaction data or household effort was used. One benefit rule and its 
 
 - Chromium and WebKit, desktop and mobile: 4/4 passes. Each browser flow configures the synthetic exact match, runs the real persistent reconciler, opens the single inbox task, and verifies all four purchase candidates on the linked workflow.
 - Screens: `evidence/screens/issuer-purchase-review-inbox-*` and `evidence/screens/issuer-purchase-review-workflow-*`.
-- Full Node 26.13 suite: 667 passed, 0 failed, 0 skipped. Focused reconciler/action-center suites: 13 passed.
+- Full Node 26.13 suite: 668 passed, 0 failed, 0 skipped (`evidence/logs/a1-w1-benefit-purchase-review-full-unit-2026-12-13.log`). Focused reconciler/action-center suites: 13 passed; truncated-history replay regression: 1 passed.
 - Typecheck and optimized production build pass. Bundle validation preserves 638 wallet IDs and 971 requirement/test mappings; release-scope validation maps 971/971 IDs.
-- Reproducible browser log: `evidence/logs/a1-w1-benefit-purchase-review-e2e-2026-12-13.log`.
+- Reproducible browser log: `evidence/logs/a1-w1-benefit-purchase-review-e2e-2026-12-13.log`; focused high-volume regression: `evidence/logs/a1-w1-benefit-truncated-history-test-2026-12-13.log`.
 
 The merchant identity check inside exact payment matching and the stale return-date evidence invalidation remain covered by their existing focused regressions. This candidate is undeployed; R0 and live-household qualification are unchanged.

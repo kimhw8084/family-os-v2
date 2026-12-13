@@ -433,6 +433,13 @@ function ensurePurchaseReviewAction(db, principal, benefitRef, obligationKey, no
   }).immediate();
 }
 
+function hasOpenPurchaseReviewAction(db, principal, benefitRef) {
+  return Boolean(db.prepare(`SELECT 1 FROM actions a JOIN entity_registry e ON e.entity_ref = a.action_id
+    WHERE a.kind = ? AND a.subject_ref = ? AND e.household_id = ? AND e.owner_id = ? AND e.deleted_at IS NULL
+      AND a.state IN ('proposed', 'open', 'acknowledged', 'deferred', 'ready_for_owner', 'human_asserted', 'blocked')
+    LIMIT 1`).get(PURCHASE_REVIEW_ACTION_KIND, benefitRef, principal.householdId, principal.userId));
+}
+
 function reconcilePurchaseReviewActions(db, principal, candidates, now, { closeStale }) {
   const activeObligations = new Set();
   let created = 0;
@@ -448,6 +455,10 @@ function reconcilePurchaseReviewActions(db, principal, candidates, now, { closeS
   for (const [benefitRef, benefitCandidates] of candidatesByBenefit) {
     const obligationKey = purchaseReviewObligationKey(benefitRef, benefitCandidates);
     activeObligations.add(obligationKey);
+    // A truncated history cannot prove that an earlier obligation is stale.
+    // Its link opens the live benefit review, so keep that one task as the
+    // stable entry point while newer candidates continue to appear there.
+    if (!closeStale && hasOpenPurchaseReviewAction(db, principal, benefitRef)) continue;
     if (ensurePurchaseReviewAction(db, principal, benefitRef, obligationKey, now)) created += 1;
   }
 
