@@ -1,5 +1,23 @@
 # Decisions
 
+## ADR-184: Cascade newly discovered exact cards into private benefit and bonus review candidates
+
+- Status: retained for the isolated automation candidate; stable production unchanged.
+- Decision: allow the persistent issuer worker to prepare missing benefit drafts and an unaccepted public bonus reference for an exact product discovered from currently authorized transaction evidence. Continue to treat the card, its terms, offer acceptance, offer dates, and applicability as unknown until owner evidence confirms them.
+- Reason: a confirmed card-entry form would make routine record creation a manual step and delay source acquisition. The worker can safely prepare owner-private candidates without changing card ownership, offer acceptance, balances, or external accounts.
+- Verification: a synthetic persisted integration test observes transaction discovery, next-tick benefit/bonus preparation, allowlisted source acquisition, source-to-benefit projection, and unchanged replay with no duplicate records. It asserts the card remains `discovered`, personal terms remain unknown, and the welcome-offer dates stay null.
+- Limit: source observation is synthetic and the source response is mocked. This is not live Plaid coverage, source accuracy, household effort, or value.
+- Evidence: `tests/wallet/issuer-transaction-reconciler.test.mjs` and `evidence/implementation/a1-w1-discovered-card-benefit-source-cascade-v76-2026-12-13.md`.
+
+## ADR-183: Pin the exact Corporate Platinum benefit terms page as an official source
+
+- Status: accepted for the isolated A1/W1 candidate; stable production unchanged.
+- Decision: acquire the exact unauthenticated American Express Corporate Platinum benefit terms URL only for `us-amex-corporate-platinum`, before its summary page. Keep it invalid for consumer Platinum.
+- Reason: the official page is separately served at HTTP 200, identifies Corporate Platinum, and contains full benefit terms absent from the summary page. Treating the product summary as sufficient left source-backed amount, cadence, enrollment, merchant and reversal clauses undiscovered.
+- Verification: the live worker acquired both exact product sources, persisted two snapshots, closed/reopened its encrypted store, matched 3/3 synthetic benefit outlines, populated candidates in 22/66 structured slots, and replayed 2/2 sources unchanged. The source map and negative sibling-product test preserve exact-card boundaries.
+- Limit: no effective dates, expiration date, or enrollment deadline were present in extracted passages; all three applicability decisions remain unknown. No independent accuracy or owner-effort review was performed.
+- Evidence: `packages/modules/wallet/issuer-benefit-intelligence.mjs`, `tests/wallet/issuer-benefit-intelligence.test.mjs`, and `evidence/implementation/a1-w1-amex-corporate-platinum-benefit-terms-v75-2026-12-13.md`.
+
 ## ADR-182: Canonicalize the verified American Express Corporate Platinum redirect by exact product
 
 - Status: accepted for the isolated A1/W1 candidate; stable production unchanged.

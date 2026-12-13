@@ -75,6 +75,9 @@ const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
   "us-amex-gold": Object.freeze([
     "https://www.americanexpress.com/en-us/account/get-started/gold/explore-benefits",
   ]),
+  "us-amex-corporate-platinum": Object.freeze([
+    "https://www.americanexpress.com/en-us/business/corporate/cards/platinum-card/benefit-terms-assurance-disclosures/",
+  ]),
   "us-chase-sapphire-reserve": Object.freeze([
     "https://www.chase.com/sapphire-cards/personal/reserve",
     // This shared issuer terms page contains separate Reserve and Preferred

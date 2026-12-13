@@ -1383,11 +1383,16 @@ test("Corporate Platinum canonical redirect stays bound to the exact Amex corpor
   const product = getCardCatalogProductById("us-amex-corporate-platinum");
   const sourceUrl = "https://www.americanexpress.com/en-us/business/corporate/cards/platinum-card/";
   const canonicalUrl = "https://www.americanexpress.com/en-us/business/corporate/more-corporate-cards/platinum-card/";
+  const benefitTermsUrl = "https://www.americanexpress.com/en-us/business/corporate/cards/platinum-card/benefit-terms-assurance-disclosures/";
   assert.equal(canonicalIssuerBenefitSourceUrl(sourceUrl, product.id), canonicalUrl);
-  assert.equal(issuerBenefitSourceCandidates(product)[0], canonicalUrl);
+  assert.equal(issuerBenefitSourceCandidates(product)[0], benefitTermsUrl);
+  assert.equal(issuerBenefitSourceCandidates(product).includes(canonicalUrl), true);
   assert.equal(isIssuerBenefitSourceProductRelevant(product, canonicalUrl), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(product, benefitTermsUrl), true);
   assert.equal(isIssuerBenefitSourceProductRelevant(getCardCatalogProductById("us-amex-platinum"), canonicalUrl), false,
     "Corporate terms cannot be attached to the consumer Platinum product");
+  assert.equal(isIssuerBenefitSourceProductRelevant(getCardCatalogProductById("us-amex-platinum"), benefitTermsUrl), false,
+    "Corporate terms cannot be acquired for the consumer Platinum product");
 });
 
 test("Sapphire Reserve retired catalog paths canonicalize to current issuer pages and its exact official agreement redirect", () => {

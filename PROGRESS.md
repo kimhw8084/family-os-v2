@@ -2,6 +2,14 @@
 
 Last updated: 2026-12-13 (America/Chicago)
 
+## 2026-12-13 — discovered-card automation now has an integrated persistence regression
+
+A new cross-module regression starts with authorized synthetic transaction evidence, discovers an exact card, and exercises the persistent worker sequence through benefit preparation, unaccepted welcome-offer review, allowlisted source acquisition, source-to-benefit projection, and unchanged replay. It verifies four private benefit drafts and one community offer reference are prepared without owner record-entry clicks, then checks source replay creates no duplicate snapshots or records. The card stays `discovered`, benefit applicability stays unknown, and the offer's personalized acceptance and dates stay unconfirmed/null. Focused test: 1/1 passed. Full Node 26.13 suite: 671/671, zero skips. Bundle 638/971, release map 971/971, typecheck and optimized build pass. This qualifies the software chain only; transaction/source fixtures are synthetic and no real household effort/value is measured. Evidence: `evidence/implementation/a1-w1-discovered-card-benefit-source-cascade-v76-2026-12-13.md`, its integration log, and `evidence/logs/a1-w1-issuer-benefit-v75-v76-release-checks-2026-12-13.log`.
+
+## 2026-12-13 — Corporate Platinum benefit terms source added
+
+The exact official Corporate Platinum benefit-terms page is now a product-scoped source ahead of the card summary. The selected live worker acquired both official pages (2/2), persisted two snapshots and three benefit drafts through encrypted close/reopen, and replayed both sources unchanged. It matched 3/3 catalog outlines; 22/66 structured term slots carry source candidates. Amount, cadence, enrollment and merchant constraints were candidates for two benefits; eligibility, exclusions and renewal for one; reversal conditions for two. No rule-effective or expiration dates or enrollment deadlines were found. All three personal applicability states remain unknown. This shows added term acquisition, not independently adjudicated accuracy or time saved. The all-catalog v74 measurement is unchanged and does not include this newly pinned source. Evidence: `evidence/implementation/a1-w1-amex-corporate-platinum-benefit-terms-v75-2026-12-13.md` and its sanitized aggregate.
+
 ## 2026-12-13 — current issuer catalog replay and exact Corporate Platinum route
 
 The current 240-product public-source sweep on the isolated candidate persisted 1,774 benefit drafts and 310 snapshots across 240 encrypted stores. It matched 1,094/1,774 benefit outlines on 178 products; 310/310 successful source sequences replayed unchanged across 220 products, while 20 products still had no successful source. There were 339 attempts, 310 successes, and 29 failures (10 HTTP status, 13 exact-product mismatch, 5 redirect-blocked, 1 unsupported type). Catalog candidates supplied 277/306 successes; issuer-linked term sources supplied 33/33.

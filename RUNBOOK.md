@@ -20,6 +20,16 @@ rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-s
 
 This selected run now fetches the current exact Corporate Platinum page, persists three benefit drafts, and replays its source unchanged. It is not a full-catalog refresh; personal applicability remains unknown. See `evidence/logs/a1-w1-amex-corporate-platinum-source-route-v74-2026-12-13.json`.
 
+The same command after v75 also acquires the official [Corporate Platinum Benefit Terms](https://www.americanexpress.com/en-us/business/corporate/cards/platinum-card/benefit-terms-assurance-disclosures/) page and replays both product sources. The selected run populated candidates in 22/66 benefit-field slots. The pages do not establish explicit rule-effective dates, expiration, enrollment deadline, or personal applicability. See `evidence/logs/a1-w1-amex-corporate-platinum-benefit-terms-v75-2026-12-13.json`.
+
+### v76 discovered-card cascade integration regression — isolated candidate
+
+```sh
+rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types --test --test-name-pattern='authorized transaction card discovery automatically cascades' tests/wallet/issuer-transaction-reconciler.test.mjs
+```
+
+The synthetic scenario exercises transaction-sourced card discovery, private benefit and unaccepted bonus review preparation, source acquisition, source-to-benefit projection, and idempotent replay. It does not qualify a live bank connection or source.
+
 ## Current R0 production state — 2026-12-06
 
 The exact public `main` release is running on the approved Mac behind private Tailscale HTTPS on port 443; the app remains bound to loopback and requires Family OS authentication. Funnel is disabled. Existing services on 8443 and 8711 returned HTTP 200 with verified TLS after their host migration; their replacement URLs are `https://family-hub.tailnet.invalid:8443/` and `https://family-hub.tailnet.invalid:8711/`. Port 8765 was not changed and is currently only routed under a prior hostname that no longer resolves; it is not verified reachable. The owner account is bootstrapped and the production application/worker are healthy at the latest read-only check (2026-12-06 03:18 America/Chicago), with no queued jobs, no successful source jobs, and no connected OAuth source. Only one household member is active; no family invitations or scoped shares exist. Web Push is configured, but no physical device is subscribed. Keep this host awake and online for polling; automation pauses when it sleeps or is unavailable.

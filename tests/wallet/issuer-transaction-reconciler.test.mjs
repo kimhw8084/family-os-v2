@@ -8,7 +8,9 @@ import { bonusProgress } from "../../packages/modules/wallet/src/bonus-workflow.
 import { issuerBenefitPurchaseUseRecordRef, issuerBenefitUseRecordRef } from "../../packages/modules/wallet/src/issuer-benefit-candidates.ts";
 import { issuerBonusActivityRecordRef } from "../../packages/modules/wallet/src/issuer-bonus-candidates.ts";
 import { createIssuerTransactionReconciler } from "../../packages/modules/wallet/issuer-transaction-reconciler.mjs";
+import { createIssuerBenefitIntelligenceWorker } from "../../packages/modules/wallet/issuer-benefit-worker.mjs";
 import { getCardCatalogMetadata, getCardCatalogProductById } from "../../packages/modules/wallet/card-catalog.mjs";
+import { issuerBenefitSourceCandidates } from "../../packages/modules/wallet/issuer-benefit-intelligence.mjs";
 import { listActionInbox } from "../../packages/platform/action-center/index.mjs";
 import { fixture } from "../platform/helpers.mjs";
 
@@ -50,6 +52,95 @@ function seedRecord(walletRepository, owner, { recordRef, recordType, data }) {
     clientActionId: randomUUID(), now: NOW,
   });
 }
+
+test("authorized transaction card discovery automatically cascades into private benefit preparation and replay-safe source acquisition", async () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "issuer-card-benefit-cascade-test", resolveKey: () => Buffer.alloc(32, 0x6a) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const product = getCardCatalogProductById("us-chase-sapphire-preferred");
+  const existingCardRef = randomUUID();
+  seedRecord(walletRepository, owner, { recordRef: existingCardRef, recordType: "card_account", data: {
+    id: existingCardRef, lifecycle: "active", product: { status: "owner_asserted", value: "Existing household card" },
+  } });
+  const accountRef = createHash("sha256").update("synthetic-card-benefit-cascade").digest("hex");
+  const observation = makeObservation({ amountMinor: 2_500, name: "GROCERY STORE", accountName: product.name,
+    accountRef, observedAt: NOW, observationRef: randomUUID() });
+  const reconciler = createIssuerTransactionReconciler(db, {
+    walletRepository,
+    plaidTransactionsService: { listTransactions: () => ({ items: [observation], nextCursor: null }) },
+  });
+  const discovered = await reconciler.runOneTick({ now: NOW });
+  assert.equal(discovered.cardDiscovery.created, 1);
+  const card = walletRepository.listWalletRecords(owner, { recordType: "card_account", limit: 20 })
+    .find((record) => record.data.lifecycle === "discovered" && record.data.catalogProductId === product.id);
+  assert.ok(card, "the authorized transaction evidence creates one owner-private, unconfirmed exact-product record");
+  assert.equal(card.data.annualFee.status, "unknown");
+  assert.equal(card.data.eligibility.status, "unknown");
+
+  const sourceUrl = issuerBenefitSourceCandidates(product)[0];
+  const sourceCalls = [];
+  const fetchImpl = async (url, options) => {
+    sourceCalls.push({ url, credentials: options.credentials, redirect: options.redirect });
+    return new Response(`<html><body><h1>${product.name}</h1><h2>${product.benefits[0].title}</h2><p>Test-only source fixture. Account terms remain unknown.</p></body></html>`, {
+      status: 200, headers: { "content-type": "text/html; charset=utf-8" },
+    });
+  };
+  const benefitWorker = createIssuerBenefitIntelligenceWorker(db, { walletRepository, fetchImpl });
+  try {
+    const prepared = await benefitWorker.runOneTick({ now: "2026-12-07T12:01:00.000Z" });
+    assert.equal(prepared.kind, "catalog_benefit_preparation");
+    assert.equal(prepared.cardRef, card.recordRef);
+    assert.equal(prepared.createdCount, product.benefits.length);
+    assert.equal(prepared.bonusDraftCreatedCount, 1,
+      "catalog welcome-offer intelligence creates a review draft without claiming the account accepted it");
+
+    const automaticDrafts = walletRepository.listWalletRecords(owner, { recordType: "benefit", limit: 100 })
+      .filter((record) => record.data.accountId === card.recordRef);
+    assert.equal(automaticDrafts.length, product.benefits.length);
+    assert.ok(automaticDrafts.every((record) => record.data.catalogHint?.productId === product.id));
+
+    const acquired = await benefitWorker.runOneTick({ now: "2026-12-07T12:02:00.000Z" });
+    assert.equal(acquired.attempted, true);
+    assert.equal(acquired.success, true);
+    assert.ok(acquired.matchedBenefits >= 1);
+    assert.deepEqual(sourceCalls[0], { url: sourceUrl, credentials: "omit", redirect: "manual" });
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots").get().count, 1);
+
+    const projected = walletRepository.listWalletRecords(owner, { recordType: "benefit", limit: 100 })
+      .filter((record) => record.data.accountId === card.recordRef);
+    const sourced = projected.find((record) => record.data.catalogHint?.benefitId === product.benefits[0].id);
+    assert.ok(sourced?.data.catalogHint?.issuerTerms?.sources?.some((source) => source.url === sourceUrl),
+      "the source worker automatically links the persisted snapshot back to the matching private benefit draft");
+    assert.equal(sourced.data.catalogHint.issuerTerms.applicability.state, "unknown");
+    assert.equal(walletRepository.readWalletRecord(owner, card.recordRef).data.lifecycle, "discovered",
+      "source acquisition does not silently promote the candidate into a confirmed held card");
+    assert.equal(walletRepository.readWalletRecord(owner, card.recordRef).data.product.status, "observed_unconfirmed");
+    const bonusDraft = walletRepository.listWalletRecords(owner, { recordType: "bonus_contract", limit: 20 })
+      .find((record) => record.data.accountRef === card.recordRef);
+    assert.equal(bonusDraft?.data.catalogHint?.kind, "community_signup_bonus_reference");
+    assert.equal(bonusDraft?.data.ownerConfirmedTerms, false);
+    assert.equal(bonusDraft?.data.startsOn, null);
+    assert.equal(bonusDraft?.data.endsOn, null,
+      "a public bonus hint does not invent the household's accepted offer window");
+
+    const sourceId = db.prepare("SELECT source_id AS sourceId FROM issuer_benefit_source_state WHERE product_id = ?")
+      .get(product.id).sourceId;
+    db.prepare("UPDATE issuer_benefit_source_state SET next_attempt_at = ? WHERE source_id = ?")
+      .run("2026-12-07T12:03:59.999Z", sourceId);
+    const replay = await benefitWorker.runOneTick({ now: "2026-12-07T12:04:00.000Z" });
+    assert.equal(replay.success, true);
+    assert.equal(replay.changed, false);
+    assert.equal(sourceCalls.length, 2);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots").get().count, 1,
+      "unchanged replay does not duplicate the persisted source snapshot");
+    assert.equal(walletRepository.listWalletRecords(owner, { recordType: "benefit", limit: 100 })
+      .filter((record) => record.data.accountId === card.recordRef).length, product.benefits.length,
+    "worker replay does not duplicate automatic benefit records");
+  } finally {
+    close();
+  }
+});
 
 test("A1-CARD-DISCOVERY-HIGH-VOLUME-02: 137 supported historical accounts persist in bounded worker ticks beyond the old cap", () => {
   const { db, principal, close } = fixture();

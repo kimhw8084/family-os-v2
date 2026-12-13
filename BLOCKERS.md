@@ -332,3 +332,11 @@ The refreshed 240-product sweep after the Citi route fixes persisted 1,774 draft
 ### v74 exact Corporate Platinum route result
 
 The exact American Express Corporate Platinum catalog route was verified to redirect to the current exact product page and now passes through a product-ID-scoped alias. The selected encrypted worker run persisted and replayed one source, and matched 3/3 synthetic benefit outlines; 15/66 structured candidate slots populated, with all three personal applicability values unknown. A negative test rejects consumer Platinum. This closes one demonstrated route false negative only; it does not change the all-catalog result, establish applicability or household effort, or change production/R0. Evidence: `evidence/implementation/a1-w1-amex-corporate-platinum-source-route-v74-2026-12-13.md`.
+
+### v75 exact Corporate Platinum benefit-terms source
+
+The exact official Corporate Platinum benefit-terms page is now acquired in addition to the product summary. A selected run persisted two snapshots and three drafts, matched 3/3 outlines, replayed 2/2 sources unchanged, and populated candidates in 22/66 structured slots. No effective dates, expiration, or enrollment deadline were extracted; all three applicability values remain unknown. Passage accuracy and household effort remain unmeasured. This selected result is not a full-catalog refresh and does not change stable production or R0. Evidence: `evidence/implementation/a1-w1-amex-corporate-platinum-benefit-terms-v75-2026-12-13.md`.
+
+### v76 card discovery cascade boundary
+
+A synthetic integration test now verifies that authorized transaction evidence feeds owner-private card discovery, then benefit and community welcome-offer review preparation, official-source acquisition/projection, and unchanged replay without duplicate records. It deliberately retains unknown personalized terms and card/offer confirmation state. This closes the software-chain integration test gap only; actual authorized transaction coverage, household card acceptance, live source accuracy, backup/device prerequisites, owner effort, and household value remain unqualified. Evidence: `evidence/implementation/a1-w1-discovered-card-benefit-source-cascade-v76-2026-12-13.md`.
