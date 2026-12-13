@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { suggestExactPurchasePayment } from '../../packages/modules/purchases/payment-suggestion.mjs';
+import { exactPurchasePaymentMatches, suggestExactPurchasePayment } from '../../packages/modules/purchases/payment-suggestion.mjs';
 
 const order = {
   paymentReference: { value: 'Visa •••• 1234', status: 'unverified' },
@@ -72,5 +72,9 @@ test('T-PR-PAYMENT-SUGGESTION-04: independent payment fixtures have exact unique
 test('T-PR-PAYMENT-SUGGESTION-05: merchant identity is checked in the matcher and missing transaction merchant data cannot match', () => {
   assert.equal(suggestExactPurchasePayment(order, [candidate({ merchantName: 'Amazon Marketplace' })]).state, 'none');
   assert.equal(suggestExactPurchasePayment(order, [candidate({ merchantName: null })]).state, 'none');
+  assert.deepEqual(exactPurchasePaymentMatches(order, [candidate({ merchantName: 'Amazon Marketplace' })]), [],
+    'the exported exact-candidate matcher includes normalized merchant identity in its own match key');
+  assert.deepEqual(exactPurchasePaymentMatches({ ...order, merchant: { value: null, status: 'unknown' } }, [candidate()]), [],
+    'a transaction merchant cannot be inferred from a matching amount, card suffix, and date');
   assert.equal(suggestExactPurchasePayment({ ...order, merchant: { value: ' Amazon.com ', status: 'confirmed' } }, [candidate()]).state, 'unique_exact_match');
 });

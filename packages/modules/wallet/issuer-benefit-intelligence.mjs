@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@47";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@50";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -63,6 +63,7 @@ const PRODUCT_SOURCE_HOSTS = Object.freeze({
   "us-barclays-holland-america-line-rewards-visa": Object.freeze(["www.hollandamericavisa.com"]),
   "us-barclays-priceline-vip-rewards-visa": Object.freeze(["www.pricelinevisa.com"]),
   "us-barclays-rci-elite-rewards-world-mastercard": Object.freeze(["www.rcimastercard.com"]),
+  "us-barclays-wyndham-rewards-earner-business": Object.freeze(["www.wyndhamhotels.com"]),
 });
 // Product-scoped official issuer benefit pages pinned by the application.
 // Community URLs cannot extend source acquisition.
@@ -124,6 +125,12 @@ const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
   "us-barclays-wyndham-rewards-earner-plus": Object.freeze([
     "https://www.barclaycardus.com/applycontent/TnCs.jsp?tc49153",
   ]),
+  "us-barclays-wyndham-rewards-earner-business": Object.freeze([
+    "https://www.wyndhamrewardscreditcard.com/earner-business-card/",
+    "https://www.wyndhamhotels.com/wyndham-rewards/earner-card-perks",
+    "https://www.wyndhamhotels.com/wyndham-rewards/terms",
+    "https://www.barclaycardus.com/apply/action/tncContent?prodidreq=CBVVB82804",
+  ]),
   "us-cb2-visa-signature": Object.freeze([
     "https://cb2.imprint.co/credit/legal/rewards-terms/en-us",
     "https://media-assets.imprint.co/partners/cb2/legal/rewards-terms-en",
@@ -152,6 +159,9 @@ const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
 // These partner legal routes redirect to one immutable, product-specific
 // Imprint PDF. Permit only the observed source-to-document pairs.
 const PRODUCT_SOURCE_REDIRECTS = Object.freeze({
+  "us-barclays-wyndham-rewards-earner-business": Object.freeze({
+    "https://www.barclaycardus.com/apply/action/tncContent?prodidreq=CBVVB82804": "https://www.barclaycardus.com/applycontent/TnCs.jsp?tc43114",
+  }),
   "us-bank-of-america-platinum-plus": Object.freeze({
     "https://www.bankofamerica.com/smallbusiness/credit-cards/products/platinum-plus-business-credit-card/": "https://business.bankofamerica.com/en/credit-cards/platinum-plus",
   }),
@@ -225,6 +235,11 @@ const MAX_EVIDENCE_PER_FIELD = 5;
 const MAX_EXCLUSION_EVIDENCE = 16;
 export const MAX_DISCOVERED_ISSUER_TERM_SOURCES = 8;
 const PRODUCT_SOURCE_CANONICAL_URLS = Object.freeze({
+  "us-barclays-wyndham-rewards-earner-business": Object.freeze({
+    "https://www.wyndhamrewardscreditcard.com/earner-business": "https://www.wyndhamrewardscreditcard.com/earner-business-card/",
+    "https://www.wyndhamrewardscreditcard.com/earner-business-card/www.WyndhamRewards.com/terms/cardmemberrate": "https://www.wyndhamhotels.com/wyndham-rewards/earner-card-perks",
+    "https://www.wyndhamhotels.com/en-us/wyndham-rewards/earner-card-perks": "https://www.wyndhamhotels.com/wyndham-rewards/earner-card-perks",
+  }),
   "us-barclays-princess-rewards-visa": Object.freeze({
     "https://cards.barclaycardus.com/credit-card/fa2c9fe2-570f-4194-83e3-8db3ed2700b7": "https://cards.barclaycardus.com/banking/credit-card/princess/visa-signature/co-brand-partner-site/fa2c9fe2-570f-4194-83e3-8db3ed2700b7/",
     "https://cards.barclaycardus.com/banking/credit-card/princess/visa-signature/co-brand-partner-site/fa2c9fe2-570f-4194-83e3-8db3ed2700b7/?proveEnabled=false": "https://cards.barclaycardus.com/banking/credit-card/princess/visa-signature/co-brand-partner-site/fa2c9fe2-570f-4194-83e3-8db3ed2700b7/",
@@ -300,6 +315,26 @@ const PRODUCT_SOURCE_CANONICAL_URLS = Object.freeze({
   }),
 });
 const CURATED_BENEFIT_HEADING_ALIASES = Object.freeze({
+  "us-barclays-wyndham-rewards-earner-business": Object.freeze({
+    "diamond-status": [/^get diamond!?$/i],
+    "wholesale-club-credit": [
+      /^\(10\)\s*\$65\s+annual wholesale statement credit\s*:/i,
+      /^\$65\s*:\s*statement credit after making eligible wholesale membership club purchases\b/i,
+    ],
+    "accounting-software-credit": [
+      /^\(12\)\s*\$50\s+annual accounting software statement credit\s*:/i,
+    ],
+    "cardmember-booking-discount": [
+      /^save with our cardmember rate\b/i,
+      /^(?:<b>\s*)?\*?\s*wyndham rewards rate\s*&\s*cardmember rate terms\s*&\s*conditions\b/i,
+    ],
+    "anniversary-bonus": [/^\(2\)\s*anniversary bonus\s*:/i],
+    "free-night-redemption-discount": [
+      /^earn free nights faster\b/i,
+      /^\(4\)\s*cardmember redemption discount\s*:/i,
+      /^wyndham rewards earner business card\s*\(opened (?:prior to|on or after) june 17,? 2026\)\s*:/i,
+    ],
+  }),
   "us-chase-ritz-carlton-rewards": Object.freeze({
     "club-level-upgrade": [/^the ritz-carlton club level\b/i],
     "hotel-credit": [/^\$\s*100 hotel credit\b/i],
@@ -550,9 +585,12 @@ function normalizedSourceCandidate(value, productId = null) {
   }
   if (url.search) {
     // A small set of Barclays terms routes uses a public offer-document ID in
-    // the query string. Permit only the exact URL pinned for this product.
+    // the query string. Permit only an exact product source or exact observed
+    // redirect target; the redirect destination is evidence identity, not a
+    // second independently scheduled acquisition candidate.
     const productOverrides = typeof productId === "string" ? ISSUER_TERM_SOURCE_OVERRIDES[productId] ?? [] : [];
-    if (productOverrides.includes(url.toString())) return url;
+    const redirectTargets = typeof productId === "string" ? Object.values(PRODUCT_SOURCE_REDIRECTS[productId] ?? {}) : [];
+    if (productOverrides.includes(url.toString()) || redirectTargets.includes(url.toString())) return url;
     // Pinned product pages on these hosts use only this referral parameter.
     // Drop it before persistence/fetch so tracking identifiers never become
     // part of source identity or evidence URLs. Unknown parameters fail closed.
@@ -1241,7 +1279,7 @@ function cadenceCandidate(block) {
   if (/\b(?:per|each|every)\s+six months|semi[- ]annual(?:ly)?\b/.test(text)) matches.push("semiannual");
   if (/\b(?:per|each|every)\s+calendar\s+year|\bcalendar\s+yearly\b/.test(text)) matches.push("calendar_annual");
   if (/\b(?:per|each|every)\s+year|(?<!semi-)(?<!semi )\bannually\b|\byearly\b|\bannual(?:\s+\w+){0,2}\s+(?:credits?|allowances?|benefits?|bonuses?|reimbursements?)\b|\bonce\s+(?:per|a)\s+year\b|\bon\s+an\s+annual\s+basis\b/.test(text)) matches.push("annual_unspecified");
-  if (/\b(?:per|each)\s+(?:cardmember|account)\s+anniversary\s+year|\bevery\s+account\s+anniversary\s+year\b|\baccount\s+anniversary\b/.test(text)) matches.push("anniversary");
+  if (/\b(?:per|each|every)\s+(?:(?:cardmember|card|account)\s+)?anniversary\s+year|\bevery\s+account\s+anniversary\s+year\b|\baccount\s+anniversary\b/.test(text)) matches.push("anniversary");
   if (/\b(?:per|each|every)\s+card\s+anniversary\s+year\b/.test(text)) matches.push("anniversary");
   const years = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
   for (const match of text.matchAll(/\bevery\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\s+years?\b/g)) {
@@ -1252,7 +1290,11 @@ function cadenceCandidate(block) {
     const monthIndex = "january february march april may june july august september october november december".split(" ").indexOf(month[1]) + 1;
     if (monthIndex > 0) matches.push("calendar_month_" + String(monthIndex).padStart(2, "0"));
   }
-  return [...new Set(matches)];
+  const uniqueMatches = [...new Set(matches)];
+  // When one clause states both a calendar year and annual language, keep the
+  // precise reset period instead of treating the same schedule as a conflict.
+  if (uniqueMatches.includes("calendar_annual")) return uniqueMatches.filter((cadence) => cadence !== "annual_unspecified");
+  return uniqueMatches;
 }
 
 function amountScope(sentence, match, matches, index) {
@@ -1665,14 +1707,29 @@ function rewardUnitAwardCandidates(sentences) {
   return values;
 }
 
-function discountRateCandidates(sentences) {
+function discountRateCandidates(sentences, benefit, productId, sourceUrl) {
   const values = [];
   for (const sentence of sentences) {
-    const match = /\b(\d{1,3}(?:\.\d{1,2})?)\s*%\s*(?:-\s*)?(?:off|discount)\b/i.exec(sentence);
-    const percentBps = match ? minorUnitsFromDecimal(match[1]) : null;
-    if (!percentBps) continue;
-    const value = { basis: "percentage_discount", percentBps, scope: cleanText(sentence, 500) };
-    if (!values.some((candidate) => JSON.stringify(candidate) === JSON.stringify(value))) values.push(value);
+    for (const match of sentence.matchAll(/\b(\d{1,3}(?:\.\d{1,2})?)\s*%\s*(?:(?:-\s*)?(?:(?:or\s+more\s+)?off|discount)\b|redemption\s+discount\b|(?:fewer|less)\s+[^.;]{0,60}\b(?:points?|miles?)\b)/gi)) {
+      const percentBps = minorUnitsFromDecimal(match[1]);
+      if (!percentBps) continue;
+      let scope = sentence;
+      if (productId === "us-barclays-wyndham-rewards-earner-business" && benefit?.id === "cardmember-booking-discount") {
+        const prefix = sentence.slice(0, match.index);
+        const cardmemberStart = [...prefix.matchAll(/\bfor\s+cardmembers?\b/gi)].at(-1)?.index ?? -1;
+        const nonCardmemberStart = [...prefix.matchAll(/\bfor\s+members?\s+who\s+are\s+not\s+cardmembers?\b/gi)].at(-1)?.index ?? -1;
+        if (cardmemberStart < 0 || nonCardmemberStart > cardmemberStart) continue;
+        const sectionEnd = sentence.indexOf(";", match.index);
+        scope = sentence.slice(cardmemberStart, sectionEnd < 0 ? sentence.length : sectionEnd);
+      }
+      if (productId === "us-barclays-wyndham-rewards-earner-business" && benefit?.id === "free-night-redemption-discount") {
+        const hasExactBusinessEdition = /\b(?:Wyndham Rewards\s+)?Earner Business Card\b/i.test(sentence);
+        const isProductSpecificBarclaysTerms = sourceUrl === "https://www.barclaycardus.com/applycontent/TnCs.jsp?tc43114";
+        if (!hasExactBusinessEdition && !isProductSpecificBarclaysTerms) continue;
+      }
+      const value = { basis: "percentage_discount", percentBps, scope: cleanText(scope, 500) };
+      if (!values.some((candidate) => JSON.stringify(candidate) === JSON.stringify(value))) values.push(value);
+    }
   }
   return values;
 }
@@ -2078,6 +2135,7 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
   });
   const merchantConstraints = [...new Set([
     ...sentenceCandidates(benefitSpecificSentences, /\b(?:for purposes of this program, ["“]?walmart["”]? means|walmart does not include|participating|eligible merchants?|(?:select|participating)\s+restaurants?|at participating|book(?:ed|ing)? through|made through|using [A-Z].{0,90} card|account or line|eligible (?:Fios )?service|eligible orders?|device purchases?.{0,80}active (?:phone )?lines?|(?:qualifying )?(?:purchases?|bookings?)\s+(?:made|booked|paid)?\s*(?:directly\s+)?(?:with|through|via|at|from)\s+[^,.;]{1,120}|qualifying\s+(?:dining|spa|hotel|resort|airline)\b[^.;]{0,160}|purchases?\s+must\s+be\s+identifiable[^.;]{0,160})\b/i),
+    ...sentenceCandidates(benefitSpecificSentences, /\b(?:determined by|classified by|identified by)\s+(?:the\s+)?merchant category codes?\b/i),
     ...sentenceCandidates(benefitSpecificSentences, /\b(?:eligible|qualifying)\s+(?:DoorDash|StubHub|viagogo|Lyft|Peloton)\s+(?:orders?|purchases?|rides?|memberships?|equipment|hardware|accessories)\b[^.;]{0,160}/i),
     // Keep provider-specific membership constraints and exact merchant
     // domains as source clauses so transaction-to-benefit matching can use
@@ -2090,7 +2148,7 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
     ...sentenceCandidates(benefitSpecificSentences, reversalPattern),
     ...sentenceCandidates(benefitSpecificSentences, /\b(?:minus|less|net of|adjusted for|reduced by)\b[^.;]{0,140}\b(?:returns?|refunds?|cancellations?|reversals?|adjustments?)\b/i),
   ])];
-  const eligibility = sentenceCandidates(benefitSpecificSentences, /\b(?:primary cardmembers?|eligible cardmembers?|eligible accounts?|cardmembers? in good standing|account must be open|product must be open and in good standing|not in default|U\.S\.\s*(?:consumers?|residents?)|business cardmembers?|authorized users?|additional cardmembers?|new enrollees?|Verizon (?:Wireless )?Account (?:Owners?|Managers?)|eligible purchases?|eligible orders?|eligible (?:Peloton )?(?:memberships?|equipment|hardware|accessories|rides?)|qualifying (?:DoorDash|StubHub|viagogo|Lyft|Peloton)\s+(?:orders?|purchases?|rides?)|qualifying purchases? are|prepaid Pay Now|most rental vehicles with an MSRP of|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) nights? or more|minimum (?:stay|night)s?|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) guests? per visit|you must be\b.{0,100}\b(?:member|linked|enrolled)|membership\s+must\s+be\s+linked|your Walmart\+ membership must be linked to your Account)\b/i)
+  const eligibility = sentenceCandidates(benefitSpecificSentences, /\b(?:primary cardmembers?|primary cardholders?|only the cardmember who is the primary cardholder|eligible cardmembers?|eligible accounts?|cardmembers? in good standing|account must be open|have an open\b.{0,100}\b(?:card )?account|in order to be eligible for\b.{0,120}\bmember must|logged into\b.{0,100}\bmember account|provided their valid member account number|(?:card|account)\s*\(?\s*(?:was\s+)?opened\s+(?:prior to|before|on or after|after)\b.{0,40}\b20\d{2}|(?:once|after) you spend\b[^.;]{0,120}\b(?:aggregate|minimum|per calendar year)|product must be open and in good standing|not in default|U\.S\.\s*(?:consumers?|residents?)|business cardmembers?|authorized users?|additional cardmembers?|new enrollees?|Verizon (?:Wireless )?Account (?:Owners?|Managers?)|eligible purchases?|eligible orders?|eligible (?:Peloton )?(?:memberships?|equipment|hardware|accessories|rides?)|qualifying (?:DoorDash|StubHub|viagogo|Lyft|Peloton)\s+(?:orders?|purchases?|rides?)|qualifying purchases? are|prepaid Pay Now|most rental vehicles with an MSRP of|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) nights? or more|minimum (?:stay|night)s?|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) guests? per visit|you must be\b.{0,100}\b(?:member|linked|enrolled)|membership\s+must\s+be\s+linked|your Walmart\+ membership must be linked to your Account)\b/i)
     .filter((sentence) => !reversalPattern.test(sentence));
   const exclusions = sentenceCandidates(benefitSpecificSentences, /\b(?:not eligible|(?:do|does) not (?:qualify|include|apply|count)|not\s+treated\s+as|not\s+considered|excluding|excluded|exclusions?|cannot be combined|balance transfers?|cash advances?|cash-like transactions?|cash substitutes?|lottery tickets|casino gaming chips|racetrack wagers|similar betting transactions|checks that access your account|unauthorized or fraudulent charges|atm withdrawals|uses of atm services)\b/i);
   const rewardExclusions = sentenceCandidates(benefitSpecificSentences, /\b(?:will not earn|won't earn|does not earn|doesn't earn|do not earn|don't earn|not earn)\b[^.;]{0,160}\b(?:points?|miles?|cash back|rewards?|units?)\b/i);
@@ -2098,7 +2156,7 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
   const expiration = sentenceCandidates(benefitSpecificSentences, /\b(?:expires?|expiration|end date|valid through|redeem by|use by|forfeit\w*|(?:available|eligible|active|offer|membership|benefit|status|subscription|promo) through|(?:through|until)\s+(?:\d{1,2}\/\d{1,2}\/20\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+20\d{2}))\b/i);
   const rewardRate = structuredArrayField(rewardRateCandidates(benefitSpecificSentences), sourceUrl, contentSha256, capturedAt, "reward rate");
   const rewardUnits = structuredArrayField(rewardUnitAwardCandidates(benefitSpecificSentences), sourceUrl, contentSha256, capturedAt, "fixed reward-unit award");
-  const discountRate = structuredArrayField(discountRateCandidates(benefitSpecificSentences), sourceUrl, contentSha256, capturedAt, "percentage discount");
+  const discountRate = structuredArrayField(discountRateCandidates(benefitSpecificSentences, benefit, productId, sourceUrl), sourceUrl, contentSha256, capturedAt, "percentage discount");
   const benefitUnits = structuredArrayField(benefitUnitCandidates(benefitSpecificSentences), sourceUrl, contentSha256, capturedAt, "non-monetary benefit quantity");
   const sourceClauses = evidenceField(benefitSpecificSentences, sourceUrl, contentSha256, capturedAt);
   return {

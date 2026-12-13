@@ -90,6 +90,17 @@ test("catalog benefit text omits public phone numbers before private wallet pers
     "ordinary money and reward values are not treated as contact identifiers");
 });
 
+test("Wyndham business discovery includes its separately sourced redemption benefit without fixing an account rate", () => {
+  const business = getCardCatalogProductById("us-barclays-wyndham-rewards-earner-business");
+  const benefit = business.benefits.find((item) => item.id === "free-night-redemption-discount");
+  assert.ok(benefit);
+  assert.equal(benefit.title, "Free Night Redemption Discount");
+  assert.equal(benefit.source, "issuer");
+  assert.equal(benefit.sourceUrl, "https://www.wyndhamrewardscreditcard.com/earner-business-card/");
+  assert.match(benefit.description, /account-opening edition/i);
+  assert.doesNotMatch(benefit.description, /\b(?:10|20)%\b/, "the catalog does not choose between source editions");
+});
+
 test("Chase Sapphire Reserve projects separately sourced current issuer benefits absent from the community row", () => {
   const reserve = getCardCatalogProductById("us-chase-sapphire-reserve");
   const expected = [

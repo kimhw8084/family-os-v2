@@ -401,6 +401,114 @@ test("fixed bonus points remain reward units with source-stated anniversary cond
   assert.equal(terms.applicability.state, "unknown");
 });
 
+test("Wyndham business issuer clauses populate annual credit terms and anniversary reward cadence", () => {
+  const product = getCardCatalogProductById("us-barclays-wyndham-rewards-earner-business");
+  const selected = ["diamond-status", "wholesale-club-credit", "accounting-software-credit", "anniversary-bonus"]
+    .map((id) => product.benefits.find((benefit) => benefit.id === id));
+  const sourceText = [
+    "Get DIAMOND!",
+    "Automatically receive a Wyndham Rewards DIAMOND member level and enjoy suite upgrades, a welcome amenity at check-in at select hotels, and more.",
+    "(10) $65 Annual Wholesale Statement Credit: Qualifying wholesale transactions are eligible to receive a single statement credit of $65 once you spend $65 or more in the aggregate per calendar year (January 1 through December 31) on qualifying wholesale transactions. To be eligible, the Account must be open and in Good Standing and the Primary Cardmember or authorized users must use the Account. Qualifying wholesale transactions will be determined by merchant category code. This benefit is subject to change at any time.",
+    "This is an annual benefit and the maximum credit available per Account is $65 each calendar year (January 1 through December 31).",
+    "(12) $50 Annual Accounting Software Statement Credit: Qualifying accounting software purchases are eligible to receive statement credits up to $50 in the aggregate per calendar year (January 1 through December 31). The Account must be open and in Good Standing and the Primary Cardmember or authorized users must use the Account. Qualifying purchases are determined by merchant category code.",
+    "Anniversary Bonus",
+    "Receive 15,000 bonus points each anniversary year after payment of your annual fee.",
+  ].join("\n");
+  const result = extractIssuerBenefitIntelligence({ sourceText, sourceUrl: issuerBenefitSourceCandidates(product)[0],
+    issuerId: product.issuerId, productId: product.id, benefits: selected, capturedAt: NOW });
+  const byId = new Map(result.candidates.map((candidate) => [candidate.benefitId, candidate.terms]));
+  const diamond = byId.get("diamond-status");
+  assert.equal(result.candidates.find((candidate) => candidate.benefitId === "diamond-status").matchedPassageCount > 0, true,
+    "the issuer's live tile label maps to the catalog benefit without a false no-match");
+  assert.ok(diamond.sourceClauses.candidates.some((value) => value.includes("Automatically receive a Wyndham Rewards DIAMOND member level")));
+  const wholesale = byId.get("wholesale-club-credit");
+  assert.ok(wholesale.amountSchedule.candidates.some((value) => value.amountMinor === "6500" &&
+    value.kind === "statement_credit" && value.cadence === "calendar_annual"),
+  "the $65 amount is separated from the $65 purchase threshold and tied to the exact calendar-year cap");
+  assert.equal(wholesale.cadence.state, "observed_unconfirmed");
+  assert.equal(wholesale.cadence.value, "calendar_annual",
+    "calendar-year language resolves annual wording when it appears in the same source clause");
+  assert.ok(wholesale.eligibility.candidates.some((value) => /open and in Good Standing/i.test(value)));
+  assert.ok(wholesale.eligibility.candidates.some((value) => /spend \$65 or more in the aggregate per calendar year/i.test(value)),
+    "the qualifying purchase threshold is retained as a condition, separate from the credit cap");
+  assert.ok(wholesale.merchantConstraints.candidates.some((value) => /merchant category code/i.test(value)));
+  assert.ok(wholesale.sourceClauses.candidates.some((value) => /subject to change/i.test(value)),
+    "the source-change disclaimer stays visible without being mislabeled as a renewal rule");
+  assert.equal(wholesale.applicability.state, "unknown");
+
+  const accounting = byId.get("accounting-software-credit");
+  assert.ok(accounting.amountSchedule.candidates.some((value) => value.amountMinor === "5000" &&
+    value.kind === "statement_credit" && value.cadence === "calendar_annual"));
+  assert.ok(accounting.merchantConstraints.candidates.some((value) => /merchant category code/i.test(value)));
+  assert.equal(accounting.applicability.state, "unknown");
+
+  const anniversary = byId.get("anniversary-bonus");
+  assert.equal(anniversary.rewardUnits.value[0].rewardUnits, "15000");
+  assert.equal(anniversary.rewardUnits.value[0].cadence, "anniversary");
+  assert.equal(anniversary.amountSchedule.state, "unknown", "reward points never become a dollar allowance");
+});
+
+test("Wyndham redemption source retains both account-opening editions without selecting a personal rate", () => {
+  const product = getCardCatalogProductById("us-barclays-wyndham-rewards-earner-business");
+  const benefit = product.benefits.find((item) => item.id === "free-night-redemption-discount");
+  const sourceText = [
+    "Get free nights faster by redeeming 10-25% fewer Wyndham Rewards points when you book Free Nights.",
+    "Wyndham Rewards Earner Business Card (opened prior to June 17, 2026): 10% Redemption Discount;",
+    "Wyndham Rewards Earner Business Card (opened on or after June 17, 2026): 20% Redemption Discount;",
+    "Wyndham Rewards Earner Premier Card: 25% Redemption Discount.",
+    "Wyndham Rewards Earner Plus Card: 10% Redemption Discount.",
+  ].join("\n");
+  const result = extractIssuerBenefitIntelligence({ sourceText,
+    sourceUrl: "https://www.wyndhamhotels.com/wyndham-rewards/terms", issuerId: product.issuerId,
+    productId: product.id, benefits: [benefit], capturedAt: NOW });
+  const terms = result.candidates[0].terms;
+  assert.deepEqual(terms.discountRate.candidates.map((item) => item.percentBps).sort(), ["1000", "2000"]);
+  assert.ok(terms.discountRate.candidates.every((item) => /opened (?:prior to|on or after) June 17, 2026/i.test(item.scope)));
+  assert.ok(terms.discountRate.candidates.every((item) => /Earner Business Card/i.test(item.scope)),
+    "generic ranges and other product variants cannot become a Business-card rate candidate");
+  assert.ok(terms.eligibility.candidates.some((item) => /opened prior to June 17, 2026/i.test(item)));
+  assert.ok(terms.eligibility.candidates.some((item) => /opened on or after June 17, 2026/i.test(item)));
+  assert.equal(terms.applicability.state, "unknown", "the account opening date has not been supplied");
+  assert.equal(terms.effectiveFrom.state, "unknown", "account edition selectors are not benefit effective dates");
+  assert.equal(terms.effectiveTo.state, "unknown");
+});
+
+test("Wyndham shared perks range is not assigned to the business free-night benefit", () => {
+  const product = getCardCatalogProductById("us-barclays-wyndham-rewards-earner-business");
+  const benefit = product.benefits.find((item) => item.id === "free-night-redemption-discount");
+  const result = extractIssuerBenefitIntelligence({
+    sourceText: "Get free nights faster by redeeming 10-25% fewer Wyndham Rewards points when you book Free Nights.",
+    sourceUrl: "https://www.wyndhamhotels.com/wyndham-rewards/earner-card-perks", issuerId: product.issuerId,
+    productId: product.id, benefits: [benefit], capturedAt: NOW,
+  });
+  assert.equal(result.candidates[0].terms.discountRate.state, "unknown");
+  assert.deepEqual(result.candidates[0].terms.discountRate.candidates, [],
+    "a cross-product range stays visible only in cited source clauses, not a numeric Business-card field");
+});
+
+test("Wyndham cardmember booking discount excludes the ordinary member rate", () => {
+  const product = getCardCatalogProductById("us-barclays-wyndham-rewards-earner-business");
+  const benefit = product.benefits.find((item) => item.id === "cardmember-booking-discount");
+  const sourceText = [
+    "Save with Our Cardmember Rate",
+    "Wyndham Rewards Rate & Cardmember Rate Terms & Conditions",
+    "The Wyndham Rewards Rate discount level received by a Member will vary by property. For Members who are not Cardmembers, the amount is 2% or more off the applicable Compared Rate (the Standard Discount); for Cardmembers, the amount is 4% or more off the applicable Compared Rate (the Cardmember Discount), with the choice of discount level varying by property (subject to the above-described minimums).",
+    "In the case of Cardmembers, only the Cardmember who is the primary cardholder will receive the Cardmember Discount. A Cardmember should allow 24 to 48 hours after credit card account opening for the Cardmember Discount to become available.",
+    "For clarity, in order to be eligible for the Cardmember Discount, a Member must: (i) have an open Wyndham Rewards Earner, Earner Plus or Earner Business Card account; and (ii) be logged into their Wyndham Rewards Member account at the time of online booking, or have provided their valid Member account number to the agent assisting with the reservation via the official toll free reservation number of Wyndham Rewards or participating Hotel Chain.",
+  ].join("\n");
+  const result = extractIssuerBenefitIntelligence({ sourceText,
+    sourceUrl: "https://www.wyndhamhotels.com/wyndham-rewards/earner-card-perks", issuerId: product.issuerId,
+    productId: product.id, benefits: [benefit], capturedAt: NOW });
+  const terms = result.candidates[0].terms;
+  assert.deepEqual(terms.discountRate.candidates.map((item) => item.percentBps), ["400"],
+    "the 2% general member rate is never attached to the card benefit");
+  assert.match(terms.discountRate.candidates[0].scope, /for Cardmembers, the amount is 4% or more off/i);
+  assert.ok(terms.eligibility.candidates.some((value) => /only the Cardmember who is the primary cardholder/i.test(value)));
+  assert.ok(terms.eligibility.candidates.some((value) => /in order to be eligible for the Cardmember Discount/i.test(value)));
+  assert.ok(terms.eligibility.candidates.some((value) => /logged into their Wyndham Rewards Member account/i.test(value)));
+  assert.equal(terms.applicability.state, "unknown", "source terms do not establish a household member's card eligibility");
+});
+
 test("annual-basis issuer awards do not infer a card anniversary or calendar-year reset", () => {
   const product = getCardCatalogProductById("us-barclays-wyndham-rewards-earner-plus");
   const benefit = product.benefits.find((item) => item.id === "anniversary-bonus");
@@ -2110,8 +2218,29 @@ test("known issuer referral parameters are removed while unknown queries and roo
   assert.deepEqual(issuerBenefitSourceCandidates({
     issuerId: "barclays", officialUrl: "https://www.wyndhamrewardscreditcard.com/#/earner-card", sources: [],
   }), []);
-  const business = issuerBenefitSourceCandidates(getCardCatalogProductById("us-barclays-wyndham-rewards-earner-business"));
-  assert.ok(business.some((value) => new URL(value).pathname === "/earner-business" && new URL(value).search === ""));
+  const businessProduct = getCardCatalogProductById("us-barclays-wyndham-rewards-earner-business");
+  const business = issuerBenefitSourceCandidates(businessProduct);
+  assert.deepEqual(business, [
+    "https://www.wyndhamrewardscreditcard.com/earner-business-card/",
+    "https://www.wyndhamhotels.com/wyndham-rewards/earner-card-perks",
+    "https://www.wyndhamhotels.com/wyndham-rewards/terms",
+    "https://www.barclaycardus.com/apply/action/tncContent?prodidreq=CBVVB82804",
+  ]);
+  assert.equal(canonicalIssuerBenefitSourceUrl(
+    "https://www.wyndhamrewardscreditcard.com/earner-business-card/www.WyndhamRewards.com/terms/cardmemberrate",
+    businessProduct.id), business[1], "the exact malformed issuer href is corrected to its official terms destination");
+  assert.deepEqual(issuerBenefitLinkedTermCandidates(
+    '<a href="www.WyndhamRewards.com/terms/cardmemberrate">Cardmember Rate</a>', business[0], "barclays", { product: businessProduct }),
+  [{ url: business[1], label: "Cardmember Rate" }]);
+  assert.equal(isIssuerBenefitSourceUrl(business[2], "barclays"), false,
+    "the Wyndham partner host is scoped to its exact product, not the Barclays issuer-wide allowlist");
+  assert.equal(isIssuerBenefitSourceUrl(business[2], "barclays", businessProduct.id), true);
+  const businessTermsFinalUrl = "https://www.barclaycardus.com/applycontent/TnCs.jsp?tc43114";
+  assert.equal(canonicalIssuerBenefitSourceUrl(businessTermsFinalUrl, businessProduct.id), businessTermsFinalUrl,
+    "an exact observed redirect target can be verified without scheduling it a second time");
+  assert.equal(isIssuerBenefitSourceRedirectAllowed(businessProduct.id, business[3], businessTermsFinalUrl), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(getCardCatalogProductById("us-barclays-wyndham-rewards-earner-plus"), business[0]), false,
+    "business-card evidence cannot seed the Earner Plus variant");
 
 });
 

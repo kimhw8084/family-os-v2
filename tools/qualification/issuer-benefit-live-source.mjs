@@ -7,7 +7,9 @@ import { isIssuerBenefitSourceProductRelevant, issuerBenefitSourceCandidates } f
 import { fixture } from "../../tests/platform/helpers.mjs";
 
 const now = new Date().toISOString();
-const product = getCardCatalogProductById("us-chase-sapphire-reserve");
+const productId = process.argv[2] ?? "us-chase-sapphire-reserve";
+if (process.argv.length > 3) throw new Error("usage: issuer-benefit-live-source.mjs [catalog-product-id]");
+const product = getCardCatalogProductById(productId);
 if (!product) throw new Error("synthetic_qualification_product_missing");
 
 const { db, principal, close } = fixture();
@@ -79,6 +81,7 @@ try {
       matchState: matchedBenefitIds.has(benefitId) ? "source_match_unconfirmed" : "no_source_match",
       amountKind: termFields.amountKind?.value ?? null,
       amountScheduleCandidates: termFields.amountSchedule?.candidates ?? [],
+      discountRateCandidates: termFields.discountRate?.candidates ?? [],
       coverageLimitCandidates: termFields.coverageLimits?.candidates ?? [],
       deductibleCandidates: termFields.deductibles?.candidates ?? [],
       rewardRateCandidates: termFields.rewardRate?.candidates ?? [],

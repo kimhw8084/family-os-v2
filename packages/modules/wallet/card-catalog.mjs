@@ -19,6 +19,7 @@ const CHASE_RESERVE_BENEFIT_GUIDE_URL = 'https://www.chasebenefits.com/K113-006/
 const CHASE_RESERVE_CURRENT_BENEFITS_URL = 'https://www.chase.com/sapphire-cards/personal/reserve';
 const CHASE_PREFERRED_BENEFITS_URL = 'https://www.chase.com/sapphire-cards/personal/preferred';
 const ONEPAY_REWARDS_TERMS_URL = 'https://www.onepay.com/legal/onepay-rewards-terms';
+const WYNDHAM_BUSINESS_CARD_URL = 'https://www.wyndhamrewardscreditcard.com/earner-business-card/';
 const AMEX_PLATINUM_BENEFITS_URL = 'https://www.americanexpress.com/us/credit-cards/card/platinum/';
 const AMEX_GOLD_BENEFITS_URL = 'https://www.americanexpress.com/en-us/account/get-started/gold/explore-benefits';
 const LEGACY_BILT_TRANSITION_URL = 'https://support.biltrewards.com/hc/en-us/articles/40834037331085-Bilt-Card-2-0-Transition';
@@ -47,6 +48,16 @@ const PRODUCT_SOURCE_SCOPE_NOTES = Object.freeze({
   'us-chase-fairmont': archivedProductScopeNote('2016-08-09', 'https://web.archive.org/web/20160809154338/https://creditcards.chase.com/a1/fairmont/LP'),
 });
 const ISSUER_BENEFIT_ADDITIONS = Object.freeze({
+  'us-barclays-wyndham-rewards-earner-business': Object.freeze([
+    Object.freeze({
+      id: 'free-night-redemption-discount',
+      title: 'Free Night Redemption Discount',
+      category: 'rewards',
+      description: 'Issuer terms describe a free-night point discount. The applicable account-opening edition and rate must be reconciled from current official terms.',
+      source: 'issuer',
+      sourceUrl: WYNDHAM_BUSINESS_CARD_URL,
+    }),
+  ]),
   'us-amex-gold': Object.freeze([
     ['dining-credit', 'Dining Credit', 'credit', 'Official card-specific dining statement credit; participating merchants, monthly cap and enrollment terms come from current issuer evidence.'],
     ['uber-cash-credit', 'Uber Cash', 'credit', 'Official monthly Uber Cash benefit; use, region and linked-card requirements come from current issuer evidence.'],
@@ -259,7 +270,7 @@ function safeProduct(product) {
         : ['issuer', 'co-brand', 'network', 'community'].includes(benefit.source) ? benefit.source : 'community',
       sourceUrl: [AMEX_PLATINUM_BENEFITS_URL, AMEX_GOLD_BENEFITS_URL, CHASE_PREFERRED_BENEFITS_URL,
         CHASE_RESERVE_CURRENT_BENEFITS_URL,
-        CHASE_RESERVE_BENEFIT_GUIDE_URL, ONEPAY_REWARDS_TERMS_URL].includes(benefit.sourceUrl) ? benefit.sourceUrl : null,
+        CHASE_RESERVE_BENEFIT_GUIDE_URL, ONEPAY_REWARDS_TERMS_URL, WYNDHAM_BUSINESS_CARD_URL].includes(benefit.sourceUrl) ? benefit.sourceUrl : null,
     })).filter((benefit) => benefit.id && benefit.title),
     officialUrl,
     officialUrlWithheld: officialUrl === null && !sourceScopeExcluded,

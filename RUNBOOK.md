@@ -592,3 +592,15 @@ rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-s
 ```
 
 Evidence: `evidence/logs/a1-w1-issuer-benefit-unit-v92-2026-12-12.log` and `evidence/logs/a1-w1-unit-v92-2026-12-12.log`. The full suite passed 645/645, zero skipped. No live mailbox, issuer-account, Amazon, backup, phone, or notification qualification is implied.
+
+### v93 Wyndham issuer candidate recheck
+
+This command contacts only pinned public issuer/co-brand sources and writes engineering evidence using a synthetic encrypted in-memory household fixture. It creates no live owner records and does not confirm applicability:
+
+```sh
+rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types tools/qualification/issuer-benefit-representative-sources.mjs us-barclays-wyndham-rewards-earner-business > evidence/logs/a1-w1-wyndham-file-backed-qualification-v50-2026-12-12.json
+rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types --test tests/wallet/issuer-benefit-intelligence.test.mjs tests/wallet/card-catalog.test.mjs tests/purchases/payment-suggestion.test.mjs tests/purchases/return-date-draft.test.mjs
+rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types --test
+```
+
+The v93 run passed 650/650 unit tests and 40/40 wallet benefit browser cases across Chromium/WebKit desktop/mobile; build, typecheck, bundle, and scope checks passed. The targeted source run closed and reopened its encrypted file-backed SQLite database before readback. See `evidence/implementation/a1-w1-issuer-benefit-wyndham-source-v93-2026-12-12.md` and `evidence/logs/a1-w1-*-v93-2026-12-12.log`. This is public-source engineering qualification only. Keep every undated schedule candidate and personal applicability unknown, and do not deploy these candidate changes before the actual R0 qualification.
