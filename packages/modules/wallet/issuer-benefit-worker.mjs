@@ -349,6 +349,7 @@ function projectedWelcomeOfferCandidates(db, product, now) {
         rewardUnits,
         minimumSpendMinor,
         windowMonths: Number.isSafeInteger(candidate.windowMonths) ? candidate.windowMonths : null,
+        windowDays: Number.isSafeInteger(candidate.windowDays) ? candidate.windowDays : null,
         startsOn: typeof candidate.startsOn === "string" ? candidate.startsOn : null,
         endsOn: typeof candidate.endsOn === "string" ? candidate.endsOn : null,
         effectiveDateState: candidate.effectiveDateState === "observed_unconfirmed" ? "observed_unconfirmed" : "unknown",
@@ -385,6 +386,7 @@ function projectedWelcomeOfferCandidates(db, product, now) {
     || (left.rewardUnits ?? Number.MAX_SAFE_INTEGER) - (right.rewardUnits ?? Number.MAX_SAFE_INTEGER)
     || (left.minimumSpendMinor ?? Number.MAX_SAFE_INTEGER) - (right.minimumSpendMinor ?? Number.MAX_SAFE_INTEGER)
     || (left.windowMonths ?? Number.MAX_SAFE_INTEGER) - (right.windowMonths ?? Number.MAX_SAFE_INTEGER)
+    || (left.windowDays ?? Number.MAX_SAFE_INTEGER) - (right.windowDays ?? Number.MAX_SAFE_INTEGER)
     || (left.startsOn ?? "").localeCompare(right.startsOn ?? "")
     || (left.endsOn ?? "").localeCompare(right.endsOn ?? ""));
   const reconciliationState = candidates.length > 1 ? "multiple_public_candidates_unreconciled"
@@ -426,7 +428,10 @@ function issuerOfferReviewDraftCommand(walletRepository, principal, product, car
     ...validated, recordRef, id: recordRef,
     catalogHint: {
       kind: "issuer_acquisition_offer_review", source: "official issuer page", productId: product.id,
-      catalogAsOf: null, windowMonths: null, description: issuerOffers.reason, officialProductUrl: null,
+      catalogAsOf: null,
+      windowMonths: issuerOffers.candidates.length === 1 ? issuerOffers.candidates[0].windowMonths : null,
+      windowDays: issuerOffers.candidates.length === 1 ? issuerOffers.candidates[0].windowDays : null,
+      description: issuerOffers.reason, officialProductUrl: null,
       ownerOfferVerified: false, issuerOnly: true, issuerOffers,
     },
   };

@@ -34,6 +34,7 @@ export type CatalogBonusHint = {
   productId: string;
   catalogAsOf: string | null;
   windowMonths: number | null;
+  windowDays?: number | null;
   description: string;
   officialProductUrl: string | null;
   ownerOfferVerified: false;

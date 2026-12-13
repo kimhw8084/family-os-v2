@@ -2813,6 +2813,130 @@ test("A1-ISSUER-SOURCE-EXACT-PRODUCT-03: Premium Rewards issuer credit cycles st
   assert.equal(result.source.sourceAsOf, null, "capture time is not promoted to an issuer edition or effective date");
 });
 
+test("A1-ISSUER-SOURCE-EXACT-PRODUCT-04: Premium Rewards disclosure yields scoped unconfirmed offer, rates, and credit evidence", () => {
+  const product = getCardCatalogProductById("us-bank-of-america-premium-rewards");
+  const elite = getCardCatalogProductById("us-bank-of-america-premium-rewards-elite");
+  const sourceUrl = "https://secure.bankofamerica.com/apply-now-services/credit-cards/rest/get-disclosures/v1/usa/show-in-browser?cId=4079490&isMobile=true&locale=en_US&poCd=57";
+  assert.ok(issuerBenefitSourceCandidates(product).includes(sourceUrl));
+  assert.equal(isIssuerBenefitSourceProductRelevant(product, sourceUrl), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(elite, sourceUrl), false,
+    "the offer disclosure is pinned only to Premium Rewards and cannot seed Premium Rewards Elite");
+
+  const sourceText = [
+    "As of 11/30/2026 the index was 7.0%.",
+    "Bonus Points Offer",
+    "You will qualify for 60,000 bonus points if you use your new credit card account to make purchase transactions totaling at least $4,000 that post within 90 days of the account open date.",
+    "Premium Rewards Program Information. How You Earn Points: Earn points when you use this card to make purchases;",
+    "returns, credits and adjustments are deducted from purchases to determine net purchases.",
+    "The following transactions will not earn points: balance transfers, cash advances, fees, interest, and fraudulent transactions.",
+    "How You May Lose Rewards: Points do not expire while your account remains open; after some closures you must redeem them within 90 days.",
+    "1.5 Points: Earn 1.5 base points for every $1 of Net",
+    "Purchases on non-travel and dining spend each billing cycle.",
+    "2 Points: Earn 2 base points for every $1 of Net Purchases",
+    "made in the travel and dining category each billing cycle.",
+    "Airline Incidental Statement Credit",
+    "You are eligible for a statement credit of up to $100 each calendar year for qualifying airline incidental fee transactions with select U.S.-domestic carriers.",
+    "Airline tickets, gift cards, duty-free purchases, award tickets, and some carriers do not qualify.",
+    "Airport Security Statement Credit",
+    "Up to $100 in statement credits per account every four years for TSA PreCheck or Global Entry application fees.",
+  ].join("\n\n");
+  const result = extractIssuerBenefitIntelligence({ sourceText, sourceUrl, issuerId: product.issuerId,
+    productId: product.id, benefits: product.benefits, rewards: product.rewards, capturedAt: NOW, mediaType: "application/pdf" });
+  const offer = result.cardRewardProgram.terms.acquisitionOffers.value;
+  assert.equal(offer.length, 1);
+  assert.deepEqual({ rewardValue: offer[0].rewardValue, minimumSpend: offer[0].minimumSpend,
+    windowMonths: offer[0].windowMonths, windowDays: offer[0].windowDays },
+  { rewardValue: "60000", minimumSpend: "4000.00", windowMonths: null, windowDays: 90 },
+  "the exact 90-day source window is retained rather than rounded to three months");
+  assert.equal(offer[0].applicability.state, "unknown");
+  assert.equal(result.source.sourceAsOf, null,
+    "an APR index date is not promoted to a source edition or benefit effective date");
+  assert.ok(result.cardRewardProgram.terms.rewardRate.candidates.some((rate) => rate.rewardUnits === "1.5"));
+  assert.ok(result.cardRewardProgram.terms.rewardRate.candidates.some((rate) => rate.rewardUnits === "2"));
+  assert.equal(result.cardRewardProgram.terms.refundTreatment.state, "observed_unconfirmed");
+  assert.equal(result.cardRewardProgram.terms.eligibility.state, "observed_unconfirmed");
+  assert.equal(result.cardRewardProgram.terms.exclusions.state, "observed_unconfirmed");
+  assert.equal(result.cardRewardProgram.terms.expiration.state, "observed_unconfirmed");
+
+  const byId = new Map(result.candidates.map((candidate) => [candidate.benefitId, candidate]));
+  const airline = byId.get("airline-incidental-credit");
+  const security = byId.get("airport-security-credit");
+  assert.ok(airline.terms.amountSchedule.candidates.some((candidate) =>
+    candidate.amountMinor === "10000" && candidate.cadence === "calendar_annual"));
+  assert.ok(security.terms.amountSchedule.candidates.some((candidate) =>
+    candidate.amountMinor === "10000" && candidate.cadence === "every_4_years"));
+  assert.ok(airline.terms.exclusions.candidates.some((clause) => clause.includes("gift cards")));
+  assert.equal(airline.terms.applicability.state, "unknown");
+});
+
+test("A1-ISSUER-SOURCE-EXACT-PRODUCT-05: official 90-day offer evidence persists into one private review record", async () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const product = getCardCatalogProductById("us-bank-of-america-premium-rewards");
+  const sources = issuerBenefitSourceCandidates(product);
+  const disclosureUrl = "https://secure.bankofamerica.com/apply-now-services/credit-cards/rest/get-disclosures/v1/usa/show-in-browser?cId=4079490&isMobile=true&locale=en_US&poCd=57";
+  const cardRef = randomUUID();
+  const sourceText = [
+    "Bonus Points Offer",
+    "You will qualify for 60,000 bonus points if you use your new credit card account to make purchase transactions totaling at least $4,000 that post within 90 days of the account open date.",
+    "Airline Incidental Statement Credit",
+    "Up to $100 in statement credits each calendar year for qualifying airline incidental fee transactions with select U.S. domestic carriers.",
+    "Airport Security Statement Credit",
+    "Up to $100 in statement credits per account every four years for TSA PreCheck or Global Entry application fees.",
+  ].join("\n");
+  const walletRepository = createWalletRepository(db, createPayloadCryptor({
+    activeKeyId: "bofa-issuer-review-test", resolveKey: () => Buffer.alloc(32, 0x70),
+  }));
+  try {
+    walletRepository.createWalletRecord(owner, {
+      recordRef: cardRef, recordType: "card_account", schemaVersion: 1, status: "active",
+      data: { id: cardRef, lifecycle: "active", catalogProductId: product.id,
+        catalogSnapshotVersion: getCardCatalogMetadata().version }, clientActionId: randomUUID(), now: NOW,
+    });
+    const worker = createIssuerBenefitIntelligenceWorker(db, {
+      walletRepository,
+      fetchImpl: async (url) => {
+        assert.ok(sources.includes(String(url)), `unexpected issuer source request: ${url}`);
+        return new Response(sourceText, { status: 200, headers: { "content-type": "text/plain" } });
+      },
+    });
+    assert.equal((await worker.runOneTick({ now: NOW })).kind, "catalog_benefit_preparation");
+    let acquisitions = 0;
+    for (let tick = 0; tick < sources.length + 2; tick += 1) {
+      const result = await worker.runOneTick({ now: new Date(Date.parse(NOW) + tick).toISOString() });
+      if (!result.attempted) break;
+      assert.equal(result.success, true, JSON.stringify(result));
+      acquisitions += 1;
+    }
+    assert.equal(acquisitions, sources.length, "all pinned sources are fetched without owner record creation");
+
+    const snapshot = db.prepare(`SELECT structured_terms_json AS termsJson FROM issuer_benefit_term_snapshots
+      WHERE product_id = ? AND source_url = ? ORDER BY captured_at DESC LIMIT 1`).get(product.id, disclosureUrl);
+    assert.ok(snapshot, "the product disclosure is persisted as an issuer source snapshot");
+    const terms = JSON.parse(snapshot.termsJson);
+    const offer = terms.cardRewardProgram.terms.acquisitionOffers.candidates[0];
+    assert.deepEqual({ rewardValue: offer.rewardValue, minimumSpend: offer.minimumSpend,
+      windowMonths: offer.windowMonths, windowDays: offer.windowDays, applicability: offer.applicability.state },
+    { rewardValue: "60000", minimumSpend: "4000.00", windowMonths: null, windowDays: 90, applicability: "unknown" });
+
+    const reviews = walletRepository.listWalletRecords(owner, { recordType: "bonus_contract", limit: 50 })
+      .filter((record) => record.data.accountRef === cardRef && record.data.catalogHint?.kind === "issuer_acquisition_offer_review");
+    assert.equal(reviews.length, 1, "offer evidence creates one deterministic private review record");
+    assert.equal(reviews[0].data.ownerConfirmedTerms, false);
+    assert.equal(reviews[0].data.catalogHint.windowMonths, null);
+    assert.equal(reviews[0].data.catalogHint.windowDays, 90,
+      "the owner review preserves the exact day window and never rounds it to months");
+    assert.equal(reviews[0].data.catalogHint.issuerOffers.candidates[0].minimumSpendMinor, 400000);
+    assert.equal(reviews[0].data.catalogHint.issuerOffers.applicability, "unknown");
+    const replay = await worker.runOneTick({ now: "2026-12-08T12:00:00.000Z" });
+    assert.equal(replay.attempted, false, "the persisted sources do not re-create the bonus review on replay");
+    assert.equal(walletRepository.listWalletRecords(owner, { recordType: "bonus_contract", limit: 50 })
+      .filter((record) => record.data.accountRef === cardRef && record.data.catalogHint?.kind === "issuer_acquisition_offer_review").length, 1);
+  } finally {
+    close();
+  }
+});
+
 test("current Bilt Card 2.0 issuer terms cannot be attached to the legacy Wells Fargo Bilt catalog product", () => {
   const legacyProduct = getCardCatalogProductById("us-wells-fargo-bilt");
   const currentBiltTerms = "https://www.biltrewards.com/terms/bilt-card-offer-terms";

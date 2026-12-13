@@ -57,6 +57,7 @@ try {
     if (!acquisition.attempted) break;
     acquisitions.push(acquisition);
   }
+  const replayProbe = await worker.runOneTick({ now: new Date(Date.parse(now) + sourceUrls.length + 20).toISOString() });
   const records = walletRepository.listWalletRecords(owner, { recordType: "benefit", limit: 100 });
   const matching = records.filter((record) => record.data.accountId === cardRef && record.data.catalogHint?.productId === product.id);
   const persistedIds = new Set(matching.map((record) => record.data.catalogHint.benefitId));
@@ -65,6 +66,60 @@ try {
     parser_version AS parserVersion, source_as_of AS sourceAsOf, structured_terms_json AS termsJson
     FROM issuer_benefit_term_snapshots WHERE product_id = ? ORDER BY captured_at DESC`).all(product.id);
   const extractedSources = snapshots.map((snapshot) => ({ snapshot, terms: JSON.parse(snapshot.termsJson) }));
+  const acquisitionOfferSnapshots = extractedSources.flatMap(({ snapshot, terms }) => {
+    const field = terms?.cardRewardProgram?.terms?.acquisitionOffers;
+    const candidates = Array.isArray(field?.candidates) ? field.candidates : [];
+    if (candidates.length === 0) return [];
+    return [{ url: snapshot.sourceUrl, sourceAsOf: snapshot.sourceAsOf, candidates: candidates.map((candidate) => ({
+      rewardKind: candidate.rewardKind,
+      rewardUnitLabel: candidate.rewardUnitLabel,
+      rewardValue: candidate.rewardValue,
+      minimumSpend: candidate.minimumSpend,
+      windowMonths: candidate.windowMonths ?? null,
+      windowDays: candidate.windowDays ?? null,
+      startsOn: candidate.startsOn ?? null,
+      endsOn: candidate.endsOn ?? null,
+      effectiveDateState: candidate.effectiveDateState,
+      applicability: candidate.applicability?.state ?? "unknown",
+      evidenceQuoteOmitted: true,
+    })) }];
+  });
+  const rewardProgramSnapshots = extractedSources.flatMap(({ snapshot, terms }) => {
+    const program = terms?.cardRewardProgram;
+    if (!program) return [];
+    const fieldSummary = (field) => ({
+      state: field?.state ?? "unknown",
+      candidateCount: Array.isArray(field?.candidates) ? field.candidates.length : 0,
+    });
+    const rewardRate = program.terms?.rewardRate;
+    return [{
+      url: snapshot.sourceUrl,
+      sourceAsOf: snapshot.sourceAsOf,
+      state: program.state,
+      rewardRate: fieldSummary(rewardRate),
+      rewardRateCandidates: (Array.isArray(rewardRate?.candidates) ? rewardRate.candidates : []).map((candidate) => ({
+        basis: candidate.basis,
+        rewardUnits: candidate.rewardUnits ?? candidate.multiplier ?? null,
+        unit: candidate.unit ?? null,
+        spendMinor: candidate.spendMinor ?? null,
+        capSpendMinor: candidate.capSpendMinor ?? null,
+        effectiveFrom: candidate.effectiveFrom ?? null,
+        effectiveTo: candidate.effectiveTo ?? null,
+      })),
+      refundTreatment: fieldSummary(program.terms?.refundTreatment),
+      eligibility: fieldSummary(program.terms?.eligibility),
+      exclusions: fieldSummary(program.terms?.exclusions),
+      expiration: fieldSummary(program.terms?.expiration),
+      effectiveFrom: fieldSummary(program.terms?.effectiveFrom),
+      effectiveTo: fieldSummary(program.terms?.effectiveTo),
+      applicability: program.applicability?.state ?? "unknown",
+      currentness: program.currentness ?? "unknown",
+    }];
+  });
+  const bonusReviewRecords = walletRepository.listWalletRecords(owner, { recordType: "bonus_contract", limit: 100 })
+    .filter((record) => record.data.catalogHint?.kind === "issuer_acquisition_offer_review" &&
+      record.data.catalogHint.productId === product.id);
+  const issuerBonusReview = bonusReviewRecords.length === 1 ? bonusReviewRecords[0].data : null;
   const matchedBenefitIds = new Set(extractedSources.flatMap(({ terms }) => (terms?.candidates ?? [])
     .filter((candidate) => candidate.matchedPassageCount > 0).map((candidate) => candidate.benefitId)));
   const candidateSummaries = matching.map((record) => {
@@ -141,6 +196,31 @@ try {
       fetchedUrlCount: fetchedUrls.length,
     },
     candidateSummaries,
+    rewardProgramSnapshots,
+    offerPreparation: {
+      sourceSnapshotsWithOfferCandidates: acquisitionOfferSnapshots,
+      persistedPrivateReviewRecordCount: bonusReviewRecords.length,
+      ownerConfirmedTerms: issuerBonusReview?.ownerConfirmedTerms ?? null,
+      projectedWindowMonths: issuerBonusReview?.catalogHint?.windowMonths ?? null,
+      projectedWindowDays: issuerBonusReview?.catalogHint?.windowDays ?? null,
+      projectedIssuerOfferCandidates: issuerBonusReview?.catalogHint?.issuerOffers?.candidates?.map((candidate) => ({
+        rewardKind: candidate.rewardKind,
+        rewardUnitLabel: candidate.rewardUnitLabel,
+        rewardUnits: candidate.rewardUnits,
+        rewardMinor: candidate.rewardMinor,
+        minimumSpendMinor: candidate.minimumSpendMinor,
+        windowMonths: candidate.windowMonths,
+        windowDays: candidate.windowDays,
+        startsOn: candidate.startsOn,
+        endsOn: candidate.endsOn,
+        effectiveDateState: candidate.effectiveDateState,
+        applicability: candidate.applicability?.state ?? "unknown",
+        corroboratingSourceCount: candidate.corroboratingSourceCount,
+      })) ?? [],
+      replayProbeAttempted: replayProbe.attempted,
+      replayProbeChanged: replayProbe.changed ?? false,
+      note: "Public offer evidence is automatically persisted to a private synthetic review record; it is not the cardholder's accepted or personalized offer.",
+    },
     persistence: {
       preparedDrafts: preparation.createdCount + preparation.alreadyPreparedCount,
       persistedDrafts: matching.length,

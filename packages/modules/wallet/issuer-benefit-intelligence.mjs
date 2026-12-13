@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@69";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@73";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -66,6 +66,7 @@ const PRODUCT_SOURCE_HOSTS = Object.freeze({
   "us-barclays-wyndham-rewards-earner-business": Object.freeze(["www.wyndhamhotels.com"]),
 });
 const AMEX_MEMBERSHIP_REWARDS_TERMS_URL = "https://www.americanexpress.com/content/dam/amex/us/rewards/membership-rewards/mr-terms-conditions-november-2026.pdf";
+const BOFA_PREMIUM_REWARDS_DISCLOSURE_URL = "https://secure.bankofamerica.com/apply-now-services/credit-cards/rest/get-disclosures/v1/usa/show-in-browser?cId=4079490&isMobile=true&locale=en_US&poCd=57";
 // Product-scoped official issuer benefit pages pinned by the application.
 // Community URLs cannot extend source acquisition.
 const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
@@ -157,6 +158,9 @@ const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
     // This issuer benefit page is explicitly linked from the exact Premium
     // Rewards product page and its H1 names that card product.
     "https://www.bankofamerica.com/credit-cards/premium-benefits/",
+    // Exact Bank of America product disclosure: includes this product's
+    // bonus, reward program, and its two statement-credit terms.
+    BOFA_PREMIUM_REWARDS_DISCLOSURE_URL,
   ]),
   "us-us-bank-flexperks-travel-rewards": Object.freeze([
     "https://rewards.usbank.com/benefits/card/FlexPerksTravelBenefits/faqs",
@@ -332,8 +336,14 @@ const CURATED_BENEFIT_HEADING_ALIASES = Object.freeze({
     "extra-points-30-purchases": [/^50%\s+extra points\b/i],
   }),
   "us-bank-of-america-premium-rewards": Object.freeze({
-    "airline-incidental-credit": [/^get up to \$\s*100 in airline incidental statement credits\b/i],
-    "airport-security-credit": [/^get up to \$\s*100 in airport security statement credits\b/i],
+    "airline-incidental-credit": [
+      /^get up to \$\s*100 in airline incidental statement credits\b/i,
+      /^airline incidental statement credit\b/i,
+    ],
+    "airport-security-credit": [
+      /^get up to \$\s*100 in airport security statement credits\b/i,
+      /^airport security statement credit\b/i,
+    ],
     "travel-insurance-protections": [
       /^trip delay reimbursement\b/i,
       /^trip cancellation\s*\/\s*interruption\b/i,
@@ -1141,6 +1151,28 @@ function issuerSourceLines(sourceText, mediaType, productId, benefits, sourceUrl
     const line = sourceLines[index];
     if (!line) { flushParagraph(); continue; }
     if (/^\d{1,3}$/.test(line)) { flushParagraph(); continue; }
+    const bofaProgramHeader = productId === "us-bank-of-america-premium-rewards"
+      ? /^premium rewards\s+program information\.\s*(.*)$/i.exec(line) : null;
+    if (bofaProgramHeader) {
+      flushParagraph();
+      lines.push(String.fromCharCode(0xe000) + "2" + "Premium Rewards Program Information");
+      if (bofaProgramHeader[1].trim()) {
+        paragraph.push(cleanText(bofaProgramHeader[1], 1800));
+        paragraphLength = paragraph[0].length;
+      }
+      continue;
+    }
+    const bofaRewardTier = productId === "us-bank-of-america-premium-rewards"
+      ? /^(1\.5|2)\s+points?\s*:\s*(.*)$/i.exec(line) : null;
+    if (bofaRewardTier) {
+      flushParagraph();
+      lines.push(String.fromCharCode(0xe000) + "2" + `${bofaRewardTier[1]} Points`);
+      if (bofaRewardTier[2].trim()) {
+        paragraph.push(cleanText(bofaRewardTier[2], 1800));
+        paragraphLength = paragraph[0].length;
+      }
+      continue;
+    }
     let heading = pdfBenefitHeading(line, productId, benefits);
     if (!heading) {
       for (let offset = 1; offset <= 2 && index + offset < sourceLines.length; offset += 1) {
@@ -1537,7 +1569,8 @@ function rewardRateCandidates(sentences, sourceUrl = null, productId = null) {
     // 9 bonus Points) for every $1”. The parenthetical is explanatory, not a
     // different rate, so remove it only for matching while retaining the
     // complete original clause as provenance.
-    const matchText = sentence.replace(/\(\s*\d[^)]{0,100}\)/g, " ");
+    const matchText = sentence.replace(/\(\s*\d[^)]{0,100}\)/g, " ")
+      .replace(/\bbase\s+(?=(?:points?|miles?)\s+(?:for|per|each)\b)/gi, "");
     const match = unitRate.exec(matchText) ?? dollarRate.exec(matchText);
     if (match) {
       const spend = match[3] ?? "1";
@@ -1793,7 +1826,7 @@ function majorDecimalFromText(value) {
 }
 
 function countValue(value) {
-  if (/^\d{1,2}$/.test(value)) return Number(value);
+  if (/^\d{1,3}$/.test(value)) return Number(value);
   const words = new Map([["one", 1], ["two", 2], ["three", 3], ["four", 4], ["five", 5], ["six", 6],
     ["seven", 7], ["eight", 8], ["nine", 9], ["ten", 10], ["eleven", 11], ["twelve", 12]]);
   return words.get(value.toLocaleLowerCase("en-US")) ?? null;
@@ -1812,14 +1845,15 @@ function acquisitionWelcomeOfferCandidates(rows, sourceUrl, contentSha256, captu
   }
 
   const candidates = [];
-  const cashReward = /\b(?:earn|receive|get|enjoy)\s+(?:a\s+)?\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)\s+(cash\s*back|cashback|statement\s+credit|cash\s+bonus)\b/i;
-  const unitReward = /\b(?:earn|receive|get|enjoy)\s+((?:\d{1,3}(?:,\d{3})+|\d{1,12}))\s+(?:(bonus)\s+)?(membership\s+rewards\s+points|hilton\s+honors\s+points|marriott\s+bonvoy\s+points|aadvantage\s+miles|lifemiles|points?|miles?)\b/i;
+  const cashReward = /\b(?:earn|receive|get|enjoy|qualify\s+for)\s+(?:a\s+)?\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)\s+(cash\s*back|cashback|statement\s+credit|cash\s+bonus)\b/i;
+  const unitReward = /\b(?:earn|receive|get|enjoy|qualify\s+for)\s+((?:\d{1,3}(?:,\d{3})+|\d{1,12}))\s+(?:(bonus)\s+)?(membership\s+rewards\s+points|hilton\s+honors\s+points|marriott\s+bonvoy\s+points|aadvantage\s+miles|lifemiles|points?|miles?)\b/i;
   const spendPatterns = [
     /\bspend(?:ing)?\s+(?:at\s+least\s+)?(?:a\s+total\s+of\s+)?\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)/i,
     /\b(?:purchases?|charges?)\s+(?:total(?:ing)?|of|worth)\s+\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)/i,
     /\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)\s+(?:in|on)\s+(?:eligible\s+)?(?:net\s+)?purchases?\b/i,
+    /\btransactions?\s+total(?:ing)?\s+(?:at\s+least\s+)?\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)/i,
   ];
-  const duration = /\b(?:within|in|over|during|for)\s+(?:the\s+|your\s+)?(?:(?:first|initial)\s+)?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(?:calendar\s+)?months?\b/i;
+  const duration = /\b(?:within|in|over|during|for)\s+(?:the\s+|your\s+)?(?:(?:first|initial)\s+)?(\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(?:calendar\s+)?(days?|months?)\b/i;
   for (const { heading: headingText, sentence } of segments) {
     const welcomeContext = /\b(?:welcome|sign[ -]?up|new\s+cardmember|new\s+member|acquisition)\s+(?:cardmember\s+)?(?:offer|bonus|reward|points?|miles?)\b/i.test(`${headingText} ${sentence}`);
     const cash = cashReward.exec(sentence);
@@ -1831,7 +1865,8 @@ function acquisitionWelcomeOfferCandidates(rows, sourceUrl, contentSha256, captu
     const distinctSpendValues = [...new Set(spendValues)];
     const spendMajor = distinctSpendValues.length === 1 ? distinctSpendValues[0] : null;
     const durationMatch = duration.exec(sentence);
-    const durationMonths = durationMatch ? countValue(durationMatch[1]) : null;
+    const durationValue = durationMatch ? countValue(durationMatch[1]) : null;
+    const durationUnit = durationMatch?.[2]?.toLocaleLowerCase("en-US") ?? null;
     let rewardKind = null;
     let rewardUnitLabel = null;
     let rewardValue = null;
@@ -1858,7 +1893,8 @@ function acquisitionWelcomeOfferCandidates(rows, sourceUrl, contentSha256, captu
       rewardValue,
       currency: "USD",
       minimumSpend: spendMajor,
-      windowMonths: durationMonths,
+      windowMonths: durationUnit?.startsWith("month") ? durationValue : null,
+      windowDays: durationUnit?.startsWith("day") ? durationValue : null,
       startsOn: start.state === "observed_unconfirmed" ? start.value : null,
       endsOn: end.state === "observed_unconfirmed" ? end.value : null,
       effectiveDateState: start.state === "observed_unconfirmed" || end.state === "observed_unconfirmed" ? "observed_unconfirmed" : "unknown",
@@ -1876,7 +1912,7 @@ function acquisitionWelcomeOfferCandidates(rows, sourceUrl, contentSha256, captu
   // fail closed until there is only one distinguishable offer.
   const variants = new Set(candidates.map((candidate) => JSON.stringify([
     candidate.rewardKind, candidate.rewardUnitLabel, candidate.rewardValue, candidate.minimumSpend,
-    candidate.windowMonths, candidate.startsOn, candidate.endsOn,
+    candidate.windowMonths, candidate.windowDays, candidate.startsOn, candidate.endsOn,
   ])));
   if (variants.size > 1) return [];
   return candidates;
@@ -1904,7 +1940,8 @@ function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha2
     }
   }
   const earningHeading = /\b(?:earning|earn|how to earn|earnings?)\b.{0,60}\b(?:points?|miles?|rewards?|cash back|cashback)\b|\b(?:rewards?|points?|miles?)\s+(?:program|earning|earnings?)\b/i;
-  const begins = rows.flatMap((row, index) => row.heading && earningHeading.test(row.text) ? [index] : []);
+  const begins = rows.flatMap((row, index) => row.heading && (earningHeading.test(row.text) ||
+    (productId === "us-bank-of-america-premium-rewards" && /^\d+(?:\.\d+)?\s+points?$/i.test(row.text))) ? [index] : []);
   const sectionRows = [];
   for (const start of begins) {
     const headingLevel = rows[start].headingLevel;
@@ -1914,7 +1951,13 @@ function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha2
     }
     sectionRows.push(...rows.slice(start + 1, end).map((row) => row.text));
   }
-  const sourceRows = sectionRows.length > 0 ? sectionRows : rows.map((row) => row.text);
+  let sourceRows = sectionRows.length > 0 ? sectionRows : rows.map((row) => row.text);
+  if (productId === "us-bank-of-america-premium-rewards" && sourceUrl === BOFA_PREMIUM_REWARDS_DISCLOSURE_URL) {
+    const begin = rows.findIndex((row) => row.heading && /^premium rewards program information$/i.test(row.text));
+    const end = begin < 0 ? -1 : rows.findIndex((row, index) => index > begin && row.heading &&
+      /^airline incidental statement credit$/i.test(row.text));
+    if (begin >= 0 && end > begin) sourceRows = rows.slice(begin + 1, end).map((row) => row.text);
+  }
   const sentences = [...new Set(sourceRows.flatMap((row) => splitSourceSentences(row).map((item) => cleanText(item, 500))).filter(Boolean))];
   const promotions = relativeRewardPromotionCandidates(rows, sourceUrl, contentSha256, capturedAt);
   const promotionContext = promotions.contextSentences;
@@ -1957,7 +2000,7 @@ function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha2
   }
   for (const rate of ratesWithEffectiveDates) delete rate.sourceBlockIndex;
   const rates = structuredArrayField(ratesWithEffectiveDates, sourceUrl, contentSha256, capturedAt, "card reward rate");
-  const eligibilityClauses = sentenceCandidates(programSentences, /\b(?:account must be open|account must remain open|in good standing|participation.{0,80}restricted to|cardmember.{0,80}eligible|eligible net purchases|purchases? minus credits? and returns?|Hawaii residents|address as of)\b/i);
+  const eligibilityClauses = sentenceCandidates(programSentences, /\b(?:account must be open|account must remain open|account remains open|open with active charging privileges|in good standing|participation.{0,80}restricted to|cardmember.{0,80}eligible|eligible net purchases|purchases? minus credits? and returns?|Hawaii residents|address as of)\b/i);
   if (productId === "us-amex-everyday-preferred" && sourceUrl === AMEX_MEMBERSHIP_REWARDS_TERMS_URL) {
     for (const sentence of programSentences) {
       if (/\b(?:make|complete)\s+\d{1,3}\s+or\s+more\s+(?:separate\s+)?purchases?\b.{0,120}\bbilling period\b/i.test(sentence) &&
