@@ -929,6 +929,32 @@ test("a single issuer cadence in a benefit section binds a separately stated cre
   ]);
 });
 
+test("an issuer-defined account year resolves annual travel-credit cadence without treating billing cycles as monthly credits", () => {
+  const product = getCardCatalogProductById("us-chase-sapphire-reserve");
+  const terms = extractIssuerBenefitIntelligence({
+    sourceText: [
+      "$300 Annual Travel Credit",
+      "A statement credit applies to eligible travel purchases, up to an annual maximum accumulation of $300.",
+      "Annual means the account-open year through the first statement after the opening anniversary, then the 12 monthly billing cycles each year.",
+      "Call to confirm the next $300 Annual Travel Credit.",
+    ].join(" "),
+    sourceUrl: "https://www.chase.com/personal/credit-cards/offerdetails/chasesapphire",
+    issuerId: "chase", productId: product.id,
+    benefits: product.benefits.filter((benefit) => benefit.id === "annual-travel-credit"), capturedAt: NOW,
+  }).candidates[0].terms;
+
+  assert.equal(terms.cadence.state, "observed_unconfirmed");
+  assert.equal(terms.cadence.value, "anniversary",
+    "the issuer's definition distinguishes account-anniversary years from calendar years and monthly billing cycles");
+  assert.deepEqual(terms.amountSchedule.value.map(({ amountMinor, cadence }) => ({ amountMinor, cadence })), [
+    { amountMinor: "30000", cadence: "anniversary" },
+  ], "the $300 cap follows the source-defined account year without acquiring an unsupported effective interval");
+  assert.equal(terms.amountSchedule.value[0].effectiveFrom, undefined);
+  assert.equal(terms.amountSchedule.value[0].effectiveTo, undefined);
+  assert.ok(!terms.cadence.candidates.includes("monthly"));
+  assert.ok(!terms.cadence.candidates.includes("annual_unspecified"));
+});
+
 test("legitimate multi-option and multi-period schedules are not mislabeled as conflicting scalar terms", () => {
   const goldUber = extractIssuerBenefitIntelligence({
     sourceText: [
@@ -1103,13 +1129,15 @@ test("monetary schedules separate statement credits from estimated values and in
 
 test("issuer benefit language keeps a fee-credit cadence and classifies insurance reimbursements as coverage limits", () => {
   const product = getCardCatalogProductById("us-chase-sapphire-reserve");
-  const benefits = ["global-entry-tsa", "primary-rental-cdw"]
+  const benefits = ["global-entry-tsa", "primary-rental-cdw", "return-protection"]
     .map((id) => product.benefits.find((benefit) => benefit.id === id));
   const sourceText = [
     "Global Entry, TSA PreCheck® or NEXUS fee credit",
     "Receive one statement credit of up to $120 every four years as reimbursement for the application fee charged to your card.",
     "Auto Rental Coverage",
     "Decline the rental company’s collision insurance and charge the entire rental cost to your card. Coverage is primary and provides reimbursement up to $75,000 for theft and collision damage for most rental vehicles in the U.S. and abroad.",
+    "Return Protection",
+    "Eligible items refused by a merchant within 90 days may be reimbursed: up to $500 per item; $1,000 total per 12-month period.",
   ].join("\n");
   const result = extractIssuerBenefitIntelligence({
     sourceText, sourceUrl: "https://www.chase.com/sapphire-cards/personal/reserve", issuerId: "chase",
@@ -1129,6 +1157,17 @@ test("issuer benefit language keeps a fee-credit cadence and classifies insuranc
     { amountMinor: "7500000", currency: "USD", scope: "for theft and collision damage for most rental vehicles in the U.S. and abroad" },
   ]);
   assert.ok(insurance.coverageLimits.evidence[0].quote.includes("$75,000 for theft and collision damage"));
+
+  const returnProtection = result.candidates.find((candidate) => candidate.benefitId === "return-protection").terms;
+  assert.equal(returnProtection.amountSchedule.state, "unknown", "a claim limit is never presented as a spendable credit schedule");
+  assert.equal(returnProtection.amountKind.value, "insurance_limit");
+  assert.deepEqual(returnProtection.coverageLimits.value, [
+    { amountMinor: "50000", currency: "USD", scope: "per item" },
+    { amountMinor: "100000", currency: "USD", scope: "total per 12-month period" },
+  ]);
+  assert.equal(returnProtection.coverageLimits.evidence.length, 2);
+  assert.ok(returnProtection.coverageLimits.evidence.every((item) =>
+    item.sourceUrl === "https://www.chase.com/sapphire-cards/personal/reserve" && typeof item.quote === "string"));
 });
 
 test("Sapphire Preferred source sections separate DashPass offers and retain limited-time earning terms", () => {
@@ -1173,17 +1212,21 @@ test("Sapphire Preferred source sections separate DashPass offers and retain lim
   assert.ok(rental.eligibility.candidates.some((clause) => clause.includes("MSRP of $125,000 or less")));
 });
 
-test("Sapphire Preferred's official shared terms page is exact-product scoped and contributes detailed lifecycle terms", () => {
+test("Sapphire shared official terms are exact-product scoped and contribute detailed lifecycle terms", () => {
   const product = getCardCatalogProductById("us-chase-sapphire-preferred");
   const reserve = getCardCatalogProductById("us-chase-sapphire-reserve");
+  const unrelatedChaseCard = getCardCatalogProductById("us-chase-ritz-carlton-rewards");
   const sourceUrl = "https://www.chase.com/personal/credit-cards/offerdetails/chasesapphire";
   const rewardsAgreementUrl = "https://www.chase.com/sapphirepreferred/rewardsagreement";
   const rewardsAgreementPdf = "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0551_0560_Web.pdf";
   assert.ok(issuerBenefitSourceCandidates(product).includes(sourceUrl), "the linked issuer terms page is acquired automatically");
   assert.ok(issuerBenefitSourceCandidates(product).includes(rewardsAgreementPdf), "the official linked reward agreement PDF is acquired automatically");
+  assert.ok(issuerBenefitSourceCandidates(reserve).includes(sourceUrl), "the same linked issuer terms page is acquired for Reserve after exact product scoping");
   assert.equal(isIssuerBenefitSourceProductRelevant(product, sourceUrl), true);
-  assert.equal(isIssuerBenefitSourceProductRelevant(reserve, sourceUrl), false,
-    "the shared URL is approved only for its explicitly scoped Preferred section");
+  assert.equal(isIssuerBenefitSourceProductRelevant(reserve, sourceUrl), true,
+    "the same official URL is explicitly pinned for the Reserve section without weakening generic product matching");
+  assert.equal(isIssuerBenefitSourceProductRelevant(unrelatedChaseCard, sourceUrl), false,
+    "a shared Sapphire terms route cannot source a separate Chase product");
   assert.equal(isIssuerBenefitSourceProductRelevant(product, rewardsAgreementPdf), true);
   assert.equal(isIssuerBenefitSourceProductRelevant(reserve, rewardsAgreementPdf), false);
   assert.equal(isIssuerBenefitSourceRedirectAllowed(product.id, rewardsAgreementUrl, rewardsAgreementPdf), true,
@@ -1249,6 +1292,31 @@ test("Sapphire Preferred's official shared terms page is exact-product scoped an
   const lyft = byId.get("lyft-points-boost");
   assert.ok(lyft.effectiveTo.candidates.includes("2027-09-30"));
   assert.ok(lyft.sourceClauses.candidates.every((clause) => !clause.includes("Reserve-only")));
+
+  const reserveBenefits = ["edit-hotel-credit", "dining-credit"]
+    .map((id) => reserve.benefits.find((benefit) => benefit.id === id));
+  const reserveSection = htmlToIssuerText(`<html><body>
+    <h2>Chase Sapphire Reserve®</h2>
+    <h3>$500 Credit for stays with The Edit</h3>
+    <p>Starting 1/1/2026, a statement credit up to $250 applies to each qualifying prepaid two-night booking, up to $500 in statement credits each calendar year.</p>
+    <p>Credits may be reversed if a qualifying purchase is returned, canceled, or modified; the qualifying portion will not earn points.</p>
+    <h3>$300 Annual Dining Credit</h3>
+    <p>Get up to $150 in statement credits from January through June and again from July through December for a maximum of $300 annually.</p>
+    <p>Qualifying dining purchases must be made directly with select restaurants.</p>
+    <h2>Chase Sapphire Preferred®</h2>
+    <h3>Hotel Credit</h3><p>Preferred-only hotel terms stay in their own product section.</p>
+  </body></html>`);
+  const reserveResult = extractIssuerBenefitIntelligence({ sourceText: reserveSection, sourceUrl, issuerId: "chase",
+    productId: reserve.id, benefits: reserveBenefits, rewards: reserve.rewards, capturedAt: NOW, mediaType: "text/html" });
+  const reserveById = new Map(reserveResult.candidates.map((candidate) => [candidate.benefitId, candidate.terms]));
+  const edit = reserveById.get("edit-hotel-credit");
+  assert.equal(edit.effectiveFrom.value, "2026-01-01");
+  assert.ok(edit.amountSchedule.candidates.some((item) => item.amountMinor === "25000" && item.effectiveFrom === "2026-01-01"));
+  assert.ok(edit.amountSchedule.candidates.some((item) => item.amountMinor === "50000" && item.cadence === "calendar_annual"));
+  assert.ok(edit.rewardExclusions.candidates.some((clause) => clause.includes("will not earn points")));
+  const dining = reserveById.get("dining-credit");
+  assert.ok(dining.amountSchedule.candidates.some((item) => item.amountMinor === "15000" && item.cadence === "calendar_half_1"));
+  assert.ok(dining.merchantConstraints.candidates.some((clause) => clause.includes("made directly with")));
 });
 
 test("source redirects follow only verified exact routes for the matching card product", () => {
@@ -1474,6 +1542,39 @@ test("product-level issuer reward rules capture rate tiers, billing-cycle cap, h
   assert.match(program.terms.expiration.value[0], /do not expire while the account remains open/);
   assert.ok(program.terms.eligibility.value.some((value) => /open and in good standing/.test(value)));
   assert.ok(program.terms.rewardRate.evidence.every((item) => item.sourceUrl === sourceUrl && item.quote));
+});
+
+test("the official Altitude Reserve FAQ automatically contributes reward and closure lifecycle evidence", () => {
+  const product = getCardCatalogProductById("us-us-bank-altitude-reserve");
+  const sourceUrl = "https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits/faqs";
+  assert.ok(issuerBenefitSourceCandidates(product).includes(sourceUrl));
+  assert.equal(isIssuerBenefitSourceUrl(sourceUrl, product.issuerId, product.id), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(product, sourceUrl), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(getCardCatalogProductById("us-us-bank-flexperks-travel-rewards"), sourceUrl), false,
+    "an Altitude Reserve rewards FAQ cannot seed another U.S. Bank card");
+
+  const sourceText = [
+    "U.S. Bank Altitude Reserve rewards FAQ",
+    "Earn 1 point per dollar on eligible net purchases while the account is open and in good standing.",
+    "Earn 10 points per dollar on prepaid car and hotel reservations booked through the Travel Center.",
+    "Earn 5 points per dollar on prepaid flights booked through the Travel Center.",
+    "Earn 3 points per dollar on the first $5,000 in mobile wallet purchases each billing cycle; purchases above the cap earn 1 point per dollar.",
+    "Net purchases subtract credits and returns posted in the billing cycle.",
+    "Remaining points are lost when the account is closed.",
+  ].join("\n");
+  const program = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl, issuerId: product.issuerId, productId: product.id,
+    benefits: product.benefits, rewards: product.rewards, capturedAt: NOW,
+    contentSha256: createHash("sha256").update(sourceText).digest("hex"),
+  }).cardRewardProgram;
+
+  assert.equal(program.sourceAsOf, null, "a current fetch is not a source edition date");
+  assert.equal(program.applicability.state, "unknown");
+  assert.deepEqual(program.terms.rewardRate.value.map((rate) => rate.rewardUnits), ["1", "10", "5", "3"]);
+  assert.equal(program.terms.rewardRate.value[3].capSpendMinor, "500000");
+  assert.match(program.terms.refundTreatment.value[0], /credits and returns/);
+  assert.match(program.terms.expiration.value[0], /lost when the account is closed/);
+  assert.equal(program.terms.effectiveFrom.state, "unknown");
 });
 
 test("card reward extraction drops excluded and illustrative rates before source candidates are persisted", () => {
@@ -2045,13 +2146,15 @@ test("issuer-disclosed co-brand pages expand source acquisition only for their m
     assert.equal(isIssuerBenefitSourceUrl(source, "chase"), false);
   }
   const reserve = issuerBenefitSourceCandidates(getCardCatalogProductById("us-chase-sapphire-reserve"));
-  assert.deepEqual(reserve.slice(0, 2), [
+  assert.deepEqual(reserve.slice(0, 3), [
     "https://www.chase.com/sapphire-cards/personal/reserve",
+    "https://www.chase.com/personal/credit-cards/offerdetails/chasesapphire",
     "https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf",
-  ], "the detailed official card terms page is acquired before marketing copy and the dated guide");
+  ], "the detailed shared card terms are acquired between the product page and the dated coverage guide");
   assert.equal(isIssuerBenefitSourceUrl(reserve[0], "chase"), true);
   assert.equal(isIssuerBenefitSourceUrl(reserve[1], "chase"), true);
-  assert.equal(reserve[1], "https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf",
+  assert.equal(isIssuerBenefitSourceUrl(reserve[2], "chase"), true);
+  assert.equal(reserve[2], "https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf",
     "the issuer's dated Guide to Benefits remains available as an independent source");
   const reserveProduct = getCardCatalogProductById("us-chase-sapphire-reserve");
   const ritzProduct = getCardCatalogProductById("us-chase-ritz-carlton-rewards");
@@ -3481,6 +3584,7 @@ test("worker persists card-level earning tiers and refund rules once, independen
   const cryptor = createPayloadCryptor({ activeKeyId: "issuer-card-rewards-test", resolveKey: () => Buffer.alloc(32, 0x4e) });
   const walletRepository = createWalletRepository(db, cryptor);
   const product = getCardCatalogProductById("us-us-bank-altitude-reserve");
+  const faqUrl = "https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits/faqs";
   const sourceUrl = "https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits/program-rules";
   const cardRef = randomUUID();
   const sourceText = [
@@ -3496,6 +3600,16 @@ test("worker persists card-level earning tiers and refund rules once, independen
     "<p>Points do not expire while the account remains open; account closure causes forfeiture.</p>",
     "<p>The account must be open and in good standing at the billing-cycle close.</p></body></html>",
   ].join("\n");
+  const faqText = [
+    "<html><body><h2>Earn and Redeem Points</h2>",
+    "<p>Earn 1 point per dollar on eligible net purchases while the account is open and in good standing.</p>",
+    "<p>Earn 10 points per dollar on prepaid car and hotel reservations booked through the Travel Center.</p>",
+    "<p>Earn 5 points per dollar on prepaid flights booked through the Travel Center.</p>",
+    "<p>Earn 3 points per dollar on the first $5,000 in mobile wallet purchases each billing cycle; purchases above the cap earn 1 point per dollar.</p>",
+    "<p>Net purchases subtract credits and returns posted in the billing cycle.</p>",
+    "<p>Subject to applicable law, any remaining points will be lost when an account is closed.</p></body></html>",
+  ].join("\n");
+  const bodies = new Map([[faqUrl, faqText], [sourceUrl, sourceText]]);
   let fetchCount = 0;
   try {
     walletRepository.createWalletRecord(owner, {
@@ -3506,17 +3620,30 @@ test("worker persists card-level earning tiers and refund rules once, independen
     const worker = createIssuerBenefitIntelligenceWorker(db, {
       walletRepository,
       fetchImpl: async (url) => {
-        assert.equal(String(url), sourceUrl);
+        const body = bodies.get(String(url));
+        assert.ok(body, `unexpected issuer source request: ${url}`);
         fetchCount += 1;
-        return new Response(sourceText, { status: 200, headers: { "content-type": "text/html" } });
+        return new Response(body, { status: 200, headers: { "content-type": "text/html" } });
       },
     });
     assert.equal((await worker.runOneTick({ now: NOW })).kind, "catalog_benefit_preparation");
     const first = await worker.runOneTick({ now: NOW });
     assert.equal(first.success, true, JSON.stringify(first));
     assert.equal(first.matchedBenefits, 0, "the official rewards guide remains useful even when it names no catalog benefit outline");
+    const faqSnapshot = db.prepare(`SELECT parser_version AS parserVersion, structured_terms_json AS termsJson
+      FROM issuer_benefit_term_snapshots WHERE product_id = ? AND source_url = ?`).get(product.id, faqUrl);
+    assert.ok(faqSnapshot, "the product-scoped FAQ is acquired and persisted independently of benefit matches");
+    const faqTerms = JSON.parse(faqSnapshot.termsJson);
+    assert.equal(faqSnapshot.parserVersion, ISSUER_BENEFIT_INTELLIGENCE_VERSION);
+    assert.equal(faqTerms.cardRewardProgram.terms.rewardRate.value.length, 4);
+    assert.match(faqTerms.cardRewardProgram.terms.refundTreatment.value[0], /credits and returns/);
+    assert.match(faqTerms.cardRewardProgram.terms.expiration.value[0], /lost when an account is closed/);
+    const second = await worker.runOneTick({ now: new Date(Date.parse(NOW) + 1).toISOString() });
+    assert.equal(second.success, true, JSON.stringify(second));
+    assert.equal(second.matchedBenefits, 0);
     const snapshot = db.prepare(`SELECT parser_version AS parserVersion, structured_terms_json AS termsJson
       FROM issuer_benefit_term_snapshots WHERE product_id = ? AND source_url = ?`).get(product.id, sourceUrl);
+    assert.ok(snapshot, "the formal program rules remain a separate source snapshot");
     const terms = JSON.parse(snapshot.termsJson);
     assert.equal(snapshot.parserVersion, ISSUER_BENEFIT_INTELLIGENCE_VERSION);
     assert.equal(terms.cardRewardProgram.state, "source_candidates_unconfirmed");
@@ -3528,9 +3655,9 @@ test("worker persists card-level earning tiers and refund rules once, independen
     const replay = await worker.runOneTick({ now: "2026-12-15T12:00:00.000Z" });
     assert.equal(replay.success, true);
     assert.equal(replay.changed, false);
-    assert.equal(fetchCount, 2);
-    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE product_id = ?").get(product.id).count, 1,
-      "identical issuer bytes remain one source snapshot when the worker replays the acquisition");
+    assert.equal(fetchCount, 3, "one source is reacquired after its refresh interval without duplicating its snapshot");
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots WHERE product_id = ?").get(product.id).count, 2,
+      "each official page keeps one immutable content snapshot when the worker replays both acquisitions");
   } finally {
     close();
   }

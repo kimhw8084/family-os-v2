@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@66";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@68";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -76,6 +76,10 @@ const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
   ]),
   "us-chase-sapphire-reserve": Object.freeze([
     "https://www.chase.com/sapphire-cards/personal/reserve",
+    // This shared issuer terms page contains separate Reserve and Preferred
+    // sections. It is pinned only for those exact products and parsed against
+    // each product's own benefit outlines.
+    "https://www.chase.com/personal/credit-cards/offerdetails/chasesapphire",
     "https://www.chasebenefits.com/K113-006/pdf/BGC11559.pdf",
   ]),
   "us-chase-sapphire-preferred": Object.freeze([
@@ -146,6 +150,7 @@ const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
     "https://www.feeds.td.com/en/document/oao/pdf/CC_AER.pdf",
   ]),
   "us-us-bank-altitude-reserve": Object.freeze([
+    "https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits/faqs",
     "https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits/program-rules",
   ]),
   "us-us-bank-flexperks-travel-rewards": Object.freeze([
@@ -1403,6 +1408,7 @@ function amountKind(block) {
 
 function cadenceCandidate(block) {
   const text = block.toLocaleLowerCase("en-US");
+  if (isAccountAnniversaryYearDefinition(text)) return ["anniversary"];
   const matches = [];
   if (/\b(?:from\s+)?january(?:\s+1)?\s+through\s+june(?:\s+30)?\b/.test(text)) matches.push("calendar_half_1");
   if (/\b(?:from\s+)?july(?:\s+1)?\s+through\s+december(?:\s+31)?\b/.test(text)) matches.push("calendar_half_2");
@@ -1427,6 +1433,13 @@ function cadenceCandidate(block) {
   // precise reset period instead of treating the same schedule as a conflict.
   if (uniqueMatches.includes("calendar_annual")) return uniqueMatches.filter((cadence) => cadence !== "annual_unspecified");
   return uniqueMatches;
+}
+
+function isAccountAnniversaryYearDefinition(text) {
+  return /\bannual means\b/i.test(text) &&
+    /\baccount[ -]open(?: date)?\b/i.test(text) &&
+    /\bfirst statement(?: date)?\b.{0,100}\banniversary\b/i.test(text) &&
+    /\b(?:12|twelve) monthly billing cycles?\b/i.test(text);
 }
 
 function amountScope(sentence, match, matches, index) {
@@ -1933,7 +1946,8 @@ function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha2
     sourceUrl, contentSha256, capturedAt);
   const refundTreatment = evidenceField(sentenceCandidates(programSentences, /\b(?:returns?|credits?|refunds?|reversals?|adjustments?)\b.{0,160}\b(?:net\s+(?:eligible\s+)?purchases?|points?|miles?|rewards?|subtract|deduct|reverse|adjust|earn|awarded)\b|\bnet\s+(?:eligible\s+)?purchases?\b.{0,160}\b(?:returns?|credits?|refunds?|rewards?|points?)\b/i),
     sourceUrl, contentSha256, capturedAt);
-  const expiration = evidenceField(sentenceCandidates(programSentences, /\b(?:points?|miles?|rewards?)\b.{0,100}\b(?:do not expire|never expire|will not expire|expire|expiration|forfeit(?:ed|ure)?|lose all)\b/i),
+  const expiration = evidenceField(sentenceCandidates(programSentences,
+    /\b(?:points?|miles?|rewards?)\b.{0,100}\b(?:do not expire|never expire|will not expire|expire|expiration|forfeit(?:ed|ure)?|lose all)\b|\b(?:points?|miles?|rewards?)\b.{0,100}\b(?:will be )?lost\b.{0,60}\b(?:when|upon)\b.{0,50}\b(?:account|card account)\b.{0,40}\bclos(?:ed|ure)\b/i),
     sourceUrl, contentSha256, capturedAt);
   const stacking = evidenceField(sentenceCandidates(programSentences, /\b(?:hierarchy|only be awarded for one|not awarded for both|cannot be combined|will not receive both|in combination with)\b/i),
     sourceUrl, contentSha256, capturedAt);
@@ -2139,7 +2153,7 @@ function amountKindForMatch(sentence, matches, index, benefit) {
       /\breimburse\w*\b[\s\S]{0,120}\bstatement credits?\b/i.test(clause));
   if (statementCreditReimbursement) localKinds = localKinds.filter((kind) => kind !== "fee_reimbursement");
   const insuranceLimitContext = benefit?.category === "insurance" && /\$\s*\d/.test(sentence) &&
-    /\b(?:coverage|covered (?:traveler|person|trip|loss|expense|reason)|theft|collision damage|medical (?:services|expenses?)|emergency evacuation|baggage delay|lost luggage|per (?:trip|occurrence|claim|incident)|prepaid non-refundable travel expenses?)\b/i.test(sentence);
+    /\b(?:coverage|covered (?:traveler|person|trip|loss|expense|reason)|theft|collision damage|medical (?:services|expenses?)|emergency evacuation|baggage delay|lost luggage|per (?:trip|occurrence|claim|incident)|prepaid non-refundable travel expenses?|store (?:won't|will not) accept|eligible items?)\b/i.test(sentence);
   if (insuranceLimitContext && !localKinds.some((kind) => ["estimated_value", "reward_units", "statement_credit"].includes(kind)) &&
       localKinds.every((kind) => kind === "fee_reimbursement" || kind === "insurance_limit")) return "insurance_limit";
   if (localKinds.length === 1) return localKinds[0];
@@ -2193,6 +2207,12 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
     const namesOnlyOtherBenefits = mentionedBenefits.some((candidate) => candidate.id !== benefit.id) && !namesCurrentBenefit;
     return !namesOnlyOtherBenefits && distinctBenefitLabelsMentioned(sentence, allBenefits, productId) < 2;
   });
+  const accountAnniversaryYearDefined = benefitSpecificSentences.some(isAccountAnniversaryYearDefinition);
+  const benefitCadenceCandidate = (text) => {
+    const candidates = cadenceCandidate(text);
+    if (!accountAnniversaryYearDefined) return candidates;
+    return [...new Set(candidates.map((candidate) => candidate === "annual_unspecified" ? "anniversary" : candidate))];
+  };
   const amountKindValues = [];
   const amountKindEvidence = [];
   const amountCandidateValues = [];
@@ -2233,11 +2253,11 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
       scheduleParts.push({ sentence, sentenceAmounts, match, matchIndex, clause, kind, minor });
     }
   }
-  const explicitScheduleCadences = scheduleParts.flatMap((part) => cadenceCandidate(part.clause));
+  const explicitScheduleCadences = scheduleParts.flatMap((part) => benefitCadenceCandidate(part.clause));
   const distinctScheduleAmounts = new Set(scheduleParts.map((part) => part.minor));
   const sectionCadences = [...new Set(benefitSpecificSentences.filter((sentence) =>
     !/\b(?:renew\w*|expire\w*|expiration|end date|valid through|redeem by|use by)\b/i.test(sentence))
-    .flatMap((sentence) => cadenceCandidate(sentence)))];
+    .flatMap((sentence) => benefitCadenceCandidate(sentence)))];
   const uniqueExplicitScheduleCadences = [...new Set(explicitScheduleCadences)];
   const oneUnambiguousSectionCadence = distinctScheduleAmounts.size === 1
     ? uniqueExplicitScheduleCadences.length === 1 ? uniqueExplicitScheduleCadences[0]
@@ -2253,14 +2273,14 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
     const separators = [...cadencePrefix.matchAll(/\b(?:plus|and|or)\b(?!\s+(?:more|less|fewer|greater|higher|lower)\b)/gi)];
     const lastSeparator = separators.at(-1);
     const amountLocalStart = lastSeparator ? localStart + lastSeparator.index + lastSeparator[0].length : localStart;
-    const afterAmountCadences = cadenceCandidate(sentence.slice(match.index + match[0].length, localEnd));
+    const afterAmountCadences = benefitCadenceCandidate(sentence.slice(match.index + match[0].length, localEnd));
     let localCadences = afterAmountCadences.length === 1 ? afterAmountCadences
-      : cadenceCandidate(sentence.slice(amountLocalStart, localEnd));
+      : benefitCadenceCandidate(sentence.slice(amountLocalStart, localEnd));
     const scope = amountScope(sentence, match, sentenceAmounts, matchIndex);
     const unitScopedMaximum = Boolean(scope && /^(?:each|per)\b/i.test(scope) && afterAmountCadences.length === 0 && previous && !lastSeparator);
     if (unitScopedMaximum) localCadences = [];
     if (scope && /\bmaximum\b/.test(scope)) {
-      const capCadences = cadenceCandidate(sentence.slice(match.index + match[0].length, localEnd));
+      const capCadences = benefitCadenceCandidate(sentence.slice(match.index + match[0].length, localEnd));
       const annualCapCadences = capCadences.filter((cadence) =>
         ["annual_unspecified", "calendar_annual", "anniversary"].includes(cadence));
       if (annualCapCadences.length === 1) localCadences = annualCapCadences;
@@ -2321,7 +2341,9 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
   for (const heading of blocks.amountHeadingCandidates ?? []) {
     if (!supportedScheduleKinds.has(heading.kind)) continue;
     for (const amountMinor of heading.amounts ?? []) {
-      const schedule = { amountMinor, currency: "USD", kind: heading.kind, cadence: heading.cadence ?? null };
+      const headingCadence = accountAnniversaryYearDefined && heading.cadence === "annual_unspecified"
+        ? "anniversary" : heading.cadence ?? null;
+      const schedule = { amountMinor, currency: "USD", kind: heading.kind, cadence: headingCadence };
       const duplicate = amountScheduleValues.some((item) => item.amountMinor === schedule.amountMinor &&
         item.kind === schedule.kind && item.cadence === schedule.cadence && !item.effectiveFrom && !item.effectiveTo);
       const lessSpecificHeadingDuplicate = schedule.cadence === null && amountScheduleValues.some((item) =>
@@ -2339,11 +2361,11 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
     const distinctAmounts = [...new Set(amountCandidateValues)];
     const typedCadenceSentences = benefitSpecificSentences.filter((sentence) => {
       const kinds = explicitAmountKinds(sentence).filter((kind) => supportedScheduleKinds.has(kind));
-      return kinds.length === 1 && cadenceCandidate(sentence).length === 1 && /\bper account\b/i.test(sentence);
+      return kinds.length === 1 && benefitCadenceCandidate(sentence).length === 1 && /\bper account\b/i.test(sentence);
     });
     const types = [...new Set(typedCadenceSentences.flatMap((sentence) =>
       explicitAmountKinds(sentence).filter((kind) => supportedScheduleKinds.has(kind))))];
-    const cadences = [...new Set(typedCadenceSentences.flatMap(cadenceCandidate))];
+    const cadences = [...new Set(typedCadenceSentences.flatMap(benefitCadenceCandidate))];
     if (distinctAmounts.length === 1 && types.length === 1 && cadences.length === 1) {
       const schedule = { amountMinor: distinctAmounts[0], currency: "USD", kind: types[0], cadence: cadences[0], scope: "per account" };
       const amountEvidence = amountCandidateEvidence.flatMap((references, index) =>
@@ -2388,10 +2410,13 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
       const [whole, fraction = ""] = match[1].replaceAll(",", "").split(".");
       const minor = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
       if (minor <= 0n || minor > BigInt(Number.MAX_SAFE_INTEGER)) continue;
+      const aggregatePeriod = /\btotal\s+per\s+[^,;.)]{1,80}/i.exec(clause)?.[0];
       const following = sentence.slice(match.index + match[0].length).split("$")[0].match(/^\s*(?:per|a|an|each|for|\/)[^,;)]{0,100}/i)?.[0] ?? "";
       const tail = following.match(/\bfor up to \d+ days?\b/i)?.[0] ?? "";
       const unit = following.match(/^\s*(?:per\s+(?:covered\s+)?[\w-]+|(?:a|an|each)\s+[\w-]+|for\s+[^,;)]{1,100}|\/\s*[\w-]+)/i)?.[0] ?? "";
-      const scope = cleanText(`${unit}${unit && tail ? " " : ""}${tail}`, 120).replace(/\.$/, "").replace(/\s+(?:and|or)\s*$/i, "");
+      const scope = aggregatePeriod
+        ? cleanText(aggregatePeriod, 120).toLocaleLowerCase("en-US")
+        : cleanText(`${unit}${unit && tail ? " " : ""}${tail}`, 120).replace(/\.$/, "").replace(/\s+(?:and|or)\s*$/i, "");
       const limit = { amountMinor: minor.toString(), currency: "USD", scope: scope || "source scope not stated" };
       if (!coverageLimitValues.some((item) => JSON.stringify(item) === JSON.stringify(limit))) {
         coverageLimitValues.push(limit);
@@ -2423,7 +2448,7 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
   });
   const cadenceEvidence = scheduleCadenceValues.length > 0
     ? valueField(scheduleCadenceValues, scheduleCadenceEvidence)
-    : fieldEvidence(cadenceSentences.filter((sentence) => benefitSpecificSentences.includes(sentence)), sourceUrl, contentSha256, capturedAt, cadenceCandidate);
+    : fieldEvidence(cadenceSentences.filter((sentence) => benefitSpecificSentences.includes(sentence)), sourceUrl, contentSha256, capturedAt, benefitCadenceCandidate);
   // Prefer cadence attached to an exact monetary schedule. Broad annual
   // activation language or a calendar-year end can coexist with a monthly
   // credit without creating a false cadence conflict for that allowance.

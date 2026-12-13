@@ -1,5 +1,39 @@
 # Decisions
 
+## ADR-176: Pin the public Altitude Reserve FAQ for card-level reward lifecycle terms
+
+- Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.
+- Decision: acquire `https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits/faqs` only for the exact U.S. Bank Altitude Reserve product. Retain its card-level reward, refund-netting, and closure-loss clauses with source provenance. Do not project the page onto other U.S. Bank products or enable the undated candidates in household calculations.
+- Reason: the official FAQ exposes reward and lifecycle terms that the existing program-rules page did not state in the same form, including return netting and loss of remaining points when the account closes.
+- Verification: live public acquisition succeeded for the FAQ and program-rules pages; the FAQ yielded five reward-rate candidates, refund evidence, and closure-loss evidence. Its five catalog benefit outlines had no matching passages. Across the two sources all ten reward rates remain undated, source applicability remains unknown, and four exact candidate groups corroborate without selecting a current household rule. A negative FlexPerks product-scope test passes.
+- Evidence: `packages/modules/wallet/issuer-benefit-intelligence.mjs`, `tests/wallet/issuer-benefit-intelligence.test.mjs`, and `evidence/implementation/a1-w1-issuer-source-cadence-and-closure-v68-2026-12-12.md`.
+
+## ADR-175: Resolve an issuer-defined account year as anniversary cadence
+
+- Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.
+- Decision: only when a matched benefit passage explicitly defines “Annual” by the account-open year, the first statement after the opening anniversary, and the subsequent 12 monthly billing cycles, normalize generic annual cadence candidates in that same benefit passage to `anniversary`. Do not infer a calendar schedule or effective interval from the capture date.
+- Reason: Chase's Reserve travel-credit definition was read as both monthly and unspecified annual because a billing-cycle count appeared inside the definition. The source names an account year; it does not grant twelve monthly credits.
+- Verification: a regression reproduces the prior disputed result and now yields one anniversary candidate for the $300 maximum accumulation. The amount schedule has no effective-from/to dates; distinct calendar/monthly schedules remain explicit.
+- Evidence: `packages/modules/wallet/issuer-benefit-intelligence.mjs`, `tests/wallet/issuer-benefit-intelligence.test.mjs`, and `evidence/implementation/a1-w1-issuer-source-cadence-and-closure-v68-2026-12-12.md`.
+
+## ADR-174: Preserve insurance reimbursements as coverage limits
+
+- Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.
+- Decision: when an issuer benefit is catalogued as insurance and the exact matched clause describes eligible goods a retailer will not accept, classify its reimbursement amounts as insurance limits. Keep per-item and aggregate-period scopes in `coverageLimits`; never present them as spendable `amountSchedule` credits. Keep explicit statement-credit language on non-insurance benefits on its existing path.
+- Reason: the official Sapphire Reserve page describes Return Protection as a claim benefit with a per-item cap and an aggregate 12-month cap. Treating those caps as a fee-reimbursement schedule could mislead credit use or value workflows.
+- Verification: the source-shaped regression extracts `$500` per item and `$1,000` total per 12-month period as insurance limits, with no schedule candidate; the live public-source worker run persisted the same classification. The current issuer suite passes 96/96 and the full Node suite passes 662/662.
+- Limit: coverage terms are still public, unconfirmed candidates. No household claim eligibility, account applicability, or spendable credit is inferred.
+- Evidence: `packages/modules/wallet/issuer-benefit-intelligence.mjs`, `tests/wallet/issuer-benefit-intelligence.test.mjs`, and `evidence/implementation/a1-w1-issuer-source-cadence-and-closure-v68-2026-12-12.md`.
+
+## ADR-173: Pin the shared Sapphire terms page to its exact product sections
+
+- Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.
+- Decision: add Chase's linked Sapphire terms URL as an explicit candidate only for the Sapphire Reserve product, alongside its existing Preferred pin. Parse each page against that product's own benefit outlines. Do not treat the page as a generic Chase source or source the separate Ritz-Carlton product from it.
+- Reason: the official page contains detailed credit periods, merchant conditions, return reversals, activation terms, and explicit effective dates absent from the Reserve marketing summary. A broad host or URL rule would risk cross-product contamination.
+- Verification: product-specific source tests include a negative Ritz-Carlton case and synthetic Reserve/Preferred section isolation. The live Reserve worker acquired four allowlisted official pages (4/4) and persisted/projection-updated all 25 benefit drafts; the new page matched 8/25 outline passages. Those counts are not independently adjudicated accuracy. The detailed terms page supplies a 2026-01-01 effective-from candidate for The Edit credit.
+- Limit: the Reserve's 25 applicability values remain unknown and many term fields remain unresolved. Public-page reachability is not actual household card coverage or owner-confirmed terms.
+- Evidence: `packages/modules/wallet/issuer-benefit-intelligence.mjs`, `tests/wallet/issuer-benefit-intelligence.test.mjs`, and `evidence/implementation/a1-w1-issuer-source-cadence-and-closure-v68-2026-12-12.md`.
+
 ## ADR-154: Keep issuer multipliers and source clauses out of household calculations without a spend basis
 
 - Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.
