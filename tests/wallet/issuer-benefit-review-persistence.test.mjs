@@ -179,7 +179,10 @@ test("issuer source changes persist one owner-private review action; unchanged r
     assert.equal(stale.success, false);
     const afterFailure = walletRepository.readWalletRecord(owner, draft.recordRef).data.catalogHint.issuerTerms;
     assert.equal(afterFailure.sources[0].freshness, "stale", "a failed refresh ages the complete current source snapshot out of freshness");
-    assert.equal(afterFailure.terms.amountSchedule.state, "disputed", "historical conflicting values stay explicitly disputed after the source goes stale");
+    assert.equal(afterFailure.terms.amountSchedule.state, "stale", "a prior conflict cannot make an overdue source appear current");
+    assert.equal(afterFailure.terms.amountSchedule.value, null);
+    assert.deepEqual(afterFailure.terms.amountSchedule.candidates.filter((item) => item.snapshotRef === afterFailure.sources[0].snapshotRef)
+      .map((item) => item.amountMinor).sort(), ["13000", "14000"], "the historical conflicting candidates remain available with their evidence");
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM actions WHERE kind = 'wallet.issuer_terms_review' AND subject_ref = ?").get(draft.recordRef).count, 4,
       "the existing owner exception remains sufficient when refresh freshness expires");
   } finally {

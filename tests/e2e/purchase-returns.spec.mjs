@@ -808,7 +808,7 @@ test('PR029 / PR071: a refreshed source conflict clears stale prefilled evidence
   // Emulated iPhone WebKit may lower innerHeight after fill() to model the software keyboard;
   // advance the page scroll before the native checkbox tap to bring its real hit target onscreen.
   await dateReviewCheckbox.evaluate((element) => element.scrollIntoView({ block: 'center' }));
-  await dateReviewCheckbox.check();
+  await activateControl(page, dateReviewCheckbox, testInfo.project.name, 'check');
 
   refreshed = true;
   const refreshedWorkspace = page.waitForResponse((response) => response.url().endsWith('/api/v1/purchases/returns') && response.request().method() === 'GET');
@@ -832,7 +832,7 @@ test('PR067, PR069, PR071, PR109, PR110, PR111, PR113: owner completes a synthet
   await item.getByLabel('Evidence for authorization date').selectOption(fixture.evidenceArtifactId);
   await item.getByLabel('Return completion deadline').fill('2026-12-10');
   await item.getByLabel('Evidence for completion deadline').selectOption(fixture.evidenceArtifactId);
-  await item.getByRole('checkbox', { name: /reviewed each date against its evidence and confirmed it applies to this item/i }).check();
+  await activateControl(page, item.getByRole('checkbox', { name: /reviewed each date against its evidence and confirmed it applies to this item/i }), testInfo.project.name, 'check');
   await item.getByLabel('Method name').fill('Synthetic owner-presented mail return');
   await item.getByLabel('Method type').selectOption('mail');
   await item.getByLabel('Package required').selectOption('yes');
@@ -876,7 +876,7 @@ test('PR071: a stale return form reports conflicting dates as unapplied and show
 
     await savedItem.getByLabel('Return authorization date').fill('2026-11-25');
     await savedItem.getByLabel('Evidence for authorization date').selectOption(fixture.evidenceArtifactId);
-    await savedItem.getByRole('checkbox', { name: /reviewed each date against its evidence and confirmed it applies to this item/i }).check();
+    await activateControl(page, savedItem.getByRole('checkbox', { name: /reviewed each date against its evidence and confirmed it applies to this item/i }), testInfo.project.name, 'check');
     await savedItem.getByLabel('Method name').fill('Synthetic owner-presented mail return');
     const firstSave = page.waitForResponse((response) => response.url().endsWith('/api/v1/purchases/returns') && response.request().method() === 'POST');
     await activate(savedItem.getByRole('button', { name: 'Save owner-reported options' }), testInfo.project.name);
@@ -885,7 +885,7 @@ test('PR071: a stale return form reports conflicting dates as unapplied and show
 
     await staleItem.getByLabel('Return authorization date').fill('2026-11-26');
     await staleItem.getByLabel('Evidence for authorization date').selectOption(fixture.evidenceArtifactId);
-    await staleItem.getByRole('checkbox', { name: /reviewed each date against its evidence and confirmed it applies to this item/i }).check();
+    await activateControl(stalePage, staleItem.getByRole('checkbox', { name: /reviewed each date against its evidence and confirmed it applies to this item/i }), testInfo.project.name, 'check');
     await staleItem.getByLabel('Method name').fill('Synthetic owner-presented mail return');
     const duplicateResponse = stalePage.waitForResponse((response) => response.url().endsWith('/api/v1/purchases/returns') && response.request().method() === 'POST');
     await activate(staleItem.getByRole('button', { name: 'Save owner-reported options' }), testInfo.project.name);

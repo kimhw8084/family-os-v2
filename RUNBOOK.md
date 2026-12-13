@@ -748,3 +748,34 @@ rtk proxy /opt/homebrew/opt/node@26/bin/node tools/run-e2e.mjs tests/e2e/wallet-
 Rendered evidence and the exact Node 26.13 command/results are in `evidence/implementation/a1-w1-purchase-benefit-review-inbox-2026-12-13.md` and `evidence/logs/a1-w1-benefit-purchase-review-e2e-2026-12-13.log`.
 
 The conflict fixture verifies that separately captured 60,000-point/$4,000 and 75,000-point/$6,000 candidates remain unresolved after encrypted persistence and replay; neither is entered as accepted account terms. The UI presents community hints as unverified references, and does not fill the personal confirmation checkbox. These synthetic checks do not qualify household coverage, source precision, or savings. Latest logs and screenshots are under `evidence/logs/a1-w1-official-offer-*-final-2026-12-12.log` and `evidence/screens/wallet-bonus-*-candidate-*`.
+
+### v75 issuer source identity and all-catalog replay
+
+Run on Node 26.13 or newer from the isolated A1/W1 candidate. The raw output contains public-source excerpts; keep it under `/tmp` and publish only the sanitized aggregate.
+
+```sh
+rtk proxy zsh -fc 'umask 077; /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types tools/qualification/issuer-benefit-representative-sources.mjs --all-in-scope --verify-unchanged-replay > /tmp/family-os-issuer-catalog-v75.json 2> /tmp/family-os-issuer-catalog-v75.stderr.log'
+rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types --test
+rtk npm run typecheck
+rtk npm run build
+rtk proxy python3 tools/check_bundle.py
+rtk npm run release:scope:check
+```
+
+The current sanitized output is `evidence/logs/a1-w1-issuer-benefit-all-catalog-v75-2026-12-13.json`; the implementation note records its exact limits. The persisted `last_content_sha256` selects the current source revision even when captures tie on timestamp. A public source capture or parsed schedule is not an effective date unless the issuer states that date; do not treat the all-catalog candidate-bearing-slot percentage as semantic coverage, accuracy, or household eligibility.
+
+
+### v76 capped cash-back tiers and all-catalog source replay
+
+Run on Node 26.13 or newer from the isolated A1/W1 candidate. Keep captured public text only in the private temporary output; publish the sanitized aggregate.
+
+```sh
+rtk proxy zsh -fc 'umask 077; /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types tools/qualification/issuer-benefit-representative-sources.mjs --all-in-scope --verify-unchanged-replay > /tmp/family-os-issuer-catalog-v76.json 2> /tmp/family-os-issuer-catalog-v76.stderr.log'
+rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types --test
+rtk npm run typecheck
+rtk npm run build
+rtk proxy python3 tools/check_bundle.py
+rtk npm run release:scope:check
+```
+
+The sanitized output is `evidence/logs/a1-w1-issuer-benefit-all-catalog-v76-2026-12-13.json`; implementation details and limits are in `evidence/implementation/a1-w1-issuer-benefit-source-intelligence-v76-2026-12-13.md`. The report's candidate-bearing-slot ratio is not semantic completeness, the parser does not invent effective dates, and personal applicability stays unknown until separately sourced and owner-qualified.

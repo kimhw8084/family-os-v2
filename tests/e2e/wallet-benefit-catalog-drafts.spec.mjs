@@ -709,6 +709,45 @@ test("W1 card reward tiers from one source remain unresolved when their conditio
   await page.screenshot({ path: testInfo.outputPath("card-reward-unresolved-tiers.png"), animations: "disabled", caret: "hide" });
 });
 
+test("W1 capped cash-back schedule shows the sourced cap and post-cap rate without selecting personal terms", async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  const product = getCardCatalogProductById("us-amex-blue-business-cash");
+  const sourceUrl = issuerBenefitSourceCandidates(product)[0];
+  const lastFour = String(1000 + Math.floor(Math.random() * 9000));
+  await page.goto("/wallet", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+  await page.getByRole("searchbox", { name: "Find a card product" }).fill(product.name);
+  const escapedProductName = product.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escapedIssuer = product.issuer.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const productChoice = page.getByRole("button", { name: new RegExp(`${escapedProductName}.*${escapedIssuer}.*active listing`) }).first();
+  await expect(productChoice).toBeVisible({ timeout: 10_000 });
+  await activateControl(page, productChoice, testInfo.project.name);
+  await activateControl(page, page.getByText(new RegExp(`Public outline · ${product.benefits.length} benefit descriptions`)), testInfo.project.name);
+  await page.getByLabel("Last four digits (optional)").fill(lastFour);
+  await activateControl(page, page.getByRole("button", { name: "Save held card" }), testInfo.project.name);
+  await expect(page.getByRole("status")).toContainText(`${product.benefits.length} benefit review drafts prepared; terms and applicability remain unknown`);
+
+  await seedCardRewardTerms(product.id, [{ sourceUrl, rates: [{ basis: "percent_of_purchase", unit: "cash back", percentBps: "200",
+    cadence: "calendar_annual", capSpendMinor: "5000000", capSpendCadence: "calendar_annual", appliesAboveSpendMinor: "5000000",
+    appliesAboveSpendCadence: "calendar_annual", aboveCapPercentBps: "100",
+    scope: "Synthetic source clause: 2% cash back up to USD 50,000 per calendar year, then 1% above the cap." }] }]);
+  await page.goto("/wallet/benefits", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#main-content")).toHaveAttribute("data-app-hydrated", "true");
+  const cardRewardRules = page.getByRole("region", { name: "Card reward rules" });
+  const cardRules = cardRewardRules.locator(".wallet-product-reward-list article").filter({ hasText: product.name });
+  await expect(cardRules).toContainText("account applicability unknown");
+  const sourcedRate = cardRules.getByRole("list", { name: `${product.name} source reward rates` });
+  const tier = sourcedRate.locator("li").filter({ hasText: "2% cash back" });
+  await expect(tier).toContainText("up to USD 50,000.00 spend per calendar year");
+  await expect(tier).toContainText("then 1% cash back above USD 50,000.00");
+  await expect(tier).not.toContainText("first USD 50,000.00 per billing cycle");
+  await expect(cardRules).not.toContainText("Current household earning rate");
+  await page.screenshot({ path: join("evidence/screens", `card-reward-capped-tier-${testInfo.project.name}.png`), animations: "disabled", caret: "hide" });
+  const sourceClause = tier.locator("details");
+  await activateControl(page, sourceClause.locator("summary"), testInfo.project.name);
+  await expect(sourceClause).toContainText("Synthetic source clause");
+});
+
 test("W1 dated public card promotion stays source-bound and responsive after encrypted record reload", async ({ page, request }, testInfo) => {
   test.setTimeout(90_000);
   const product = getCardCatalogProductById("us-barclays-hawaiian-airlines-world-elite");

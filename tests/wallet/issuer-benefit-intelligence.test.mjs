@@ -1395,6 +1395,34 @@ test("Corporate Platinum canonical redirect stays bound to the exact Amex corpor
     "Corporate terms cannot be acquired for the consumer Platinum product");
 });
 
+test("Capital One Spark Select and Discover Secured redirects stay bound to exact products", () => {
+  const cases = [
+    {
+      productId: "us-capital-one-spark-1-5-cash-select",
+      siblingId: "us-capital-one-spark-cash",
+      sourceUrl: "https://www.capitalone.com/small-business/credit-cards/spark-cash-select",
+      canonicalUrl: "https://www.capitalone.com/small-business/credit-cards/spark-cash-select/",
+    },
+    {
+      productId: "us-discover-it-secured",
+      siblingId: "us-discover-it-cash-back",
+      sourceUrl: "https://www.discover.com/credit-cards/secured/",
+      canonicalUrl: "https://www.discover.com/credit-cards/secured-credit-card/",
+    },
+  ];
+  for (const item of cases) {
+    const product = getCardCatalogProductById(item.productId);
+    assert.equal(canonicalIssuerBenefitSourceUrl(item.sourceUrl, item.productId), item.canonicalUrl);
+    assert.ok(issuerBenefitSourceCandidates(product).includes(item.canonicalUrl));
+    assert.equal(isIssuerBenefitSourceProductRelevant(product, item.canonicalUrl), true);
+    assert.equal(isIssuerBenefitSourceProductRelevant(getCardCatalogProductById(item.siblingId), item.canonicalUrl), false,
+      `${item.productId} terms cannot be attributed to sibling ${item.siblingId}`);
+  }
+  const sparkCash = getCardCatalogProductById("us-capital-one-spark-cash");
+  assert.equal(isIssuerBenefitSourceProductRelevant(sparkCash, sparkCash.officialUrl), true,
+    "the exact Spark Cash official product URL remains accepted despite its small-business navigation path");
+});
+
 test("Sapphire Reserve retired catalog paths canonicalize to current issuer pages and its exact official agreement redirect", () => {
   const product = getCardCatalogProductById("us-chase-sapphire-reserve");
   const currentProductPage = "https://www.chase.com/sapphire-cards/personal/reserve";
@@ -1647,6 +1675,48 @@ test("card reward rate effective dates bind only to the exact rate clause that s
   assert.equal(rates[0].effectiveTo, "2026-12-31");
   assert.equal(rates[1].effectiveFrom, null, "a neighboring rule cannot inherit an effective date");
   assert.equal(rates[1].effectiveTo, null, "a neighboring rule cannot inherit an expiry date");
+});
+
+test("a capped cash-back clause retains both the headline and post-cap reward tiers", () => {
+  const product = getCardCatalogProductById("us-amex-blue-business-cash");
+  const sourceUrl = "https://www.americanexpress.com/en-us/business/credit-cards/blue-business-cash/";
+  const sourceText = [
+    "Rewards Program",
+    "Earning Cash Back",
+    "Card Members earn 2% cash back on all eligible purchases up to $50,000 per calendar year, then 1% on eligible purchases thereafter.",
+  ].join("\n");
+  const program = extractIssuerBenefitIntelligence({ sourceText, sourceUrl, issuerId: product.issuerId,
+    productId: product.id, benefits: product.benefits, rewards: product.rewards, capturedAt: NOW,
+    contentSha256: createHash("sha256").update(sourceText).digest("hex") }).cardRewardProgram;
+  const rates = program.terms.rewardRate.value;
+  assert.equal(rates.length, 1, "one issuer clause is represented as one tier schedule, not duplicated source candidates");
+  assert.deepEqual(rates[0], {
+    basis: "percent_of_purchase", unit: "cash back", percentBps: "200", cadence: "calendar_annual",
+    capSpendMinor: "5000000", capSpendCadence: "calendar_annual", appliesAboveSpendMinor: "5000000",
+    appliesAboveSpendCadence: "calendar_annual", aboveCapPercentBps: "100", scope: sourceText.split("\n")[2],
+    effectiveFrom: null, effectiveTo: null,
+  });
+  assert.equal(program.applicability.state, "unknown", "public tier terms never confirm this account's rate");
+});
+
+test("Capital One Spark Select reward extraction excludes the following sibling-card catalog section", () => {
+  const product = getCardCatalogProductById("us-capital-one-spark-1-5-cash-select");
+  const sourceUrl = "https://www.capitalone.com/small-business/credit-cards/spark-cash-select/";
+  const sourceText = htmlToIssuerText([
+    "<h1>Spark 1.5% Cash Select</h1>",
+    "<p>Earn unlimited 1.5% cash back for your business on every purchase, everywhere, no limits or category restrictions.</p>",
+    "<p>Plus, earn unlimited 5% cash back on hotels and rental cars booked through Capital One Business Travel.</p>",
+    "<h2>More Cash Back Cards</h2>",
+    "<p>Unlimited 2% cash back with a low annual fee.</p>",
+    "<p>Unlimited 1% cash back on every purchase for building credit.</p>",
+  ].join(""));
+  const result = extractIssuerBenefitIntelligence({ sourceText, sourceUrl, issuerId: product.issuerId,
+    productId: product.id, benefits: product.benefits, rewards: product.rewards, capturedAt: NOW,
+    contentSha256: createHash("sha256").update(sourceText).digest("hex") });
+  const rates = result.cardRewardProgram.terms.rewardRate.value;
+  assert.equal(rates.length, 2);
+  assert.deepEqual(rates.map((rate) => rate.percentBps).sort((a, b) => Number(a) - Number(b)), ["150", "500"]);
+  assert.ok(rates.every((rate) => !/low annual fee|building credit/i.test(rate.scope)));
 });
 
 test("card reward source reconciliation flags exact-clause disagreements without selecting a household rate", () => {
@@ -4207,30 +4277,30 @@ test("worker persists issuer snapshots, disputes overlapping source terms, and r
     assert.equal(idle.attempted, false);
     assert.equal(fetchCalls.length, urls.length);
     const beforeReplayVersion = persisted.version;
-    const staleParserRow = db.prepare(`SELECT source_id AS sourceId, content_sha256 AS contentSha256
+    const staleParserRow = db.prepare(`SELECT source_id AS sourceId, source_url AS sourceUrl, content_sha256 AS contentSha256
       FROM issuer_benefit_term_snapshots ORDER BY source_id LIMIT 1`).get();
     assert.ok(staleParserRow, "the previously captured source row exists for parser-upgrade qualification");
-    db.prepare(`UPDATE issuer_benefit_term_snapshots SET parser_version = 'issuer-benefit-intelligence@11',
+    db.prepare(`UPDATE issuer_benefit_term_snapshots SET parser_version = 'issuer-benefit-intelligence@74',
       structured_terms_json = '{}' WHERE source_id = ? AND content_sha256 = ?`)
       .run(staleParserRow.sourceId, staleParserRow.contentSha256);
-    const refreshes = [];
-    for (let tick = 0; tick < urls.length; tick += 1) {
-      const result = await worker.runOneTick({ now: "2026-11-22T12:00:00.000Z" });
-      if (!result.attempted) break;
-      refreshes.push(result);
-    }
-    assert.equal(refreshes.length, urls.length);
-    assert.equal(refreshes.filter((result) => result.changed).length, 1,
-      "only the source with an older parser snapshot requires a re-projection");
+    db.prepare(`UPDATE issuer_benefit_source_state SET next_attempt_at = ? WHERE source_id = ?`)
+      .run("9999-12-31T23:59:59.999Z", staleParserRow.sourceId);
+    const parserUpgrade = await worker.runOneTick({ now: start });
+    assert.equal(parserUpgrade.success, true);
+    assert.equal(parserUpgrade.changed, true,
+      "a parser-version mismatch refreshes its persisted projection immediately, before the normal weekly poll is due");
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots").get().count, urls.length,
       "unchanged source bytes are not recorded as a new terms revision");
     assert.equal(db.prepare("SELECT parser_version AS version FROM issuer_benefit_term_snapshots WHERE source_id = ? AND content_sha256 = ?")
       .get(staleParserRow.sourceId, staleParserRow.contentSha256).version, ISSUER_BENEFIT_INTELLIGENCE_VERSION,
       "stored extracted terms are upgraded in place while the same source bytes remain immutable");
-    assert.equal(walletRepository.readWalletRecord(owner, draftRef).version, beforeReplayVersion + 1,
-      "a changed parser projection is persisted once, without duplicate revisions on the next replay");
-    assert.equal(db.prepare("SELECT last_success_at AS checked FROM issuer_benefit_source_state WHERE source_url = ?").get(urls[0]).checked,
-      "2026-11-22T12:00:00.000Z", "freshness is driven by the latest successful check, even when the content hash is unchanged");
+    assert.equal(walletRepository.readWalletRecord(owner, draftRef).version, beforeReplayVersion,
+      "a parser-version upgrade that reproduces the same extracted terms does not create an unnecessary wallet revision");
+    assert.equal(db.prepare("SELECT last_success_at AS checked FROM issuer_benefit_source_state WHERE source_url = ?").get(staleParserRow.sourceUrl).checked,
+      start, "freshness is driven by the latest successful check, even when the content hash is unchanged");
+    const idleAfterParserUpgrade = await worker.runOneTick({ now: start });
+    assert.equal(idleAfterParserUpgrade.attempted, false, "a parser refresh is not repeated after its projection is current");
+    assert.equal(fetchCalls.length, urls.length + 1);
     assert.equal(Object.hasOwn(walletRepository.readWalletRecord(owner, draftRef).data.catalogHint.issuerTerms, "lastCheckedAt"), false,
       "source poll timestamps stay in source state and do not create weekly revisions on private benefit drafts");
     firstAmount = "700";
@@ -4341,6 +4411,66 @@ test("same-source copy revision with identical effective terms does not create a
     assert.equal(repeatedCheck.changed, false);
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM issuer_benefit_term_snapshots").get().count, 2);
     assert.equal(walletRepository.readWalletRecord(owner, draftRef).version, beforeRepeat);
+  } finally {
+    close();
+  }
+});
+
+test("same-timestamp source revisions use the authoritative latest content hash for current benefit terms", async () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "issuer-same-timestamp-revision-test", resolveKey: () => Buffer.alloc(32, 0x4b) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const cardRef = randomUUID();
+  const draftRef = randomUUID();
+  const product = getCardCatalogProductById("us-alliant-visa-signature-cashback");
+  const benefit = product.benefits[0];
+  const [sourceUrl] = issuerBenefitSourceCandidates(product);
+  let amount = "5.00";
+  let conflictingAmount = "6.00";
+  const page = () => `<html><body><h2>${benefit.title}</h2><p>Receive up to $${amount} in statement credits each month for eligible purchases. Effective as of 2026-01-01 and expires on 2027-12-31.</p>${conflictingAmount ? `<p>Receive up to $${conflictingAmount} in statement credits each month for eligible purchases. Effective as of 2026-01-01 and expires on 2027-12-31.</p>` : ""}</body></html>`;
+  try {
+    walletRepository.createWalletRecord(owner, {
+      recordRef: cardRef, recordType: "card_account", schemaVersion: 1, status: "active",
+      data: { id: cardRef, lifecycle: "active", catalogProductId: product.id,
+        catalogSnapshotVersion: getCardCatalogMetadata().version }, clientActionId: randomUUID(), now: NOW,
+    });
+    walletRepository.createWalletRecord(owner, {
+      recordRef: draftRef, recordType: "benefit", schemaVersion: 1, status: "active",
+      data: { id: draftRef, accountId: cardRef, label: benefit.title,
+        catalogHint: { version: "opencard-db@0.4.2", productId: product.id, benefitId: benefit.id,
+          title: benefit.title, description: benefit.description, applicability: "unknown" } },
+      clientActionId: randomUUID(), now: NOW,
+    });
+    const worker = createIssuerBenefitIntelligenceWorker(db, {
+      walletRepository,
+      fetchImpl: async () => new Response(page(), { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }),
+    });
+    await worker.runOneTick({ now: NOW });
+    const first = await worker.runOneTick({ now: NOW });
+    assert.equal(first.success, true);
+    assert.equal(walletRepository.readWalletRecord(owner, draftRef).data.catalogHint.issuerTerms.terms.amountSchedule.state, "disputed");
+    amount = "7.00";
+    conflictingAmount = null;
+    db.prepare("UPDATE issuer_benefit_source_state SET next_attempt_at = ? WHERE source_url = ?").run(NOW, sourceUrl);
+    const second = await worker.runOneTick({ now: NOW });
+    assert.equal(second.success, true);
+    assert.equal(second.changed, true);
+
+    const state = db.prepare("SELECT last_content_sha256 AS hash FROM issuer_benefit_source_state WHERE source_url = ?").get(sourceUrl);
+    const currentSnapshot = db.prepare(`SELECT snapshot_id AS snapshotRef FROM issuer_benefit_term_snapshots
+      WHERE source_url = ? AND content_sha256 = ?`).get(sourceUrl, state.hash);
+    const projected = walletRepository.readWalletRecord(owner, draftRef).data.catalogHint.issuerTerms;
+    assert.equal(projected.sources.length, 1);
+    assert.equal(projected.sources[0].snapshotRef, currentSnapshot.snapshotRef,
+      "source summaries point to source state’s last content hash even when captures share one timestamp");
+    assert.equal(projected.sources[0].matchedBenefit, true);
+    assert.equal(projected.terms.amountSchedule.state, "observed_unconfirmed");
+    assert.equal(projected.terms.amountSchedule.value[0].amountMinor, "700",
+      "the new same-source revision clears a superseded conflict and replaces the old effective amount");
+    assert.ok(projected.terms.amountSchedule.candidates.some((candidate) => candidate.amountMinor === "500") &&
+      projected.terms.amountSchedule.candidates.some((candidate) => candidate.amountMinor === "600"),
+      "the previous source revision remains available as historical evidence");
   } finally {
     close();
   }

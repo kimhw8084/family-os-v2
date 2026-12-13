@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@73";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@76";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -77,6 +77,12 @@ const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
   ]),
   "us-amex-corporate-platinum": Object.freeze([
     "https://www.americanexpress.com/en-us/business/corporate/cards/platinum-card/benefit-terms-assurance-disclosures/",
+  ]),
+  "us-capital-one-spark-1-5-cash-select": Object.freeze([
+    "https://www.capitalone.com/small-business/credit-cards/spark-cash-select/",
+  ]),
+  "us-discover-it-secured": Object.freeze([
+    "https://www.discover.com/credit-cards/secured-credit-card/",
   ]),
   "us-chase-sapphire-reserve": Object.freeze([
     "https://www.chase.com/sapphire-cards/personal/reserve",
@@ -263,6 +269,12 @@ const PRODUCT_SOURCE_CANONICAL_URLS = Object.freeze({
   }),
   "us-amex-corporate-platinum": Object.freeze({
     "https://www.americanexpress.com/en-us/business/corporate/cards/platinum-card/": "https://www.americanexpress.com/en-us/business/corporate/more-corporate-cards/platinum-card/",
+  }),
+  "us-capital-one-spark-1-5-cash-select": Object.freeze({
+    "https://www.capitalone.com/small-business/credit-cards/spark-cash-select": "https://www.capitalone.com/small-business/credit-cards/spark-cash-select/",
+  }),
+  "us-discover-it-secured": Object.freeze({
+    "https://www.discover.com/credit-cards/secured/": "https://www.discover.com/credit-cards/secured-credit-card/",
   }),
   "us-barclays-wyndham-rewards-earner-business": Object.freeze({
     "https://www.wyndhamrewardscreditcard.com/earner-business": "https://www.wyndhamrewardscreditcard.com/earner-business-card/",
@@ -553,6 +565,11 @@ const CURATED_PRODUCT_VARIANT_SOURCE_SCOPES = Object.freeze({
     begin: /^venture\s+x\s*:?$/i,
     end: /^venture(?:\s*one)?\s*:?$/i,
   }),
+  "us-capital-one-spark-1-5-cash-select": Object.freeze({
+    sourceUrl: "https://www.capitalone.com/small-business/credit-cards/spark-cash-select/",
+    begin: /^spark\s+1\.5%\s+cash\s+select$/i,
+    end: /^more cash back cards$/i,
+  }),
 });
 const CURATED_PRODUCT_SHARED_TERMS = Object.freeze({
   // These official clauses explicitly apply to OnePay products or the
@@ -713,7 +730,13 @@ export function isIssuerBenefitSourceProductRelevant(product, value) {
   const identity = issuerProductIdentityTokens(product);
   if (identity.length === 0) return false;
   let path;
-  try { path = decodeURIComponent(`${url.hostname}${url.pathname}`).toLocaleLowerCase("en-US"); } catch { return false; }
+  try {
+    path = decodeURIComponent(`${url.hostname}${url.pathname}`).toLocaleLowerCase("en-US")
+      // "small-business" is a site navigation category, not proof that the
+      // page belongs to a business variant. Exact business product URLs are
+      // already accepted by their product-scoped official URL or source pin.
+      .replace(/(^|\/)small-business(?=\/|$)/g, "$1");
+  } catch { return false; }
   const words = path.split(/[^a-z0-9]+/).filter(Boolean);
   const compactPath = words.join("");
   const productVariants = new Set(identity.filter((token) => PRODUCT_VARIANT_MARKERS.has(token)));
@@ -1629,11 +1652,29 @@ function rewardRateCandidates(sentences, sourceUrl = null, productId = null) {
       const percentBps = minorUnitsFromDecimal(percent[1]);
       if (percentBps) {
         const cadences = cadenceCandidate(sentence);
+        // Some issuer clauses state the post-cap rate in a compact tier, e.g.
+        // "2% ... up to $50,000 per calendar year, then 1% ... thereafter."
+        // Keep both rates and bind the boundary to that exact clause. Without
+        // this, household spending projections could incorrectly extend the
+        // headline rate beyond its stated cap.
+        const percentSpendTier = /\bup\s+to\s+\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)\b[^.;]{0,80}\bper\s+(calendar\s+year|year|month|quarter|billing\s+cycle)\b[^.;]{0,60}\bthen\s+(\d{1,3}(?:\.\d{1,2})?)%\s+(?:on|for)\s+([^.;]+?)(?:\s+thereafter)?\s*[.!?]?\s*$/i.exec(sentence);
+        const boundedPercentTier = percentSpendTier && percent.index < percentSpendTier.index ? percentSpendTier : null;
+        const capSpendMinor = boundedPercentTier ? minorUnitsFromDecimal(boundedPercentTier[1]) : null;
+        const capCadence = boundedPercentTier
+          ? /calendar\s+year/i.test(boundedPercentTier[2]) ? "calendar_annual"
+            : boundedPercentTier[2].toLocaleLowerCase("en-US") === "year" ? "annual_unspecified"
+              : boundedPercentTier[2].toLocaleLowerCase("en-US") === "month" ? "monthly"
+                : boundedPercentTier[2].toLocaleLowerCase("en-US") === "quarter" ? "quarterly" : "billing_cycle"
+          : null;
+        const aboveCapBps = boundedPercentTier ? minorUnitsFromDecimal(boundedPercentTier[3]) : null;
         values.push({
           basis: "percent_of_purchase",
           unit: cleanText(percent[2], 40).toLocaleLowerCase("en-US"),
           percentBps,
-          cadence: cadences.length === 1 ? cadences[0] : null,
+          cadence: capCadence ?? (cadences.length === 1 ? cadences[0] : null),
+          ...(capSpendMinor && capCadence ? { capSpendMinor, capSpendCadence: capCadence } : {}),
+          ...(capSpendMinor && capCadence && aboveCapBps ? { appliesAboveSpendMinor: capSpendMinor,
+            appliesAboveSpendCadence: capCadence, aboveCapPercentBps: aboveCapBps } : {}),
           scope: cleanText(sentence, 500),
         });
       }
@@ -2724,6 +2765,8 @@ function rewardRateCandidateMeasure(rate) {
     capSpendMinor: rate.capSpendMinor ?? null,
     capSpendCadence: rate.capSpendCadence ?? null,
     appliesAboveSpendMinor: rate.appliesAboveSpendMinor ?? null,
+    appliesAboveSpendCadence: rate.appliesAboveSpendCadence ?? null,
+    aboveCapPercentBps: rate.aboveCapPercentBps ?? null,
     aboveCapRewardUnits: rate.aboveCapRewardUnits ?? null,
     aboveCapSpendMinor: rate.aboveCapSpendMinor ?? null,
   });

@@ -8,7 +8,7 @@ import { issuerBenefitScheduleScope } from "../../../packages/modules/wallet/iss
 type WalletRecord = { recordRef: string; recordType: string; status: string; version: number; data: Record<string, unknown> };
 type Member = { userId: string; name: string; role: string };
 type IssuerTermField = { state: string; value: unknown; candidates: unknown[]; evidence: Array<{ sourceUrl?: string; quote?: string | null }>; reason: string };
-type CardRewardRate = { basis: string; unit: string; rewardUnits?: string; spendMinor?: string; spendCurrency?: string; percentBps?: string; multiplier?: string; cadence?: string | null; capSpendMinor?: string; appliesAboveSpendMinor?: string; aboveCapRewardUnits?: string; aboveCapSpendMinor?: string; effectiveFrom?: string | null; effectiveTo?: string | null; scope?: string };
+type CardRewardRate = { basis: string; unit: string; rewardUnits?: string; spendMinor?: string; spendCurrency?: string; percentBps?: string; multiplier?: string; cadence?: string | null; capSpendMinor?: string; capSpendCadence?: string | null; appliesAboveSpendMinor?: string; appliesAboveSpendCadence?: string | null; aboveCapRewardUnits?: string; aboveCapPercentBps?: string; aboveCapSpendMinor?: string; effectiveFrom?: string | null; effectiveTo?: string | null; scope?: string };
 type CardRewardPromotion = { basis: string; bonusRateBps: string; unit: string; capUnits?: string | null; capUnit?: string | null; effectiveFrom?: string | null; effectiveFromPeriod?: { precision: string | null; period: string | null; qualifier: string | null } | null; effectiveTo?: string | null; eligibility?: string[]; refundTreatment?: string | null; fulfillment?: string | null; scope?: string };
 type CardRewardConflict = { state: string; sourceClausePattern: string; candidates: Array<{ sourceId: string; sourceUrl: string | null; sourceClause: string; rate: CardRewardRate }> };
 type CardRewardReconciliation = { state: string; candidateRateCount: number; undatedCandidateCount: number; explicitlyEffectiveDatedCandidateCount: number; corroboratedGroupCount: number; conflictCount: number; sourceVariantCount: number; excludedNonCurrentSourceCount: number; conflicts: CardRewardConflict[]; sourceVariants: CardRewardConflict[]; method: string };
@@ -105,7 +105,19 @@ function usd(minor: number | null | undefined) {
   if (!Number.isSafeInteger(minor)) return "Unknown";
   const value = BigInt(minor!);
   const absolute = value < 0n ? -value : value;
-  return `${value < 0n ? "−" : ""}USD ${(absolute / 100n).toString()}.${(absolute % 100n).toString().padStart(2, "0")}`;
+  return `${value < 0n ? "−" : ""}USD ${(absolute / 100n).toLocaleString("en-US")}.${(absolute % 100n).toString().padStart(2, "0")}`;
+}
+
+function rewardCadenceLabel(value: string | null | undefined) {
+  if (!value) return null;
+  return ({ calendar_annual: "calendar year", annual_unspecified: "year", billing_cycle: "billing cycle",
+    monthly: "month", quarterly: "quarter" } as Record<string, string>)[value] ?? value.replaceAll("_", " ");
+}
+
+function rewardPercentLabel(value: string | undefined) {
+  if (!value || !/^\d{1,6}$/.test(value)) return null;
+  const percent = Number(value) / 100;
+  return Number.isFinite(percent) ? `${percent.toLocaleString("en-US", { maximumFractionDigits: 2 })}%` : null;
 }
 
 function usdInput(minor: number) {
@@ -862,20 +874,31 @@ export function WalletBenefits() {
               .slice(0, 3).map((text) => ({ field, text })));
           return <div className="wallet-product-reward-source" key={source.snapshotRef}>
             <div className="wallet-product-reward-source-meta"><span>{sourceHref ? <a href={sourceHref} target="_blank" rel="noopener noreferrer">{new URL(sourceHref).hostname}</a> : "Issuer source"}</span><span>checked {source.lastCheckedAt?.slice(0, 10) ?? source.capturedAt.slice(0, 10)} · fetch {source.fetchFreshness} · edition {source.sourceAsOf ?? "not stated"}</span></div>
-            {rates.length > 0 ? <ul aria-label={`${cardRewards.productName} source reward rates`}>{rates.map((rate, index) => <li key={`${rate.scope ?? rate.unit}-${index}`}>
-              <strong>{rate.basis === "units_per_spend" && rate.rewardUnits && rate.spendMinor
-                ? `${rate.rewardUnits} ${rate.unit} / ${usd(Number(rate.spendMinor))} spend`
-                : rate.basis === "percent_of_purchase" && rate.percentBps
-                  ? `${(Number(rate.percentBps) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}% ${rate.unit}`
-                  : rate.basis === "issuer_multiplier" && rate.multiplier
-                    ? `${rate.multiplier}× ${rate.unit}` : "Issuer reward rate"}</strong>
-              <span>{rate.basis === "issuer_multiplier" ? "Source-stated multiplier · spend basis not stated"
-                : [rate.cadence?.replaceAll("_", " "), rate.capSpendMinor ? `first ${usd(Number(rate.capSpendMinor))} per billing cycle` : null,
-                rate.appliesAboveSpendMinor && rate.aboveCapRewardUnits && rate.aboveCapSpendMinor
-                  ? `${rate.aboveCapRewardUnits} ${rate.unit} / ${usd(Number(rate.aboveCapSpendMinor))} above ${usd(Number(rate.appliesAboveSpendMinor))}` : null]
-                .filter(Boolean).join(" · ") || "Cadence and cap not stated"}</span>
-              {rate.scope && <details><summary>Source clause</summary><p>{rate.scope}</p></details>}
-            </li>)}</ul> : <p className="wallet-product-reward-empty">No structured earning rate was extracted from this source.</p>}
+            {rates.length > 0 ? <ul aria-label={`${cardRewards.productName} source reward rates`}>{rates.map((rate, index) => {
+              const capCadence = rewardCadenceLabel(rate.capSpendCadence ?? rate.cadence);
+              const rateCadence = rewardCadenceLabel(rate.cadence);
+              const cap = rate.capSpendMinor
+                ? `up to ${usd(Number(rate.capSpendMinor))} spend${capCadence ? ` per ${capCadence}` : ""}`
+                : rateCadence ? `per ${rateCadence}` : null;
+              const aboveCapCadence = rewardCadenceLabel(rate.appliesAboveSpendCadence);
+              const distinctAboveCadence = aboveCapCadence && aboveCapCadence !== capCadence ? ` per ${aboveCapCadence}` : "";
+              const postCapPercent = rewardPercentLabel(rate.aboveCapPercentBps);
+              const postCap = postCapPercent && rate.appliesAboveSpendMinor
+                ? `then ${postCapPercent} ${rate.unit} above ${usd(Number(rate.appliesAboveSpendMinor))}${distinctAboveCadence}`
+                : rate.appliesAboveSpendMinor && rate.aboveCapRewardUnits && rate.aboveCapSpendMinor
+                  ? `${rate.aboveCapRewardUnits} ${rate.unit} / ${usd(Number(rate.aboveCapSpendMinor))} above ${usd(Number(rate.appliesAboveSpendMinor))}${distinctAboveCadence}` : null;
+              const cadenceAndTiers = [cap, postCap].filter(Boolean).join(" · ") || rateCadence || "Cadence and cap not stated";
+              return <li key={`${rate.scope ?? rate.unit}-${index}`}>
+                <strong>{rate.basis === "units_per_spend" && rate.rewardUnits && rate.spendMinor
+                  ? `${rate.rewardUnits} ${rate.unit} / ${usd(Number(rate.spendMinor))} spend`
+                  : rate.basis === "percent_of_purchase" && rate.percentBps
+                    ? `${rewardPercentLabel(rate.percentBps) ?? "Rate unavailable"} ${rate.unit}`
+                    : rate.basis === "issuer_multiplier" && rate.multiplier
+                      ? `${rate.multiplier}× ${rate.unit}` : "Issuer reward rate"}</strong>
+                <span>{rate.basis === "issuer_multiplier" ? "Source-stated multiplier · spend basis not stated" : cadenceAndTiers}</span>
+                {rate.scope && <details><summary>Source clause</summary><p>{rate.scope}</p></details>}
+              </li>;
+            })}</ul> : <p className="wallet-product-reward-empty">No structured earning rate was extracted from this source.</p>}
             {promotions.map((promotion, index) => {
               const bonusPercent = Number(promotion.bonusRateBps) / 100;
               const statementPeriod = promotion.effectiveFromPeriod?.period;
