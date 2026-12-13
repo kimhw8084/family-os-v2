@@ -1,5 +1,14 @@
 # Decisions
 
+## ADR-179: Do not count an issuer-rendered page shell as benefit evidence
+
+- Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.
+- Decision: keep the exact Bank of America Premium Rewards benefit-page URL product-scoped, but derive no benefit matches from its worker-equivalent unauthenticated HTML response until the response contains extractable term text. Do not infer the individual protections from the Visa Signature tier or use browser impersonation to acquire terms.
+- Reason: the page URL is linked from the exact product page, yet the source worker's normalizer sees only the product shell. The exact Premium Rewards disclosure remains the only acquired detailed source for the current run.
+- Verification: direct unauthenticated Node fetch with the worker's request settings returned HTTP 200, 170,476 HTML bytes, and 10,408 normalized characters; the normalized text contained the product name but no trip-delay clause. The existing product-scoped run matched 2/7 outlines from the separate disclosure PDF.
+- Limit: an issuer-supported static terms document or cardholder-provided guide is needed for the remaining benefit-protection detail; no household applicability is established.
+- Evidence: `evidence/implementation/a1-w1-bofa-benefit-source-access-v73-2026-12-13.md`.
+
 ## ADR-178: Exact full-order payment matches stop when any allocation exists
 
 - Status: accepted for the isolated A1/W1 candidate; stable production remains unchanged.
