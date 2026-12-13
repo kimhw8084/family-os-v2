@@ -379,6 +379,197 @@ test("dated credit terms preserve their stated accuracy date instead of inheriti
   assert.equal(result.source.capturedAt, NOW, "retrieval time stays distinct from the old source accuracy date");
 });
 
+test("parenthetical terms edition dates stay source provenance and do not date benefit rules", () => {
+  // The live Wyndham page embeds its terms body as escaped markup inside the
+  // normalized source. Preserve that representation so this exercises the
+  // actual source boundary rather than a cleaner hand-authored HTML fixture.
+  const sourceText = [
+    "\uE0002 Terms & Conditions",
+    "\uE0001 Terms & Conditions",
+    "WYNDHAM REWARDS<sup>® </sup><br>\\r\\nTerms &amp; Conditions&nbsp;<br>\\r\\n<br>\\r\\n(Effective October 29, 2026)</p>\\r\\n<p style=\\\"text-align: center;\\\">",
+    "Streaming Credits",
+    "Receive up to $7 in statement credits each month for eligible subscriptions. Enrollment required.",
+  ].join("\n");
+  const result = extractIssuerBenefitIntelligence({
+    sourceText,
+    sourceUrl: "https://www.wyndhamhotels.com/wyndham-rewards/terms",
+    issuerId: "barclays",
+    productId: "us-barclays-wyndham-rewards-earner-business",
+    benefits: [{ id: "streaming-credit", title: "Streaming Credits", description: "Monthly statement credit" }],
+    capturedAt: NOW,
+    contentSha256: createHash("sha256").update(sourceText).digest("hex"),
+    mediaType: "text/html",
+  });
+
+  assert.equal(result.source.sourceAsOf, "2026-10-29");
+  assert.equal(result.source.sourceAsOfPrecision, "day");
+  assert.equal(result.source.sourceEffectiveFrom, null,
+    "a terms edition label is not a program-effective date");
+  assert.ok(result.source.sourceAsOfEvidence[0].quote.includes("Terms & Conditions"));
+  assert.ok(result.source.sourceAsOfEvidence[0].quote.includes("Effective October 29, 2026"));
+  assert.equal(result.candidates[0].terms.effectiveFrom.state, "unknown",
+    "a source edition date does not date an individual card benefit");
+  assert.equal(result.candidates[0].terms.effectiveTo.state, "unknown");
+});
+
+test("Disney Inspire official sections automatically populate distinct credit and reward benefits without bonus leakage", () => {
+  const product = getCardCatalogProductById("us-chase-disney-inspire");
+  const sourceUrl = "https://creditcards.chase.com/rewards-credit-cards/disney/inspire";
+  const sourceText = htmlToIssuerText(`
+    <h3>$200 Statement Credit</h3>
+    <p>New cardmember offer: earn a $200 statement credit after spending $1,000 in the first 3 months.</p>
+    <h3>$10 Statement Credit on Qualifying Subscriptions Each Month</h3>
+    <p>You will receive a $10.00 statement credit applied to your account after $10.00 or more in Qualifying Purchases each month. Qualifying Purchases are when you use your Disney Inspire Visa Card to purchase Services subscriptions or add-ons directly at DisneyPlus.com, Hulu.com, or Stream.ESPN.com. An annual subscription would only be eligible for a one-time $10.00 statement credit in the month of the purchase. You must activate each calendar year on Chase.com or the Chase Mobile app. You will receive this benefit starting the day after activation, continuing each month through the end of the calendar year. Your streaming subscription automatically renews for another monthly or annual subscription period unless you cancel it. Purchases will not qualify if made through a third-party device or digital platform unless it redirects to one of the listed websites, or as a bundle with cable services or another bundle.</p>
+    <h3>200 Disney Rewards Dollars on U.S. Disney Resort Spend Each Anniversary Year</h3>
+    <p>You will receive 200 Disney Rewards Dollars automatically applied to your account after $2,000 in Qualifying Purchases each Anniversary Year. Qualifying Purchases include Disney Resort stays and Disney Cruise Line stateroom rates booked directly with Disney in U.S. Dollars. Adventures by Disney and international Disney Resorts or Parks do not qualify. Anniversary Year means the year beginning with your credit card account open date through its anniversary and each 12 months after that. Delays by the merchant could extend the transaction date beyond the Anniversary Year end date and will be allocated toward the following Anniversary Year's reward.</p>
+    <h3>$100 Statement Credit on U.S. Disney Theme Park Tickets Spend Each Anniversary Year</h3>
+    <p>You will receive a $100 statement credit automatically applied to your account after $200 in Qualifying Purchases each Anniversary Year. Qualifying Purchases are U.S. Disney Theme Park tickets purchased directly with Disney. Tickets purchased as part of Disney Vacation Packages do not qualify. Anniversary Year means the year beginning with your credit card account open date through its anniversary and each 12 months after that.</p>
+    <div>Card Designs</div>
+    <p>Your previous card remains activated until the expiration date of the previous card unless otherwise requested.</p>
+  `);
+  const result = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl, issuerId: product.issuerId, productId: product.id,
+    benefits: product.benefits, rewards: product.rewards, capturedAt: NOW,
+    contentSha256: createHash("sha256").update(sourceText).digest("hex"), mediaType: "text/html",
+  });
+  const byId = new Map(result.candidates.map((candidate) => [candidate.benefitId, candidate]));
+  const streaming = byId.get("disney-streaming-credit");
+  const resort = byId.get("disney-resort-rewards");
+  const tickets = byId.get("theme-park-ticket-credit");
+
+  assert.equal(result.candidates.length, 3);
+  assert.ok([streaming, resort, tickets].every((candidate) => candidate?.matchedPassageCount > 0));
+  assert.ok(streaming.terms.amountSchedule.candidates.some((candidate) =>
+    candidate.amountMinor === "1000" && candidate.kind === "statement_credit" && candidate.cadence === "monthly"));
+  assert.equal(streaming.terms.cadence.state, "observed_unconfirmed");
+  assert.equal(streaming.terms.cadence.value, "monthly",
+    "annual activation does not conflict with the monthly cadence attached to the $10 credit schedule");
+  assert.equal(streaming.terms.enrollmentRequirement.value, "required");
+  assert.ok(streaming.terms.merchantConstraints.candidates.some((clause) => clause.includes("DisneyPlus.com")));
+  assert.ok(streaming.terms.exclusions.candidates.some((clause) => clause.includes("third-party device")));
+  assert.ok(streaming.terms.expiration.candidates.some((clause) => clause.includes("end of the calendar year")));
+  assert.equal(streaming.terms.renewal.candidates.some((clause) => clause.includes("subscription automatically renews")), false,
+    "merchant subscription renewal is not reported as the card benefit renewal schedule");
+  for (const benefit of [resort, tickets]) {
+    assert.equal(benefit.terms.renewal.candidates.some((clause) => /Anniversary Year|Delays by the merchant/i.test(clause)), false,
+      "anniversary-year definitions and merchant posting delays are not issuer-benefit renewal terms");
+  }
+  assert.equal(streaming.terms.amountSchedule.candidates.some((candidate) => candidate.amountMinor === "20000"), false,
+    "the new-cardmember $200 welcome offer must not leak into the monthly streaming benefit");
+  assert.ok(resort.terms.rewardUnits.candidates.some((candidate) =>
+    candidate.rewardUnits === "200" && candidate.unit === "Disney Rewards Dollars" && candidate.cadence === "anniversary"),
+  "Disney Rewards Dollars stay fixed reward-unit awards, never USD statement-credit schedules");
+  assert.equal(resort.terms.amountSchedule.candidates.some((candidate) => candidate.amountMinor === "20000"), false,
+    "the $200 reward-unit award cannot be interpreted as a $200 cash credit");
+  assert.ok(resort.terms.eligibility.candidates.some((clause) => clause.includes("$2,000")));
+  assert.ok(resort.terms.merchantConstraints.candidates.some((clause) => clause.includes("Disney Cruise Line")));
+  assert.ok(resort.terms.exclusions.candidates.some((clause) => clause.includes("international Disney Resorts")));
+  assert.equal(resort.terms.expiration.candidates.some((clause) => clause.includes("Delays by the merchant")), false,
+    "late transaction allocation is not misreported as benefit expiration");
+  assert.ok(tickets.terms.amountSchedule.candidates.some((candidate) =>
+    candidate.amountMinor === "10000" && candidate.kind === "statement_credit"));
+  assert.ok(tickets.terms.eligibility.candidates.some((clause) => clause.includes("$200")));
+  assert.equal(tickets.terms.expiration.candidates.some((clause) => clause.includes("previous card remains activated")), false,
+    "card design validity must not leak into benefit expiration");
+  assert.equal(result.candidates.every((candidate) => candidate.terms.effectiveFrom.state === "unknown"), true,
+    "anniversary conditions are not benefit-wide effective dates");
+  assert.equal(result.candidates.every((candidate) => candidate.terms.applicability.state === "unknown"), true);
+
+  const otherProduct = getCardCatalogProductById("us-chase-disney-premier");
+  const otherProductResult = extractIssuerBenefitIntelligence({
+    sourceText, sourceUrl, issuerId: otherProduct.issuerId, productId: otherProduct.id,
+    benefits: otherProduct.benefits, rewards: otherProduct.rewards, capturedAt: NOW, mediaType: "text/html",
+  });
+  assert.equal(otherProductResult.candidates.some((candidate) => candidate.matchedPassageCount > 0), false,
+    "Disney Inspire section aliases cannot seed the separate Disney Premier card");
+});
+
+test("Disney unmarked redemption section cannot contaminate streaming terms in the encrypted worker projection", async () => {
+  const { db, principal, close } = fixture();
+  const owner = principal();
+  const cryptor = createPayloadCryptor({ activeKeyId: "disney-source-boundary-test", resolveKey: () => Buffer.alloc(32, 0x6d) });
+  const walletRepository = createWalletRepository(db, cryptor);
+  const product = getCardCatalogProductById("us-chase-disney-inspire");
+  const [sourceUrl] = issuerBenefitSourceCandidates(product);
+  const sourceHtml = `
+    <html><body>
+      <div>$10 Statement Credit on Qualifying Subscriptions Each Month</div>
+      <p>You will receive a $10.00 statement credit applied to your account after $10.00 or more in Qualifying Purchases each month. Qualifying Purchases are when you use your Disney Inspire Visa Card to purchase Services subscriptions or add-ons directly at DisneyPlus.com, Hulu.com, or Stream.ESPN.com. You must activate each calendar year. Your subscription automatically renews for another monthly or annual subscription period unless you cancel it. Purchases will not qualify if made through a third-party digital platform.</p>
+      <div>Redeem Disney Rewards Dollars with Pay Yourself Back</div>
+      <p>Disney Rewards Dollars may be redeemed for a statement credit toward purchases at DisneyPlus.com, Hulu.com and Stream.ESPN.com, and airline purchases, excluding purchases made with third-party providers and travel agencies, within 90 days of purchase. Disney Rewards Dollars cannot be redeemed for a statement credit using a Disney Rewards Redemption Card.</p>
+      <div>Disney Theme Park &amp; Resort Perks</div>
+      <p>Offers may be subject to availability, capacity limits and additional restrictions.</p>
+      <div>Card Designs</div>
+      <p>Your previous card remains activated until the expiration date of the previous card unless otherwise requested.</p>
+    </body></html>`;
+  const cardRef = randomUUID();
+  try {
+    walletRepository.createWalletRecord(owner, {
+      recordRef: cardRef, recordType: "card_account", schemaVersion: 1, status: "active",
+      data: { id: cardRef, lifecycle: "active", catalogProductId: product.id,
+        catalogSnapshotVersion: getCardCatalogMetadata().version }, clientActionId: randomUUID(), now: NOW,
+    });
+    const worker = createIssuerBenefitIntelligenceWorker(db, {
+      walletRepository,
+      fetchImpl: async (url) => {
+        assert.equal(String(url), sourceUrl);
+        return new Response(sourceHtml, { status: 200, headers: { "content-type": "text/html" } });
+      },
+    });
+
+    let prepared = await worker.runOneTick({ now: NOW });
+    if (prepared.kind === "catalog_benefit_preparation") {
+      assert.equal(prepared.success, true, JSON.stringify(prepared));
+    } else {
+      assert.equal(prepared.success, true, JSON.stringify(prepared));
+    }
+    const acquired = await worker.runOneTick({ now: NOW });
+    assert.equal(acquired.success, true, JSON.stringify(acquired));
+    assert.equal(acquired.attempted, true, JSON.stringify(acquired));
+
+    const snapshot = db.prepare(`SELECT parser_version AS parserVersion, structured_terms_json AS termsJson
+      FROM issuer_benefit_term_snapshots WHERE source_url = ?`).get(sourceUrl);
+    assert.equal(snapshot.parserVersion, ISSUER_BENEFIT_INTELLIGENCE_VERSION);
+    const extracted = JSON.parse(snapshot.termsJson).candidates.find((item) =>
+      item.benefitId === "disney-streaming-credit");
+    assert.ok(extracted?.terms.merchantConstraints.candidates.some((clause) => clause.includes("DisneyPlus.com")));
+    assert.deepEqual(extracted.terms.cadence.candidates, ["monthly"],
+      "encrypted source evidence preserves the exact monetary schedule cadence without annual activation noise");
+    for (const fieldName of ["merchantConstraints", "eligibility", "exclusions", "sourceClauses"]) {
+      const field = extracted.terms[fieldName];
+      const clauses = [...(field?.candidates ?? []), ...(field?.value ? Array.isArray(field.value) ? field.value : [field.value] : [])];
+      assert.equal(clauses.some((clause) => /Pay Yourself Back|Disney Rewards Dollars|airline purchases|third-party providers and travel agencies|Disney Rewards Redemption Card/i.test(clause)), false,
+        `${fieldName} must not absorb adjacent redemption-program terms`);
+    }
+    const recordRefs = db.prepare(`SELECT record_ref AS recordRef FROM wallet_records WHERE record_type = 'benefit'`).all();
+    const persistedStreaming = recordRefs.map(({ recordRef }) => walletRepository.readWalletRecord(owner, recordRef))
+      .map((record) => record?.data)
+      .find((data) => data?.catalogHint?.benefitId === "disney-streaming-credit");
+    assert.ok(persistedStreaming, "the source-backed benefit remains persisted in encrypted wallet storage");
+    const projected = persistedStreaming.catalogHint.issuerTerms.terms.merchantConstraints;
+    assert.equal(projected.candidates.some((clause) => /Pay Yourself Back|airline purchases|third-party providers and travel agencies/i.test(clause)), false,
+      "the encrypted wallet projection retains benefit-scoped evidence only");
+    assert.equal(extracted.terms.renewal.candidates.some((clause) => clause.includes("subscription automatically renews")), false,
+      "merchant subscription renewal is not propagated as the issuer benefit renewal schedule");
+    const persistedResort = recordRefs.map(({ recordRef }) => walletRepository.readWalletRecord(owner, recordRef))
+      .map((record) => record?.data)
+      .find((data) => data?.catalogHint?.benefitId === "disney-resort-rewards");
+    assert.ok(persistedResort);
+    assert.equal(persistedResort.catalogHint.issuerTerms.terms.renewal.candidates.some((clause) => /Anniversary Year|Delays by the merchant/i.test(clause)), false,
+      "encrypted projection keeps allowance cadence and posting exceptions out of benefit renewal terms");
+    assert.equal(persistedStreaming.catalogHint.issuerTerms.applicability.state, "unknown",
+      "a public product page does not establish the household cardholder's enrollment or applicability");
+    const persistedTicket = recordRefs.map(({ recordRef }) => walletRepository.readWalletRecord(owner, recordRef))
+      .map((record) => record?.data)
+      .find((data) => data?.catalogHint?.benefitId === "theme-park-ticket-credit");
+    assert.ok(persistedTicket);
+    assert.equal(persistedTicket.catalogHint.issuerTerms.terms.expiration.candidates.some((clause) => clause.includes("previous card remains activated")), false,
+      "adjacent card design terms are not propagated into the benefit expiration projection");
+  } finally {
+    close();
+  }
+});
+
 test("fixed bonus points remain reward units with source-stated anniversary conditions, never money", () => {
   const product = getCardCatalogProductById("us-barclays-wyndham-rewards-earner-plus");
   const benefit = product.benefits.find((item) => item.id === "anniversary-bonus");
@@ -966,7 +1157,10 @@ test("Sapphire Preferred's official shared terms page is exact-product scoped an
 
   const hotel = byId.get("hotel-credit");
   assert.ok(hotel.amountSchedule.candidates.some((item) => item.amountMinor === "10000"));
-  assert.ok(hotel.renewal.candidates.some((clause) => clause.includes("account anniversary year")));
+  assert.equal(hotel.cadence.value, "anniversary",
+    "the account-anniversary allowance schedule belongs in cadence, not benefit renewal");
+  assert.equal(hotel.renewal.state, "unknown",
+    "a yearly credit does not establish that the benefit itself renews");
   assert.ok(hotel.rewardExclusions.candidates.some((clause) => clause.includes("will not earn rewards points")));
 
   const membership = byId.get("doorstep-delivery");

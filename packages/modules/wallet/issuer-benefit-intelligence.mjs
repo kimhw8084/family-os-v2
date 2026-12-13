@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@50";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@62";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -367,6 +367,11 @@ const CURATED_BENEFIT_HEADING_ALIASES = Object.freeze({
       /^5x points on peloton\b/i],
     "lyft-points-boost": [/^5x points offer on lyft purchases\b/i, /^5x points on lyft rides\b/i],
   }),
+  "us-chase-disney-inspire": Object.freeze({
+    "disney-streaming-credit": [/^\$\s*10 statement credit on qualifying subscriptions each month\b/i],
+    "disney-resort-rewards": [/^200 disney rewards dollars on u\.s\. disney resort spend each anniversary year\b/i],
+    "theme-park-ticket-credit": [/^\$\s*100 statement credit on u\.s\. disney theme park tickets spend each anniversary year\b/i],
+  }),
   "us-icbc-us-premier-visa-signature": Object.freeze({
     "visa-signature-concierge": [/^\s*(?:•\s*)?(?:24\/7\s+)?visa signature concierge service\b/i],
   }),
@@ -432,6 +437,15 @@ const CURATED_BENEFIT_HEADING_ALIASES = Object.freeze({
   }),
 });
 const CURATED_PRODUCT_SECTION_BOUNDARIES = Object.freeze({
+  "us-chase-disney-inspire": Object.freeze([
+    // Chase's product page renders this adjacent redemption section as a
+    // plain div, not a semantic heading. Without the source-boundary rule,
+    // its Pay Yourself Back terms share the streaming-credit benefit block
+    // because both sections mention statement credits and the same merchants.
+    /^redeem disney rewards dollars with pay yourself back\b/i,
+    /^disney theme park\s*&\s*resort perks$/i,
+    /^card designs$/i,
+  ]),
   "us-synchrony-walmart-onepay-cashrewards": Object.freeze([/^deposit account$/i]),
   // This archived USAA guide contains Visa Signature services outside the
   // five catalog benefits. Keep those exact PDF sections from leaking into a
@@ -1099,6 +1113,23 @@ function sourceAsOfField(sourceText, sourceUrl, contentSha256, capturedAt) {
     return result(editionDate, "day", [evidenceRef(sourceUrl, contentSha256, capturedAt, quote)]);
   }
   const accurateAsOf = /\b(?:information|terms?|details?|costs?|rates?)\b[^.!?]{0,180}\b(?:accurate|correct)\s+as\s+of\s+([^.\n!?]{1,60})/i.exec(sourceText.slice(0, 12_000));
+  // Wyndham's official terms page labels its edition on a parenthetical line
+  // directly below "Terms & Conditions". Bind the date to that heading so an
+  // unrelated parenthetical rule date cannot become source-edition metadata.
+  const editionHeaderText = sourceText.slice(0, 12_000)
+    .replace(/\\r\\n/g, "\n").replace(/\\n|\\r/g, "\n")
+    .replace(/<(?:br|hr)\b[^>]*\/?>/gi, "\n")
+    .replace(/<\/(?:p|div|h[1-6]|li|section)\s*>/gi, "\n")
+    .replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/gi, "&")
+    .replace(/<[^>]*>/g, " ");
+  const parentheticalTermsPattern = /(?:^|\n)[^\n]{0,120}\b(?:program\s+)?terms\b[^\n]{0,100}\n\s*\(\s*effective\s+([^\n)]{1,60})\s*\)/gi;
+  for (const parentheticalTermsEdition of editionHeaderText.matchAll(parentheticalTermsPattern)) {
+    const parentheticalEditionDate = explicitDate(parentheticalTermsEdition[1]);
+    if (!parentheticalEditionDate) continue;
+    const start = Math.max(0, parentheticalTermsEdition.index ?? 0);
+    const quote = cleanText(editionHeaderText.slice(start, start + parentheticalTermsEdition[0].length), 500);
+    return result(parentheticalEditionDate, "day", [evidenceRef(sourceUrl, contentSha256, capturedAt, quote)]);
+  }
   const accurateDate = accurateAsOf ? explicitDate(accurateAsOf[1]) : null;
   if (accurateDate && accurateAsOf) {
     const start = Math.max(0, accurateAsOf.index ?? 0);
@@ -1233,8 +1264,11 @@ function isDateOnly(value) {
 function isPurchaseThresholdAmount(block, match) {
   const before = block.slice(Math.max(0, match.index - 120), match.index);
   const after = block.slice(match.index + match[0].length, match.index + match[0].length + 60);
-  return /\b(?:stay|booking|reservation|purchase|transaction|order|spend|spending)\s+(?:(?:of|for)\s+)?(?:at\s+least\s+)?$/i.test(before) &&
+  const trailingMinimum = /\b(?:stay|booking|reservation|purchase|transaction|order|spend|spending)\s+(?:(?:of|for)\s+)?(?:at\s+least\s+)?$/i.test(before) &&
     /^\s*(?:or\s+more|and\s+up|or\s+greater|at\s+least|minimum)\b/i.test(after);
+  const qualifyingSpendThreshold = /\b(?:after|once|when|upon)\s*$/i.test(before) &&
+    /^\s*(?:(?:or\s+more)\s+)?in\s+(?:(?:qualifying|eligible|net|total)\s+){0,2}purchases?\b/i.test(after);
+  return trailingMinimum || qualifyingSpendThreshold;
 }
 
 function amountCandidates(block, inheritedKind = "unknown", allowUnclassified = false) {
@@ -1685,7 +1719,7 @@ function cardRewardProgramIntelligence(sourceText, lines, sourceUrl, contentSha2
 
 function rewardUnitAwardCandidates(sentences) {
   const values = [];
-  const award = /\b(\d{1,12}(?:,\d{3})*)\s+(?:bonus\s+)?(Wyndham\s+Rewards\s+points|Bilt\s+Points|OnePay\s+Points|Asia\s+Miles|Status\s+Points|Verizon\s+Dollars|Reward\s+Dollars|points?|miles?|rewards?)\b/gi;
+  const award = /\b(\d{1,12}(?:,\d{3})*)\s+(?:bonus\s+)?(Disney\s+Rewards\s+Dollars|Wyndham\s+Rewards\s+points|Bilt\s+Points|OnePay\s+Points|Asia\s+Miles|Status\s+Points|Verizon\s+Dollars|Reward\s+Dollars|points?|miles?|rewards?)\b/gi;
   for (const sentence of sentences) {
     if (!/\b(?:bonus|award(?:ed)?|earn|receive|milestone|anniversary)\b/i.test(sentence) ||
         /\b(?:per|each)\s+(?:\$|dollar)|\bfor every\s+(?:\$|dollar)|\bpoints?\s+per\s+/i.test(sentence)) continue;
@@ -2126,7 +2160,20 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
   // quarterly schedule with an account-anniversary expiry sentence.
   const cadenceSentences = sentences.filter((sentence) =>
     !/\b(?:renew\w*|expire\w*|expiration|end date|valid through|redeem by|use by)\b/i.test(sentence));
-  const cadence = componentField(fieldEvidence(cadenceSentences.filter((sentence) => benefitSpecificSentences.includes(sentence)), sourceUrl, contentSha256, capturedAt, cadenceCandidate), amountSchedule.value, "cadence");
+  const scheduleCadenceValues = [];
+  const scheduleCadenceEvidence = [];
+  amountScheduleValues.forEach((schedule, index) => {
+    if (typeof schedule.cadence !== "string") return;
+    scheduleCadenceValues.push(schedule.cadence);
+    scheduleCadenceEvidence.push(amountScheduleEvidence[index] ?? []);
+  });
+  const cadenceEvidence = scheduleCadenceValues.length > 0
+    ? valueField(scheduleCadenceValues, scheduleCadenceEvidence)
+    : fieldEvidence(cadenceSentences.filter((sentence) => benefitSpecificSentences.includes(sentence)), sourceUrl, contentSha256, capturedAt, cadenceCandidate);
+  // Prefer cadence attached to an exact monetary schedule. Broad annual
+  // activation language or a calendar-year end can coexist with a monthly
+  // credit without creating a false cadence conflict for that allowance.
+  const cadence = componentField(cadenceEvidence, amountSchedule.value, "cadence");
   const enrollment = fieldEvidence(benefitSpecificSentences, sourceUrl, contentSha256, capturedAt, (block) => {
     const text = block.toLocaleLowerCase("en-US");
     if (/\b(?:no|without)\s+(?:prior\s+)?(?:registration|enrollment|activation)\s+(?:is\s+)?required\b|\bautomatically\s+enrolled\b|\bcardholders? automatically earn onepay points as rewards on purchases\b/.test(text)) return ["not_required"];
@@ -2135,6 +2182,7 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
   });
   const merchantConstraints = [...new Set([
     ...sentenceCandidates(benefitSpecificSentences, /\b(?:for purposes of this program, ["“]?walmart["”]? means|walmart does not include|participating|eligible merchants?|(?:select|participating)\s+restaurants?|at participating|book(?:ed|ing)? through|made through|using [A-Z].{0,90} card|account or line|eligible (?:Fios )?service|eligible orders?|device purchases?.{0,80}active (?:phone )?lines?|(?:qualifying )?(?:purchases?|bookings?)\s+(?:made|booked|paid)?\s*(?:directly\s+)?(?:with|through|via|at|from)\s+[^,.;]{1,120}|qualifying\s+(?:dining|spa|hotel|resort|airline)\b[^.;]{0,160}|purchases?\s+must\s+be\s+identifiable[^.;]{0,160})\b/i),
+    ...sentenceCandidates(benefitSpecificSentences, /\bqualifying purchases?\s+(?:are|also\s+include|include)\b[^.;]{0,240}/i),
     ...sentenceCandidates(benefitSpecificSentences, /\b(?:determined by|classified by|identified by)\s+(?:the\s+)?merchant category codes?\b/i),
     ...sentenceCandidates(benefitSpecificSentences, /\b(?:eligible|qualifying)\s+(?:DoorDash|StubHub|viagogo|Lyft|Peloton)\s+(?:orders?|purchases?|rides?|memberships?|equipment|hardware|accessories)\b[^.;]{0,160}/i),
     // Keep provider-specific membership constraints and exact merchant
@@ -2148,12 +2196,21 @@ function summarizeBenefitBlocks(blocks, sourceUrl, contentSha256, capturedAt, be
     ...sentenceCandidates(benefitSpecificSentences, reversalPattern),
     ...sentenceCandidates(benefitSpecificSentences, /\b(?:minus|less|net of|adjusted for|reduced by)\b[^.;]{0,140}\b(?:returns?|refunds?|cancellations?|reversals?|adjustments?)\b/i),
   ])];
-  const eligibility = sentenceCandidates(benefitSpecificSentences, /\b(?:primary cardmembers?|primary cardholders?|only the cardmember who is the primary cardholder|eligible cardmembers?|eligible accounts?|cardmembers? in good standing|account must be open|have an open\b.{0,100}\b(?:card )?account|in order to be eligible for\b.{0,120}\bmember must|logged into\b.{0,100}\bmember account|provided their valid member account number|(?:card|account)\s*\(?\s*(?:was\s+)?opened\s+(?:prior to|before|on or after|after)\b.{0,40}\b20\d{2}|(?:once|after) you spend\b[^.;]{0,120}\b(?:aggregate|minimum|per calendar year)|product must be open and in good standing|not in default|U\.S\.\s*(?:consumers?|residents?)|business cardmembers?|authorized users?|additional cardmembers?|new enrollees?|Verizon (?:Wireless )?Account (?:Owners?|Managers?)|eligible purchases?|eligible orders?|eligible (?:Peloton )?(?:memberships?|equipment|hardware|accessories|rides?)|qualifying (?:DoorDash|StubHub|viagogo|Lyft|Peloton)\s+(?:orders?|purchases?|rides?)|qualifying purchases? are|prepaid Pay Now|most rental vehicles with an MSRP of|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) nights? or more|minimum (?:stay|night)s?|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) guests? per visit|you must be\b.{0,100}\b(?:member|linked|enrolled)|membership\s+must\s+be\s+linked|your Walmart\+ membership must be linked to your Account)\b/i)
+  const eligibility = sentenceCandidates(benefitSpecificSentences, /\b(?:primary cardmembers?|primary cardholders?|only the cardmember who is the primary cardholder|eligible cardmembers?|eligible accounts?|cardmembers? in good standing|account must be open|have an open\b.{0,100}\b(?:card )?account|in order to be eligible for\b.{0,120}\bmember must|logged into\b.{0,100}\bmember account|provided their valid member account number|(?:card|account)\s*\(?\s*(?:was\s+)?opened\s+(?:prior to|before|on or after|after)\b.{0,40}\b20\d{2}|(?:once|after) you spend\b[^.;]{0,120}\b(?:aggregate|minimum|per calendar year)|after\s+\$\s*\d[\d,]*(?:\.\d{1,2})?\s+in\s+(?:qualifying\s+)?purchases?|product must be open and in good standing|not in default|U\.S\.\s*(?:consumers?|residents?)|business cardmembers?|authorized users?|additional cardmembers?|new enrollees?|Verizon (?:Wireless )?Account (?:Owners?|Managers?)|eligible purchases?|eligible orders?|eligible (?:Peloton )?(?:memberships?|equipment|hardware|accessories|rides?)|qualifying (?:DoorDash|StubHub|viagogo|Lyft|Peloton)\s+(?:orders?|purchases?|rides?)|qualifying purchases? are|prepaid Pay Now|most rental vehicles with an MSRP of|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) nights? or more|minimum (?:stay|night)s?|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) guests? per visit|you must be\b.{0,100}\b(?:member|linked|enrolled)|membership\s+must\s+be\s+linked|your Walmart\+ membership must be linked to your Account)\b/i)
     .filter((sentence) => !reversalPattern.test(sentence));
-  const exclusions = sentenceCandidates(benefitSpecificSentences, /\b(?:not eligible|(?:do|does) not (?:qualify|include|apply|count)|not\s+treated\s+as|not\s+considered|excluding|excluded|exclusions?|cannot be combined|balance transfers?|cash advances?|cash-like transactions?|cash substitutes?|lottery tickets|casino gaming chips|racetrack wagers|similar betting transactions|checks that access your account|unauthorized or fraudulent charges|atm withdrawals|uses of atm services)\b/i);
+  const exclusions = sentenceCandidates(benefitSpecificSentences, /\b(?:not eligible|will not (?:qualify|count|be eligible)|(?:do|does) not (?:qualify|include|apply|count)|not\s+treated\s+as|not\s+considered|excluding|excluded|exclusions?|cannot be combined|balance transfers?|cash advances?|cash-like transactions?|cash substitutes?|lottery tickets|casino gaming chips|racetrack wagers|similar betting transactions|checks that access your account|unauthorized or fraudulent charges|atm withdrawals|uses of atm services)\b/i);
   const rewardExclusions = sentenceCandidates(benefitSpecificSentences, /\b(?:will not earn|won't earn|does not earn|doesn't earn|do not earn|don't earn|not earn)\b[^.;]{0,160}\b(?:points?|miles?|cash back|rewards?|units?)\b/i);
-  const renewal = sentenceCandidates(benefitSpecificSentences, /\b(?:renew\w*|anniversary|account year|cardmember year|each year|automatically renew)\b/i);
-  const expiration = sentenceCandidates(benefitSpecificSentences, /\b(?:expires?|expiration|end date|valid through|redeem by|use by|forfeit\w*|(?:available|eligible|active|offer|membership|benefit|status|subscription|promo) through|(?:through|until)\s+(?:\d{1,2}\/\d{1,2}\/20\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+20\d{2}))\b/i);
+  const renewal = sentenceCandidates(benefitSpecificSentences, /\brenew\w*\b/i)
+    // Account-year definitions, anniversary allowances, and merchant posting
+    // delays describe cadence or eligibility; without an explicit renewal
+    // action they are not benefit-renewal evidence.
+    // A streaming provider's own subscription auto-renewal is not renewal of
+    // the card benefit. Keep it in the source clauses and eligibility context,
+    // but do not project it as the issuer's benefit renewal schedule.
+    .filter((sentence) => !/\bsubscription\b/i.test(sentence) || /\b(?:card|cardmember|benefit|credit|account|membership|offer)\b/i.test(sentence));
+  const expiration = sentenceCandidates(benefitSpecificSentences, /\b(?:expires?|expiration|end date|valid through|redeem by|use by|forfeit\w*|(?:available|eligible|active|offer|membership|benefit|status|subscription|promo) through|(?:continues?|continuing)\b[^.!?]{0,100}\bthrough\s+(?:the\s+)?end\s+of\s+(?:the\s+)?(?:calendar\s+)?(?:year|month|quarter)|(?:through|until)\s+(?:\d{1,2}\/\d{1,2}\/20\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+20\d{2}))\b/i)
+    .filter((sentence) => !/\b(?:delays? by the merchant|transaction date)\b/i.test(sentence) ||
+      /\b(?:expires?|expiration|valid through|redeem by|use by|forfeit\w*)\b/i.test(sentence));
   const rewardRate = structuredArrayField(rewardRateCandidates(benefitSpecificSentences), sourceUrl, contentSha256, capturedAt, "reward rate");
   const rewardUnits = structuredArrayField(rewardUnitAwardCandidates(benefitSpecificSentences), sourceUrl, contentSha256, capturedAt, "fixed reward-unit award");
   const discountRate = structuredArrayField(discountRateCandidates(benefitSpecificSentences, benefit, productId, sourceUrl), sourceUrl, contentSha256, capturedAt, "percentage discount");

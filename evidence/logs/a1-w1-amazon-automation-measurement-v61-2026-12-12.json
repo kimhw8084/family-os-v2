@@ -1,0 +1,71 @@
+{
+  "automaticPersistenceEligibility": {
+    "eligibleOrders": 8,
+    "exceptionCases": 4,
+    "exceptionRateAcrossOrders": 0.3333,
+    "normalizedOrders": 11,
+    "orderCases": 12,
+    "ownerConfirmationsEstimated": 3,
+    "ownerItemDispositionDecisions": 15,
+    "rate": 0.6667
+  },
+  "declaredRecordFieldPopulation": {
+    "allValuesUnverified": true,
+    "automaticEligibleRecords": {
+      "fieldSlots": 343,
+      "valueFields": 156,
+      "valuePopulationRate": 0.4548
+    },
+    "fieldSlots": 417,
+    "itemUnits": 15,
+    "normalizedOrderRows": 15,
+    "schema": "12 order fields + 19 per-item fields",
+    "valueFields": 174,
+    "valuePopulationRate": 0.4173
+  },
+  "evaluatedAt": "deterministic-fixture-time:2026-12-01T12:00:00.000Z",
+  "fixtureSets": [
+    {
+      "dataClass": "synthetic",
+      "fixtureSet": "familyos-amazon-mail-independent-v7",
+      "sourceCoverage": "unknown"
+    },
+    {
+      "dataClass": "synthetic",
+      "fixtureSet": "familyos-amazon-email-template-expansion-v1",
+      "sourceCoverage": "unknown"
+    }
+  ],
+  "noFinancialOrMerchantActionsSubmitted": true,
+  "noLiveHouseholdData": true,
+  "ownerEffortLimit": "Owner decision counts are fixture-derived estimates. Real setup time, interaction frequency, source coverage, and time saved remain unmeasured.",
+  "parserAndNormalization": {
+    "candidateClassificationAccuracy": 1,
+    "candidatePrecision": 1,
+    "candidateRecall": 1,
+    "cases": 26,
+    "deterministicReplayRate": 1,
+    "expectedReasonAccuracy": 1,
+    "explicitFieldCompletenessAgainstFixtureOracle": 1,
+    "extractionPrecisionAgainstFixtureOracle": 1,
+    "falseNegativeCandidates": 0,
+    "falsePositiveCandidates": 0,
+    "orderCases": 12
+  },
+  "precisionLimit": "The expected values are explicitly labelled fixture oracles, not independent human adjudication of real Amazon mail. No false-match rate for live mail is known.",
+  "qualification": "synthetic_fixture_measurement_only",
+  "sourceCoverage": "unknown; no live mailbox or Amazon history in these fixtures",
+  "workerPersistenceQualification": {
+    "automaticallyObservedOrders": 8,
+    "capturedEvents": 21,
+    "cleanScanCount": 21,
+    "exactCrossMessageOrderMatches": 0,
+    "fixtureMessages": 26,
+    "messagesDeduplicatedAfterEncryptedDbReopen": 26,
+    "persistedEventCandidates": 21,
+    "persistedOrderReviewCandidates": 11,
+    "privateArtifacts": 21,
+    "returnIntentsCreated": 0,
+    "sourceCoverage": "unknown; synthetic provider client and signatures only"
+  }
+}

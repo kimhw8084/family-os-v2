@@ -612,3 +612,32 @@ rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-s
 ```
 
 Its full local JSON includes public-source evidence excerpts. Publish the sanitized aggregate `evidence/logs/a1-w1-issuer-benefit-coverage-summary-v93-2026-12-12.json` for coverage reporting; do not describe the 7.24% candidate-bearing field coverage as complete or owner-qualified.
+
+### Parser v52 source-edition regression
+
+Reproduce the live Wyndham terms edition capture with:
+
+```sh
+rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node tools/qualification/issuer-benefit-representative-sources.mjs us-barclays-wyndham-rewards-earner-business
+rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types --test tests/wallet/issuer-benefit-intelligence.test.mjs
+```
+
+The committed sanitized result is `evidence/logs/a1-w1-wyndham-file-backed-qualification-v52-2026-12-12.json`. The fetch uses four pinned public source candidates and synthetic card data in an encrypted file-backed SQLite database that is closed/reopened before readback. The page edition date is `2026-10-29`; this is source freshness evidence only. Keep benefit-wide dates and all 11 personalized applicability states unknown. The targeted run does not qualify broad issuer coverage, live household data, or time saved.
+
+The v52 all-scope refresh is recorded in `evidence/logs/a1-w1-issuer-benefit-coverage-summary-v52-2026-12-12.json`: 302/333 public source attempts, 1,068/1,774 matched benefit outlines, 2,813/39,028 candidate-bearing structured fields (7.21%), and 1,774 unknown personal applicability states. This supersedes v93 as the latest measurement, not as proof of coverage improvement. Full detailed output includes public source text and must remain local; publish only the sanitized aggregate.
+
+### Parser v62 cadence/renewal and source coverage recheck
+
+Run the exact Disney product through its public pinned source using a synthetic account. The command emits full public-source evidence, so keep it in a private temporary path and publish only the sanitized aggregate:
+
+```sh
+rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types tools/qualification/issuer-benefit-representative-sources.mjs us-chase-disney-inspire > /tmp/family-os-disney-source-v62.json 2> /tmp/family-os-disney-source-v62.stderr.log
+rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types tools/qualification/issuer-benefit-representative-sources.mjs --all-in-scope > /tmp/family-os-issuer-all-scope-v62.json 2> /tmp/family-os-issuer-all-scope-v62.stderr.log
+rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node --experimental-strip-types --test
+rtk proxy npm run typecheck
+rtk proxy npm run build
+rtk proxy python3 tools/check_bundle.py
+rtk proxy npm run release:scope:check
+```
+
+The current sanitized report is `evidence/logs/a1-w1-issuer-benefit-coverage-summary-v62-2026-12-12.json`. It excludes public source URLs and excerpts. Current measurement: 301/332 persisted source attempts; 1,102/1,774 matched outlines; 2,876/39,028 candidate-bearing fields (7.37%), 45 stale; 2/254 fresh comparable reward candidates explicitly dated; four variants unresolved; zero corroborated rule groups; and 1,774 unknown personalized applicability decisions. This is engineering evidence only. Do not use synthetic candidates as confirmed household terms or claim source coverage/time savings from fixtures.
