@@ -2,6 +2,17 @@
 
 This runbook covers local installation, service start/stop, key setup, and encrypted offline backup recovery. It does not authorize mailbox or merchant access. Use synthetic data until the owner completes a separate onboarding and authorization step.
 
+### v79 Hyatt offer-chain qualification — isolated candidate
+
+Use Node 26.13 or newer. Raw qualification output includes source excerpts; write it to a mode-0600 temporary file and commit only a reviewed aggregate.
+
+```sh
+umask 077
+rtk proxy /Users/haewonkim/.nvm/versions/node/v26.13.0/bin/node tools/qualification/issuer-benefit-representative-sources.mjs --all-in-scope --verify-unchanged-replay > /tmp/family-os-issuer-v79-raw.json 2> /tmp/family-os-issuer-v79.stderr
+```
+
+The 2026-12-13 full 240-product run persisted 1,774 benefit drafts, 315 public-source snapshots, and two Hyatt issuer offer reviews in separate encrypted synthetic databases and replayed all 315 successful source captures unchanged. The selected Hyatt pair attempted nine sources, succeeded on seven, and matched 11/23 benefit outlines. It does not establish offer acceptance, personal applicability, overall source precision, or household effort. Sanitized counts are in `evidence/logs/a1-w1-issuer-benefit-coverage-v79-2026-12-13.json`.
+
 ### v74 current issuer sweep and Corporate Platinum route check — isolated candidate
 
 Use Node 26.13 or newer. The detailed all-scope JSON may contain public-source excerpts; keep raw output private and commit only the sanitized aggregate under `evidence/logs/`.

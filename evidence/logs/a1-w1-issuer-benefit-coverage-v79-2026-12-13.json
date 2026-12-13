@@ -1,0 +1,111 @@
+{
+  "qualification": "engineering_only_synthetic_households_public_official_sources",
+  "parserVersion": "issuer-benefit-intelligence@79",
+  "capturedAt": "2026-12-13T11:38:07.204Z",
+  "catalogBenefitProducts": 240,
+  "encryptedDatabasesClosedReopenedAndReadBack": 240,
+  "sourceAcquisition": {
+    "pinnedProductSourceCandidates": 308,
+    "attempts": 342,
+    "successfulSources": 315,
+    "failedSources": 27,
+    "persistedSnapshots": 315,
+    "productsWithAtLeastOneMatchedBenefitOutline": 180,
+    "matchedBenefitOutlines": 1086,
+    "failureCodes": {
+      "issuer_source_http_status": 10,
+      "issuer_source_product_mismatch": 11,
+      "issuer_source_redirect_blocked": 5,
+      "issuer_source_type_unsupported": 1
+    }
+  },
+  "replay": {
+    "successfulSourcesReplayed": 315,
+    "successfulSourcesUnchanged": 315,
+    "productsWithSuccessfulSource": 223,
+    "productsWithoutSuccessfulSource": 17,
+    "productsWithSuccessfulReplayFullyUnchanged": 223
+  },
+  "benefitTermFieldCoverage": {
+    "candidateValues": 6247,
+    "candidateBearingSlots": 2833,
+    "totalSlots": 39028,
+    "candidateBearingSlotPercent": 7.26,
+    "staleSlots": 44,
+    "unknownWithoutCandidates": 36195
+  },
+  "cardRewardAndOfferCoverage": {
+    "acquiredSources": 315,
+    "sourcesWithRateCandidates": 142,
+    "rewardRateCandidates": 515,
+    "freshComparableRates": 407,
+    "freshExplicitlyEffectiveDatedRates": 3,
+    "freshUndatedRates": 404,
+    "unresolvedSourceVariantGroups": 5,
+    "corroboratedRuleGroups": 22,
+    "acquiredOfferCandidates": 33,
+    "offerCandidatesWithExplicitDates": 0,
+    "offerCandidatesWithUnknownPersonalApplicability": 33
+  },
+  "automaticPreparationAndOwnerEffort": {
+    "syntheticCardScenarios": 240,
+    "automaticallyPersistedBenefitDrafts": 1774,
+    "automaticallyPersistedPrivateBonusReviewDrafts": 26,
+    "automaticallyPersistedWelcomeOfferCandidates": 27,
+    "manualRecordCreationActions": 0,
+    "syntheticOwnerInteractions": 0,
+    "personalizedBenefitApplicabilityDecisionsRemaining": 1774,
+    "accountOfferAcceptanceDecisionsRemaining": 26,
+    "elapsedHouseholdTimeSavings": "not measured"
+  },
+  "hyattVariantQualification": {
+    "personal": {
+      "sourceAttempts": 3,
+      "successfulSources": 3,
+      "failedSources": 0,
+      "benefitOutlinesMatched": 6,
+      "benefitOutlines": 11,
+      "candidateBearingTermSlots": 14,
+      "termSlots": 231,
+      "offerCandidate": {
+        "rewardKind": "certificate",
+        "rewardValue": "4",
+        "rewardUnitLabel": "Free Nights",
+        "minimumSpendUsd": "5000.00",
+        "windowMonths": 3,
+        "startsOn": null,
+        "endsOn": null,
+        "accountApplicability": "unknown"
+      }
+    },
+    "business": {
+      "sourceAttempts": 6,
+      "successfulSources": 4,
+      "failedSources": 2,
+      "failureCodes": ["issuer_source_http_status", "issuer_source_redirect_blocked"],
+      "benefitOutlinesMatched": 5,
+      "benefitOutlines": 12,
+      "candidateBearingTermSlots": 14,
+      "termSlots": 252,
+      "offerCandidatesOnDistinctSources": 2,
+      "offerCandidate": {
+        "rewardKind": "points",
+        "rewardValue": "70000",
+        "rewardUnitLabel": "Bonus Points",
+        "minimumSpendUsd": "7000.00",
+        "windowMonths": 3,
+        "startsOn": null,
+        "endsOn": null,
+        "accountApplicability": "unknown"
+      }
+    },
+    "crossVariantBusinessAgreementLeakage": "rejected_before_source_acquisition_for_personal_product"
+  },
+  "limits": [
+    "This run covers public issuer pages and synthetic held cards, not live household accounts, source authorization, transactions, or owner-specific account terms.",
+    "Candidate-bearing term slots are not semantic completeness, accuracy, or benefit applicability; passage precision was not independently adjudicated.",
+    "All 33 public offer candidates lack explicit dates and all retain unknown personalized applicability.",
+    "The zero-interaction count is a seeded-database fixture property; elapsed household effort or financial value was not measured.",
+    "Seventeen products had no successful official source capture; 27 source attempts failed closed and remain represented as failures."
+  ]
+}

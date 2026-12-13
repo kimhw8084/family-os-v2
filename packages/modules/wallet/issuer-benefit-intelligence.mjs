@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@76";
+export const ISSUER_BENEFIT_INTELLIGENCE_VERSION = "issuer-benefit-intelligence@79";
 
 // Community-provided URLs never expand this allowlist. Issuer-disclosed
 // co-brand product pages are included only when the card snapshot cites them.
@@ -96,6 +96,13 @@ const ISSUER_TERM_SOURCE_OVERRIDES = Object.freeze({
     "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0551_0560_Web.pdf",
     "https://www.chase.com/personal/credit-cards/offerdetails/chasesapphire",
     "https://www.chase.com/sapphire-cards/personal/preferred",
+  ]),
+  "us-chase-world-of-hyatt": Object.freeze([
+    "https://creditcards.chase.com/travel-credit-cards/world-of-hyatt",
+  ]),
+  "us-chase-world-of-hyatt-business": Object.freeze([
+    "https://creditcards.chase.com/travel-credit-cards/world-of-hyatt",
+    "https://creditcards.chase.com/business-credit-cards/world-of-hyatt/hyatt-business-card",
   ]),
   "us-citi-strata-premier": Object.freeze([
     "https://www.citi.com/credit-cards/credit-card-rewards/citi-strata-premier-benefits",
@@ -252,6 +259,14 @@ const PRODUCT_SOURCE_REDIRECTS = Object.freeze({
   }),
   "us-column-bilt-palladium": Object.freeze({
     "https://www.biltrewards.com/terms/palladium-card-guide-to-benefits": "https://www.bilt.com/terms/palladium-card-guide-to-benefits",
+  }),
+});
+const PRODUCT_SOURCE_RELEVANCE_OVERRIDES = Object.freeze({
+  "us-chase-world-of-hyatt": Object.freeze({
+    reject: Object.freeze(["https://www.chase.com/worldofhyattbuscard/rewardsagreement"]),
+  }),
+  "us-chase-world-of-hyatt-business": Object.freeze({
+    accept: Object.freeze(["https://www.chase.com/worldofhyattbuscard/rewardsagreement"]),
   }),
 });
 const STOP_WORDS = new Set(["the", "and", "with", "for", "from", "your", "you", "are", "this", "that", "card", "credit", "benefit", "benefits", "annual", "year", "per", "up", "to", "on", "at", "in", "of", "a", "an", "is", "be", "will", "may", "can", "when", "if", "each", "all", "or", "plus", "statement", "fee", "reward"]);
@@ -560,6 +575,16 @@ const CURATED_PRODUCT_VARIANT_SOURCE_SCOPES = Object.freeze({
     begin: /^chase sapphire preferred\b/i,
     end: /^(?:j\.p\. morgan reserve(?:\s+®)?|chase sapphire reserve, j\.p\. morgan reserve, & chase sapphire reserve for business card terms)$/i,
   }),
+  "us-chase-world-of-hyatt": Object.freeze({
+    sourceUrl: "https://creditcards.chase.com/travel-credit-cards/world-of-hyatt",
+    begin: /^world of hyatt credit card$/i,
+    end: /^world of hyatt business credit card$/i,
+  }),
+  "us-chase-world-of-hyatt-business": Object.freeze({
+    sourceUrl: "https://creditcards.chase.com/travel-credit-cards/world-of-hyatt",
+    begin: /^world of hyatt business credit card$/i,
+    end: /^business credit cards$/i,
+  }),
   "us-capital-one-venture-x": Object.freeze({
     sourceUrl: "https://www.capitalone.com/learn-grow/money-management/credit-cards-rewards-benefits/",
     begin: /^venture\s+x\s*:?$/i,
@@ -724,6 +749,9 @@ function issuerProductIdentityTokens(product) {
 export function isIssuerBenefitSourceProductRelevant(product, value) {
   const url = typeof value === "string" ? normalizedSourceCandidate(value, product?.id) : null;
   if (!product || !url || !isIssuerBenefitSourceUrl(url.toString(), product.issuerId, product.id)) return false;
+  const relevanceOverride = PRODUCT_SOURCE_RELEVANCE_OVERRIDES[product.id];
+  if (relevanceOverride?.reject?.includes(url.toString())) return false;
+  if (relevanceOverride?.accept?.includes(url.toString())) return true;
   const explicit = [...(ISSUER_TERM_SOURCE_OVERRIDES[product.id] ?? []), product.officialUrl]
     .map((candidate) => normalizedSourceCandidate(candidate, product.id)?.toString()).filter(Boolean);
   if (explicit.includes(url.toString()) || Object.values(PRODUCT_SOURCE_REDIRECTS[product.id] ?? {}).includes(url.toString())) return true;
@@ -1888,18 +1916,33 @@ function countValue(value) {
 function acquisitionWelcomeOfferCandidates(rows, sourceUrl, contentSha256, capturedAt) {
   const segments = [];
   let heading = "";
-  for (const row of rows) {
+  for (let index = 0; index < rows.length; index += 1) {
+    const row = rows[index];
     const text = cleanText(row.text, 1800);
     if (!text) continue;
-    if (row.heading) { heading = text; continue; }
+    if (row.heading) {
+      heading = text;
+      if (/^new cardmember offer$/i.test(text)) {
+        const offerLines = [];
+        let next = index + 1;
+        while (next < rows.length && !rows[next].heading) {
+          offerLines.push(cleanText(rows[next].text, 700));
+          next += 1;
+        }
+        const joinedOffer = cleanText(offerLines.filter(Boolean).join(" "), 700);
+        if (joinedOffer) segments.push({ heading, sentence: joinedOffer });
+        index = next - 1;
+      }
+      continue;
+    }
     for (const sentence of splitSourceSentences(text).map((value) => cleanText(value, 700)).filter(Boolean)) {
       segments.push({ heading, sentence });
     }
   }
-
   const candidates = [];
   const cashReward = /\b(?:earn|receive|get|enjoy|qualify\s+for)\s+(?:a\s+)?\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)\s+(cash\s*back|cashback|statement\s+credit|cash\s+bonus)\b/i;
   const unitReward = /\b(?:earn|receive|get|enjoy|qualify\s+for)\s+((?:\d{1,3}(?:,\d{3})+|\d{1,12}))\s+(?:(bonus)\s+)?(membership\s+rewards\s+points|hilton\s+honors\s+points|marriott\s+bonvoy\s+points|aadvantage\s+miles|lifemiles|points?|miles?)\b/i;
+  const certificateReward = /\b(?:earn|receive|get|enjoy|qualify\s+for)\s+(\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(free\s+nights?)\b/i;
   const spendPatterns = [
     /\bspend(?:ing)?\s+(?:at\s+least\s+)?(?:a\s+total\s+of\s+)?\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)/i,
     /\b(?:purchases?|charges?)\s+(?:total(?:ing)?|of|worth)\s+\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)/i,
@@ -1911,7 +1954,8 @@ function acquisitionWelcomeOfferCandidates(rows, sourceUrl, contentSha256, captu
     const welcomeContext = /\b(?:welcome|sign[ -]?up|new\s+cardmember|new\s+member|acquisition)\s+(?:cardmember\s+)?(?:offer|bonus|reward|points?|miles?)\b/i.test(`${headingText} ${sentence}`);
     const cash = cashReward.exec(sentence);
     const unit = unitReward.exec(sentence);
-    if ((!cash && !unit) || (!welcomeContext && !(unit && unit[2]))) continue;
+    const certificate = certificateReward.exec(sentence);
+    if (!cash && !unit && !certificate) continue;
 
     const spendValues = spendPatterns.map((pattern) => pattern.exec(sentence)?.[1]).filter(Boolean)
       .map(majorDecimalFromText).filter(Boolean);
@@ -1920,6 +1964,9 @@ function acquisitionWelcomeOfferCandidates(rows, sourceUrl, contentSha256, captu
     const durationMatch = duration.exec(sentence);
     const durationValue = durationMatch ? countValue(durationMatch[1]) : null;
     const durationUnit = durationMatch?.[2]?.toLocaleLowerCase("en-US") ?? null;
+    const newAccountOfferShape = spendMajor !== null && durationValue !== null &&
+      /\b(?:account opening|account open date|card membership)\b/i.test(sentence);
+    if (!welcomeContext && !newAccountOfferShape) continue;
     let rewardKind = null;
     let rewardUnitLabel = null;
     let rewardValue = null;
@@ -1930,9 +1977,16 @@ function acquisitionWelcomeOfferCandidates(rows, sourceUrl, contentSha256, captu
     } else if (unit) {
       const units = BigInt(unit[1].replaceAll(",", ""));
       if (units > 0n && units <= BigInt(Number.MAX_SAFE_INTEGER)) {
-        rewardUnitLabel = cleanText(unit[3], 60);
+        rewardUnitLabel = cleanText(`${unit[2] ? `${unit[2]} ` : ""}${unit[3]}`, 60);
         rewardKind = /\bmiles?\b/i.test(rewardUnitLabel) || /lifemiles/i.test(rewardUnitLabel) ? "miles" : "points";
         rewardValue = units.toString();
+      }
+    } else if (certificate) {
+      const count = countValue(certificate[1]);
+      if (count !== null && count > 0) {
+        rewardKind = "certificate";
+        rewardUnitLabel = cleanText(certificate[2], 60);
+        rewardValue = String(count);
       }
     }
     if (!rewardKind || !rewardUnitLabel || !rewardValue) continue;

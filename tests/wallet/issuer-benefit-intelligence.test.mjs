@@ -1423,6 +1423,80 @@ test("Capital One Spark Select and Discover Secured redirects stay bound to exac
     "the exact Spark Cash official product URL remains accepted despite its small-business navigation path");
 });
 
+test("current Chase World of Hyatt Business route stays separate from the personal card", () => {
+  const product = getCardCatalogProductById("us-chase-world-of-hyatt-business");
+  const personal = getCardCatalogProductById("us-chase-world-of-hyatt");
+  const sharedSourceUrl = "https://creditcards.chase.com/travel-credit-cards/world-of-hyatt";
+  const sourceUrl = "https://creditcards.chase.com/business-credit-cards/world-of-hyatt/hyatt-business-card";
+  const businessAgreementUrl = "https://www.chase.com/worldofhyattbuscard/rewardsagreement";
+  assert.equal(canonicalIssuerBenefitSourceUrl(sourceUrl, product.id), sourceUrl);
+  assert.ok(issuerBenefitSourceCandidates(product).includes(sourceUrl),
+    "the verified current product page is acquired alongside the retired catalog route");
+  assert.ok(issuerBenefitSourceCandidates(product).includes(sharedSourceUrl),
+    "the official shared card-offer page is pinned for its exact business-card section");
+  assert.equal(isIssuerBenefitSourceProductRelevant(product, sourceUrl), true);
+  assert.equal(isIssuerBenefitSourceProductRelevant(personal, sourceUrl), false,
+    "business-card terms cannot be attributed to the personal World of Hyatt card");
+  assert.equal(isIssuerBenefitSourceProductRelevant(personal, businessAgreementUrl), false,
+    "the abbreviated business rewards-agreement route must not be discovered for the personal card");
+  assert.equal(isIssuerBenefitSourceProductRelevant(product, businessAgreementUrl), true,
+    "the exact abbreviated business rewards-agreement route remains eligible for business-card source discovery");
+  assert.ok(issuerBenefitSourceCandidates(personal).includes(sharedSourceUrl));
+});
+
+test("Chase World of Hyatt official offer lines reconcile only inside the matching card section", () => {
+  const sourceUrl = "https://creditcards.chase.com/travel-credit-cards/world-of-hyatt";
+  const business = getCardCatalogProductById("us-chase-world-of-hyatt-business");
+  const personal = getCardCatalogProductById("us-chase-world-of-hyatt");
+  const sourceText = htmlToIssuerText(`<html><body>
+    <h1>World of Hyatt Credit Cards</h1>
+    <h2>World of Hyatt Credit Card</h2>
+    <h3>NEW CARDMEMBER OFFER</h3>
+    <p>Earn 4 Free Nights at any Category 1-4 Hyatt hotel</p>
+    <p>after spending $5,000 within the first 3 months of account opening.</p>
+    <h3>AT A GLANCE</h3>
+    <p>Earn up to 9X total points per $1 at Hyatt hotels and resorts.</p>
+    <h2>World of Hyatt Business Credit Card</h2>
+    <h3>NEW CARDMEMBER OFFER</h3>
+    <p>Earn 70,000 Bonus Points</p>
+    <p>after you spend $7,000 on purchases within the first 3 months of account opening.</p>
+    <h3>AT A GLANCE</h3>
+    <p>Earn 2 Bonus Points total per $1 spent in your top three spend categories each quarter.</p>
+    <h2>Business Credit Cards</h2>
+    <p>Earn 70,000 Bonus Points.</p>
+  </body></html>`);
+  const extract = (product) => extractIssuerBenefitIntelligence({ sourceText, sourceUrl, issuerId: product.issuerId,
+    productId: product.id, benefits: product.benefits, rewards: product.rewards, capturedAt: NOW,
+    contentSha256: createHash("sha256").update(sourceText).digest("hex") }).cardRewardProgram.terms.acquisitionOffers;
+
+  const businessOffers = extract(business);
+  assert.equal(businessOffers.state, "observed_unconfirmed");
+  assert.deepEqual(businessOffers.value.map(({ rewardKind, rewardUnitLabel, rewardValue, minimumSpend, windowMonths, startsOn, endsOn }) =>
+    ({ rewardKind, rewardUnitLabel, rewardValue, minimumSpend, windowMonths, startsOn, endsOn })), [{
+    rewardKind: "points", rewardUnitLabel: "Bonus Points", rewardValue: "70000", minimumSpend: "7000.00",
+    windowMonths: 3, startsOn: null, endsOn: null,
+  }]);
+  assert.equal(businessOffers.value[0].effectiveDateState, "unknown",
+    "an ‘offer ending soon’ banner or capture date cannot establish exact offer dates");
+  assert.equal(businessOffers.value[0].applicability.state, "unknown");
+  assert.equal(businessOffers.value[0].evidence[0].sourceUrl, sourceUrl);
+  assert.match(businessOffers.value[0].evidence[0].quote, /Earn 70,000 Bonus Points after you spend \$7,000/);
+  assert.doesNotMatch(businessOffers.value[0].evidence[0].quote, /4 Free Nights|\$5,000/,
+    "the personal card's neighboring offer is excluded from the business-card evidence");
+
+  const personalOffers = extract(personal);
+  assert.equal(personalOffers.state, "observed_unconfirmed");
+  assert.deepEqual(personalOffers.value.map(({ rewardKind, rewardUnitLabel, rewardValue, minimumSpend, windowMonths, startsOn, endsOn }) =>
+    ({ rewardKind, rewardUnitLabel, rewardValue, minimumSpend, windowMonths, startsOn, endsOn })), [{
+    rewardKind: "certificate", rewardUnitLabel: "Free Nights", rewardValue: "4", minimumSpend: "5000.00",
+    windowMonths: 3, startsOn: null, endsOn: null,
+  }]);
+  assert.equal(personalOffers.value[0].applicability.state, "unknown");
+  assert.match(personalOffers.value[0].evidence[0].quote, /Earn 4 Free Nights.*\$5,000.*3 months/);
+  assert.doesNotMatch(personalOffers.value[0].evidence[0].quote, /70,000 Bonus Points|\$7,000/,
+    "the business card's neighboring offer is excluded from the personal-card evidence");
+});
+
 test("Sapphire Reserve retired catalog paths canonicalize to current issuer pages and its exact official agreement redirect", () => {
   const product = getCardCatalogProductById("us-chase-sapphire-reserve");
   const currentProductPage = "https://www.chase.com/sapphire-cards/personal/reserve";

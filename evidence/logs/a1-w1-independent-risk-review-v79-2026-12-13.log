@@ -1,0 +1,18 @@
+✔ T-PR-PAYMENT-SUGGESTION-01: exact masked suffix, posted amount, currency and order date prefill one candidate (1.450208ms)
+✔ T-PR-PAYMENT-SUGGESTION-02: ties and any missing or conflicting source fact never select a candidate (0.268375ms)
+✔ T-PR-PAYMENT-SUGGESTION-03: an existing allocation requires manual reconciliation (0.061ms)
+✔ T-PR-PAYMENT-SUGGESTION-04: independent payment fixtures have exact unique-match coverage without false suggestions (1.665667ms)
+✔ T-PR-PAYMENT-SUGGESTION-05: merchant identity is checked in the matcher and missing transaction merchant data cannot match (0.123958ms)
+✔ T-PR-PAYMENT-SUGGESTION-06: a partial existing allocation blocks a full-order exact match (0.056375ms)
+✔ a new conflicting source fact clears candidate-derived date and evidence before save (7.274875ms)
+✔ a user-edited date survives new source conflict while stale candidate evidence and review are cleared (0.099167ms)
+✔ an explicitly selected order-matched email date survives its draft but clears if new dates conflict (0.192708ms)
+✔ a refreshed unique candidate updates candidate-derived fields and selects the freshest corroborating evidence (0.115833ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47.568125

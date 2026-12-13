@@ -12,7 +12,7 @@ export type BonusCatalogPrefill = {
   cardRef: string;
   productName: string;
   title: string;
-  rewardKind: "cash" | "points" | "miles";
+  rewardKind: "cash" | "points" | "miles" | "certificate";
   rewardUnitLabel: string;
   rewardValue: string;
   minimumSpend: string;

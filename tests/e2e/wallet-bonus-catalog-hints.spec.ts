@@ -392,6 +392,150 @@ test("issuer-only candidate remains actionable when the community catalog has no
   await expect(form.getByRole("checkbox", { name: /verified my account accepted this offer/ })).not.toBeChecked();
 });
 
+test("synthetic two-source World of Hyatt Business offer stays unconfirmed until owner review", async ({ page }, testInfo) => {
+  const cardRecordRef = "11111111-2222-4333-8444-555555555555";
+  const sourceUrl = "https://creditcards.chase.com/business-credit-cards/world-of-hyatt/hyatt-business-card";
+  const corroboratingUrl = "https://creditcards.chase.com/travel-credit-cards/world-of-hyatt";
+  const offerRef = "88888888-4444-4333-8444-555555555555";
+  const issuerOffers = {
+    version: 1, state: "source_candidates_unconfirmed", reconciliationState: "single_public_candidate_unconfirmed",
+    applicability: "unknown", checkedSourceCount: 5, partialCoverage: true,
+    reason: "Official public text is not an account-specific or accepted offer.",
+    sources: [
+      { url: sourceUrl, snapshotRef: "99999999-4444-4333-8444-555555555555", capturedAt: "2026-12-13T12:00:00.000Z", sourceAsOf: null, freshness: "fresh", editionFreshness: "unknown" },
+      { url: corroboratingUrl, snapshotRef: "99999999-4444-4333-8444-666666666666", capturedAt: "2026-12-13T12:00:01.000Z", sourceAsOf: null, freshness: "fresh", editionFreshness: "unknown" },
+    ],
+    candidates: [{
+      rewardKind: "points", rewardUnitLabel: "Bonus Points", rewardMinor: null, rewardUnits: 70_000,
+      minimumSpendMinor: 700_000, windowMonths: 3, startsOn: null, endsOn: null, effectiveDateState: "unknown",
+      corroboratingSourceCount: 2,
+      applicability: { state: "unknown", reason: "Public product terms do not establish which offer this account received." },
+      currentness: "unknown_without_explicit_offer_dates",
+      sources: [
+        { url: sourceUrl, snapshotRef: "99999999-4444-4333-8444-555555555555", capturedAt: "2026-12-13T12:00:00.000Z",
+          sourceAsOf: null, checkedAt: "2026-12-13T12:00:00.000Z", freshness: "fresh", editionFreshness: "unknown",
+          evidenceQuote: "Earn 70,000 Bonus Points after you spend $7,000 on purchases within the first 3 months of account opening.", evidenceQuoteOmitted: null },
+        { url: corroboratingUrl, snapshotRef: "99999999-4444-4333-8444-666666666666", capturedAt: "2026-12-13T12:00:01.000Z",
+          sourceAsOf: null, checkedAt: "2026-12-13T12:00:01.000Z", freshness: "fresh", editionFreshness: "unknown",
+          evidenceQuote: "Earn 70,000 Bonus Points after you spend $7,000 on purchases within the first 3 months of account opening.", evidenceQuoteOmitted: null },
+      ],
+    }],
+  };
+  const card = { ...catalogCard, recordRef: cardRecordRef, data: { ...catalogCard.data,
+    issuer: { value: "Chase", status: "confirmed" }, product: { value: "World of Hyatt Business Credit Card", status: "confirmed" },
+    catalogProductId: "us-chase-world-of-hyatt-business", catalogSignupBonusHint: null,
+    catalogOfficialUrl: sourceUrl } };
+  await page.route("**/api/v1/wallet/bonus-progress*", (route) => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify({ offers: [{ contract: {
+      recordRef: offerRef, title: "Official issuer welcome offer review · World of Hyatt Business Credit Card",
+      offerType: "welcome", reward: { kind: "status", value: "Review issuer terms", currency: null }, accountRef: cardRecordRef,
+      currency: "USD", thresholdMinor: null, startsOn: null, endsOn: null, status: "estimated",
+      sourceLabel: "Official issuer source candidates · account terms unknown", sourceEvidenceRef: null, sourceAsOf: null,
+      ownerConfirmedTerms: false, catalogHint: { kind: "issuer_acquisition_offer_review", source: "official issuer page",
+        productId: "us-chase-world-of-hyatt-business", catalogAsOf: null, windowMonths: 3,
+        description: issuerOffers.reason, officialProductUrl: sourceUrl, ownerOfferVerified: false, issuerOnly: true, issuerOffers },
+    }, progress: { status: "unknown", confirmedSpend: null, pendingSpend: null, unresolvedActivityMinor: 0,
+      threshold: null, remainingConfirmed: null, explanation: "The public candidate is not the account's accepted offer." },
+    activities: [], returnForecast: null, issuerActivityCandidates: [] }], liveSource: "not_connected", sourceCoverage: "unknown",
+    issuerCoverage: { state: "not_connected", checkedCount: 0, authorizedCount: 0, moreAvailable: false } }),
+  }));
+  await page.route("**/api/v1/wallet/records*", (route) => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify({ records: [card], nextCursor: null }),
+  }));
+  await page.goto("/wallet/bonuses");
+  const offer = page.locator("article.bonus-offer");
+  await expect(offer.locator(".state-chip")).toHaveText("issuer candidate");
+  await expect(offer).toContainText("Official issuer terms candidate · account acceptance unknown");
+  await expect(offer).toContainText("70,000 Bonus Points · USD 7000.00 minimum spend · 3 months stated · exact offer dates unknown");
+  await expect(offer).toContainText("2 sources · offer dates not stated · account acceptance unknown");
+  await expect(offer).toContainText("no bonus spend is attributed automatically");
+  await expect(offer.getByRole("link", { name: "Open captured issuer source" })).toHaveCount(2);
+  if (testInfo.project.name.includes("mobile")) {
+    expect((await offer.getByRole("button", { name: "Review terms" }).boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  }
+  const screenshotDirectory = resolve(process.cwd(), "evidence/screens");
+  await mkdir(screenshotDirectory, { recursive: true });
+  await page.screenshot({ path: join(screenshotDirectory, `wallet-bonus-hyatt-business-offer-${testInfo.project.name}.png`), fullPage: false });
+  await offer.getByRole("button", { name: "Review terms" }).click();
+  const form = page.locator("details.bonus-manual-entry").nth(0).locator("form.wallet-form");
+  await expect(form.locator('[name="title"]')).toHaveValue("70000 Bonus Points welcome offer");
+  await expect(form.locator('[name="rewardKind"]')).toHaveValue("points");
+  await expect(form.locator('[name="rewardValue"]')).toHaveValue("70000");
+  await expect(form.locator('[name="minimumSpend"]')).toHaveValue("7000.00");
+  await expect(form.locator('[name="accountRef"]')).toHaveValue(cardRecordRef);
+  await expect(form.locator('[name="startsOn"]')).toHaveValue("");
+  await expect(form.locator('[name="endsOn"]')).toHaveValue("");
+  await expect(form.locator('[name="sourceEvidenceRef"]')).toHaveValue(sourceUrl);
+  await expect(form.locator('[name="sourceAsOf"]')).toHaveValue("");
+  await expect(form.getByRole("checkbox", { name: /verified my account accepted this offer/ })).not.toBeChecked();
+  await expect(page.getByRole("status")).toContainText("Account applicability remains unknown");
+});
+
+test("synthetic World of Hyatt free-night acquisition offer prepares a certificate review without accepting account terms", async ({ page }, testInfo) => {
+  const cardRecordRef = "21111111-2222-4333-8444-555555555555";
+  const offerRef = "28888888-4444-4333-8444-555555555555";
+  const sourceUrl = "https://creditcards.chase.com/travel-credit-cards/world-of-hyatt";
+  const snapshotRef = "29999999-4444-4333-8444-555555555555";
+  const card = { ...catalogCard, recordRef: cardRecordRef, data: { ...catalogCard.data,
+    issuer: { value: "Chase", status: "confirmed" }, product: { value: "World of Hyatt Credit Card", status: "confirmed" },
+    catalogProductId: "us-chase-world-of-hyatt", catalogSignupBonusHint: null } };
+  const candidate = {
+    rewardKind: "certificate", rewardUnitLabel: "Free Nights", rewardMinor: null, rewardUnits: 4,
+    minimumSpendMinor: 500_000, windowMonths: 3, startsOn: null, endsOn: null, effectiveDateState: "unknown",
+    corroboratingSourceCount: 1, applicability: { state: "unknown", reason: "A public offer is not the account-specific offer accepted by this cardholder." },
+    currentness: "unknown_without_explicit_offer_dates",
+    sources: [{ url: sourceUrl, snapshotRef, capturedAt: "2026-12-13T12:00:00.000Z", sourceAsOf: null,
+      checkedAt: "2026-12-13T12:00:00.000Z", freshness: "fresh", editionFreshness: "unknown",
+      evidenceQuote: "Earn 4 Free Nights at any Category 1-4 Hyatt hotel after spending $5,000 within the first 3 months of account opening.",
+      evidenceQuoteOmitted: null }],
+  };
+  await page.route("**/api/v1/wallet/bonus-progress*", (route) => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify({ offers: [{ contract: {
+      recordRef: offerRef, title: "Official issuer welcome offer review · World of Hyatt Credit Card",
+      offerType: "welcome", reward: { kind: "status", value: "Review issuer terms", currency: null }, accountRef: cardRecordRef,
+      currency: "USD", thresholdMinor: null, startsOn: null, endsOn: null, status: "estimated",
+      sourceLabel: "Official issuer source candidates · account terms unknown", sourceEvidenceRef: null, sourceAsOf: null,
+      ownerConfirmedTerms: false, catalogHint: { kind: "issuer_acquisition_offer_review", source: "official issuer page",
+        productId: "us-chase-world-of-hyatt", catalogAsOf: null, windowMonths: 3,
+        description: "Public product terms do not establish account-specific offer acceptance.", officialProductUrl: sourceUrl,
+        ownerOfferVerified: false, issuerOnly: true, issuerOffers: {
+          version: 1, state: "source_candidates_unconfirmed", reconciliationState: "single_public_candidate_unconfirmed",
+          applicability: "unknown", checkedSourceCount: 3, partialCoverage: true,
+          reason: "Public product terms do not establish the offer accepted for this account.",
+          sources: [{ url: sourceUrl, snapshotRef, capturedAt: "2026-12-13T12:00:00.000Z", sourceAsOf: null, freshness: "fresh", editionFreshness: "unknown" }],
+          candidates: [candidate],
+        } },
+    }, progress: { status: "unknown", confirmedSpend: null, pendingSpend: null, unresolvedActivityMinor: 0,
+      threshold: null, remainingConfirmed: null, explanation: "The public candidate is not the account's accepted offer." },
+    activities: [], returnForecast: null, issuerActivityCandidates: [] }], liveSource: "not_connected", sourceCoverage: "unknown",
+    issuerCoverage: { state: "not_connected", checkedCount: 0, authorizedCount: 0, moreAvailable: false } }),
+  }));
+  await page.route("**/api/v1/wallet/records*", (route) => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify({ records: [card], nextCursor: null }),
+  }));
+  await page.goto("/wallet/bonuses");
+  const offer = page.locator("article.bonus-offer");
+  await expect(offer).toContainText("4 Free Nights · USD 5000.00 minimum spend · 3 months stated · exact offer dates unknown");
+  await expect(offer).toContainText("account acceptance unknown");
+  if (testInfo.project.name.includes("mobile")) {
+    expect((await offer.getByRole("button", { name: "Review terms" }).boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  }
+  const screenshotDirectory = resolve(process.cwd(), "evidence/screens");
+  await mkdir(screenshotDirectory, { recursive: true });
+  await page.screenshot({ path: join(screenshotDirectory, `wallet-bonus-hyatt-free-nights-${testInfo.project.name}.png`), fullPage: false });
+  await offer.getByRole("button", { name: "Review terms" }).click();
+  const form = page.locator("details.bonus-manual-entry").nth(0).locator("form.wallet-form");
+  await expect(form.locator('[name="title"]')).toHaveValue("4 Free Nights welcome offer");
+  await expect(form.locator('[name="rewardKind"]')).toHaveValue("certificate");
+  await expect(form.locator('[name="rewardValue"]')).toHaveValue("4 Free Nights");
+  await expect(form.locator('[name="minimumSpend"]')).toHaveValue("5000.00");
+  await expect(form.locator('[name="accountRef"]')).toHaveValue(cardRecordRef);
+  await expect(form.locator('[name="startsOn"]')).toHaveValue("");
+  await expect(form.locator('[name="endsOn"]')).toHaveValue("");
+  await expect(form.locator("[name=sourceEvidenceRef]")).toHaveValue(sourceUrl);
+  await expect(form.getByRole("checkbox", { name: /verified my account accepted this offer/ })).not.toBeChecked();
+});
+
 async function activatePrefill(page: import("@playwright/test").Page) {
   const disclosure = page.locator("details.bonus-catalog-hints");
   await disclosure.locator("summary").click();

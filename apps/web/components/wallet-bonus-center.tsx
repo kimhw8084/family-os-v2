@@ -15,7 +15,7 @@ type IssuerOfferSource = {
   evidenceQuoteOmitted: string | null;
 };
 type IssuerAcquisitionOfferCandidate = {
-  rewardKind: "cash" | "points" | "miles";
+  rewardKind: "cash" | "points" | "miles" | "certificate";
   rewardUnitLabel: string;
   rewardMinor: number | null;
   rewardUnits: number | null;
@@ -175,7 +175,8 @@ function issuerOfferPrefill(
   const rewardValue = candidate.rewardKind === "cash"
     ? Number.isSafeInteger(candidate.rewardMinor) && candidate.rewardMinor !== null
       ? `${Math.floor(candidate.rewardMinor / 100)}.${String(candidate.rewardMinor % 100).padStart(2, "0")}` : null
-    : Number.isSafeInteger(candidate.rewardUnits) && candidate.rewardUnits !== null ? String(candidate.rewardUnits) : null;
+    : Number.isSafeInteger(candidate.rewardUnits) && candidate.rewardUnits !== null
+      ? candidate.rewardKind === "certificate" ? `${candidate.rewardUnits} ${candidate.rewardUnitLabel}` : String(candidate.rewardUnits) : null;
   if (!rewardValue) return null;
   const minimumSpend = Number.isSafeInteger(candidate.minimumSpendMinor) && candidate.minimumSpendMinor !== null
     ? `${Math.floor(candidate.minimumSpendMinor / 100)}.${String(candidate.minimumSpendMinor % 100).padStart(2, "0")}` : "";
@@ -185,7 +186,7 @@ function issuerOfferPrefill(
     key: `${contract.recordRef}:issuer:${candidate.sources.map((item) => item.snapshotRef).sort().join(":")}:${rewardValue}`,
     cardRef: card.recordRef,
     productName: cardLabel(card),
-    title: `${rewardValue} ${candidate.rewardUnitLabel} welcome offer`,
+    title: `${candidate.rewardKind === "certificate" ? `${candidate.rewardUnits} ${candidate.rewardUnitLabel}` : `${rewardValue} ${candidate.rewardUnitLabel}`} welcome offer`,
     rewardKind: candidate.rewardKind,
     rewardUnitLabel: candidate.rewardUnitLabel,
     rewardValue,

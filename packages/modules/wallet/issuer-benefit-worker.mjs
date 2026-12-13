@@ -358,7 +358,7 @@ function projectedWelcomeOfferCandidates(db, product, now) {
     const candidates = Array.isArray(offerField?.candidates) ? offerField.candidates : [];
     for (const candidate of candidates) {
       if (candidate?.basis !== "issuer_welcome_offer_candidate" ||
-          !["cash", "points", "miles"].includes(candidate.rewardKind) || typeof candidate.rewardUnitLabel !== "string" ||
+          !["cash", "points", "miles", "certificate"].includes(candidate.rewardKind) || typeof candidate.rewardUnitLabel !== "string" ||
           !/^[1-9]\d{0,11}(?:\.\d{1,2})?$/.test(candidate.rewardValue ?? "")) continue;
       const rewardMinor = candidate.rewardKind === "cash" ? majorAmountToMinor(candidate.rewardValue) : null;
       const rewardUnits = candidate.rewardKind === "cash" ? null : Number(candidate.rewardValue);
